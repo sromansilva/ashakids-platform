@@ -42,6 +42,18 @@
   --ak-petrol-800: #0E343E;
   --ak-petrol-900: #092229;
 
+  /* Primitivos: escala cobre (Soporte Técnico · Fase 10) */
+  --ak-copper-50: #FDF8F5;
+  --ak-copper-100: #F8EAE1;
+  --ak-copper-200: #F0D3C2;
+  --ak-copper-300: #E4B499;
+  --ak-copper-400: #C9825B;
+  --ak-copper-500: #A85A32;
+  --ak-copper-600: #864320;
+  --ak-copper-700: #6B3418;
+  --ak-copper-800: #522611;
+  --ak-copper-900: #38190A;
+
   /* Primitivos: escala violeta de referencia (Familia y valores actuales) */
   --ak-violet-50: #F8F7FC;
   --ak-violet-100: #EDE9FE;
@@ -194,10 +206,8 @@
   --ak-select-bar: var(--ak-petrol-600);
 }
 
-/* Roles aún no migrados: repiten explícitamente el acento violeta actual para que
-   un bloque anidado (diálogo, portal o boceto) dentro de otro rol no herede su acento. */
-[data-role="padre"],
-[data-role="soporte"] {
+/* Rol Familia y Niño (Violeta ASHA) */
+[data-role="padre"] {
   --ak-accent: var(--ak-violet-600);
   --ak-accent-hover: var(--ak-violet-700);
   --ak-accent-pressed: var(--ak-violet-800);
@@ -207,6 +217,19 @@
   --ak-on-accent: var(--ak-white);
   --ak-focus: var(--ak-violet-600);
   --ak-select-bar: var(--ak-violet-600);
+}
+
+/* Rol Soporte Técnico (Fase 10 · Cobre #864320) */
+[data-role="soporte"] {
+  --ak-accent: var(--ak-copper-600);
+  --ak-accent-hover: var(--ak-copper-700);
+  --ak-accent-pressed: var(--ak-copper-800);
+  --ak-accent-soft: var(--ak-copper-100);
+  --ak-accent-soft-hover: var(--ak-copper-200);
+  --ak-accent-text: var(--ak-copper-700);
+  --ak-on-accent: var(--ak-white);
+  --ak-focus: var(--ak-copper-600);
+  --ak-select-bar: var(--ak-copper-600);
 }
 
 /* Densidad compacta para agenda semanal, listados y analíticas */

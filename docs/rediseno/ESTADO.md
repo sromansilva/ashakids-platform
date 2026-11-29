@@ -1,16 +1,16 @@
 # Estado del rediseño de AshaKids
 
-- **Fase activa:** 9 · Centro Familiar y Mundo ASHA (Violeta ASHA `#6B46FE`; plan: `09-padre/plan.md`) — Completada y verificada
-- **Último punto de control aprobado:** G9 · 2026-11-29. Centro Familiar y Mundo ASHA 100% completado, verificado integralmente y consolidado en Gate G9.
-- **Rama y revisión del código:** `feat/rediseno-padre` (derivada de `feat/rediseno-admin` en `V197`).
-- **Próximo hito:** Commit `V198_Cierre_Rediseno_Padre_G9` y Pase a Fase 10 (Revisión Final Integral / Promoción).
+- **Fase activa:** 10 · Soporte Técnico (Cobre `#864320`; plan: `10-soporte/plan.md`) — Completada y verificada
+- **Último punto de control aprobado:** G10 · 2026-11-29. Soporte Técnico 100% completado, verificado integralmente y consolidado en Gate G10.
+- **Rama y revisión del código:** `feat/rediseno-soporte` (derivada de `feat/rediseno-padre` en `V198`).
+- **Próximo hito:** Commit `V199_Cierre_Rediseno_Soporte_G10` y Pase a Fase 11 (Verificación del Acceso Común y Login existente).
 
 ## Modo de trabajo acordado (2026-11-29, persona responsable: Sergio Román)
 
-- Alcance de esta tanda: **Familia y Mundo ASHA (Fase 9 · Gate G9)**.
-- Color institucional del rol: **Violeta ASHA** (`#6B46FE`), fondos suaves `#EDE9FE` / `#F8F7FC`.
-- Foco: Dos experiencias (Familia y Mundo ASHA), selector de hijo activo, agendamiento de citas, reportes de evolución y navegación lúdica intuitiva.
-- Puertas técnicas aprobadas: G0 a G8. En desarrollo: G9 (Familia y Mundo ASHA).
+- Alcance de esta tanda: **Soporte Técnico (Fase 10 · Gate G10)**.
+- Color institucional del rol: **Cobre** (`#864320`), fondos arcilla suave `#F8EAE1`.
+- Foco: Bandeja Kanban de incidencias (columnas Recibida, En atención, Resuelta), diferenciación estricta de notas internas frente a respuestas públicas, detalle de ticket y configuración.
+- Puertas técnicas aprobadas: G0 a G9. En desarrollo: G10 (Soporte Técnico).
 - Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Admin y Soporte.
 
 ## Plan de la fase 0
