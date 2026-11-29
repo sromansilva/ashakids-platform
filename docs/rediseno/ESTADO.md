@@ -1,16 +1,15 @@
 # Estado del rediseño de AshaKids
 
-- **Fase activa:** 10 · Soporte Técnico (Cobre `#864320`; plan: `10-soporte/plan.md`) — Completada y verificada
-- **Último punto de control aprobado:** G10 · 2026-11-29. Soporte Técnico 100% completado, verificado integralmente y consolidado en Gate G10.
-- **Rama y revisión del código:** `feat/rediseno-soporte` (derivada de `feat/rediseno-padre` en `V198`).
-- **Próximo hito:** Commit `V199_Cierre_Rediseno_Soporte_G10` y Pase a Fase 11 (Verificación del Acceso Común y Login existente).
+- **Fase activa:** 11 · Verificación del Acceso Común y Login (plan: `11-acceso/plan.md`) — Completada y verificada
+- **Último punto de control aprobado:** G11 · 2026-11-29. Acceso común, login y autenticación 100% verificados y consolidados en Gate G11.
+- **Rama y revisión del código:** `feat/rediseno-acceso` (derivada de `feat/rediseno-soporte` en `V199`).
+- **Próximo hito:** Commit `V200_Cierre_Rediseno_Acceso_G11` y Pase a Fase 12 (Cierre Global del Programa de Rediseño).
 
 ## Modo de trabajo acordado (2026-11-29, persona responsable: Sergio Román)
 
-- Alcance de esta tanda: **Soporte Técnico (Fase 10 · Gate G10)**.
-- Color institucional del rol: **Cobre** (`#864320`), fondos arcilla suave `#F8EAE1`.
-- Foco: Bandeja Kanban de incidencias (columnas Recibida, En atención, Resuelta), diferenciación estricta de notas internas frente a respuestas públicas, detalle de ticket y configuración.
-- Puertas técnicas aprobadas: G0 a G9. En desarrollo: G10 (Soporte Técnico).
+- Alcance de esta tanda: **Acceso Común y Login (Fase 11 · Gate G11)**.
+- Foco: Inicio de sesión (`LoginPage.tsx`), recuperación de contraseña (`ForgotPassword.tsx`), activación de cuentas (`CreatePassword.tsx`), redirección por rol y accesibilidad de autenticación (WCAG 2.2 criterio 3.3.8).
+- Puertas técnicas aprobadas: G0 a G10. En desarrollo: G11 (Acceso Común).
 - Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Admin y Soporte.
 
 ## Plan de la fase 0
