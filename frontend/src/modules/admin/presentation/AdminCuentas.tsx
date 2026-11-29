@@ -343,8 +343,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1C1135] tracking-tight">Gestión de Cuentas</h1>
-          <p className="text-sm sm:text-base text-[#615274] font-medium mt-1">
+          <h1 className="text-3xl sm:text-4xl font-black text-ak-text tracking-tight">Gestión de Cuentas</h1>
+          <p className="text-ak-body text-ak-text-muted font-medium mt-1">
             Registra familias, terapeutas y soporte técnico; administra sus accesos.
           </p>
         </div>
@@ -353,13 +353,13 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
             onClick={cargarCuentas}
             disabled={loading}
             title="Actualizar listado"
-            className="w-11 h-11 rounded-2xl border border-[#E8E5F4] bg-white text-[#615274] hover:bg-[#F5F3FF] transition-colors flex items-center justify-center shadow-sm cursor-pointer"
+            className="w-11 h-11 rounded-ak-control border border-ak-border-subtle bg-ak-surface-card text-ak-text-muted hover:bg-ak-surface-hover hover:text-ak-text transition-colors flex items-center justify-center shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-ak-focus"
           >
             <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
           </button>
           <button
             onClick={openNueva}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-white bg-[#6B46FE] hover:bg-[#5833EA] shadow-md shadow-violet-200 transition-all active:scale-[.98] cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-ak-control font-extrabold text-ak-caption text-white bg-ak-accent hover:bg-ak-accent-hover shadow-sm transition-all active:scale-[.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-ak-focus"
           >
             <Plus size={18} /> Nueva cuenta
           </button>

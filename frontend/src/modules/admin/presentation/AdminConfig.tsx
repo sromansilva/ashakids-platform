@@ -49,7 +49,7 @@ export function AdminConfig() {
             href="https://github.com/sromansilva/ashakids-platform"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-[#E8E5F4] hover:bg-violet-50 text-sm font-extrabold text-[#1C1135] shadow-sm transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-[#E8E5F4] hover:bg-ak-accent-soft/30 hover:border-ak-accent/40 text-sm font-extrabold text-[#1C1135] shadow-sm transition-all"
           >
             <Github size={18} />
             <span>Ver repositorio</span>
@@ -72,7 +72,7 @@ export function AdminConfig() {
       {/* Section 1: Interfaz */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-[#F3E8FF] text-[#6B46FE] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-ak-accent-soft text-ak-accent flex items-center justify-center shrink-0">
             <Monitor size={18} />
           </div>
           <div>
@@ -85,7 +85,7 @@ export function AdminConfig() {
           {uiTools.map(tool => (
             <div
               key={tool.name}
-              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center gap-4"
+              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-ak-accent/50 transition-all flex items-center gap-4"
             >
               <div className="w-12 h-12 rounded-2xl bg-[#F8F7FD] p-2 flex items-center justify-center shrink-0 border border-[#E8E5F4]">
                 <img src={`/technology/${tool.logo}.svg`} alt="" className="w-8 h-8 object-contain" />
@@ -116,7 +116,7 @@ export function AdminConfig() {
           {apiTools.map(tool => (
             <div
               key={tool.name}
-              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center gap-4"
+              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-ak-accent/50 transition-all flex items-center gap-4"
             >
               <div className="w-12 h-12 rounded-2xl bg-[#F8F7FD] p-2 flex items-center justify-center shrink-0 border border-[#E8E5F4]">
                 <img src={`/technology/${tool.logo}.svg`} alt="" className="w-8 h-8 object-contain" />
@@ -147,7 +147,7 @@ export function AdminConfig() {
           {integrationTools.map(tool => (
             <div
               key={tool.name}
-              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center gap-4"
+              className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-ak-accent/50 transition-all flex items-center gap-4"
             >
               <div className="w-12 h-12 rounded-2xl bg-[#F8F7FD] p-2 flex items-center justify-center shrink-0 border border-[#E8E5F4]">
                 <img src={`/technology/${tool.logo}.svg`} alt="" className="w-8 h-8 object-contain" />

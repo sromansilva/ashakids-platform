@@ -75,10 +75,10 @@ export function AdminAuditoria() {
   const reset = () => { setCategory('all'); setSearch(''); setFrom(''); setTo(''); };
 
   const stats = [
-    { label: 'Total de eventos', value: total, icon: FileText, bg: 'bg-[#F3E8FF]', color: 'text-[#6B46FE]', note: 'En el sistema' },
-    { label: 'Creaciones', value: items.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, bg: 'bg-[#E6FFFA]', color: 'text-[#00A389]', note: 'En los eventos cargados' },
-    { label: 'Actualizaciones', value: items.filter(i => isModificacion(i.accion)).length, icon: Pencil, bg: 'bg-[#FFF4E5]', color: 'text-[#FF8A00]', note: 'En los eventos cargados' },
-    { label: 'Eliminaciones', value: items.filter(i => isEliminacion(i.accion)).length, icon: Trash2, bg: 'bg-[#FEE2E2]', color: 'text-[#EF4444]', note: 'En los eventos cargados' },
+    { label: 'Total de eventos', value: total, icon: FileText, bg: 'bg-ak-accent-soft', color: 'text-ak-accent', note: 'En el sistema' },
+    { label: 'Creaciones', value: items.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, bg: 'bg-emerald-50', color: 'text-emerald-600', note: 'En los eventos cargados' },
+    { label: 'Actualizaciones', value: items.filter(i => isModificacion(i.accion)).length, icon: Pencil, bg: 'bg-amber-50', color: 'text-amber-600', note: 'En los eventos cargados' },
+    { label: 'Eliminaciones', value: items.filter(i => isEliminacion(i.accion)).length, icon: Trash2, bg: 'bg-rose-50', color: 'text-rose-600', note: 'En los eventos cargados' },
   ];
 
   return (
@@ -96,7 +96,7 @@ export function AdminAuditoria() {
             type="button"
             disabled={loading}
             onClick={() => setRevision(v => v + 1)}
-            className="mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-bold text-sm shadow-md shadow-violet-200 transition-all active:scale-[.98] cursor-pointer disabled:opacity-50"
+            className="mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-ak-accent hover:bg-ak-accent-hover text-white font-bold text-sm shadow-md shadow-teal-950/15 transition-all active:scale-[.98] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Actualizar eventos
@@ -141,8 +141,8 @@ export function AdminAuditoria() {
               onClick={() => setCategory(option.value)}
               className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
                 active
-                  ? 'bg-[#6B46FE] text-white shadow-md shadow-violet-200'
-                  : 'text-[#615274] hover:bg-violet-50 hover:text-[#6B46FE]'
+                  ? 'bg-ak-accent text-white shadow-md shadow-teal-950/15'
+                  : 'text-[#615274] hover:bg-ak-accent-soft/40 hover:text-ak-accent'
               }`}
             >
               <option.icon size={15} />
@@ -222,7 +222,7 @@ export function AdminAuditoria() {
 
           {!groups.length ? (
             <div className="bg-white rounded-3xl border border-[#E8E5F4] p-12 text-center shadow-sm">
-              <ShieldCheck size={36} className="mx-auto text-violet-600 mb-3" />
+              <ShieldCheck size={36} className="mx-auto text-ak-accent mb-3" />
               <h2 className="text-base font-extrabold text-[#1C1135]">
                 {items.length ? 'No hay eventos con estos filtros' : 'Todavía no hay operaciones registradas'}
               </h2>
@@ -230,7 +230,7 @@ export function AdminAuditoria() {
                 <button
                   type="button"
                   onClick={reset}
-                  className="mt-4 px-4 py-2 rounded-xl bg-violet-50 text-[#6B46FE] font-bold text-xs hover:bg-violet-100 transition"
+                  className="mt-4 px-4 py-2 rounded-xl bg-ak-accent-soft text-ak-accent font-bold text-xs hover:bg-ak-accent-soft/80 transition"
                 >
                   Limpiar filtros
                 </button>
@@ -269,10 +269,10 @@ export function AdminAuditoria() {
                           {/* Event Icon badge */}
                           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                             isCreacion(item.accion)
-                              ? 'bg-[#E6FFFA] text-[#00A389]'
+                              ? 'bg-emerald-50 text-emerald-600'
                               : isEliminacion(item.accion)
-                              ? 'bg-[#FEE2E2] text-[#EF4444]'
-                              : 'bg-[#FFF4E5] text-[#FF8A00]'
+                              ? 'bg-rose-50 text-rose-600'
+                              : 'bg-amber-50 text-amber-600'
                           }`}>
                             <Icon size={18} />
                           </div>
@@ -293,9 +293,9 @@ export function AdminAuditoria() {
                               </div>
                               <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
                                 module === 'patients'
-                                  ? 'bg-[#E6FFFA] text-[#00A389]'
+                                  ? 'bg-emerald-50 text-emerald-700'
                                   : module === 'users'
-                                  ? 'bg-[#F3E8FF] text-[#6B46FE]'
+                                  ? 'bg-ak-accent-soft text-ak-accent'
                                   : 'bg-gray-100 text-[#615274]'
                               }`}>
                                 {moduleLabels[module]}
@@ -303,7 +303,7 @@ export function AdminAuditoria() {
                             </div>
 
                             <details className="mt-2 text-xs text-[#615274]">
-                              <summary className="cursor-pointer font-bold text-[#6B46FE] hover:underline">
+                              <summary className="cursor-pointer font-bold text-ak-accent hover:underline">
                                 Ver detalle
                               </summary>
                               <div className="mt-2 p-3 bg-white rounded-xl border border-[#E8E5F4] flex flex-wrap gap-4 text-xs">

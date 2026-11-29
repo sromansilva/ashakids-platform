@@ -16,10 +16,13 @@ export function SolicitudCard({ solicitud: s, selected, onSelect }: SolicitudCar
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="flex items-center gap-3 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all hover:border-[#6B46FE]"
-      style={{ borderColor: selected ? "#6B46FE" : "#E8E5F4" }}
+      className={`flex items-center gap-3 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all ${
+        selected
+          ? "border-ak-accent shadow-teal-950/5 ring-1 ring-ak-accent/20"
+          : "border-[#E8E5F4] hover:border-ak-accent/50"
+      }`}
     >
-      <Av initials={iniciales(s)} color="#6B46FE" size="md" />
+      <Av initials={iniciales(s)} color="var(--ak-accent)" size="md" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-extrabold text-[#1C1135]">
           {s.nombres} {s.apellidos}

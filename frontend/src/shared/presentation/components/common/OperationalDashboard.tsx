@@ -94,7 +94,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
               <button
                 onClick={reload}
                 disabled={queries.some((q) => q.isFetching)}
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl text-white font-bold text-sm shadow-md transition-all active:scale-[.98] disabled:opacity-50 cursor-pointer bg-[#6B46FE] hover:bg-[#5833EA] shadow-violet-200"
+                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl text-white font-bold text-sm shadow-md transition-all active:scale-[.98] disabled:opacity-50 cursor-pointer bg-ak-accent hover:bg-ak-accent-hover shadow-teal-950/15"
               >
                 <RotateCw size={16} className={queries.some((q) => q.isFetching) ? "animate-spin" : ""} />
                 Actualizar panel
@@ -147,7 +147,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
           {admin ? (
             <div aria-label="Resumen de registros" className="operational-dashboard__metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
               {[
-                { label: "Pacientes activos", count: patients.data?.length ?? 0, icon: Users, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
+                { label: "Pacientes activos", count: patients.data?.length ?? 0, icon: Users, bg: "bg-ak-accent-soft", color: "text-ak-accent" },
                 { label: "Citas por comenzar hoy", count: today.length, icon: CalendarDays, bg: "bg-[#CCFBF1]", color: "text-[#0D9488]" },
                 { label: "Reportes por registrar", count: pendingReports.length, icon: FileText, bg: "bg-[#FFEDD5]", color: "text-[#EA580C]" },
                 { label: "Cuentas activas", count: (accounts.data ?? []).filter((a) => a.activo).length, icon: Users, bg: "bg-[#E6FFFA]", color: "text-[#00A389]" },
@@ -212,15 +212,15 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
           {admin ? (
             <div className="operational-dashboard__actions grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               {[
-                { label: "Registrar familias y cuentas", view: "admin/cuentas" as View, icon: Users, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
+                { label: "Registrar familias y cuentas", view: "admin/cuentas" as View, icon: Users, bg: "bg-ak-accent-soft", color: "text-ak-accent" },
                 { label: "Pacientes", view: "admin/pacientes" as View, icon: ClipboardList, bg: "bg-[#E6FFFA]", color: "text-[#00A389]" },
                 { label: "Consultar citas", view: "admin/citas" as View, icon: CalendarDays, bg: "bg-[#FFF4E5]", color: "text-[#FF8A00]" },
-                { label: "Sesiones y reportes", view: "admin/sesiones" as View, icon: FileText, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
+                { label: "Sesiones y reportes", view: "admin/sesiones" as View, icon: FileText, bg: "bg-ak-accent-soft", color: "text-ak-accent" },
               ].map((item) => (
                 <button
                   key={item.view}
                   onClick={() => go(item.view)}
-                  className="bg-white rounded-2xl p-4 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center justify-between group text-left cursor-pointer"
+                  className="bg-white rounded-2xl p-4 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-ak-accent/50 transition-all flex items-center justify-between group text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl ${item.bg} ${item.color} flex items-center justify-center shrink-0`}>
@@ -228,7 +228,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                     </div>
                     <span className="text-sm font-extrabold text-[#1C1135] leading-snug">{item.label}</span>
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-[#F5F3FF] group-hover:bg-[#6B46FE] group-hover:text-white text-[#6B46FE] flex items-center justify-center shrink-0 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-ak-accent-soft group-hover:bg-ak-accent group-hover:text-white text-ak-accent flex items-center justify-center shrink-0 transition-colors">
                     <ArrowRight size={14} />
                   </div>
                 </button>
@@ -286,7 +286,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
               <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E5F4] shadow-sm flex flex-col justify-between min-h-[300px]">
                 <div>
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-full bg-[#EDE9FE] text-[#6B46FE] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-full bg-ak-accent-soft text-ak-accent flex items-center justify-center">
                       <Clock size={20} />
                     </div>
                     <div>

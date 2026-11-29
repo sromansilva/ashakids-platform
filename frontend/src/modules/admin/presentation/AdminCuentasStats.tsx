@@ -32,23 +32,23 @@ export const AdminCuentasStats: React.FC<AdminCuentasStatsProps> = ({
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Familias", value: famCount, icon: Users, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
-          { label: "Terapeutas", value: terCount, icon: AudioLines, bg: "bg-[#E6FFFA]", color: "text-[#00A389]" },
-          { label: "Total activas", value: activasCount, icon: ShieldCheck, bg: "bg-[#FFF4E5]", color: "text-[#FF8A00]" },
-          { label: "Suspendidas", value: suspCount, icon: ShieldOff, bg: "bg-[#FEE2E2]", color: "text-[#EF4444]" },
+          { label: "Familias", value: famCount, icon: Users, bg: "bg-ak-accent-soft", color: "text-ak-accent" },
+          { label: "Terapeutas", value: terCount, icon: AudioLines, bg: "bg-emerald-50", color: "text-emerald-700" },
+          { label: "Total activas", value: activasCount, icon: ShieldCheck, bg: "bg-amber-50", color: "text-amber-700" },
+          { label: "Suspendidas", value: suspCount, icon: ShieldOff, bg: "bg-rose-50", color: "text-rose-700" },
         ].map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl p-5 flex items-center gap-4 border border-[#E8E5F4] bg-white shadow-sm"
+            className="rounded-ak-card p-5 flex items-center gap-4 border border-ak-border-subtle bg-ak-surface-card shadow-sm"
           >
-            <div className={`w-12 h-12 rounded-2xl ${s.bg} ${s.color} flex items-center justify-center shrink-0`}>
+            <div className={`w-12 h-12 rounded-ak-control ${s.bg} ${s.color} flex items-center justify-center shrink-0`}>
               <s.icon size={22} />
             </div>
             <div>
-              <p className="text-3xl font-black text-[#1C1135] leading-none mb-1 tabular-nums">
+              <p className="text-3xl font-black text-ak-text leading-none mb-1 tabular-nums">
                 {s.value}
               </p>
-              <p className="text-xs font-bold text-[#615274]">{s.label}</p>
+              <p className="text-ak-caption font-bold text-ak-text-muted">{s.label}</p>
             </div>
           </div>
         ))}
@@ -56,41 +56,41 @@ export const AdminCuentasStats: React.FC<AdminCuentasStatsProps> = ({
 
       {/* Tabs + Search */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
-        <div className="inline-flex flex-wrap rounded-2xl border border-[#E8E5F4] bg-white p-1 gap-1 shadow-sm shrink-0">
+        <div className="inline-flex flex-wrap rounded-ak-pill border border-ak-border-subtle bg-ak-surface-card p-1 gap-1 shadow-sm shrink-0">
           {(["PADRE", "TERAPEUTA", "SOPORTE_TECNICO"] as TabRole[]).map((t) => (
             <button
               key={t}
               onClick={() => onTabChange(t)}
-              className={`px-6 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
+              className={`px-6 py-2.5 rounded-ak-control text-ak-caption font-extrabold transition-all cursor-pointer ${
                 tab === t
-                  ? "bg-[#6B46FE] text-white shadow-md shadow-violet-200"
-                  : "text-[#615274] hover:bg-violet-50 hover:text-[#6B46FE]"
+                  ? "bg-ak-accent text-white shadow-sm"
+                  : "text-ak-text-muted hover:bg-ak-surface-hover hover:text-ak-text"
               }`}
             >
               {t === "PADRE" ? "Familias / Padres" : t === 'SOPORTE_TECNICO' ? 'Soporte Técnico' : "Terapeutas"}
             </button>
           ))}
         </div>
-        <div className="flex-1 flex items-center gap-3 bg-white border border-[#E8E5F4] rounded-2xl px-4 py-2.5 shadow-sm">
-          <Search size={18} className="text-[#8C82A8] shrink-0" />
+        <div className="flex-1 flex items-center gap-3 bg-ak-surface-card border border-ak-border-subtle rounded-ak-control px-4 py-2.5 shadow-sm focus-within:border-ak-accent focus-within:ring-1 focus-within:ring-ak-accent">
+          <Search size={18} className="text-ak-text-subtle shrink-0" />
           <input
             aria-label="Buscar cuentas"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar por código (ej. p00001), nombre o email..."
-            className="flex-1 bg-transparent text-sm font-medium text-[#1C1135] placeholder-[#8C82A8] outline-none"
+            className="flex-1 bg-transparent text-ak-body font-medium text-ak-text placeholder:text-ak-text-subtle outline-none"
           />
         </div>
         {onOpenSolicitudesBaja && (
           <button
             type="button"
             onClick={onOpenSolicitudesBaja}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-[#E8E5F4] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-sm font-extrabold text-[#1C1135] hover:text-[#DC2626] shadow-sm transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-ak-control border border-ak-border-subtle bg-ak-surface-card hover:bg-rose-50 hover:border-rose-200 text-ak-caption font-extrabold text-ak-text hover:text-rose-700 shadow-sm transition-colors shrink-0 cursor-pointer"
           >
             <UserX size={16} aria-hidden="true" />
             <span>Solicitudes de baja</span>
             {solicitudesBajaCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs font-black bg-[#FEE2E2] text-[#DC2626]">
+              <span className="px-2 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-700">
                 {solicitudesBajaCount}
               </span>
             )}

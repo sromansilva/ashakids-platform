@@ -30,6 +30,18 @@
   --ak-leaf-800: #143F31;
   --ak-leaf-900: #0D2B21;
 
+  /* Primitivos: escala azul petróleo (Administración · Fase 8) */
+  --ak-petrol-50: #F0F6F8;
+  --ak-petrol-100: #E3EFF1;
+  --ak-petrol-200: #C2DCE1;
+  --ak-petrol-300: #96C1CA;
+  --ak-petrol-400: #5797A5;
+  --ak-petrol-500: #2C7485;
+  --ak-petrol-600: #19596A;
+  --ak-petrol-700: #134653;
+  --ak-petrol-800: #0E343E;
+  --ak-petrol-900: #092229;
+
   /* Primitivos: escala violeta de referencia (Familia y valores actuales) */
   --ak-violet-50: #F8F7FC;
   --ak-violet-100: #EDE9FE;
@@ -169,10 +181,22 @@
   --ak-select-bar: var(--ak-leaf-600);
 }
 
+/* Sobrescritura de acento para el portal de Administración (Fase 8 · Azul Petróleo) */
+[data-role="admin"] {
+  --ak-accent: var(--ak-petrol-600);
+  --ak-accent-hover: var(--ak-petrol-700);
+  --ak-accent-pressed: var(--ak-petrol-800);
+  --ak-accent-soft: var(--ak-petrol-100);
+  --ak-accent-soft-hover: var(--ak-petrol-200);
+  --ak-accent-text: var(--ak-petrol-700);
+  --ak-on-accent: var(--ak-white);
+  --ak-focus: var(--ak-petrol-600);
+  --ak-select-bar: var(--ak-petrol-600);
+}
+
 /* Roles aún no migrados: repiten explícitamente el acento violeta actual para que
    un bloque anidado (diálogo, portal o boceto) dentro de otro rol no herede su acento. */
 [data-role="padre"],
-[data-role="admin"],
 [data-role="soporte"] {
   --ak-accent: var(--ak-violet-600);
   --ak-accent-hover: var(--ak-violet-700);

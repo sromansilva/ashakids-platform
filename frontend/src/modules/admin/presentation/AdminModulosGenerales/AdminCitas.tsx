@@ -26,7 +26,7 @@ export function AdminCitas() {
     date: new Date(c.fecha_hora_inicio).toLocaleString('es-PE', { timeZone: 'America/Lima' }),
     type: c.modalidad === 'VIRTUAL' ? 'Virtual' : 'Presencial',
     status: c.estado_reserva.toLowerCase(), dur: `${Math.round((Date.parse(c.fecha_hora_fin) - Date.parse(c.fecha_hora_inicio))/60000)} min`,
-    av: c.paciente_nombre.split(' ').map(n => n[0]).slice(0,2).join(''), color: B.violet,
+    av: c.paciente_nombre.split(' ').map(n => n[0]).slice(0,2).join(''), color: "var(--ak-accent)",
   }));
   const scMap: Record<string, {bg:string; color:string}> = {
     confirmada: { bg: "#D1FAE5", color: "#059669" },
@@ -42,7 +42,7 @@ export function AdminCitas() {
     (!fromDate || Date.parse(c.raw.fecha_hora_inicio) >= Date.parse(`${fromDate}T00:00:00-05:00`)) &&
     (!toDate || Date.parse(c.raw.fecha_hora_inicio) <= Date.parse(`${toDate}T23:59:59.999-05:00`)));
   const clearFilters = () => { setStatusFilter('todas'); setTherapistFilter(''); setModalityFilter(''); setFromDate(''); setToDate(''); };
-  const fieldClass = 'w-full mt-2 rounded-xl border border-[#E8E5F4] bg-white px-3 py-2.5 text-sm text-[#1C1135] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600';
+  const fieldClass = 'w-full mt-2 rounded-xl border border-[#E8E5F4] bg-white px-3 py-2.5 text-sm text-[#1C1135] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ak-focus';
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto">
       <RemoteFeedback pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
@@ -94,7 +94,7 @@ export function AdminCitas() {
       <div className="flex gap-2 mb-4 flex-wrap">
         {statuses.map(s => (
           <button key={s} className="px-3 py-1.5 rounded-2xl text-xs font-bold capitalize transition-all"
-            style={{ background: statusFilter === s ? B.violet : B.violetLight, color: statusFilter === s ? "white" : B.textMid }}
+            style={{ background: statusFilter === s ? "var(--ak-accent)" : "var(--ak-accent-soft)", color: statusFilter === s ? "white" : "var(--ak-accent)" }}
             aria-pressed={statusFilter === s} onClick={() => setStatusFilter(s)}>{s === 'todas' ? 'Todas' : reservationStatusLabel(s)}</button>
         ))}
       </div>
@@ -102,7 +102,7 @@ export function AdminCitas() {
         {!query.isPending && !query.error && !invalidRange && <p className="text-sm text-[#625779]" role="status">Mostrando {filtered.length} de {citas.length} citas.</p>}
         {!query.isPending && !query.error && !invalidRange && filtered.length === 0 && <p className="text-sm text-[#7C6F9A] p-4">No hay citas para estos filtros.</p>}
         {filtered.map(c => {
-          const sc = scMap[c.status] || { bg: B.violetLight, color: B.violet };
+          const sc = scMap[c.status] || { bg: "var(--ak-accent-soft)", color: "var(--ak-accent)" };
           return (
             <Crd key={c.id} className="p-4">
               <div className="flex items-center gap-4 flex-wrap">

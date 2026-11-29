@@ -208,7 +208,7 @@ export function AdminSolicitudes() {
           onClick={() => void cargar()}
           disabled={loading}
           aria-label="Actualizar solicitudes"
-          className="inline-flex items-center gap-2 rounded-2xl border border-[#E8E5F4] bg-white px-3 py-2 text-sm font-bold text-[#6B46FE] shadow-sm hover:bg-[#F8F7FC] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-2xl border border-[#E8E5F4] bg-white px-3.5 py-2 text-sm font-bold text-ak-accent shadow-sm hover:bg-ak-accent-soft/30 transition disabled:opacity-60"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Actualizar
         </button>
@@ -237,24 +237,27 @@ export function AdminSolicitudes() {
       )}
 
       <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
-        {FILTROS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={filtro === f.key}
-            onClick={() => cambiarFiltro(f.key)}
-            className="rounded-2xl border-2 bg-white p-3 text-left shadow-sm transition-all sm:p-4"
-            style={{
-              borderColor: filtro === f.key ? "#6B46FE" : "#E8E5F4",
-              background: filtro === f.key ? "#EDE9FE" : "#fff",
-            }}
-          >
-            <span className="block text-2xl font-black" style={{ color: f.tone }}>
-              {counts[f.key]}
-            </span>
-            <span className="text-xs font-bold text-[#615274]">{f.label}</span>
-          </button>
-        ))}
+        {FILTROS.map((f) => {
+          const active = filtro === f.key;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => cambiarFiltro(f.key)}
+              className={`rounded-2xl border-2 p-3 text-left shadow-sm transition-all sm:p-4 ${
+                active
+                  ? "border-ak-accent bg-ak-accent-soft/40"
+                  : "border-[#E8E5F4] bg-white hover:border-ak-accent/50"
+              }`}
+            >
+              <span className="block text-2xl font-black" style={{ color: f.tone }}>
+                {counts[f.key]}
+              </span>
+              <span className="text-xs font-bold text-[#615274]">{f.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {loadError ? (
@@ -263,7 +266,7 @@ export function AdminSolicitudes() {
           <button
             type="button"
             onClick={() => void cargar()}
-            className="rounded-2xl bg-[#6B46FE] px-4 py-2 text-sm font-extrabold text-white hover:bg-[#5833EA]"
+            className="rounded-2xl bg-ak-accent px-4 py-2 text-sm font-extrabold text-white hover:bg-ak-accent-hover transition"
           >
             Reintentar
           </button>
@@ -302,7 +305,7 @@ export function AdminSolicitudes() {
           <div className="lg:col-span-3">
             {!seleccionada ? (
               <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-[#E8E5F4] bg-white p-10 text-center shadow-sm">
-                <UserCheck size={32} className="mb-3 text-[#6B46FE]" />
+                <UserCheck size={32} className="mb-3 text-ak-accent" />
                 <p className="mb-1 font-extrabold text-[#1C1135]">Selecciona una solicitud</p>
                 <p className="text-sm font-medium text-[#615274]">Elige una tarjeta para ver los datos y decidir.</p>
               </div>

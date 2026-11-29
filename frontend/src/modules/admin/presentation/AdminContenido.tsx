@@ -80,7 +80,7 @@ export function AdminContenido() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-50 text-[#6B46FE] text-xs font-bold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ak-accent-soft text-ak-accent text-xs font-bold">
             <Clock size={13} />
             <span>Catálogo de ejemplo, solo lectura</span>
           </div>
@@ -102,8 +102,8 @@ export function AdminContenido() {
               onClick={() => setTab(t.key as TabType)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
                 tab === t.key
-                  ? 'bg-[#6B46FE] text-white shadow-md shadow-violet-200'
-                  : 'text-[#615274] hover:bg-violet-50 hover:text-[#6B46FE]'
+                  ? 'bg-ak-accent text-white shadow-md shadow-teal-950/15'
+                  : 'text-[#615274] hover:bg-ak-accent-soft/40 hover:text-ak-accent'
               }`}
             >
               <t.icon size={15} />
@@ -166,13 +166,13 @@ export function AdminContenido() {
             >
               <div>
                 {/* Image Cover */}
-                <div className="relative h-44 bg-gradient-to-br from-violet-100 to-indigo-50 flex items-center justify-center overflow-hidden">
+                <div className="relative h-44 bg-gradient-to-br from-ak-accent-soft/40 to-slate-50 flex items-center justify-center overflow-hidden">
                   <img
                     src={item.imagen}
                     alt={item.titulo}
                     className="w-full h-full object-cover transition-transform hover:scale-105 duration-300"
                   />
-                  <div className="absolute bottom-3 left-3 w-10 h-10 rounded-2xl bg-white/90 backdrop-blur-md text-[#6B46FE] flex items-center justify-center shadow-sm">
+                  <div className="absolute bottom-3 left-3 w-10 h-10 rounded-2xl bg-white/90 backdrop-blur-md text-ak-accent flex items-center justify-center shadow-sm">
                     {item.tipo === 'Cuento' ? (
                       <BookOpen size={18} />
                     ) : item.tipo === 'Canción' ? (
@@ -229,9 +229,9 @@ export function AdminContenido() {
               <div className="p-5 pt-0 flex items-center gap-2">
                 <button
                   onClick={() => setPreviewItem(item)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border border-[#E8E5F4] hover:bg-violet-50 text-xs font-bold text-[#1C1135] transition cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border border-[#E8E5F4] hover:bg-ak-accent-soft/30 hover:border-ak-accent/40 text-xs font-bold text-[#1C1135] transition cursor-pointer"
                 >
-                  <Eye size={14} className="text-[#6B46FE]" /> Vista previa
+                  <Eye size={14} className="text-ak-accent" /> Vista previa
                 </button>
               </div>
             </div>
@@ -242,7 +242,7 @@ export function AdminContenido() {
         <div className="lg:col-span-1 bg-white rounded-3xl border border-[#E8E5F4] p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-[#F3E8FF] text-[#6B46FE] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-ak-accent-soft text-ak-accent flex items-center justify-center shrink-0">
                 <Send size={18} />
               </div>
               <div>
@@ -255,11 +255,11 @@ export function AdminContenido() {
 
             <div className="space-y-6 mt-6 relative pl-3">
               {/* Vertical dotted guide line */}
-              <div className="absolute left-6 top-4 bottom-4 w-0.5 border-l-2 border-dotted border-violet-200" />
+              <div className="absolute left-6 top-4 bottom-4 w-0.5 border-l-2 border-dotted border-ak-accent-soft" />
 
               {/* Step 1 */}
               <div className="flex items-start gap-4 relative z-10">
-                <div className="w-7 h-7 rounded-full bg-[#6B46FE] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-7 h-7 rounded-full bg-ak-accent text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
                   1
                 </div>
                 <div>
@@ -272,7 +272,7 @@ export function AdminContenido() {
 
               {/* Step 2 */}
               <div className="flex items-start gap-4 relative z-10">
-                <div className="w-7 h-7 rounded-full bg-[#6B46FE] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-7 h-7 rounded-full bg-ak-accent text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
                   2
                 </div>
                 <div>
@@ -285,7 +285,7 @@ export function AdminContenido() {
 
               {/* Step 3 */}
               <div className="flex items-start gap-4 relative z-10">
-                <div className="w-7 h-7 rounded-full bg-[#6B46FE] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-7 h-7 rounded-full bg-ak-accent text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
                   3
                 </div>
                 <div>

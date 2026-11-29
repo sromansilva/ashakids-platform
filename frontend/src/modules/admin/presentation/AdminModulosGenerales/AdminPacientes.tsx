@@ -18,7 +18,7 @@ export function AdminPacientes() {
   const parents = useRemote(['all-tutors'], s => readAllPages(offset => usersService.list({ rol: 'PADRE', limit: 100, offset }, s), s));
   const perfiles = (query.data ?? []).map(p => ({
     raw: p, id: `PAC-${p.id_paciente}`, initials: `${p.nombres_paciente} ${p.apellidos_paciente}`,
-    av: `${p.nombres_paciente[0]}${p.apellidos_paciente[0]}`, color: B.violet,
+    av: `${p.nombres_paciente[0]}${p.apellidos_paciente[0]}`, color: "var(--ak-accent)",
     parent: (() => { const u = parents.data?.find(u => u.id_tutor === p.id_tutor); return u ? `${u.nombres} ${u.apellidos}` : `Tutor #${p.id_tutor}`; })(),
     accountStatus: p.activo ? 'activo' : 'inactivo',
   }));
@@ -38,7 +38,7 @@ export function AdminPacientes() {
         <div className="admin-patient-actions flex items-center gap-3 flex-wrap">
         <div className="relative">
           <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
-          <input className="pl-9 pr-4 py-2 rounded-2xl border border-[#E8E5F4] text-sm bg-white focus:outline-none focus:border-violet-400 font-medium w-56"
+          <input className="pl-9 pr-4 py-2 rounded-2xl border border-[#E8E5F4] text-sm bg-white focus:outline-none focus:border-ak-accent font-medium w-56"
             aria-label="Buscar pacientes por nombre, ID o tutor" placeholder="Buscar paciente o tutor…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Btn size="sm" onClick={() => setEditing('new')}>Registrar paciente</Btn>
@@ -56,7 +56,7 @@ export function AdminPacientes() {
             </thead>
             <tbody>
               {filtered.map(p => (
-                <tr key={p.id} className="border-b border-[#FAFAF9] hover:bg-[#F5F3FF] transition-colors">
+                <tr key={p.id} className="border-b border-[#FAFAF9] hover:bg-ak-accent-soft/30 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <Av initials={p.av} color={p.color} size="sm" />
@@ -74,7 +74,7 @@ export function AdminPacientes() {
                     </span>
                   </td>
                   <td className="px-5 py-3.5">
-                    <button onClick={() => setEditing(p.raw)} className="p-1.5 rounded-xl text-[#9E95B7] hover:text-violet-600 hover:bg-violet-50 transition-colors" title="Ver detalle operativo"><Eye size={14} /></button>
+                    <button onClick={() => setEditing(p.raw)} className="p-1.5 rounded-xl text-[#9E95B7] hover:text-ak-accent hover:bg-ak-accent-soft/50 transition-colors" title="Ver detalle operativo"><Eye size={14} /></button>
                   </td>
                 </tr>
               ))}

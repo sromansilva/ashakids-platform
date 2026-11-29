@@ -16,7 +16,7 @@ export function AdminSesiones() {
   const [selectedSession, setSelectedSession] = useState<number | null>(null);
   const query = useRemote(['admin-clinical-sessions'], signal => readAllPages(offset => sessionsService.list({ limit: 100, offset }, signal), signal));
   const sessions = (query.error ? [] : query.data ?? []).map(s => ({
-    id: s.id_sesion, appointmentId: s.id_reserva, therapistAv: s.cita.terapeuta_nombre.split(' ').map(n => n[0]).slice(0, 2).join(''), therapistColor: B.violet,
+    id: s.id_sesion, appointmentId: s.id_reserva, therapistAv: s.cita.terapeuta_nombre.split(' ').map(n => n[0]).slice(0, 2).join(''), therapistColor: "var(--ak-accent)",
     started: new Date(s.cita.fecha_hora_inicio).toLocaleString('es-PE', { timeZone: 'America/Lima' }),
     dur: s.fecha_hora_inicio_real && s.fecha_hora_fin_real ? `${Math.round((Date.parse(s.fecha_hora_fin_real) - Date.parse(s.fecha_hora_inicio_real)) / 60000)} min` : 'Sin duración final',
     type: s.cita.modalidad === 'VIRTUAL' ? 'Virtual' : 'Presencial',
@@ -34,7 +34,7 @@ export function AdminSesiones() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
           { label: "En curso", val: query.isSuccess && !query.error ? sessions.filter(s => s.status === 'activa').length : '—', color: "#059669", bg: "#D1FAE5" },
-          { label: "Finalizadas", val: query.isSuccess && !query.error ? sessions.filter(s => s.status === 'finalizada').length : '—', color: B.violet, bg: B.violetLight },
+          { label: "Finalizadas", val: query.isSuccess && !query.error ? sessions.filter(s => s.status === 'finalizada').length : '—', color: "var(--ak-accent)", bg: "var(--ak-accent-soft)" },
           { label: "Programadas", val: query.isSuccess && !query.error ? sessions.filter(s => s.status === 'programada').length : '—', color: B.teal, bg: B.tealLight },
           { label: "Con reporte", val: query.isSuccess && !query.error ? sessions.filter(s => s.report).length : '—', color: B.orange, bg: B.orangeLight },
         ].map(s => (
@@ -54,7 +54,7 @@ export function AdminSesiones() {
             <div className="divide-y" style={{ borderColor: B.border }}>
               {query.isSuccess && !query.error && !sessions.length && <p className="p-5 text-sm text-[#7C6F9A]">Sin sesiones registradas.</p>}
               {sessions.map(s => (
-                <div key={s.id} className={`p-4 flex items-center gap-4 flex-wrap transition-colors cursor-pointer ${selectedSession === s.id ? "bg-[#F5F3FF]" : "hover:bg-[#FAFAF9]"}`}
+                <div key={s.id} className={`p-4 flex items-center gap-4 flex-wrap transition-colors cursor-pointer ${selectedSession === s.id ? "bg-ak-accent-soft/40" : "hover:bg-[#FAFAF9]"}`}
                   onClick={() => setSelectedSession(selectedSession === s.id ? null : s.id)}>
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <Av initials={s.therapistAv} color={s.therapistColor} size="sm" />
@@ -64,9 +64,9 @@ export function AdminSesiones() {
                       <p className="text-xs text-[#7C6F9A] font-medium">{s.started} · {s.dur}</p>
                     </div>
                   </div>
-                  <Bdg color="violet">{s.type}</Bdg>
+                  <Bdg color="teal">{s.type}</Bdg>
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full"
-                    style={{ background: s.status === "activa" ? "#D1FAE5" : B.violetLight, color: s.status === "activa" ? "#059669" : B.violet }}>
+                    style={{ background: s.status === "activa" ? "#D1FAE5" : "var(--ak-accent-soft)", color: s.status === "activa" ? "#059669" : "var(--ak-accent)" }}>
                     {sessionStatusLabel(s.raw)}
                   </span>
                   {s.status === "activa" && (
@@ -105,7 +105,7 @@ export function AdminSesiones() {
             </Crd>
           ) : (
             <Crd className="p-5 flex flex-col items-center justify-center text-center" style={{ minHeight: 220 }}>
-              <Activity size={32} className="text-[#C4B5FD] mb-3" />
+              <Activity size={32} className="text-ak-accent/50 mb-3" />
               <p className="text-sm font-extrabold text-[#9E95B7]">Selecciona una sesión</p>
               <p className="text-xs text-[#9E95B7] font-medium mt-1">Ver datos operativos</p>
             </Crd>

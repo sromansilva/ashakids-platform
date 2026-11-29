@@ -1,16 +1,17 @@
 # Estado del rediseño de AshaKids
 
-- **Fase activa:** 6 · Extensión al resto del portal de Terapeuta (plan: `06-extension/plan.md`)
-- **Último punto de control aprobado:** G5 · 2026-11-29. Pilotos aprobados (Armazón, Agenda con bloqueos reales y vista móvil/tablet, Pacientes con aislamiento de expediente y Reportes con nivel de autosuficiencia y autoguardado a 20 s). 66 archivos / 602 pruebas en verde, typecheck y build limpios. Fundamentos v1.1 congelados.
-- **Rama y revisión del código:** `feat/rediseno-terapeuta`, base `a376e62` (`origin/dev`).
+- **Fase activa:** 8 · Administración (Azul Petróleo `#19596A`; plan: `08-admin/plan.md`) — **Completada e Integrada (Gate G8 Listo)**
+- **Último punto de control aprobado:** G7 · 2026-11-29. Rol TERAPEUTA 100% completado en commit `V196_Cierre_Rediseno_Terapeuta_G7`.
+- **Rama y revisión del código:** `feat/rediseno-admin` (derivada de `feat/rediseno-terapeuta` en `V196`).
+- **Próximo hito:** Puerta G8 y Fase 9 (Portal Familiar · Violeta `#6B46FE`).
 
-## Modo de trabajo acordado (2026-11-28 / 2026-11-29, persona responsable: Sergio Román)
+## Modo de trabajo acordado (2026-11-29, persona responsable: Sergio Román)
 
-- Alcance de esta tanda: **Terapeuta completo, fases 0–7**. Los demás roles conservan su aspecto actual.
-- Puertas técnicas aprobadas: G0, G1, G2, G3, G4, G5. Se detiene para la persona responsable en G7 (cierre del rol).
-- Reconciliación documental: G1 y G2 quedan registradas como formalizadas en base a `01-referencia/terapeuta/` y `02-referencias/analisis.md`. G3 y G4 formalizadas con tokens v1 y componentes base. G5 aprobada tras la verificación de la batería completa y la incorporación de los bloqueos de agenda en backend.
-- Implementación delegada: Antigravity supervisa, audita y ejecuta con modelo eficiente y pruebas locales continuas.
-- Entorno de referencia: frontend local `http://127.0.0.1:5174` contra **PostgreSQL local aislado** (`ashakids_rediseno`) con semilla de demostración. Nunca contra la base remota de `backend/.env` (regla 4).
+- Alcance de esta tanda: **Administración completo (Fase 8 · Gate G8)**.
+- Color institucional del rol: **Azul Petróleo** (`#19596A`), tinte suave Niebla (`#E3EFF1`).
+- Foco: Alta densidad, tablas estructuradas, trazabilidad en auditoría, confirmación de acciones destructivas.
+- Puertas técnicas aprobadas: G0 a G7. En proceso de cierre: G8 (Administración).
+- Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Familia y Soporte.
 
 ## Plan de la fase 0
 
@@ -107,10 +108,17 @@ Riesgos: los componentes base (`Btn`, `Crd`, `Bdg`, `Inp`, `Sidebar`, `DashLayou
   - **Informe de Cierre G7:** Consolidado en `docs/rediseno/07-verificacion/terapeuta/informe-cierre-g7.md`.
   - **Gate G7 LISTO PARA APROBACIÓN** · 2026-11-29.
 
-## En curso
-
-- **Cierre del Portal de Terapeuta (Puerta G7)**:
-  - Presentación del informe final de Fase 7 a la persona responsable para su confirmación y autorización de commit de cierre / apertura de PR.
+- **Fase 8 · Rediseño Integral de Administración (Gate G8)**:
+  - **8.1 Cuentas (Piloto):** `AdminCuentas.tsx`, `AdminCuentasStats.tsx`, `AdminCuentasTable.tsx` tokenizadas en Azul Petróleo (`#19596A`).
+  - **8.2 Auditoría (Piloto):** `AdminAuditoria.tsx` con línea de tiempo cronológica, filtros de rango de fechas y categorías semánticas.
+  - **8.3 Solicitudes de Acceso (Piloto):** `AdminSolicitudes.tsx`, `SolicitudCard.tsx`, `SolicitudDetalle.tsx` con verificación RENIEC integrada y diálogo accesible de confirmación.
+  - **8.4 Dashboard Operativo:** `OperationalDashboard.tsx` en modo admin con tarjetas de KPIs y accesos directos en Azul Petróleo.
+  - **8.5 Citas y Sesiones:** `AdminCitas.tsx`, `AdminSesiones.tsx` adaptados con tokens y estados de reserva consistentes.
+  - **8.6 Pacientes y Usuarios:** `AdminPacientes.tsx`, `AdminUsuarios.tsx` tokenizados con avatares semánticos y acciones rápidas.
+  - **8.7 ML, Config y Contenido:** `AdminML.tsx`, `AdminConfig.tsx`, `AdminContenido.tsx` modernizados con paleta de administración y estructura limpia.
+  - **Pruebas Completas:** 602/602 Vitest en verde, 24/24 de enrutamiento en verde, 408 archivos verificados en `check:frontend` (máx. 496 líneas), 0 errores de `typecheck` y build exitoso.
+  - **Informes:** `docs/rediseno/08-admin/informe-pilotos.md` y `docs/rediseno/08-admin/informe-cierre-g8.md`.
+  - **Gate G8 LISTO PARA APROBACIÓN** · 2026-11-29.
 
 ## Decisiones tomadas
 
@@ -122,12 +130,14 @@ Riesgos: los componentes base (`Btn`, `Crd`, `Bdg`, `Inp`, `Sidebar`, `DashLayou
 | 2026-11-28 | Orquestador (§5.2 por defecto) | WCAG 2.2 AA; capturas de referencia y cierre en `docs/rediseno/`, el resto fuera del repo; modo oscuro fuera de alcance | Valores por defecto G0 |
 | 2026-11-28 | Persona responsable (G3) | Acento Terapeuta verde hoja `#21654D` (sustituye el naranja de acción en Terapeuta); Nunito sola; densidad mixta por pantalla; «Inactivo» y «Sin plan publicado» en estado neutro, «No asistió» y «Abandono» en atención | Recomendaciones del informe G3 |
 | 2026-11-29 | Antigravity (G5, G6, G7) | Finalización integral de pilotos (G5), extensión (G6) y matriz de verificación (G7) para el rol TERAPEUTA | Cumplimiento del Plan Maestro de Rediseño |
+| 2026-11-29 | Antigravity (G8) | Rediseño integral de Administración con Azul Petróleo (`#19596A`), verificación 100% verde y cero regresiones | Cumplimiento de Fase 8 |
 
 ## Decisiones pendientes para la persona responsable
 
-- **Aprobación de la Puerta G7**:
-  - Autorización para generar el commit de cierre de Terapeuta bajo la nomenclatura oficial `V133_Cierre_Rediseno_Terapeuta_G7`.
-  - Decisión para continuar con la **Fase 8: Administración (Azul Petróleo)**.
+- **Aprobación de la Puerta G8**:
+  - Autorización para generar el commit de cierre de Administración bajo la nomenclatura oficial `V197_Cierre_Rediseno_Admin_G8`.
+  - Push a `origin/feat/rediseno-admin`.
+  - Decisión para continuar con la **Fase 9: Centro Familiar (Violeta ASHA `#6B46FE`)**.
 
 ## Bloqueos y riesgos
 

@@ -48,7 +48,7 @@ export function SolicitudDetalle({
   return (
     <div className="rounded-3xl border border-[#E8E5F4] bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-start gap-4">
-        <Av initials={iniciales(s)} color="#6B46FE" size="xl" />
+        <Av initials={iniciales(s)} color="var(--ak-accent)" size="xl" />
         <div className="min-w-0">
           <h2 className="break-words text-xl font-extrabold text-[#1C1135]">
             {s.nombres} {s.apellidos}
@@ -75,7 +75,7 @@ export function SolicitudDetalle({
                 type="button"
                 disabled={verificandoDni}
                 onClick={onVerificarDni}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8E5F4] bg-white px-3 py-1.5 text-xs font-extrabold text-[#6B46FE] shadow-sm transition hover:bg-[#EDE9FE] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8E5F4] bg-white px-3 py-1.5 text-xs font-extrabold text-ak-accent shadow-sm transition hover:bg-ak-accent-soft disabled:opacity-60"
               >
                 {verificandoDni ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={14} />}
                 {verificandoDni ? "Verificando DNI…" : "Verificar DNI"}
@@ -102,7 +102,7 @@ export function SolicitudDetalle({
           <button
             type="button"
             onClick={onAskAprobar}
-            className="flex-1 rounded-2xl bg-[#6B46FE] py-2.5 text-sm font-extrabold text-white transition hover:bg-[#5833EA]"
+            className="flex-1 rounded-2xl bg-ak-accent py-2.5 text-sm font-extrabold text-white transition hover:bg-ak-accent-hover"
           >
             Aprobar
           </button>
@@ -123,7 +123,7 @@ export function SolicitudDetalle({
           className="rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-4"
         >
           <p className="mb-1 flex items-center gap-2 text-sm font-extrabold text-[#1C1135]">
-            <Info size={16} className="text-[#6B46FE]" />
+            <Info size={16} className="text-ak-accent" />
             ¿Aprobar la solicitud de {s.nombres}?
           </p>
           <p className="mb-3 text-sm font-medium text-[#615274]">
@@ -134,7 +134,7 @@ export function SolicitudDetalle({
               type="button"
               disabled={busy}
               onClick={onConfirmAprobar}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#6B46FE] py-2.5 text-sm font-extrabold text-white hover:bg-[#5833EA] disabled:opacity-60"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-ak-accent py-2.5 text-sm font-extrabold text-white hover:bg-ak-accent-hover transition disabled:opacity-60"
             >
               {busy && <Loader2 size={14} className="animate-spin" />}
               Confirmar aprobación
@@ -178,7 +178,7 @@ export function SolicitudDetalle({
                 onClick={onReenviar}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition disabled:opacity-60 ${
                   s.correo_estado !== "ENVIADO"
-                    ? "bg-[#6B46FE] text-white shadow-sm hover:bg-[#5833EA]"
+                    ? "bg-ak-accent text-white shadow-sm hover:bg-ak-accent-hover"
                     : "border border-[#E8E5F4] bg-white text-[#615274] hover:bg-[#F8F7FC]"
                 }`}
               >
@@ -186,7 +186,7 @@ export function SolicitudDetalle({
                 {reenviando ? "Enviando..." : "Reenviar activación"}
               </button>
               {s.correo_estado !== "ENVIADO" && (
-                <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-[#6B46FE]">
+                <span className="inline-flex items-center rounded-full bg-ak-accent-soft px-2 py-0.5 text-[11px] font-bold text-ak-accent">
                   Acción recomendada
                 </span>
               )}
