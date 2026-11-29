@@ -33,11 +33,11 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
     : (authUser ? `${authUser.nombres?.[0] || ''}${authUser.apellidos?.[0] || ''}`.toUpperCase() : '..');
 
   return (
-    <section className="w-full max-w-[1500px] mx-auto p-4 sm:p-8 text-[#1C1135]">
+    <section className="w-full max-w-[1500px] mx-auto p-4 sm:p-8 text-ak-text">
       {/* Page Title & Subtitle */}
       <div className="mb-6">
-        <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">Configuración</h1>
-        <p className="text-sm font-medium text-[#6B5E8A] mt-1">
+        <h1 className="text-3xl font-black text-ak-text tracking-tight">Configuración</h1>
+        <p className="text-sm font-medium text-ak-text-muted mt-1">
           Consulta tu cuenta y gestiona los perfiles de tus hijos.
         </p>
       </div>
@@ -59,8 +59,8 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
               aria-pressed={active}
               className={`px-5 py-2.5 rounded-2xl font-extrabold text-sm transition-all duration-150 ${
                 active
-                  ? "bg-[#6B46FE] text-white shadow-md shadow-[#6B46FE]/25"
-                  : "bg-white border border-[#E8E5F4] text-[#5C5378] hover:bg-slate-50 hover:text-[#6B46FE]"
+                  ? "bg-ak-accent text-white shadow-md shadow-violet-500/25"
+                  : "bg-white border border-ak-border text-ak-text-muted hover:bg-slate-50 hover:text-ak-accent"
               }`}
             >
               {t.label}
@@ -71,17 +71,17 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
 
       {/* Tab Panels */}
       {tab === "cuenta" && (
-        <div className="bg-white border border-[#E8E5F4] rounded-3xl p-6 sm:p-8 shadow-xs">
+        <div className="bg-white border border-ak-border rounded-3xl p-6 sm:p-8 shadow-xs">
           <RemoteFeedback pending={profile.isPending} error={profile.error} retry={() => void profile.refetch()} />
           
           {/* Card Top: Initials avatar + Title */}
           <div className="flex items-center gap-4 mb-8">
-            <div className="w-16 h-16 rounded-full bg-[#E0D7FE] text-[#6B46FE] flex items-center justify-center font-black text-2xl shadow-inner shrink-0">
+            <div className="w-16 h-16 rounded-full bg-ak-accent-soft text-ak-accent flex items-center justify-center font-black text-2xl shadow-inner shrink-0">
               {initials}
             </div>
             <div>
-              <h2 className="text-2xl font-extrabold text-[#1C1135]">Datos de la cuenta</h2>
-              <p className="text-sm text-[#8C82A8] font-medium mt-0.5">
+              <h2 className="text-2xl font-extrabold text-ak-text">Datos de la cuenta</h2>
+              <p className="text-sm text-ak-text-subtle font-medium mt-0.5">
                 Esta es la información de tu cuenta en AshaKids.
               </p>
             </div>
@@ -92,34 +92,34 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
             <div className="space-y-4">
               {/* Field 1: Nombre */}
               <div className="flex items-center gap-4 p-2 rounded-2xl transition-colors">
-                <div className="w-12 h-12 rounded-2xl bg-[#F8F7FF] border border-[#EBE7FA] flex items-center justify-center text-[#6B46FE] shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-ak-accent-soft/30 border border-ak-border flex items-center justify-center text-ak-accent shrink-0">
                   <User size={22} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#8C82A8]">Nombre</p>
-                  <p className="text-base font-extrabold text-[#1C1135]">{fullName}</p>
+                  <p className="text-xs font-bold text-ak-text-subtle">Nombre</p>
+                  <p className="text-base font-extrabold text-ak-text">{fullName}</p>
                 </div>
               </div>
 
               {/* Field 2: Correo */}
               <div className="flex items-center gap-4 p-2 rounded-2xl transition-colors">
-                <div className="w-12 h-12 rounded-2xl bg-[#F8F7FF] border border-[#EBE7FA] flex items-center justify-center text-[#6B46FE] shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-ak-accent-soft/30 border border-ak-border flex items-center justify-center text-ak-accent shrink-0">
                   <Mail size={22} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#8C82A8]">Correo</p>
-                  <p className="text-base font-extrabold text-[#1C1135] break-all">{email}</p>
+                  <p className="text-xs font-bold text-ak-text-subtle">Correo</p>
+                  <p className="text-base font-extrabold text-ak-text break-all">{email}</p>
                 </div>
               </div>
 
               {/* Field 3: Código de usuario */}
               <div className="flex items-center gap-4 p-2 rounded-2xl transition-colors">
-                <div className="w-12 h-12 rounded-2xl bg-[#F8F7FF] border border-[#EBE7FA] flex items-center justify-center text-[#6B46FE] shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-ak-accent-soft/30 border border-ak-border flex items-center justify-center text-ak-accent shrink-0">
                   <Contact size={22} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-[#8C82A8]">Código de usuario</p>
-                  <p className="text-base font-extrabold text-[#1C1135] uppercase">{codigo}</p>
+                  <p className="text-xs font-bold text-ak-text-subtle">Código de usuario</p>
+                  <p className="text-base font-extrabold text-ak-text uppercase">{codigo}</p>
                 </div>
               </div>
             </div>
@@ -136,9 +136,9 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
           </div>
 
           {/* Card Bottom: Admin info pill */}
-          <div className="rounded-2xl bg-[#F5F2FE] border border-[#EBE7FA] p-4 flex items-center gap-3 text-sm text-[#6B46FE] font-medium">
-            <div className="w-6 h-6 rounded-full border-2 border-[#6B46FE] flex items-center justify-center font-bold text-xs shrink-0">
-              <Info size={14} className="text-[#6B46FE]" />
+          <div className="rounded-2xl bg-ak-accent-soft/40 border border-ak-border p-4 flex items-center gap-3 text-sm text-ak-accent font-medium">
+            <div className="w-6 h-6 rounded-full border-2 border-ak-accent flex items-center justify-center font-bold text-xs shrink-0">
+              <Info size={14} className="text-ak-accent" />
             </div>
             <span>Para cambiar tus datos de cuenta, contacta a administración desde el apartado de incidencias -&gt; Problemas de permisos -&gt; Acceso a mi cuenta.</span>
           </div>
@@ -146,7 +146,7 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
       )}
 
       {tab === "hijos" && (
-        <div className="bg-white border border-[#E8E5F4] rounded-3xl p-6 sm:p-8 shadow-xs">
+        <div className="bg-white border border-ak-border rounded-3xl p-6 sm:p-8 shadow-xs">
           <PadreConfigHijos
             padrePlan="familia"
             childList={childList}
@@ -159,16 +159,16 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
       )}
 
       {tab === "notificaciones" && (
-        <div className="bg-white border border-[#E8E5F4] rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="bg-white border border-ak-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
           <NotificationPreferences />
         </div>
       )}
 
       {tab === "privacidad" && (
-        <div className="bg-white border border-[#E8E5F4] rounded-3xl p-6 sm:p-8 shadow-xs space-y-5">
+        <div className="bg-white border border-ak-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-5">
           <div>
-            <h2 className="text-xl font-extrabold text-[#1C1135]">Privacidad y consentimientos</h2>
-            <p className="text-sm text-[#6B5E8A] leading-relaxed max-w-2xl mt-1">
+            <h2 className="text-xl font-extrabold text-ak-text">Privacidad y consentimientos</h2>
+            <p className="text-sm text-ak-text-muted leading-relaxed max-w-2xl mt-1">
               Gestiona aquí, por cada hijo, la autorización opcional para el reconocimiento de voz en actividades clínicas. El audio se procesa temporalmente y no se conserva como archivo.
             </p>
           </div>
@@ -183,7 +183,7 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
                 />
               ))
             ) : (
-              <p className="rounded-2xl bg-[#F8F7FC] p-4 text-xs font-medium text-[#6B5E8A]">
+              <p className="rounded-2xl bg-ak-surface-subtle p-4 text-xs font-medium text-ak-text-muted">
                 Registra a tus hijos en la pestaña "Mis hijos" para gestionar sus consentimientos individuales.
               </p>
             )}
@@ -192,7 +192,7 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
       )}
 
       {tab === "seguridad" && (
-        <div className="bg-white border border-[#E8E5F4] rounded-3xl p-6 sm:p-8 shadow-xs">
+        <div className="bg-white border border-ak-border rounded-3xl p-6 sm:p-8 shadow-xs">
           <PadreConfigSeguridad
             pwCurrent={state.pwCurrent}
             setPwCurrent={state.setPwCurrent}

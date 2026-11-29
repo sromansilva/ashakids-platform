@@ -1,17 +1,17 @@
 # Estado del rediseño de AshaKids
 
-- **Fase activa:** 8 · Administración (Azul Petróleo `#19596A`; plan: `08-admin/plan.md`) — **Completada e Integrada (Gate G8 Listo)**
-- **Último punto de control aprobado:** G7 · 2026-11-29. Rol TERAPEUTA 100% completado en commit `V196_Cierre_Rediseno_Terapeuta_G7`.
-- **Rama y revisión del código:** `feat/rediseno-admin` (derivada de `feat/rediseno-terapeuta` en `V196`).
-- **Próximo hito:** Puerta G8 y Fase 9 (Portal Familiar · Violeta `#6B46FE`).
+- **Fase activa:** 9 · Centro Familiar y Mundo ASHA (Violeta ASHA `#6B46FE`; plan: `09-padre/plan.md`) — Completada y verificada
+- **Último punto de control aprobado:** G9 · 2026-11-29. Centro Familiar y Mundo ASHA 100% completado, verificado integralmente y consolidado en Gate G9.
+- **Rama y revisión del código:** `feat/rediseno-padre` (derivada de `feat/rediseno-admin` en `V197`).
+- **Próximo hito:** Commit `V198_Cierre_Rediseno_Padre_G9` y Pase a Fase 10 (Revisión Final Integral / Promoción).
 
 ## Modo de trabajo acordado (2026-11-29, persona responsable: Sergio Román)
 
-- Alcance de esta tanda: **Administración completo (Fase 8 · Gate G8)**.
-- Color institucional del rol: **Azul Petróleo** (`#19596A`), tinte suave Niebla (`#E3EFF1`).
-- Foco: Alta densidad, tablas estructuradas, trazabilidad en auditoría, confirmación de acciones destructivas.
-- Puertas técnicas aprobadas: G0 a G7. En proceso de cierre: G8 (Administración).
-- Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Familia y Soporte.
+- Alcance de esta tanda: **Familia y Mundo ASHA (Fase 9 · Gate G9)**.
+- Color institucional del rol: **Violeta ASHA** (`#6B46FE`), fondos suaves `#EDE9FE` / `#F8F7FC`.
+- Foco: Dos experiencias (Familia y Mundo ASHA), selector de hijo activo, agendamiento de citas, reportes de evolución y navegación lúdica intuitiva.
+- Puertas técnicas aprobadas: G0 a G8. En desarrollo: G9 (Familia y Mundo ASHA).
+- Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Admin y Soporte.
 
 ## Plan de la fase 0
 

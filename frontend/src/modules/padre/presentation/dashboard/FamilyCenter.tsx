@@ -98,14 +98,14 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
         />
       )}
       {!patient && !patients.error && !patients.isPending && section === 'journey' && (
-        <div className="fc-empty my-6 mx-auto max-w-xl rounded-3xl border border-[#E8E5F4] bg-white p-8 text-center shadow-sm sm:p-12">
-          <h2 className="text-2xl font-black text-[#1C1135]">Aún no hay un perfil registrado</h2>
-          <p className="mt-2 text-[#615274]">
+        <div className="fc-empty my-6 mx-auto max-w-xl rounded-3xl border border-ak-border bg-white p-8 text-center shadow-sm sm:p-12">
+          <h2 className="text-2xl font-black text-ak-text">Aún no hay un perfil registrado</h2>
+          <p className="mt-2 text-ak-text-muted">
             Registra el perfil de tu hijo o hija para comenzar su camino y seguir su evolución.
           </p>
           <button
             type="button"
-            className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#6B46FE] px-6 py-3 font-bold text-white shadow-sm transition hover:bg-[#5833EA]"
+            className="mt-6 inline-flex items-center justify-center rounded-2xl bg-ak-accent px-6 py-3 font-bold text-white shadow-lg shadow-violet-500/25 transition hover:bg-ak-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ak-accent"
             onClick={() => routerNavigate('/padre/config?tab=hijos')}
           >
             Añadir a mi hijo o hija

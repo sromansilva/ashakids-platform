@@ -101,7 +101,7 @@ export function FamilyWorlds({
                         )}
                         <h2>{w.name}</h2>
                         {w.recomendado_esta_semana && w.fonemas_recomendados?.length ? (
-                          <p className="mb-2 text-xs font-semibold text-[#615274]">
+                          <p className="mb-2 text-xs font-semibold text-ak-text-muted">
                             En «Nombra el dibujo», practica palabras con: {w.fonemas_recomendados.join(', ')}
                             {w.frecuencia_semanal ? ` · ${w.frecuencia_semanal} ${w.frecuencia_semanal === 1 ? 'sesión' : 'sesiones'} por semana` : ''}.
                           </p>
@@ -123,12 +123,12 @@ export function FamilyWorlds({
           ) : (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <img src="/illustrations/family-storybook-v88.png" alt="" className="w-40 h-40 object-contain mb-4" />
-              <h2 className="text-2xl font-black text-[#1C1135] mb-2">Tu aventura se está preparando</h2>
-              <p className="text-sm font-bold text-[#615274] mb-6">Tu familia y tu terapeuta te ayudarán a empezar.</p>
+              <h2 className="text-2xl font-black text-ak-text mb-2">Tu aventura se está preparando</h2>
+              <p className="text-sm font-bold text-ak-text-muted mb-6">Tu familia y tu terapeuta te ayudarán a empezar.</p>
               <button
                 type="button"
                 onClick={onFamily}
-                className="px-6 py-3 rounded-2xl border-2 border-[#6B46FE] text-[#6B46FE] hover:bg-violet-50 font-black text-sm transition-all"
+                className="px-6 py-3 rounded-2xl border-2 border-ak-accent text-ak-accent hover:bg-ak-accent-soft/40 font-black text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ak-accent"
               >
                 Ir con mi familia
               </button>

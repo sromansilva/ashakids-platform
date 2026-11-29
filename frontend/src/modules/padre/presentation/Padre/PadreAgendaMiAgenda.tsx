@@ -1,7 +1,6 @@
 import { FamilyAppointmentDetail } from "@/shared/presentation/components/common/FamilyAppointmentDetail";
 import type { usePadreAgenda } from "@/modules/padre/presentation/Padre/usePadreAgenda";
 import { ChevronLeft, ChevronRight, Plus, CalendarDays } from "lucide-react";
-import { B } from "@/shared/presentation/theme/brand/B";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Av } from "@/shared/presentation/components/common/Av";
 import { Toast } from "@/modules/padre/presentation/Padre/Toast";
@@ -87,7 +86,7 @@ export function PadreAgendaMiAgenda({
                   type="button"
                   onClick={prevMonth}
                   aria-label="Mes anterior"
-                  className="p-2 hover:bg-violet-50 text-[#7C6F9A] hover:text-[#6B46FE] rounded-xl transition-colors"
+                  className="p-2 hover:bg-ak-accent-soft/40 text-[#7C6F9A] hover:text-ak-accent rounded-xl transition-colors"
                 >
                   <ChevronLeft size={18} />
                 </button>
@@ -95,7 +94,7 @@ export function PadreAgendaMiAgenda({
                   type="button"
                   onClick={nextMonth}
                   aria-label="Mes siguiente"
-                  className="p-2 hover:bg-violet-50 text-[#7C6F9A] hover:text-[#6B46FE] rounded-xl transition-colors"
+                  className="p-2 hover:bg-ak-accent-soft/40 text-[#7C6F9A] hover:text-ak-accent rounded-xl transition-colors"
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -131,10 +130,10 @@ export function PadreAgendaMiAgenda({
                     onClick={() => setSelDay(day)}
                     className={`aspect-square flex flex-col items-center justify-center text-sm font-extrabold rounded-2xl transition-all relative ${
                       isSelected
-                        ? "bg-[#6B46FE] text-white shadow-md shadow-[#6B46FE]/30"
+                        ? "bg-ak-accent text-white shadow-md shadow-violet-500/25"
                         : isToday
-                        ? "bg-violet-100 text-[#6B46FE]"
-                        : "hover:bg-violet-50 text-[#1C1135]"
+                        ? "bg-ak-accent-soft text-ak-accent"
+                        : "hover:bg-ak-accent-soft/40 text-[#1C1135]"
                     }`}
                   >
                     <span>{day}</span>
@@ -158,7 +157,7 @@ export function PadreAgendaMiAgenda({
               <span>Cita agendada</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#6B46FE]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-ak-accent" />
               <span>Hoy</span>
             </div>
           </div>
@@ -176,7 +175,7 @@ export function PadreAgendaMiAgenda({
                   <button
                     type="button"
                     onClick={() => setSelDay(null)}
-                    className="text-xs font-extrabold text-[#6B46FE] hover:underline"
+                    className="text-xs font-extrabold text-ak-accent hover:underline"
                   >
                     Ver todas
                   </button>
@@ -184,7 +183,7 @@ export function PadreAgendaMiAgenda({
                 <button
                   type="button"
                   onClick={() => setShowNew(true)}
-                  className="flex items-center gap-1.5 bg-[#6B46FE] hover:bg-[#5835E5] text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm shadow-[#6B46FE]/20 transition-all active:scale-[.98]"
+                  className="flex items-center gap-1.5 bg-ak-accent hover:bg-ak-accent-hover text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm shadow-violet-500/20 transition-all active:scale-[.98]"
                 >
                   <Plus size={14} />
                   <span>Reservar cita</span>
@@ -198,7 +197,7 @@ export function PadreAgendaMiAgenda({
                 {/* 3D Calendar illustration */}
                 <div className="relative mb-4 flex items-center justify-center">
                   <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#FFF3E8] to-[#F1EDFE] flex items-center justify-center">
-                    <CalendarDays size={44} className="text-[#6B46FE]" />
+                    <CalendarDays size={44} className="text-ak-accent" />
                   </div>
                 </div>
                 <h4 className="text-xl font-black text-[#1C1135] mb-1">Sin citas</h4>
@@ -208,7 +207,7 @@ export function PadreAgendaMiAgenda({
                 <button
                   type="button"
                   onClick={() => setShowNew(true)}
-                  className="mt-5 flex items-center gap-2 bg-[#6B46FE] hover:bg-[#5835E5] text-white px-6 py-2.5 rounded-2xl font-bold text-sm shadow-md shadow-[#6B46FE]/20 transition-all active:scale-[.98]"
+                  className="mt-5 flex items-center gap-2 bg-ak-accent hover:bg-ak-accent-hover text-white px-6 py-2.5 rounded-2xl font-bold text-sm shadow-md shadow-violet-500/20 transition-all active:scale-[.98]"
                 >
                   <Plus size={16} />
                   <span>Reservar cita</span>
@@ -244,7 +243,7 @@ export function PadreAgendaMiAgenda({
                   return (
                     <div
                       key={apt.id}
-                      className="rounded-2xl border border-[#E8E5F4] bg-white overflow-hidden transition-all hover:border-violet-300 shadow-xs"
+                      className="rounded-2xl border border-[#E8E5F4] bg-white overflow-hidden transition-all hover:border-ak-accent/50 shadow-xs"
                     >
                       <button
                         type="button"
@@ -265,7 +264,7 @@ export function PadreAgendaMiAgenda({
                             .map((w) => w[0])
                             .join("")
                             .slice(0, 2)}
-                          color={B.violet}
+                          color="var(--ak-accent)"
                           size="sm"
                         />
                         <div className="min-w-0 flex-1">

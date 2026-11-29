@@ -31,29 +31,29 @@ export function PadreIncidencias({ go: _go }: { go: (v: View) => void }) {
   }, [tab]);
 
   return (
-    <div className="min-h-screen bg-[#F8F7FC] p-4 sm:p-8" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-slate-50/50 p-4 sm:p-8" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
       <div className="w-full max-w-[1500px] mx-auto space-y-6">
         {/* Cabecera del Centro Familiar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#E8E5F4] pb-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-ak-border pb-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EDE9FE] text-[#6B46FE] text-xs font-black mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ak-accent-soft text-ak-accent text-xs font-black mb-2">
               <ShieldAlert size={14} /> Centro de Soporte Familiar
             </div>
-            <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">Incidencias y Solicitudes</h1>
-            <p className="text-sm font-medium text-[#6B5E8A] mt-1">
+            <h1 className="text-3xl font-black text-ak-text tracking-tight">Incidencias y Solicitudes</h1>
+            <p className="text-sm font-medium text-ak-text-muted mt-1">
               Envía solicitudes directamente al equipo o consulta el estado de tus solicitudes previas.
             </p>
           </div>
 
           {/* Pastillas de Navegación de Pestañas */}
-          <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E8E5F4] shadow-2xs">
+          <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-ak-border shadow-2xs">
             <button
               type="button"
               onClick={() => setTab('ENVIAR')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
                 tab === 'ENVIAR'
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'text-[#615274] hover:bg-[#F0EEF8]'
+                  ? 'bg-ak-accent text-white shadow-sm shadow-violet-500/25'
+                  : 'text-ak-text-muted hover:bg-ak-accent-soft/20'
               }`}
             >
               <Send size={14} /> Reportar incidencia
@@ -63,8 +63,8 @@ export function PadreIncidencias({ go: _go }: { go: (v: View) => void }) {
               onClick={() => setTab('HISTORIAL')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
                 tab === 'HISTORIAL'
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'text-[#615274] hover:bg-[#F0EEF8]'
+                  ? 'bg-ak-accent text-white shadow-sm shadow-violet-500/25'
+                  : 'text-ak-text-muted hover:bg-ak-accent-soft/20'
               }`}
             >
               <History size={14} /> Mis incidencias {items.length > 0 ? `(${items.length})` : ''}
@@ -88,9 +88,9 @@ export function PadreIncidencias({ go: _go }: { go: (v: View) => void }) {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-[#E8E5F4] p-5 shadow-2xs">
-              <h2 className="text-base font-black text-[#1C1135]">Historial de solicitudes enviadas</h2>
-              <p className="text-xs text-[#6B5E8A] font-medium mt-0.5">
+            <div className="bg-white rounded-2xl border border-ak-border p-5 shadow-2xs">
+              <h2 className="text-base font-black text-ak-text">Historial de solicitudes enviadas</h2>
+              <p className="text-xs text-ak-text-muted font-medium mt-0.5">
                 Consulta exclusivamente las solicitudes registradas con tu cuenta familiar y su estado de resolución en tiempo real.
               </p>
             </div>

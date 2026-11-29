@@ -58,12 +58,12 @@
 .fc-destination h2 { font-size: clamp(27px,3vw,38px); font-weight: 900; line-height: 1.15; }
 .fc-destination p { font-size: 18px; color: #615274; margin-top: 8px; }
 .fc-destination--journey h2 { margin-bottom: 29px; }
-.fc-button { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; padding: 12px 28px; border-radius: 14px; color: #fff; background: #7c3aed; box-shadow: 0 4px 0 #5b21b6; font-size: 20px; font-weight: 900; transition: transform 180ms,background-color 180ms,box-shadow 180ms; }
+.fc-button { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 56px; padding: 12px 28px; border-radius: 14px; color: #fff; background: var(--ak-accent, #6B46FE); box-shadow: 0 4px 0 var(--ak-accent-hover, #5833EA); font-size: 20px; font-weight: 900; transition: transform 180ms,background-color 180ms,box-shadow 180ms; }
 .fc-destination .fc-button { margin-top: 20px; min-width: min(100%,260px); }
-.fc-button:hover { background: #6d28d9; }
-.fc-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #5b21b6; }
-.fc-button--outline { color: #5b21b6; background: #fff; border: 1px solid #7c3aed; box-shadow: none; }
-.fc-button--outline:hover { background: #f5f3ff; }
+.fc-button:hover { background: var(--ak-accent-hover, #5833EA); }
+.fc-button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ak-accent-hover, #5833EA); }
+.fc-button--outline { color: var(--ak-accent, #6B46FE); background: #fff; border: 1px solid var(--ak-accent, #6B46FE); box-shadow: none; }
+.fc-button--outline:hover { background: var(--ak-accent-soft, #EDE9FE); }
 .fc-button--outline:active { box-shadow: none; }
 .fc-worlds.asha-worlds { padding: 0; }
 .fc-world-list,.fc-journey-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 24px; padding: 0; }
@@ -92,8 +92,8 @@
 .family-world-card-image { position: relative; z-index: 1; display: block; width: min(86%,250px); height: 142px; object-fit: contain; filter: drop-shadow(0 7px 5px #4430631b); transition: transform 220ms cubic-bezier(.2,.75,.3,1); user-select: none; }
 .family-world-card-content { display: flex; flex: 1; flex-direction: column; align-items: center; padding: 10px 6px 4px; text-align: center; }
 .family-world-card-content h2 { display: flex; align-items: center; justify-content: center; max-width: 235px; min-height: 2.25em; margin: 0 0 10px; color: #1c1135; font-size: clamp(18px,1.3vw,20px); font-weight: 900; line-height: 1.16; text-wrap: balance; }
-.family-world-card-action { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; margin-top: auto; padding: 9px 16px; border-radius: 14px; background: #6b46fe; box-shadow: 0 4px 0 #5633d6,0 8px 15px #6b46fe24; color: #fff; font-size: 14px; font-weight: 900; transition: transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease; }
-.family-world-card-action:hover { background: #5835e5; box-shadow: 0 5px 0 #4529bd,0 11px 18px #6b46fe32; transform: translateY(-2px); }
+.family-world-card-action { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; margin-top: auto; padding: 9px 16px; border-radius: 14px; background: var(--ak-accent, #6b46fe); box-shadow: 0 4px 0 var(--ak-accent-hover, #5633d6),0 8px 15px rgba(107, 70, 254, 0.24); color: #fff; font-size: 14px; font-weight: 900; transition: transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease; }
+.family-world-card-action:hover { background: var(--ak-accent-hover, #5835e5); box-shadow: 0 5px 0 rgba(75, 39, 200, 0.9),0 11px 18px rgba(107, 70, 254, 0.32); transform: translateY(-2px); }
 .family-world-card-action:active { transform: translateY(1px); box-shadow: 0 2px 0 #4529bd; }
 .family-world-card :is(button,a):focus-visible { outline: 3px solid #4b27c8; outline-offset: 4px; }
 @media (hover:hover) { .family-world-card:hover { transform: translateY(-5px); border-color: #cfc2eb; box-shadow: 0 16px 30px #4b32721b,inset 0 1px 0 #fff; } .family-world-card:hover .family-world-card-image { transform: scale(1.055) rotate(-1deg); } }

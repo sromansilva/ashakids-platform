@@ -144,7 +144,7 @@ export function DashLayout({
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2.5 rounded-2xl border border-[#E8E5F4] bg-white px-2 py-1.5 shadow-sm">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F2EDFF] text-[#6B46FE]">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ak-accent-soft text-ak-accent">
                   <UserRound size={17} />
                 </span>
                 <div className="min-w-0 max-w-[180px]">

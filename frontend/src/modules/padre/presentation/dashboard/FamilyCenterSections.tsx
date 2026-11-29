@@ -55,7 +55,7 @@ export function FamilyChildJourney({ onWorld, onFamily }: { onWorld: () => void;
               {stages.map((stage) => (
                 <li
                   key={stage.title}
-                  className="bg-white rounded-3xl border border-[#E8E5F4] p-6 sm:p-7 shadow-xs flex flex-col items-center text-center justify-between min-h-[460px] relative transition-all hover:border-violet-300"
+                  className="bg-white rounded-3xl border border-[#E8E5F4] p-6 sm:p-7 shadow-xs flex flex-col items-center text-center justify-between min-h-[460px] relative transition-all hover:border-ak-accent/50"
                 >
                   {/* Floating Step Number Pill */}
                   <div className="absolute -top-5 w-10 h-10 rounded-full bg-[#0D9488] text-white flex items-center justify-center font-black text-lg shadow-md">
@@ -98,7 +98,7 @@ export function FamilyChildJourney({ onWorld, onFamily }: { onWorld: () => void;
             <button
               type="button"
               onClick={onWorld}
-              className="flex items-center gap-2 bg-[#6B46FE] hover:bg-[#5835E5] text-white px-8 py-3.5 rounded-2xl font-black text-base shadow-lg shadow-[#6B46FE]/30 transition-all active:scale-[.98]"
+              className="flex items-center gap-2 bg-ak-accent hover:bg-ak-accent-hover text-white px-8 py-3.5 rounded-2xl font-black text-base shadow-lg shadow-violet-500/25 transition-all active:scale-[.98]"
             >
               <span>Explorar mi mundo</span>
               <ArrowRight size={18} aria-hidden="true" />
@@ -106,7 +106,7 @@ export function FamilyChildJourney({ onWorld, onFamily }: { onWorld: () => void;
             <button
               type="button"
               onClick={onFamily}
-              className="bg-white border-2 border-[#6B46FE] text-[#6B46FE] hover:bg-violet-50 px-8 py-3.5 rounded-2xl font-black text-base transition-colors shadow-xs"
+              className="bg-white border-2 border-ak-accent text-ak-accent hover:bg-ak-accent-soft/40 px-8 py-3.5 rounded-2xl font-black text-base transition-colors shadow-xs"
             >
               Ver detalles con mi familia
             </button>

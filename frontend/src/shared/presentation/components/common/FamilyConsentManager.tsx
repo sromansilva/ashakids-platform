@@ -63,7 +63,7 @@ export function FamilyConsentManager({
   };
 
   return (
-    <div className="rounded-2xl border border-violet-100 bg-[#FBFAFE] p-4 transition-all">
+    <div className="rounded-2xl border border-ak-border bg-[#FBFAFE] p-4 transition-all">
       <div className="flex items-start gap-3">
         <div
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
@@ -77,7 +77,7 @@ export function FamilyConsentManager({
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-sm font-extrabold text-[#1C1135] flex items-center gap-1.5">
+            <h4 className="text-sm font-extrabold text-ak-text flex items-center gap-1.5">
               Consentimiento para evaluación asistida por IA
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -95,12 +95,12 @@ export function FamilyConsentManager({
             </h4>
           </div>
 
-          <p className="mt-1 text-xs text-[#615274] leading-relaxed">
+          <p className="mt-1 text-xs text-ak-text-muted leading-relaxed">
             Permite el reconocimiento de voz experimental para actividades clínicas y juegos de voz de <strong>{patientName}</strong>.
           </p>
 
           <div className="mt-2.5 rounded-xl bg-violet-50/60 p-2.5 text-[11px] text-[#4B4264] flex items-start gap-2">
-            <Info size={14} className="text-violet-600 shrink-0 mt-0.5" />
+            <Info size={14} className="text-ak-accent shrink-0 mt-0.5" />
             <p className="leading-snug">
               El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una evaluación clínica, la transcripción queda pendiente de revisión profesional; en los juegos no se registra como resultado clínico. Puedes revocar este
               permiso en cualquier momento sin afectar la atención presencial ni virtual tradicional.
