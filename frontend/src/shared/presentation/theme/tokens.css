@@ -1,0 +1,282 @@
+/* Capa de tokens de diseño AshaKids (Fase 3 · solo definición, sin alterar estilos existentes) */
+
+:root {
+  /* Primitivos: tintas neutras */
+  --ak-ink-900: #1C1135;
+  --ak-ink-700: #4B4264;
+  --ak-ink-600: #615274;
+  --ak-ink-500: #6E6386;
+  --ak-ink-400: #9E95B7;
+
+  /* Primitivos: líneas y bordes */
+  --ak-line-200: #E8E5F4;
+  --ak-line-300: #D9D4EA;
+  --ak-line-500: #9389B2;
+
+  /* Primitivos: superficies */
+  --ak-paper: #F7F6FB;
+  --ak-white: #FFFFFF;
+  --ak-mist: #F1EFF8;
+
+  /* Primitivos: escala verde hoja (Terapeuta) */
+  --ak-leaf-50: #F1F8F3;
+  --ak-leaf-100: #E5F2E9;
+  --ak-leaf-200: #C6E2CF;
+  --ak-leaf-300: #97C9A9;
+  --ak-leaf-400: #5EA47E;
+  --ak-leaf-500: #2F7F5D;
+  --ak-leaf-600: #21654D;
+  --ak-leaf-700: #1A5240;
+  --ak-leaf-800: #143F31;
+  --ak-leaf-900: #0D2B21;
+
+  /* Primitivos: escala violeta de referencia (Familia y valores actuales) */
+  --ak-violet-50: #F8F7FC;
+  --ak-violet-100: #EDE9FE;
+  --ak-violet-200: #DDD6FE;
+  --ak-violet-600: #6B46FE;
+  --ak-violet-700: #5833EA;
+  --ak-violet-800: #4C2AD0;
+  --ak-violet-900: #5B21B6;
+
+  /* Semánticos de acento e interacción (por defecto, valores actuales violeta) */
+  --ak-accent: var(--ak-violet-600);
+  --ak-accent-hover: var(--ak-violet-700);
+  --ak-accent-pressed: var(--ak-violet-800);
+  --ak-accent-soft: var(--ak-violet-100);
+  --ak-accent-soft-hover: var(--ak-violet-200);
+  --ak-accent-text: var(--ak-violet-900);
+  --ak-on-accent: var(--ak-white);
+  --ak-focus: var(--ak-violet-600);
+  --ak-select-bar: var(--ak-violet-600);
+
+  /* Semánticos comunes de superficie, texto y borde */
+  --ak-surface-page: var(--ak-paper);
+  --ak-surface-card: var(--ak-white);
+  --ak-surface-sunken: var(--ak-mist);
+  --ak-surface-overlay: rgba(28, 17, 53, 0.45);
+  --ak-text: var(--ak-ink-900);
+  --ak-text-2: var(--ak-ink-600);
+  --ak-text-muted: var(--ak-ink-500);
+  --ak-text-disabled: var(--ak-ink-400);
+  --ak-border-subtle: var(--ak-line-200);
+  --ak-border: var(--ak-line-300);
+  --ak-border-strong: var(--ak-line-500);
+
+  /* Estados semánticos */
+  --ak-success-bg: #EEF6E3;
+  --ak-success-border: #B9D99A;
+  --ak-success-fg: #3A6B12;
+  --ak-warning-bg: #FEF4DC;
+  --ak-warning-border: #F1CF7A;
+  --ak-warning-fg: #7A4A00;
+  --ak-danger-bg: #FDECEC;
+  --ak-danger-border: #F2B8B5;
+  --ak-danger-fg: #B3261E;
+  --ak-info-bg: #E8F1FC;
+  --ak-info-border: #B3CFF2;
+  --ak-info-fg: #1C5BA6;
+  --ak-neutral-bg: var(--ak-mist);
+  --ak-neutral-border: var(--ak-line-300);
+  --ak-neutral-fg: var(--ak-ink-700);
+
+  /* Paleta para gráficas y series de datos */
+  --ak-data-1: #21654D;
+  --ak-data-2: #6B46FE;
+  --ak-data-3: #C2620A;
+  --ak-data-4: #1C5BA6;
+  --ak-data-5: #B0306A;
+  --ak-data-6: #5E7A0E;
+
+  /* Tipografía: tamaños, interlineados y pesos (Nunito) */
+  --ak-text-display: 1.75rem;
+  --ak-leading-display: 2.125rem;
+  --ak-weight-display: 800;
+  --ak-text-title: 1.25rem;
+  --ak-leading-title: 1.75rem;
+  --ak-weight-title: 800;
+  --ak-text-subtitle: 1rem;
+  --ak-leading-subtitle: 1.5rem;
+  --ak-weight-subtitle: 700;
+  --ak-text-body: 0.9375rem;
+  --ak-leading-body: 1.5rem;
+  --ak-weight-body: 500;
+  --ak-text-body-read: 1rem;
+  --ak-leading-body-read: 1.6875rem;
+  --ak-weight-body-read: 500;
+  --ak-text-small: 0.8125rem;
+  --ak-leading-small: 1.25rem;
+  --ak-weight-small: 600;
+  --ak-text-micro: 0.75rem;
+  --ak-leading-micro: 1rem;
+  --ak-weight-micro: 700;
+  --ak-weight-data: 700;
+
+  /* Espaciado (escala base 4) */
+  --ak-space-1: 4px;
+  --ak-space-2: 8px;
+  --ak-space-3: 12px;
+  --ak-space-4: 16px;
+  --ak-space-5: 20px;
+  --ak-space-6: 24px;
+  --ak-space-7: 32px;
+  --ak-space-8: 40px;
+  --ak-space-9: 48px;
+  --ak-space-10: 64px;
+
+  /* Radios por jerarquía */
+  --ak-radius-panel: 24px;
+  --ak-radius-card: 16px;
+  --ak-radius-control: 12px;
+  --ak-radius-pill: 999px;
+
+  /* Elevación y sombras */
+  --ak-shadow-0: none;
+  --ak-shadow-1: 0 1px 2px rgba(28, 17, 53, 0.06);
+  --ak-shadow-pop: 0 12px 32px rgba(28, 17, 53, 0.16);
+
+  /* Movimiento */
+  --ak-dur-fast: 120ms;
+  --ak-dur: 180ms;
+  --ak-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Capas z-index */
+  --ak-z-sticky: 20;
+  --ak-z-drawer: 40;
+  --ak-z-dialog: 60;
+  --ak-z-toast: 80;
+
+  /* Objetivo táctil y separación de foco */
+  --ak-hit: 44px;
+  --ak-focus-offset: 2px;
+
+  /* Densidad cómoda (por defecto) */
+  --ak-row-h: 52px;
+  --ak-cell-py: 12px;
+  --ak-cell-px: 16px;
+}
+
+/* Sobrescritura de acento para el portal de Terapeuta */
+[data-role="terapeuta"] {
+  --ak-accent: var(--ak-leaf-600);
+  --ak-accent-hover: var(--ak-leaf-700);
+  --ak-accent-pressed: var(--ak-leaf-800);
+  --ak-accent-soft: var(--ak-leaf-100);
+  --ak-accent-soft-hover: var(--ak-leaf-200);
+  --ak-accent-text: var(--ak-leaf-700);
+  --ak-on-accent: var(--ak-white);
+  --ak-focus: var(--ak-leaf-600);
+  --ak-select-bar: var(--ak-leaf-600);
+}
+
+/* Roles aún no migrados: repiten explícitamente el acento violeta actual para que
+   un bloque anidado (diálogo, portal o boceto) dentro de otro rol no herede su acento. */
+[data-role="padre"],
+[data-role="admin"],
+[data-role="soporte"] {
+  --ak-accent: var(--ak-violet-600);
+  --ak-accent-hover: var(--ak-violet-700);
+  --ak-accent-pressed: var(--ak-violet-800);
+  --ak-accent-soft: var(--ak-violet-100);
+  --ak-accent-soft-hover: var(--ak-violet-200);
+  --ak-accent-text: var(--ak-violet-900);
+  --ak-on-accent: var(--ak-white);
+  --ak-focus: var(--ak-violet-600);
+  --ak-select-bar: var(--ak-violet-600);
+}
+
+/* Densidad compacta para agenda semanal, listados y analíticas */
+[data-density="compact"] {
+  --ak-row-h: 40px;
+  --ak-cell-py: 8px;
+  --ak-cell-px: 12px;
+}
+
+/* Respeto a preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ak-dur-fast: 0ms;
+    --ak-dur: 0ms;
+  }
+}
+
+/* Utilidades de Tailwind CSS v4 con prefijo ak- (sin redefinir tokens existentes) */
+@theme inline {
+  --color-ak-accent: var(--ak-accent);
+  --color-ak-accent-hover: var(--ak-accent-hover);
+  --color-ak-accent-pressed: var(--ak-accent-pressed);
+  --color-ak-accent-soft: var(--ak-accent-soft);
+  --color-ak-accent-soft-hover: var(--ak-accent-soft-hover);
+  --color-ak-accent-text: var(--ak-accent-text);
+  --color-ak-on-accent: var(--ak-on-accent);
+  --color-ak-focus: var(--ak-focus);
+  --color-ak-select-bar: var(--ak-select-bar);
+
+  --color-ak-surface-page: var(--ak-surface-page);
+  --color-ak-surface-card: var(--ak-surface-card);
+  --color-ak-surface-sunken: var(--ak-surface-sunken);
+  --color-ak-surface-overlay: var(--ak-surface-overlay);
+
+  --color-ak-text: var(--ak-text);
+  --color-ak-text-2: var(--ak-text-2);
+  --color-ak-text-muted: var(--ak-text-muted);
+  --color-ak-text-disabled: var(--ak-text-disabled);
+
+  --color-ak-border-subtle: var(--ak-border-subtle);
+  --color-ak-border: var(--ak-border);
+  --color-ak-border-strong: var(--ak-border-strong);
+
+  --color-ak-success-bg: var(--ak-success-bg);
+  --color-ak-success-border: var(--ak-success-border);
+  --color-ak-success-fg: var(--ak-success-fg);
+  --color-ak-warning-bg: var(--ak-warning-bg);
+  --color-ak-warning-border: var(--ak-warning-border);
+  --color-ak-warning-fg: var(--ak-warning-fg);
+  --color-ak-danger-bg: var(--ak-danger-bg);
+  --color-ak-danger-border: var(--ak-danger-border);
+  --color-ak-danger-fg: var(--ak-danger-fg);
+  --color-ak-info-bg: var(--ak-info-bg);
+  --color-ak-info-border: var(--ak-info-border);
+  --color-ak-info-fg: var(--ak-info-fg);
+  --color-ak-neutral-bg: var(--ak-neutral-bg);
+  --color-ak-neutral-border: var(--ak-neutral-border);
+  --color-ak-neutral-fg: var(--ak-neutral-fg);
+
+  --color-ak-data-1: var(--ak-data-1);
+  --color-ak-data-2: var(--ak-data-2);
+  --color-ak-data-3: var(--ak-data-3);
+  --color-ak-data-4: var(--ak-data-4);
+  --color-ak-data-5: var(--ak-data-5);
+  --color-ak-data-6: var(--ak-data-6);
+
+  --radius-ak-panel: var(--ak-radius-panel);
+  --radius-ak-card: var(--ak-radius-card);
+  --radius-ak-control: var(--ak-radius-control);
+  --radius-ak-pill: var(--ak-radius-pill);
+
+  --shadow-ak-0: var(--ak-shadow-0);
+  --shadow-ak-1: var(--ak-shadow-1);
+  --shadow-ak-pop: var(--ak-shadow-pop);
+
+  --text-ak-display: var(--ak-text-display);
+  --text-ak-display--line-height: var(--ak-leading-display);
+  --text-ak-display--font-weight: var(--ak-weight-display);
+  --text-ak-title: var(--ak-text-title);
+  --text-ak-title--line-height: var(--ak-leading-title);
+  --text-ak-title--font-weight: var(--ak-weight-title);
+  --text-ak-subtitle: var(--ak-text-subtitle);
+  --text-ak-subtitle--line-height: var(--ak-leading-subtitle);
+  --text-ak-subtitle--font-weight: var(--ak-weight-subtitle);
+  --text-ak-body: var(--ak-text-body);
+  --text-ak-body--line-height: var(--ak-leading-body);
+  --text-ak-body--font-weight: var(--ak-weight-body);
+  --text-ak-body-read: var(--ak-text-body-read);
+  --text-ak-body-read--line-height: var(--ak-leading-body-read);
+  --text-ak-body-read--font-weight: var(--ak-weight-body-read);
+  --text-ak-small: var(--ak-text-small);
+  --text-ak-small--line-height: var(--ak-leading-small);
+  --text-ak-small--font-weight: var(--ak-weight-small);
+  --text-ak-micro: var(--ak-text-micro);
+  --text-ak-micro--line-height: var(--ak-leading-micro);
+  --text-ak-micro--font-weight: var(--ak-weight-micro);
+}

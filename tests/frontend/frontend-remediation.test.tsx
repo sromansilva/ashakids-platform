@@ -11,7 +11,7 @@ const appointment = { id_reserva: 45, id_paciente: 12, id_tratamiento: 5, id_ter
 const session = { id_sesion: 9, id_reserva: 45, cita: appointment, reporte_disponible: true,
   estado_sesion: 'FINALIZADA', asistencia: 'ASISTIO', fecha_hora_inicio_real: null, fecha_hora_fin_real: null };
 const report = { id_sesion: 9, id_reporte_sesion: 1, fecha_creacion: '2026-01-01',
-  observaciones_iniciales: 'AUDITORIA guardada', objetivos_trabajados: 'Objetivo real', nivel_ayuda: 'Mínima', proximos_pasos: 'Continuar' };
+  observaciones_iniciales: 'AUDITORIA guardada', objetivos_trabajados: 'Objetivo real', nivel_ayuda: 'Mínima', proximos_pasos: 'Continuar', estado_reporte: 'BORRADOR' };
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status,
   headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) } });
 function mockApi(override?: (path: string, init: RequestInit) => Response | Promise<Response> | undefined) {
@@ -23,23 +23,69 @@ function mockApi(override?: (path: string, init: RequestInit) => Response | Prom
     return response([]);
   });
 }
-describe('Reportes profesionales persistentes, sin rediseño', () => {
-  it('consulta sesiones/reportes reales y mantiene tarjetas y plantillas', async () => {
+describe('Reportes profesionales persistentes', () => {
+  it('consulta sesiones y conserva los datos clínicos en el espacio rediseñado', async () => {
     const calls = mockApi(); renderRoute('/terapeuta/reportes', 'TERAPEUTA');
     expect(await screen.findByDisplayValue('AUDITORIA guardada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Descargar reporte PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vista previa' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar reporte PDF' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Firmar y publicar reporte' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Enviar' })).not.toBeInTheDocument();
     expect(screen.queryByText('Dra. Ana Ruiz')).not.toBeInTheDocument();
     expect(calls.mock.calls.some(([url]) => String(url).includes('/usuarios'))).toBe(false);
+  });
+  it('mantiene las acciones del reporte fuera del panel desplazable para no cubrir campos', async () => {
+    mockApi(); renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+    const saveButton = await screen.findByRole('button', { name: 'Guardar reporte' });
+    const form = saveButton.closest('form');
+    expect(form).not.toBeNull();
+
+    const narrativePanel = form!.children[0];
+    const actionBar = form!.children[1];
+    expect(narrativePanel).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    expect(narrativePanel).toContainElement(screen.getByLabelText('Próximos pasos'));
+    expect(actionBar).toHaveClass('shrink-0');
+    expect(actionBar).not.toHaveClass('sticky');
+    expect(narrativePanel).not.toContainElement(actionBar as HTMLElement);
+  });
+  it('muestra solo la insignia Firmado y la descarga en un reporte firmado', async () => {
+    mockApi(path => path === '/sesiones/9/reporte'
+      ? response({ ...report, estado_reporte: 'FIRMADO', fecha_firma: '2026-01-01T10:00:00Z' })
+      : undefined);
+    renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+    // El encabezado del espacio aparece antes de que el editor se hidrate; espera ambos estados.
+    await waitFor(() => expect(screen.getAllByText('Firmado')).toHaveLength(2));
+    expect(screen.getByRole('button', { name: 'Descargar reporte PDF' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar reporte' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Firmar y publicar reporte' })).not.toBeInTheDocument();
+  });
+  it('conserva el nivel numérico histórico en la escritura si no se elige otro', async () => {
+    const writes: unknown[] = [];
+    mockApi((path, init) => {
+      if (path !== '/sesiones/9/reporte') return undefined;
+      if (init.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        writes.push(body);
+        return response({ ...report, ...body });
+      }
+      return response({ ...report, nivel_ayuda: '1' });
+    });
+    renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+    expect(await screen.findByDisplayValue('AUDITORIA guardada')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Ayuda total' })).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText('Observaciones iniciales'), { target: { value: 'Observación actualizada' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar reporte' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ nivel_ayuda: '1' });
   });
   it('no inventa pacientes ni reportes al recibir una lista vacía', async () => {
     mockApi(path => path === '/sesiones' ? response([]) : undefined);
     renderRoute('/terapeuta/reportes', 'TERAPEUTA');
     expect(await screen.findByText(/No hay reportes guardados/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Guardar reporte' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Nuevo reporte' }));
-    expect(screen.getByRole('button', { name: 'Crear reporte' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Nuevo reporte' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Crear reporte' })).not.toBeInTheDocument();
   });
   it('crea solo para una sesión elegible y persiste los cuatro campos', async () => {
     let saved = false;
@@ -54,15 +100,23 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }));
     fireEvent.change(await screen.findByLabelText('Observaciones iniciales'), { target: { value: 'AUDITORIA edición' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar reporte' }));
-    expect(await screen.findByText('Reporte guardado en el servidor.')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Guardado/);
     const write = calls.mock.calls.find(([, init]) => init?.method === 'PUT');
     expect(JSON.parse(String(write?.[1]?.body))).toEqual({ observaciones_iniciales: 'AUDITORIA edición', objetivos_trabajados: '', nivel_ayuda: '', proximos_pasos: '' });
   });
   it('excluye sesiones programadas y con inasistencia del selector', async () => {
-    mockApi(path => path === '/sesiones' ? response([{ ...session, reporte_disponible: false, asistencia: 'NO_ASISTIO' }, { ...session, id_sesion: 10, estado_sesion: 'PROGRAMADA', reporte_disponible: false }]) : undefined);
+    mockApi(path => path === '/sesiones' ? response([
+      { ...session, reporte_disponible: false, asistencia: 'NO_ASISTIO' },
+      { ...session, id_sesion: 10, estado_sesion: 'PROGRAMADA', reporte_disponible: false },
+      { ...session, id_sesion: 11, reporte_disponible: false },
+    ]) : undefined);
     renderRoute('/terapeuta/reportes', 'TERAPEUTA'); await screen.findByText(/No hay reportes guardados/);
     fireEvent.click(screen.getByRole('button', { name: 'Nuevo reporte' }));
-    expect(screen.getAllByRole('option')).toHaveLength(1);
+    const sessionSelect = within(screen.getByRole('dialog', { name: 'Nuevo reporte' }))
+      .getByLabelText('Sesión', { exact: true });
+    expect(within(sessionSelect).getAllByRole('option')).toHaveLength(2);
+    expect(within(sessionSelect).getByRole('option', { name: /#11/ })).toBeInTheDocument();
+    expect(within(sessionSelect).queryByRole('option', { name: /#9|#10/ })).not.toBeInTheDocument();
   });
   it('conserva el borrador tras conflicto, sin mostrar guardado ficticio', async () => {
     mockApi((path, init) => path.endsWith('/reporte') && init.method === 'PUT' ? response({ detail: 'Transición inválida' }, 409) : undefined);
@@ -71,7 +125,7 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar reporte' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Transición inválida');
     expect(screen.getByDisplayValue('Borrador conservado')).toBeInTheDocument();
-    expect(screen.queryByText('Reporte guardado en el servidor.')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveTextContent(/^Guardado/);
   });
   it('bloquea doble envío mientras la escritura responde lentamente', async () => {
     let finish!: (value: Response) => void;
@@ -80,8 +134,11 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
     const button = screen.getByRole('button', { name: 'Guardar reporte' });
     fireEvent.click(button); fireEvent.click(button);
     await waitFor(() => expect(calls.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'Guardando reporte…' })).toBeDisabled();
-    finish(response(report)); await screen.findByText('Reporte guardado en el servidor.');
+    const pendingButton = screen.getByRole('button', { name: 'Guardando reporte…' });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveTextContent('Guardando…');
+    finish(response(report));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Guardado/));
   });
   it('muestra desconexión y reintento sin recurrir a mocks', async () => {
     mockApi(); const originalRead = vi.mocked(fetch).getMockImplementation()!;
@@ -139,17 +196,22 @@ describe('Coherencia de identidad, permisos y vocabulario', () => {
   });
   it('un terapeuta sin asignaciones no recibe pacientes demostrativos', async () => {
     mockApi(); renderRoute('/terapeuta/pacientes', 'TERAPEUTA');
-    expect(await screen.findByText(/Sin pacientes autorizados/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Aún no tienes pacientes asignados' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abrir expediente' })).not.toBeInTheDocument();
   });
   it('el expediente consulta sesiones por el identificador real, nunca por el índice', async () => {
     const calls = mockApi(path => path === '/pacientes' ? response([{ id_paciente: 12, nombres_paciente: 'AUDITORIA', apellidos_paciente: 'Paciente', fecha_nacimiento: '2020-01-01', activo: true }]) : undefined);
     renderRoute('/terapeuta/pacientes', 'TERAPEUTA');
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }));
-    expect(screen.getByText(/Consulta el reporte y el plan de cada atención/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Sesiones$/ }));
+    expect(screen.getByRole('heading', { name: 'Actividad reciente' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Sesiones/ }));
     expect(await screen.findByRole('button', { name: /Sesión #9/ })).toBeInTheDocument();
-    expect(calls.mock.calls.some(([url]) => String(url).includes('paciente=12') && String(url).includes('contexto=true'))).toBe(true);
+    const historyRequest = calls.mock.calls
+      .map(([url]) => new URL(String(url)))
+      .find(url => url.pathname.endsWith('/sesiones') && url.searchParams.has('id_paciente'));
+    expect(historyRequest?.searchParams.get('id_paciente')).toBe('12');
+    expect(historyRequest?.searchParams.has('paciente')).toBe(false);
+    expect(historyRequest?.searchParams.has('contexto')).toBe(false);
     expect(screen.queryByText('28 Jul 2026')).not.toBeInTheDocument();
   });
   it.each([['M', 'Masculino'], ['F', 'Femenino'], ['OTRO', 'Otro'], ['Otro', 'Otro'], ['Masculino', 'Masculino'], ['Femenino', 'Femenino'], ['desconocido', ''], ['', '']])('normaliza %s sin asignar un sexo distinto', (input, expected) => expect(normalizePatientSex(input)).toBe(expected));

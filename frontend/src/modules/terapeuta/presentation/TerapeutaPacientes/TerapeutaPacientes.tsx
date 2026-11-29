@@ -1,9 +1,16 @@
-import { ChevronLeft, Eye, Video, Search, Calendar, FileText } from 'lucide-react';
+import { ChevronLeft, Eye, Search } from 'lucide-react';
 import { useTerapeutaPacientes } from './useTerapeutaPacientes';
 import { PatientClinicalHistory } from './PatientClinicalHistory';
 import { PatientTreatmentStatus } from './PatientTreatmentStatus';
-import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 import { Btn } from '@/shared/presentation/components/common/Btn';
+import { EmptyState, ErrorState, SkeletonList } from '@/shared/presentation/components/common/StateViews';
+import { Field } from '@/shared/presentation/components/common/Field';
+import { TextInput } from '@/shared/presentation/components/common/FormControls';
+import { StatusBadge } from '@/shared/presentation/components/common/StatusBadge';
+import { TabPanel, Tabs, type TabItem } from '@/shared/presentation/components/common/Tabs';
+import { patientActiveStatusTone } from '@/shared/presentation/components/common/statusTone';
+
+type PatientTab = 'resumen' | 'sesiones' | 'reportes';
 
 export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPacientes>[0]) {
   const {
@@ -19,194 +26,233 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
     patientsList,
   } = useTerapeutaPacientes(props);
 
-  const p = patientsList.find((row) => row.id === selected);
-  const feedback = (
-    <RemoteFeedback
-      pending={query.isPending}
-      error={query.error || sessions.error || appointments.error}
-      retry={() => {
-        void query.refetch();
-        void sessions.refetch();
-        void appointments.refetch();
-      }}
-    />
-  );
+  const patient = patientsList.find((row) => row.id === selected);
+  const matchingPatients = patientsList.filter((row) => row.name.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es')));
+  const filtered = appointments.isSuccess && !appointments.error
+    ? [...matchingPatients].sort((left, right) => (left.nextSessionAt ?? Number.POSITIVE_INFINITY) - (right.nextSessionAt ?? Number.POSITIVE_INFINITY))
+    : matchingPatients;
+  const retrySessions = () => void sessions.refetch();
+  const retryAppointments = () => void appointments.refetch();
 
-  if (p) {
+  if (patient) {
+    const patientSessions = (sessions.data ?? []).filter((session) => session.cita.id_paciente === patient.id);
+    const tabItems: TabItem[] = [
+      { value: 'resumen', label: 'Resumen' },
+      {
+        value: 'sesiones',
+        label: 'Sesiones',
+        ...(sessions.isSuccess && !sessions.error
+          ? { count: patientSessions.length, countLabel: patientSessions.length + ' sesiones' }
+          : {}),
+      },
+      {
+        value: 'reportes',
+        label: 'Reportes',
+        ...(sessions.isSuccess && !sessions.error
+          ? {
+              count: patientSessions.filter((session) => session.reporte_disponible).length,
+              countLabel: patientSessions.filter((session) => session.reporte_disponible).length + ' reportes',
+            }
+          : {}),
+      },
+    ];
+    const activeStatus = patientActiveStatusTone(patient.active);
+
     return (
-      <div className="therapist-page w-full px-4 py-4 text-[#1C1135] sm:px-6 sm:py-5 xl:px-8">
-        <Btn variant="ghost" className="mb-5 inline-flex items-center gap-2 font-bold text-[#6B46FE]" onClick={() => setSelected(null)}>
-          <ChevronLeft size={18} />
-          Volver a pacientes
-        </Btn>
-        {feedback}
-        <header className="therapist-animate bg-white rounded-3xl p-5 sm:p-6 mb-5 border border-[#E8E5F4] shadow-sm">
-          <div className="flex gap-4 items-center justify-between flex-wrap pb-6 border-b border-[#E8E5F4]">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-[#6B46FE] text-white font-extrabold text-xl flex items-center justify-center shrink-0 shadow-md">
-                {p.av}
-              </div>
-              <div className="min-w-0">
-                <h1 className="font-black text-2xl text-[#1C1135] break-words">{p.name}</h1>
-                <p className="text-sm text-[#615274] mt-0.5">
-                  {p.age} años · <span className="text-[#16A34A] font-bold">● {p.status}</span>
-                </p>
-              </div>
-            </div>
-            <Btn onClick={() => setExpTab('sesiones')} className="bg-[#6B46FE] hover:bg-[#5833EA] text-white">
-              <Video size={16} />
-              Ver sesiones
+      <div className="therapist-page w-full min-w-0 space-y-5 px-4 py-4 text-ak-text sm:px-6 sm:py-5 xl:px-8">
+        <header className="sticky top-0 z-(--ak-z-sticky) -mx-4 border-b border-ak-border-subtle bg-ak-surface-page px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 xl:-mx-8 xl:px-8">
+          <div className="mb-3">
+            <Btn
+              variant="ghost"
+              leadingIcon={<ChevronLeft size={16} />}
+              onClick={() => setSelected(null)}
+            >
+              Volver a Pacientes
             </Btn>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-6">
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-[#EDE9FE] text-[#6B46FE] flex items-center justify-center shrink-0">
-                <Calendar size={20} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#615274]">Próxima sesión</p>
-                <p className="text-base font-extrabold text-[#1C1135] mt-0.5">{p.nextSession || "Por programar"}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
-                <FileText size={20} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#615274]">Sesiones atendidas</p>
-                <p className="text-base font-extrabold text-[#1C1135] mt-0.5">{p.sessions}</p>
+          <div className="grid gap-3 rounded-ak-card border-l-[3px] border-ak-select-bar bg-ak-accent-soft p-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)] sm:items-center sm:p-4">
+            <div className="min-w-0">
+              <h1 className="break-words text-ak-title text-ak-text">{patient.name}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-ak-small text-ak-text-2">
+                  <span className="tabular-nums">{patient.age}</span> años
+                </span>
+                <StatusBadge tone={activeStatus.tone} size="sm">{activeStatus.label}</StatusBadge>
               </div>
             </div>
-            <PatientTreatmentStatus patientId={p.id} />
+            <PatientTreatmentStatus patientId={patient.id} />
+            <div className="min-w-0">
+              <p className="text-ak-small font-bold text-ak-text-2">Próxima sesión</p>
+              <p className="mt-1 break-words text-ak-small font-bold text-ak-text tabular-nums">
+                {patient.nextSession}
+              </p>
+            </div>
           </div>
         </header>
 
-        <nav aria-label="Expediente" className="flex gap-2 mb-6 flex-wrap">
-          {(['resumen', 'sesiones', 'reportes'] as const).map((tab) => (
-            <button
-              key={tab}
-              aria-pressed={expTab === tab}
-              onClick={() => setExpTab(tab)}
-              className={`px-6 py-2.5 rounded-full font-bold text-sm transition-all cursor-pointer ${
-                expTab === tab
-                  ? 'bg-[#6B46FE] text-white shadow-sm'
-                  : 'bg-white border border-[#E8E5F4] text-[#615274] hover:bg-violet-50'
-              }`}
-            >
-              {tab === 'resumen' ? 'Resumen' : tab === 'sesiones' ? 'Sesiones' : 'Reportes'}
-            </button>
-          ))}
-        </nav>
-
-        {expTab === 'resumen' && (
-          <div className="space-y-4">
-            <div>
-              <h2 className="text-lg font-extrabold text-[#1C1135]">Reportes y planes del paciente</h2>
-              <p className="text-sm text-[#615274]">Consulta el reporte y el plan de cada atención.</p>
-            </div>
-            <PatientClinicalHistory key={`summary-${p.id}`} patientId={p.id} reportsOnly />
-          </div>
+        {sessions.error && (
+          <ErrorState
+            title="No se pudieron cargar los contadores de sesiones"
+            description="El expediente sigue disponible. Vuelve a intentarlo para actualizar los contadores."
+            onRetry={retrySessions}
+            retrying={sessions.isFetching}
+          />
         )}
-        {expTab === 'sesiones' && <PatientClinicalHistory key={`sessions-${p.id}`} patientId={p.id} />}
-        {expTab === 'reportes' && <PatientClinicalHistory key={`reports-${p.id}`} patientId={p.id} reportsOnly />}
+        {appointments.error && (
+          <ErrorState
+            title="No se pudo cargar la próxima sesión"
+            description="Vuelve a intentarlo para actualizar la fecha de la cita."
+            onRetry={retryAppointments}
+            retrying={appointments.isFetching}
+          />
+        )}
+
+        <Tabs
+          ariaLabel={'Expediente de ' + patient.name}
+          items={tabItems}
+          value={expTab}
+          onValueChange={(value) => setExpTab(value as PatientTab)}
+          variant="underline"
+        >
+          <TabPanel value="resumen" className="min-w-0">
+            <div className="space-y-5">
+              <section className="space-y-3">
+                <div>
+                  <h2 className="text-ak-subtitle text-ak-text">Actividad reciente</h2>
+                  <p className="mt-1 text-ak-body text-ak-text-2">Últimas sesiones y su estado de reporte.</p>
+                </div>
+                <PatientClinicalHistory patientId={patient.id} mode="recent" />
+              </section>
+            </div>
+          </TabPanel>
+          <TabPanel value="sesiones" className="min-w-0">
+            <PatientClinicalHistory patientId={patient.id} mode="sessions" />
+          </TabPanel>
+          <TabPanel value="reportes" className="min-w-0">
+            <PatientClinicalHistory patientId={patient.id} mode="reports" />
+          </TabPanel>
+        </Tabs>
       </div>
     );
   }
 
-  const filtered = patientsList.filter((row) => row.name.toLowerCase().includes(search.toLowerCase()));
-
   return (
-    <div className="therapist-page w-full px-4 py-4 text-[#1C1135] sm:px-6 sm:py-5 xl:px-8">
-      {/* Header */}
-      <header className="therapist-animate mb-5 flex flex-col gap-4 rounded-3xl border border-[#E8E5F4] bg-gradient-to-r from-white to-[#F8F6FF] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 shadow-sm">
+    <div data-density="compact" className="therapist-page w-full min-w-0 space-y-5 px-4 py-4 text-ak-text sm:px-6 sm:py-5 xl:px-8">
+      <header className="flex flex-col gap-4 rounded-ak-panel border border-ak-border-subtle bg-ak-surface-card p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
         <div>
-          <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">Pacientes</h1>
-          <p className="text-sm font-bold text-[#615274] mt-1">
-            {patientsList.length} paciente{patientsList.length === 1 ? '' : 's'} activo{patientsList.length === 1 ? '' : 's'}
-          </p>
+          <h1 className="text-ak-display text-ak-text">Pacientes</h1>
+          {query.isSuccess && (
+            <p className="mt-1 text-ak-small text-ak-text-2">
+              <span className="tabular-nums">{patientsList.length}</span>{' '}
+              {patientsList.length === 1 ? 'paciente asignado' : 'pacientes asignados'}
+            </p>
+          )}
         </div>
-        <div className="relative w-full sm:w-80 xl:w-96">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
-          <input
-            type="text"
-            placeholder="Buscar paciente…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-white border border-[#E8E5F4] text-sm text-[#1C1135] placeholder:text-[#9E95B7] focus:outline-none focus:ring-2 focus:ring-[#6B46FE] shadow-sm"
-          />
+        <div className="w-full sm:max-w-sm">
+          <Field label="Buscar pacientes">
+            {({ id }) => (
+              <div className="relative">
+                <Search aria-hidden="true" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ak-text-2" />
+                <TextInput
+                  id={id}
+                  type="search"
+                  placeholder="Escribe un nombre"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            )}
+          </Field>
         </div>
       </header>
 
-      {feedback}
-
-      {query.isSuccess && !query.error && !filtered.length && (
-        <div className="bg-white rounded-3xl p-8 border border-[#E8E5F4] text-center my-6">
-          <p className="text-sm font-bold text-[#615274]">Sin pacientes autorizados que coincidan con la búsqueda.</p>
-        </div>
+      {sessions.error && (
+        <ErrorState
+          title="No se pudieron cargar los contadores de sesiones"
+          description="El listado sigue disponible. Vuelve a intentarlo para actualizar los datos de sesión."
+          onRetry={retrySessions}
+          retrying={sessions.isFetching}
+        />
+      )}
+      {appointments.error && (
+        <ErrorState
+          title="No se pudieron cargar las próximas sesiones"
+          description="El listado sigue disponible. Vuelve a intentarlo para actualizar las fechas."
+          onRetry={retryAppointments}
+          retrying={appointments.isFetching}
+        />
       )}
 
-      {/* Patient List */}
-      <div className="space-y-3 mb-5">
-        {filtered.map((row) => (
-          <div
-            key={row.id}
-            className="therapist-animate therapist-hover-card bg-white rounded-2xl p-4 sm:p-5 border border-[#E8E5F4] shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 hover:border-violet-300 transition-all"
-          >
-            {/* Identity */}
-            <div className="flex items-center gap-4 min-w-[220px]">
-              <div className="w-14 h-14 rounded-full bg-[#6B46FE] text-white font-extrabold text-lg flex items-center justify-center shrink-0 shadow-sm">
-                {row.av}
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-lg font-black text-[#1C1135] truncate">{row.name}</h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-[#615274]">{row.age} años</span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DCFCE7] text-[#16A34A]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
-                    Activo
-                  </span>
-                </div>
-              </div>
-            </div>
+      {query.isPending ? (
+        <SkeletonList count={5} label="Cargando pacientes…" />
+      ) : query.error ? (
+        <ErrorState
+          title="No se pudieron cargar los pacientes"
+          description="Vuelve a intentarlo para consultar los expedientes asignados."
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      ) : patientsList.length === 0 ? (
+        <EmptyState
+          title="Aún no tienes pacientes asignados"
+          description="Los expedientes que te asignen aparecerán aquí."
+        />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          title="No hay pacientes que coincidan con la búsqueda"
+          description="Prueba con otro nombre."
+          compact
+        />
+      ) : (
+        <ol aria-label="Pacientes asignados" className="divide-y divide-ak-border-subtle border-y border-ak-border-subtle bg-ak-surface-card">
+          {filtered.map((row) => {
+            const activeStatus = patientActiveStatusTone(row.active);
+            const isSelected = selected === row.id;
+            return (
+              <li
+                key={row.id}
+                className={isSelected ? 'border-l-[3px] border-ak-select-bar bg-ak-accent-soft' : ''}
+              >
+                <article className="grid min-w-0 gap-4 px-[var(--ak-cell-px)] py-[var(--ak-cell-py)] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_auto] sm:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ak-accent-soft text-ak-accent-text text-ak-small font-bold">
+                      {row.av}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="break-words text-ak-subtitle text-ak-text">{row.name}</h2>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="text-ak-small text-ak-text-2">
+                          <span className="tabular-nums">{row.age}</span> años
+                        </span>
+                        <StatusBadge tone={activeStatus.tone} size="sm">{activeStatus.label}</StatusBadge>
+                      </div>
+                    </div>
+                  </div>
 
-            {/* Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 min-w-0 px-0 lg:px-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#EDE9FE] text-[#6B46FE] flex items-center justify-center shrink-0">
-                  <Calendar size={18} />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold text-[#615274]">Próxima sesión</p>
-                  <p className="text-sm font-extrabold text-[#1C1135] mt-0.5">{row.nextSession || "Por programar"}</p>
-                </div>
-              </div>
+                  <div className="min-w-0">
+                    <p className="text-ak-small font-bold text-ak-text-2">Próxima sesión</p>
+                    <p className="mt-1 break-words text-ak-small text-ak-text tabular-nums">{row.nextSession}</p>
+                  </div>
 
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0">
-                  <FileText size={18} />
-                </div>
-                <div>
-                  <p className="text-[11px] font-bold text-[#615274]">Sesiones atendidas</p>
-                  <p className="text-sm font-extrabold text-[#1C1135] mt-0.5">{row.sessions}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* CTA Button */}
-            <button
-              onClick={() => {
-                setSelected(row.id);
-                setExpTab('resumen');
-              }}
-              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-extrabold text-sm shadow-sm transition-all active:scale-[.98] cursor-pointer shrink-0"
-            >
-              <Eye size={17} />
-              Abrir expediente
-            </button>
-          </div>
-        ))}
-      </div>
-
+                  <Btn
+                    variant="outline"
+                    size="md"
+                    className="w-full sm:w-auto"
+                    leadingIcon={<Eye size={16} />}
+                    onClick={() => {
+                      setSelected(row.id);
+                      setExpTab('resumen');
+                    }}
+                  >
+                    Abrir expediente
+                  </Btn>
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 }

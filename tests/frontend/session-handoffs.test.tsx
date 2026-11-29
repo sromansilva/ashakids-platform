@@ -128,11 +128,13 @@ describe('editor del reporte', () => {
     await waitFor(() => expect(sign).toBeEnabled());
     fireEvent.click(sign);
     expect(signed).toBe(0);
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('irreversible');
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    const confirmation = screen.getByRole('dialog', { name: 'Confirmar firma del reporte' });
+    expect(confirmation).toHaveTextContent('irreversible');
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancelar' }));
     expect(signed).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y publicar reporte' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, firmar y publicar' }));
+    const secondConfirmation = screen.getByRole('dialog', { name: 'Confirmar firma del reporte' });
+    fireEvent.click(within(secondConfirmation).getByRole('button', { name: 'Firmar y publicar' }));
     await waitFor(() => expect(signed).toBe(1));
   });
 });

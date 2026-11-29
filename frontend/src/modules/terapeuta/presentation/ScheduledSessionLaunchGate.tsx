@@ -82,25 +82,26 @@ export function ScheduledSessionLaunchGate() {
     : null;
   const remainingSeconds = Number.isFinite(startMs) ? Math.max(0, Math.ceil((startMs - now) / 1000)) : 0;
   const title = destination === 'meet' ? 'Google Meet' : 'Panel clínico';
+  const dataRole = role === 'ADMIN' ? 'admin' : 'terapeuta';
   const agendaPath = role === 'ADMIN' ? '/admin/citas' : '/terapeuta/agenda';
 
   if (!validId || !destination) {
-    return <LaunchMessage title="No se pudo preparar la sesión" message="La cita o el destino de inicio no son válidos." agendaPath={agendaPath} />;
+    return <LaunchMessage title="No se pudo preparar la sesión" message="La cita o el destino de inicio no son válidos." agendaPath={agendaPath} dataRole={dataRole} />;
   }
   if (appointment.isPending) {
-    return <LaunchMessage title="Preparando la sesión" message="Estamos comprobando la cita y su hora de inicio." agendaPath={agendaPath} />;
+    return <LaunchMessage title="Preparando la sesión" message="Estamos comprobando la cita y su hora de inicio." agendaPath={agendaPath} dataRole={dataRole} />;
   }
   if (appointment.error || !appointment.data || !Number.isFinite(startMs)) {
-    return <LaunchMessage title="No se pudo preparar la sesión" message="No pudimos comprobar la cita. Vuelve a la agenda e inténtalo de nuevo." agendaPath={agendaPath} />;
+    return <LaunchMessage title="No se pudo preparar la sesión" message="No pudimos comprobar la cita. Vuelve a la agenda e inténtalo de nuevo." agendaPath={agendaPath} dataRole={dataRole} />;
   }
   if (launchError) {
-    return <LaunchMessage title="La cita necesita revisión" message={launchError} agendaPath={agendaPath} />;
+    return <LaunchMessage title="La cita necesita revisión" message={launchError} agendaPath={agendaPath} dataRole={dataRole} />;
   }
 
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
   return (
-    <main className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" aria-live="polite">
+    <main data-role={dataRole} className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" aria-live="polite">
       <section className="w-full max-w-lg rounded-3xl border border-[#E8E5F4] bg-white p-7 text-center shadow-sm">
         <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Ashakids · inicio programado</p>
         <h1 className="mt-3 text-2xl font-black">{title} se abrirá a la hora de la cita</h1>
@@ -119,9 +120,9 @@ export function ScheduledSessionLaunchGate() {
   );
 }
 
-function LaunchMessage({ title, message, agendaPath }: { title: string; message: string; agendaPath: string }) {
+function LaunchMessage({ title, message, agendaPath, dataRole }: { title: string; message: string; agendaPath: string; dataRole: 'admin' | 'terapeuta' }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" role="alert">
+    <main data-role={dataRole} className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" role="alert">
       <section className="w-full max-w-lg rounded-3xl border border-[#E8E5F4] bg-white p-7 text-center shadow-sm">
         <h1 className="text-xl font-black">{title}</h1>
         <p className="mt-3 text-sm text-[#615274]">{message}</p>

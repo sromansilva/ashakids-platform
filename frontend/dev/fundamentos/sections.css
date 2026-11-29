@@ -1,0 +1,277 @@
+/* Grids y muestras de color */
+.ak-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--ak-space-3);
+}
+
+.ak-leaf-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--ak-space-2);
+}
+
+.ak-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ak-space-3);
+  padding: var(--ak-space-3);
+  background-color: var(--ak-surface-card);
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  min-width: 0;
+}
+
+.ak-swatch-chip {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--ak-radius-control);
+  border: 1px solid var(--ak-border);
+}
+
+.ak-swatch-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ak-leaf-tile {
+  background-color: var(--ak-surface-card);
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ak-leaf-color {
+  height: 44px;
+  border-bottom: 1px solid var(--ak-border-subtle);
+}
+
+.ak-leaf-info {
+  padding: var(--ak-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Estados */
+.ak-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--ak-space-3);
+}
+
+.ak-status-card {
+  border-radius: var(--ak-radius-card);
+  border: 1px solid;
+  padding: var(--ak-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-2);
+}
+
+.ak-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ak-space-1);
+  padding: 4px var(--ak-space-3);
+  border-radius: var(--ak-radius-pill);
+  border: 1px solid;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  width: fit-content;
+}
+
+/* Tipografía */
+.ak-type-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  overflow: hidden;
+}
+
+.ak-type-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--ak-space-4);
+  padding: var(--ak-space-4);
+  background-color: var(--ak-surface-card);
+  border-bottom: 1px solid var(--ak-border-subtle);
+  align-items: baseline;
+}
+
+.ak-type-row:last-child {
+  border-bottom: none;
+}
+
+/* Escalas */
+.ak-scales-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--ak-space-4);
+}
+
+.ak-space-row {
+  display: grid;
+  grid-template-columns: 112px 52px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ak-space-3);
+}
+
+.ak-space-bar {
+  height: 16px;
+  background-color: var(--ak-accent-soft);
+  border: 1px solid var(--ak-accent);
+  border-radius: 6px;
+}
+
+.ak-radius-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--ak-space-3);
+}
+
+.ak-radius-demo {
+  padding: var(--ak-space-4);
+  background-color: var(--ak-surface-card);
+  border: 1.5px solid var(--ak-border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-1);
+}
+
+.ak-elevation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--ak-space-4);
+  padding: var(--ak-space-4);
+  background-color: var(--ak-surface-page);
+  border-radius: var(--ak-radius-card);
+  border: 1px solid var(--ak-border-subtle);
+}
+
+.ak-elevation-box {
+  background-color: var(--ak-surface-card);
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-card);
+  padding: var(--ak-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak-space-1);
+}
+
+.ak-focus-demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ak-space-4);
+  align-items: flex-end;
+}
+
+/* Marcador de selección */
+.ak-listbox {
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  background-color: var(--ak-surface-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ak-listbox-option {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ak-space-3);
+  min-height: 52px;
+  padding: var(--ak-space-3) var(--ak-space-4);
+  padding-left: calc(var(--ak-space-4) + 3px);
+  border-bottom: 1px solid var(--ak-border-subtle);
+  background-color: var(--ak-surface-card);
+  cursor: pointer;
+  transition: background-color var(--ak-dur-fast, 120ms) var(--ak-ease, cubic-bezier(.2,0,0,1));
+}
+
+.ak-listbox-option:last-child {
+  border-bottom: none;
+}
+
+.ak-listbox-option:hover {
+  background-color: var(--ak-surface-page);
+}
+
+.ak-listbox-option[aria-selected="true"] {
+  background-color: var(--ak-accent-soft);
+}
+
+.ak-listbox-option[aria-selected="true"]:hover {
+  background-color: var(--ak-accent-soft-hover);
+}
+
+.ak-listbox-option[aria-selected="true"]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--ak-select-bar);
+}
+
+.ak-listbox-option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Tabla de densidad */
+.ak-table-wrap {
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  overflow-x: auto;
+  background-color: var(--ak-surface-card);
+}
+
+.ak-density-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 640px;
+}
+
+.ak-density-table thead {
+  background-color: var(--ak-surface-sunken);
+  border-bottom: 1px solid var(--ak-border);
+}
+
+.ak-density-table th {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--ak-text-2);
+}
+
+.ak-density-table td {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ak-text);
+  border-bottom: 1px solid var(--ak-border-subtle);
+}
+
+.ak-density-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ak-density-table tbody tr {
+  height: var(--ak-row-h);
+}
+
+.ak-density-table th,
+.ak-density-table td {
+  padding: var(--ak-cell-py) var(--ak-cell-px);
+}

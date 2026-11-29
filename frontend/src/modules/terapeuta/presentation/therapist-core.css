@@ -1,0 +1,413 @@
+/* therapist.css - Clean Asha Therapist Theme */
+.professional-toolbar { display: none; }
+
+[data-role="terapeuta"] .therapist-skip-link {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + var(--ak-space-3));
+  left: var(--ak-space-3);
+  z-index: var(--ak-z-toast);
+  padding: var(--ak-space-3) var(--ak-space-4);
+  transform: translateY(-180%);
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+  color: var(--ak-text);
+  box-shadow: var(--ak-shadow-pop);
+  font-weight: 700;
+}
+
+[data-role="terapeuta"] .therapist-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--ak-focus);
+  outline-offset: var(--ak-focus-offset);
+}
+
+[data-role="terapeuta"] :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--ak-focus);
+  outline-offset: var(--ak-focus-offset);
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button {
+  min-height: var(--ak-hit);
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button[aria-current="page"] {
+  background: var(--ak-accent-soft);
+  color: var(--ak-text);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button[aria-current="page"]::before {
+  position: absolute;
+  inset-block: var(--ak-space-2);
+  left: 0;
+  width: 3px;
+  border-radius: 0 var(--ak-radius-pill) var(--ak-radius-pill) 0;
+  background: var(--ak-select-bar);
+  content: "";
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button[aria-current="page"] .sidebar-nav-icon {
+  color: var(--ak-accent);
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button:not([aria-current="page"]) {
+  color: var(--ak-text-2);
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button:not([aria-current="page"]) .sidebar-nav-icon {
+  color: var(--ak-text-muted);
+}
+
+[data-role="terapeuta"] aside.therapist-sidebar nav button:not([aria-current="page"]):hover {
+  background: var(--ak-accent-soft-hover);
+  color: var(--ak-accent-hover);
+}
+
+[data-role="terapeuta"] main > header[aria-label="Barra superior del terapeuta"] {
+  position: relative;
+  border-bottom: 1px solid var(--ak-border-subtle);
+  background: var(--ak-surface-card);
+  color: var(--ak-text);
+  box-shadow: none;
+}
+
+[data-role="terapeuta"] .notification-center__trigger {
+  min-height: var(--ak-hit);
+  border-color: var(--ak-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+  color: var(--ak-text-2);
+  box-shadow: var(--ak-shadow-0);
+}
+
+[data-role="terapeuta"] .notification-center__trigger:hover {
+  border-color: var(--ak-border);
+  background: var(--ak-accent-soft);
+  color: var(--ak-accent);
+}
+
+[data-role="terapeuta"] .notification-center__trigger > span:first-child,
+[data-role="terapeuta"] .notification-center__count {
+  background: var(--ak-accent-soft);
+  color: var(--ak-accent-text);
+}
+
+[data-role="terapeuta"] .notification-center__panel {
+  z-index: var(--ak-z-dialog);
+  max-height: calc(100dvh - 72px - var(--ak-space-2) - var(--ak-space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-color: var(--ak-border);
+  border-radius: var(--ak-radius-card);
+  background: var(--ak-surface-card);
+  color: var(--ak-text);
+  box-shadow: var(--ak-shadow-pop);
+}
+
+[data-role="terapeuta"] .notification-center__panel h2 {
+  color: var(--ak-text);
+}
+
+[data-role="terapeuta"] .notification-center__panel input[type="checkbox"] {
+  accent-color: var(--ak-accent);
+}
+
+[data-role="terapeuta"] .notification-center__panel button {
+  border: 1px solid var(--ak-border-strong);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+  color: var(--ak-text);
+  box-shadow: var(--ak-shadow-0);
+}
+
+[data-role="terapeuta"] .notification-center__panel button:hover:not(:disabled) {
+  border-color: var(--ak-accent);
+  background: var(--ak-accent-soft);
+  color: var(--ak-accent-text);
+}
+
+[data-role="terapeuta"] .notification-center__panel button:disabled {
+  border-color: var(--ak-border);
+  background: var(--ak-surface-sunken);
+  color: var(--ak-text-disabled);
+}
+
+[data-role="terapeuta"] .professional-content {
+  padding-bottom: calc(var(--ak-hit) * 2 + var(--ak-space-7) + env(safe-area-inset-bottom));
+}
+
+[data-role="terapeuta"] .landing-assistant-dock {
+  right: var(--ak-space-3);
+  gap: var(--ak-space-2);
+}
+
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-control,
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-ashi,
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-whatsapp {
+  width: var(--ak-hit);
+  min-width: var(--ak-hit);
+  height: var(--ak-hit);
+}
+
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-label {
+  display: none;
+}
+
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-ashi img,
+[data-role="terapeuta"] .landing-assistant-dock .landing-dock-whatsapp svg {
+  width: 28px;
+  height: 28px;
+}
+
+@media (max-width: 767px) {
+  [data-role="terapeuta"] .notification-center__panel {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + var(--ak-space-10));
+    right: var(--ak-space-2);
+    width: min(420px, calc(100vw - var(--ak-space-4)));
+    max-width: none;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ak-space-10) - var(--ak-space-4));
+    margin-top: 0;
+    overflow-y: auto;
+  }
+
+  [data-role="terapeuta"] .notification-center__panel :is(button, a) {
+    min-height: var(--ak-hit);
+  }
+
+  [data-role="terapeuta"] .notification-center__panel label {
+    min-height: var(--ak-hit);
+  }
+}
+
+.asha-professional {
+  color: #1c1135;
+  background:
+    radial-gradient(ellipse at 85% 2%, rgb(237 233 254 / 62%), transparent 44%),
+    radial-gradient(ellipse at 12% 88%, rgb(255 237 213 / 52%), transparent 42%),
+    #f7f8fc !important;
+}
+
+@media (min-width: 768px) {
+  .asha-professional {
+    color: #1C1135;
+    background:
+      radial-gradient(ellipse at 90% 4%, rgb(237 233 254 / 52%), transparent 40%),
+      radial-gradient(ellipse at 10% 92%, rgb(255 237 213 / 44%), transparent 38%),
+      #F8F7FC !important;
+  }
+  .asha-professional ::selection {
+    background: #EDE9FE;
+    color: #4C1D95;
+  }
+  [data-role="terapeuta"] :is(input, textarea) {
+    caret-color: var(--ak-accent);
+  }
+  [data-role="terapeuta"] :is(button, a, input, textarea, select):focus-visible {
+    outline: 2px solid var(--ak-focus);
+    outline-offset: var(--ak-focus-offset);
+  }
+  .professional-content {
+    padding: 0;
+  }
+  .professional-content > :is(section, div) { scroll-margin-top: 84px; }
+  .professional-content .overflow-y-auto {
+    scrollbar-width: thin;
+    scrollbar-color: #D1D5DB transparent;
+  }
+}
+
+@media (min-width: 768px) {
+  .asha-professional > aside.therapist-sidebar,
+  aside.therapist-sidebar {
+    width: 252px !important;
+    height: 100vh;
+    margin: 0;
+    border: 0;
+    border-right: 1px solid #e8e5f4;
+    border-radius: 0;
+    box-shadow: none;
+    transition: width .32s cubic-bezier(.22,.61,.36,1), flex-basis .32s cubic-bezier(.22,.61,.36,1);
+  }
+
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed,
+  aside.therapist-sidebar.sidebar--collapsed {
+    width: 88px !important;
+    flex: 0 0 88px !important;
+    flex-basis: 88px !important;
+    overflow-x: hidden;
+    transition: width .32s cubic-bezier(.22,.61,.36,1), flex-basis .32s cubic-bezier(.22,.61,.36,1), box-shadow .22s ease;
+  }
+
+  .asha-professional > aside.therapist-sidebar > div:first-child,
+  aside.therapist-sidebar > div:first-child {
+    display: flex;
+    height: 72px;
+    min-height: 72px;
+    flex: 0 0 72px;
+    box-sizing: border-box;
+    align-items: center;
+    padding: 18px !important;
+    border-bottom: 1px solid #e8e5f4;
+    background: rgb(255 255 255 / 88%);
+  }
+  .asha-professional > aside.therapist-sidebar nav,
+  aside.therapist-sidebar nav { padding-inline: 12px; }
+  .asha-professional > aside.therapist-sidebar nav button,
+  aside.therapist-sidebar nav button { min-height: 46px; border-radius: 15px; }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed > div:first-child,
+  aside.therapist-sidebar.sidebar--collapsed > div:first-child { padding-inline: 18px !important; }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed > div:first-child > div,
+  aside.therapist-sidebar.sidebar--collapsed > div:first-child > div { justify-content: flex-start; gap: 10px; }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-brand-label--collapsed,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-brand-label--collapsed {
+    display: block;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    white-space: nowrap;
+    transition: max-width .32s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed nav,
+  aside.therapist-sidebar.sidebar--collapsed nav { padding-inline: 10px; transition: padding-inline .32s cubic-bezier(.22,.61,.36,1); }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed nav button,
+  aside.therapist-sidebar.sidebar--collapsed nav button {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    min-height: 50px;
+    padding-inline: 0;
+    border-radius: 16px;
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-nav-icon,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-nav-icon {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    transition: left .32s cubic-bezier(.22,.61,.36,1), transform .32s cubic-bezier(.22,.61,.36,1);
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-nav-label--collapsed,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-nav-label--collapsed {
+    position: absolute;
+    top: 50%;
+    left: 48px;
+    display: block;
+    width: max-content;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transition: max-width .32s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-user-footer-collapsed,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-user-footer-collapsed {
+    align-items: center;
+    padding-inline: 8px;
+    transition: padding-inline .32s cubic-bezier(.22,.61,.36,1);
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-user-row-collapsed,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-user-row-collapsed {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0;
+    transition: gap .32s cubic-bezier(.22,.61,.36,1);
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-user-avatar,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-user-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    transition: width .32s cubic-bezier(.22,.61,.36,1), height .32s cubic-bezier(.22,.61,.36,1);
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-button,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-button {
+    flex: 0 0 0px !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, flex-basis .32s cubic-bezier(.22,.61,.36,1), width .32s cubic-bezier(.22,.61,.36,1), height .32s cubic-bezier(.22,.61,.36,1);
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-user-copy--collapsed,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-user-copy--collapsed {
+    flex: 0 0 0px !important;
+    width: 0 !important;
+    max-width: 0;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: flex-basis .32s cubic-bezier(.22,.61,.36,1), max-width .32s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
+  }
+  .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-confirm,
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-confirm { position: fixed; left: 96px; bottom: 14px; z-index: 70; width: 210px; box-shadow: 0 12px 32px rgb(48 33 87 / 16%); }
+
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover {
+    width: 264px !important;
+    flex: 0 0 264px !important;
+    flex-basis: 264px !important;
+    overflow-x: hidden;
+    box-shadow: 12px 0 34px rgb(40 28 74 / 14%);
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover > div:first-child { padding-inline: 18px !important; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover > div:first-child > div { justify-content: flex-start; gap: 10px; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover nav { padding-inline: 12px; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover nav button { justify-content: center; gap: 0; padding-inline: 0; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-brand-label--collapsed {
+    display: block;
+    max-width: 110px;
+    overflow: hidden;
+    opacity: 1;
+    white-space: nowrap;
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-nav-icon {
+    left: 14px;
+    transform: none;
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-nav-label--collapsed {
+    max-width: 180px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-user-footer-collapsed { padding-inline: 16px; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-user-row-collapsed { flex-direction: row; gap: 12px; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-user-avatar { width: 40px !important; height: 40px !important; }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-logout-button {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-user-copy--collapsed {
+    flex: 1 1 0px !important;
+    width: auto !important;
+    max-width: 150px;
+    opacity: 1;
+  }
+  [data-role="terapeuta"] aside.therapist-sidebar.sidebar--collapsed:hover .sidebar-logout-confirm {
+    position: static;
+    width: auto;
+    box-shadow: none;
+  }
+
+  [data-role="terapeuta"] main > header[aria-label="Barra superior del terapeuta"] {
+    min-height: 72px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--ak-border-subtle);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+

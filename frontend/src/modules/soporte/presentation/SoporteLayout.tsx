@@ -5,7 +5,7 @@ import { useAuth } from '@/modules/auth/application/useAuth';
 export function SoporteLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  return <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F8F7FC] text-[#1C1135]">
+  return <div data-role="soporte" className="flex h-[100dvh] flex-col overflow-hidden bg-[#F8F7FC] text-[#1C1135]">
     <header className="shrink-0 border-b border-[#E8E5F4] bg-white px-4 py-4 sm:px-8">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
         <Link to="/soporte" className="text-lg font-black text-[#6B46FE]">AshaKids · Soporte Técnico</Link>

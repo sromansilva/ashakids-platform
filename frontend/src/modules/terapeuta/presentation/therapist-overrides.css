@@ -1,0 +1,352 @@
+.professional-content :is(.bg-white.rounded-2xl.border, .bg-white.rounded-3xl.border, .rounded-2xl.bg-white.border, .rounded-3xl.bg-white.border) {
+  border-color: #e8e5f4;
+  box-shadow: 0 8px 24px rgb(48 33 87 / 5%);
+}
+
+.professional-content :is(input, select, textarea) {
+  border-color: #ded8ec;
+  border-radius: 12px;
+  background-color: #fff;
+}
+
+.professional-content :is(input, select, textarea):focus {
+  border-color: #9c85f7;
+  box-shadow: 0 0 0 4px rgb(107 70 254 / 10%);
+}
+
+.professional-content table thead { background: #f8f6ff; }
+.professional-content table th { color: #615274; font-weight: 800; }
+.professional-content table tbody tr { transition: background-color .16s ease; }
+.professional-content table tbody tr:hover { background: #faf9ff; }
+
+@media (max-width: 767px) {
+  .professional-content { padding: 0; }
+  .professional-content > :is(section, div) { scroll-margin-top: 64px; }
+}
+
+@media (max-width: 1024px) {
+  [data-role="terapeuta"] .professional-content :is(
+    ol[aria-label="Pacientes asignados"],
+    ol[aria-label="Sesiones del paciente"],
+    ol[aria-label="Reportes guardados"]
+  ) {
+    padding-right: calc(var(--ak-hit) + var(--ak-space-2));
+  }
+}
+
+.asha-professional .operational-dashboard__body { display: flex; flex-direction: column; }
+.asha-professional .operational-dashboard__metrics { order: 1; }
+.asha-professional .operational-dashboard__actions { order: 2; }
+.asha-professional .operational-dashboard__workspace { order: 3; }
+.asha-professional .operational-dashboard__hero {
+  min-height: 220px;
+  background: linear-gradient(115deg, #fff 0%, #fbf9ff 58%, #fff7ed 100%);
+  border-color: #e8def8;
+}
+.asha-professional .operational-dashboard__hero h1 { font-size: clamp(32px, 3.1vw, 46px); line-height: 1.12; }
+.asha-professional .operational-dashboard__metrics > div { min-height: 142px; border-radius: 26px; }
+.asha-professional .operational-dashboard__actions > button { min-height: 126px; border-radius: 24px; }
+.asha-professional .operational-dashboard__workspace > div { min-height: 320px; }
+
+@media (max-width: 767px) {
+  .asha-professional .operational-dashboard__hero { min-height: 0; }
+  .asha-professional .operational-dashboard__metrics > div { min-height: 102px; }
+  .asha-professional .operational-dashboard__actions > button { min-height: 92px; }
+}
+
+@media (min-width: 768px) {
+  .asha-professional .operational-dashboard--therapist {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px clamp(24px, 2vw, 40px) 32px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero {
+    min-height: 160px;
+    margin-bottom: 20px;
+    padding: 22px 30px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero h1 {
+    font-size: clamp(30px, 2.2vw, 42px);
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero > div:last-child {
+    width: clamp(190px, 14vw, 240px);
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero img {
+    max-height: 150px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div {
+    min-height: 108px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div > div:first-child > div:first-child {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div > div:last-child > svg {
+    width: 72px;
+    height: 72px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button {
+    min-height: 98px;
+    padding: 16px 18px;
+    border-radius: 20px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace {
+    gap: 20px;
+  }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace > div {
+    min-height: clamp(270px, calc(100dvh - 700px), 340px);
+    padding: 22px;
+  }
+}
+
+@keyframes therapist-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes therapist-soft-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes therapist-chart-grow {
+  from { opacity: .4; transform: scaleY(.35); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .professional-content > .therapist-page,
+  .professional-content > .messages-center--therapist,
+  .professional-content > .operational-dashboard--therapist {
+    animation: therapist-page-enter .38s cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  .therapist-page .therapist-animate {
+    animation: therapist-page-enter .42s cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  .therapist-page .therapist-animate:nth-child(2) { animation-delay: .045s; }
+  .therapist-page .therapist-animate:nth-child(3) { animation-delay: .09s; }
+  .therapist-page .therapist-animate:nth-child(4) { animation-delay: .135s; }
+
+  .therapist-page .therapist-hover-card {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+
+  .therapist-page .therapist-hover-card:hover {
+    transform: translateY(-2px);
+    border-color: #c4b5fd;
+    box-shadow: 0 12px 26px rgb(48 33 87 / 9%);
+  }
+
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero,
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div,
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button,
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace > div {
+    animation: therapist-page-enter .42s cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div:nth-child(2),
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:nth-child(2) { animation-delay: .05s; }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div:nth-child(3),
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:nth-child(3) { animation-delay: .1s; }
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace > div:nth-child(2) { animation-delay: .08s; }
+
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+
+  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgb(48 33 87 / 9%);
+  }
+
+  .asha-professional .messages-center--therapist .message-welcome > img {
+    animation: therapist-soft-float 4.8s ease-in-out infinite;
+  }
+
+  .asha-professional .messages-center--therapist .messages-contact-card,
+  .asha-professional .messages-center--therapist .message-welcome-quick-card {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+  }
+
+  .asha-professional .messages-center--therapist .messages-contact-card:hover,
+  .asha-professional .messages-center--therapist .message-welcome-quick-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  .asha-professional .therapist-chart-bar {
+    transform-origin: bottom;
+    animation: therapist-chart-grow .55s cubic-bezier(.2,.75,.25,1) both;
+  }
+}
+
+.asha-professional .session-actions--agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.session-actions--agenda .session-actions__workflow {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid #ddd6fe;
+  border-radius: 20px;
+  padding: 20px;
+  background: linear-gradient(135deg, #f8f5ff 0%, #ffffff 62%, #fff7ed 100%);
+  box-shadow: 0 8px 22px rgb(48 33 87 / 5%);
+}
+
+.session-actions--agenda .session-actions__clinical {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.session-actions--agenda .session-actions__clinical > * {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
+}
+
+/* 6.3 Mensajes de Terapeuta - Tokens y Marcador de Selección */
+[data-role="terapeuta"] .messages-center--therapist {
+  color: var(--ak-text);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-workspace {
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-card);
+  background: var(--ak-surface-card);
+  box-shadow: var(--ak-shadow-card);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-sidebar {
+  border-right: 1px solid var(--ak-border-subtle);
+  background: var(--ak-surface);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-contact-card {
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+  transition: all var(--ak-dur) var(--ak-ease);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-contact-card:hover:not(.is-active) {
+  border-color: var(--ak-border);
+  background: var(--ak-accent-soft-hover);
+  transform: none;
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-contact-card.is-active {
+  position: relative;
+  border-color: var(--ak-border-subtle);
+  background: var(--ak-accent-soft);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-contact-card.is-active::before {
+  position: absolute;
+  top: var(--ak-space-2);
+  bottom: var(--ak-space-2);
+  left: 0;
+  width: 3px;
+  border-radius: 0 var(--ak-radius-pill) var(--ak-radius-pill) 0;
+  background: var(--ak-select-bar);
+  content: "";
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-contact-state {
+  color: var(--ak-accent);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-search-hint {
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-search-hint:focus-within {
+  border-color: var(--ak-focus);
+  box-shadow: 0 0 0 2px var(--ak-focus);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .messages-panel-kicker {
+  color: var(--ak-accent-text);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-composer-bar {
+  border: 1px solid var(--ak-border);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-composer-bar:focus-within {
+  border-color: var(--ak-focus);
+  box-shadow: 0 0 0 2px var(--ak-focus);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-composer-send {
+  background: var(--ak-accent);
+  color: var(--ak-on-accent);
+  border-radius: var(--ak-radius-control);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-composer-send:hover:not(:disabled) {
+  background: var(--ak-accent-hover);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-bubble.is-own {
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-card);
+  background: var(--ak-accent-soft);
+  color: var(--ak-text);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-bubble.is-received {
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-card);
+  background: var(--ak-surface-card);
+  color: var(--ak-text);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-welcome-quick-card {
+  border: 1px solid var(--ak-border-subtle);
+  border-radius: var(--ak-radius-control);
+  background: var(--ak-surface-card);
+}
+
+[data-role="terapeuta"] .messages-center--therapist .message-welcome-quick-card:hover {
+  border-color: var(--ak-select-bar);
+  background: var(--ak-accent-soft);
+}
+
+
+

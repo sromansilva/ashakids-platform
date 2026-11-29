@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderRoute } from './helpers';
 
 const patientName = 'Leo Ejemplo';
@@ -24,7 +24,7 @@ it('autosaves partial clinical notes after 20 seconds of inactivity without savi
   vi.useFakeTimers();
   try {
     fireEvent.change(observations, { target: { value: 'Nota clínica inicial.' } });
-    expect(screen.getByRole('status')).toHaveTextContent('Se guardarán automáticamente tras 20 segundos sin edición.');
+    expect(screen.getByRole('status')).toHaveTextContent('Autoguardado tras 20 s sin edición');
 
     // Después de 10 segundos no debe haberse guardado todavía
     await act(async () => {
@@ -95,7 +95,7 @@ it('inserts personalized templates on demand, blocks incomplete text and saves c
   }
   expect(screen.getByText('Logró realizar la actividad por sí solo, sin necesitar ayuda.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Guardar reporte'}));
-  await screen.findByText('Reporte guardado en el servidor.');
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Guardado .*\d{1,2}:\d{2}/));
   const writes=calls.mock.calls.filter(([,init])=>init?.method==='PUT');
   expect(writes).toHaveLength(1);
   expect(JSON.parse(String(writes[0][1]?.body))).toEqual({...completed,nivel_ayuda:'Sin ayuda'});
@@ -109,11 +109,11 @@ it('preserves historical free text and its help level until the professional sel
   expect(screen.queryByRole('button',{name:/Usar plantilla/})).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Objetivos trabajados'),{target:{value:'Objetivo actualizado'}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar reporte'}));
-  await screen.findByText('Reporte guardado en el servidor.');
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Guardado .*\d{1,2}:\d{2}/));
   const write=calls.mock.calls.find(([,init])=>init?.method==='PUT');
   expect(JSON.parse(String(write?.[1]?.body))).toEqual({...legacy,objetivos_trabajados:'Objetivo actualizado'});
   fireEvent.click(screen.getByRole('radio',{name:'Ayuda moderada'}));
   expect(screen.getByRole('radio',{name:'Ayuda moderada'})).toBeChecked();
   expect(screen.queryByText(/Nivel guardado:/)).not.toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Cambios sin guardar.');
+  expect(screen.getByRole('status')).toHaveTextContent('Autoguardado tras 20 s sin edición');
 });

@@ -19,7 +19,7 @@ it("A therapist can open every section of an assigned patient record", async () 
   fireEvent.click(await screen.findByRole("button", { name: "Abrir expediente" }));
   healthy();
   for (const name of ["Sesiones", "Reportes", "Resumen"]) {
-    fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: new RegExp(`^${name}$`) })); healthy();
+    fireEvent.click(within(screen.getByRole("main")).getByRole("tab", { name: new RegExp(`^${name}`) })); healthy();
   }
   for (const name of ['Evolución','Objetivos','Actividades','Notas']) expect(within(screen.getByRole('main')).queryByRole('button', {name})).not.toBeInTheDocument();
 });

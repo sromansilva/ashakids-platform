@@ -148,9 +148,19 @@ export class TerapeutaService {
       `SELECT dia, hora FROM turnos_semanales WHERE id_terapeuta = $1 ORDER BY dia, hora ASC;`,
       [terapeutaId]
     );
+    const bloqueos = await pool.query(
+      `SELECT inicio, fin
+       FROM bloqueos_agenda
+       WHERE id_terapeuta = $1 AND fin > NOW()
+       ORDER BY inicio ASC;`,
+      [terapeutaId]
+    );
     return {
       turnos: res.rows.map((row) => ({ dia: Number(row.dia), hora: Number(row.hora) })),
-      bloqueos: [],
+      bloqueos: bloqueos.rows.map((row) => ({
+        inicio: new Date(row.inicio).toISOString(),
+        fin: new Date(row.fin).toISOString(),
+      })),
       duracion_minutos: 40,
     };
   }

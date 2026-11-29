@@ -24,7 +24,7 @@ const date = (value: string) =>
     timeStyle: 'short',
   }).format(new Date(value));
 
-export function NotificationCenter({ go, compact = false }: { go: (view: View) => void; compact?: boolean }) {
+export function NotificationCenter({ go, compact = false, focusManaged = false }: { go: (view: View) => void; compact?: boolean; focusManaged?: boolean }) {
   const { user, role } = useAuth();
   const routerNavigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -33,6 +33,9 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
   const [launchMessage, setLaunchMessage] = useState<{ reservationId: number; text: string } | null>(null);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef(false);
 
   const query = useQuery({
     queryKey: [user?.id_usuario, 'notifications', offset, unread],
@@ -60,38 +63,81 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
     };
   }, [open]);
 
+  useEffect(() => {
+    if (open && focusManaged) panelRef.current?.focus();
+  }, [open, focusManaged]);
+
+  useEffect(() => {
+    if (!open && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open]);
+
   return (
     <div className="relative inline-block" ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-haspopup={focusManaged ? 'dialog' : undefined}
         aria-label={`Notificaciones${query.error ? ', sin conexión' : query.data ? `, ${count} sin leer` : ''}`}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center ${compact ? 'gap-1.5 px-2' : 'gap-2.5 px-3'} py-1.5 rounded-2xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#594A6F] shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50/70 active:scale-[.98]`}
+        className={`notification-center__trigger flex items-center ${compact ? 'gap-1.5 px-2' : 'gap-2.5 px-3'} py-1.5 rounded-2xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#594A6F] shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50/70 active:scale-[.98] in-data-[role=terapeuta]:min-h-[var(--ak-hit)] in-data-[role=terapeuta]:rounded-ak-control in-data-[role=terapeuta]:border-ak-border in-data-[role=terapeuta]:bg-ak-surface-card in-data-[role=terapeuta]:text-ak-text-2 in-data-[role=terapeuta]:shadow-ak-0 in-data-[role=terapeuta]:hover:bg-ak-accent-soft in-data-[role=terapeuta]:hover:text-ak-accent`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#F2EDFF] text-[#6B46FE]"><Bell size={15} /></span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#F2EDFF] text-[#6B46FE] in-data-[role=terapeuta]:rounded-ak-control in-data-[role=terapeuta]:bg-ak-accent-soft in-data-[role=terapeuta]:text-ak-accent"><Bell size={15} /></span>
         <span className={compact ? 'hidden sm:inline' : undefined}>Notificaciones</span>
         {query.error ? (
           <span className={`${compact ? 'hidden sm:inline ' : ''}text-red-700 font-bold`}>Sin conexión</span>
         ) : query.isPending ? (
           <span className={compact ? 'hidden sm:inline' : undefined}>Cargando…</span>
         ) : (
-          <span aria-label={`${count} sin leer`} className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#EDE9FE] px-2 text-[11px] font-black tabular-nums text-[#6B46FE]">{count}</span>
+          <span aria-label={`${count} sin leer`} className="notification-center__count inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#EDE9FE] px-2 text-[11px] font-black tabular-nums text-[#6B46FE] in-data-[role=terapeuta]:rounded-ak-pill in-data-[role=terapeuta]:bg-ak-accent-soft in-data-[role=terapeuta]:text-ak-accent-text">{count}</span>
         )}
         <ChevronDown size={14} className={`${compact ? 'hidden sm:block ' : ''}transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
-          className="absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] max-w-[90vw] bg-white border border-[#E8E5F4] rounded-2xl shadow-xl z-50 p-4 sm:p-5 text-[#1C1135]"
+          role={focusManaged ? 'dialog' : undefined}
+          aria-labelledby={focusManaged ? `${panelId}-title` : undefined}
+          tabIndex={focusManaged ? -1 : undefined}
+          className="notification-center__panel absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] max-w-[90vw] bg-white border border-[#E8E5F4] rounded-2xl shadow-xl z-50 p-4 sm:p-5 text-[#1C1135] in-data-[role=terapeuta]:border-ak-border in-data-[role=terapeuta]:rounded-ak-card in-data-[role=terapeuta]:bg-ak-surface-card in-data-[role=terapeuta]:text-ak-text in-data-[role=terapeuta]:shadow-ak-pop in-data-[role=terapeuta]:z-[var(--ak-z-dialog)]"
           onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape') {
+              if (focusManaged) {
+                e.preventDefault();
+                e.stopPropagation();
+                restoreFocusRef.current = true;
+              }
+              setOpen(false);
+              return;
+            }
+            if (!focusManaged || e.key !== 'Tab') return;
+
+            const panel = panelRef.current;
+            const focusable = panel?.querySelectorAll<HTMLElement>(
+              'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+            );
+            const first = focusable?.[0];
+            const last = focusable?.[focusable.length - 1];
+            if (!first || !last) {
+              e.preventDefault();
+              panel?.focus();
+            } else if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
           }}
         >
-          <div className="flex justify-between gap-3 flex-wrap items-center pb-3 border-b border-[#E8E5F4]">
-            <h2 className="text-base font-extrabold text-[#1C1135]">Notificaciones</h2>
+          <div className="flex justify-between gap-3 flex-wrap items-center pb-3 border-b border-[#E8E5F4] in-data-[role=terapeuta]:border-ak-border-subtle">
+            <h2 id={`${panelId}-title`} className="text-base font-extrabold text-[#1C1135] in-data-[role=terapeuta]:text-ak-text">Notificaciones</h2>
             <Btn variant="outline" size="sm" onClick={() => { setOpen(false); go(role === 'PADRE' ? 'padre/config' : role === 'ADMIN' ? 'admin/config' : 'terapeuta/config'); }}>
               Configurar avisos
             </Btn>
@@ -101,7 +147,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
             <label className="flex items-center gap-1.5 font-bold text-[#615274] cursor-pointer">
               <input
                 type="checkbox"
-                className="accent-[#6B46FE] rounded"
+                className="accent-[#6B46FE] rounded in-data-[role=terapeuta]:accent-ak-accent"
                 checked={unread}
                 onChange={(e) => {
                   setUnread(e.target.checked);
@@ -133,17 +179,17 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
 
           {query.isSuccess && !query.error && (
             items.length ? (
-              <ul className="mt-3 divide-y divide-[#E8E5F4] max-h-[48vh] overflow-y-auto pr-1">
+              <ul className="mt-3 divide-y divide-[#E8E5F4] max-h-[48vh] overflow-y-auto pr-1 in-data-[role=terapeuta]:divide-ak-border-subtle">
                 {items.map((item) => (
                   <li key={item.id_notificacion} className="py-3 space-y-1.5">
                     <div className="flex gap-2 items-center justify-between">
-                      <h3 className="font-extrabold text-xs text-[#1C1135]">{item.titulo}</h3>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.leida_en ? 'text-[#615274] bg-gray-100' : 'text-[#6B46FE] bg-[#EDE9FE]'}`}>
+                      <h3 className="font-extrabold text-xs text-[#1C1135] in-data-[role=terapeuta]:text-ak-text">{item.titulo}</h3>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.leida_en ? 'text-[#615274] bg-gray-100 in-data-[role=terapeuta]:text-ak-text-2 in-data-[role=terapeuta]:bg-ak-surface-sunken' : 'text-[#6B46FE] bg-[#EDE9FE] in-data-[role=terapeuta]:text-ak-accent-text in-data-[role=terapeuta]:bg-ak-accent-soft'}`}>
                         {item.leida_en ? 'Leída' : 'Sin leer'}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[#615274] break-words">{item.texto}</p>
-                    <time className="block text-[11px] text-[#9E95B7]" dateTime={item.fecha_creacion}>
+                    <p className="text-xs leading-relaxed text-[#615274] break-words in-data-[role=terapeuta]:text-ak-text-2">{item.texto}</p>
+                    <time className="block text-[11px] text-[#9E95B7] in-data-[role=terapeuta]:text-ak-text-muted" dateTime={item.fecha_creacion}>
                       {date(item.fecha_creacion)}
                     </time>
                     <div className="flex gap-2 pt-1">
@@ -206,7 +252,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
                       )}
                     </div>
                     {launchMessage?.reservationId === item.id_reserva && (role === 'ADMIN' || role === 'TERAPEUTA') && (
-                      <p role="status" className="text-[11px] font-semibold text-violet-800">{launchMessage.text}</p>
+                      <p role="status" className="text-[11px] font-semibold text-violet-800 in-data-[role=terapeuta]:text-ak-accent-text">{launchMessage.text}</p>
                     )}
                   </li>
                 ))}
@@ -218,7 +264,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
             )
           )}
 
-          <div className="mt-3 pt-2 border-t border-[#E8E5F4] flex justify-between gap-2">
+          <div className="mt-3 pt-2 border-t border-[#E8E5F4] flex justify-between gap-2 in-data-[role=terapeuta]:border-ak-border-subtle">
             <Btn
               size="sm"
               variant="outline"

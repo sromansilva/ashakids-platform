@@ -129,12 +129,12 @@ export function TerapeutaConfig() {
   };
 
   return (
-    <div className="therapist-page w-full px-4 py-4 text-[#1C1135] sm:px-6 sm:py-5 xl:px-8">
+    <div className="therapist-page w-full px-4 py-4 text-ak-text sm:px-6 sm:py-5 xl:px-8">
       {/* Header */}
-      <div className="therapist-animate bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E5F4] shadow-sm mb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
+      <div className="therapist-animate bg-ak-surface-card rounded-ak-card p-5 sm:p-6 border border-ak-border-subtle shadow-sm mb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
         <div className="max-w-xl z-10">
-          <h1 className="text-3xl sm:text-4xl font-black text-[#1C1135] tracking-tight">Configuración</h1>
-          <p className="text-sm font-bold text-[#615274] mt-1.5">
+          <h1 className="text-3xl sm:text-4xl font-black text-ak-text tracking-tight">Configuración</h1>
+          <p className="text-ak-body font-bold text-ak-text-muted mt-1.5">
             Gestiona tu disponibilidad, notificaciones y seguridad.
           </p>
 
@@ -145,10 +145,10 @@ export function TerapeutaConfig() {
                 key={key}
                 aria-pressed={tab === key}
                 onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-ak-pill text-ak-caption font-extrabold transition-all cursor-pointer ${
                   tab === key
-                    ? 'bg-[#6B46FE] text-white shadow-sm'
-                    : 'bg-[#F8F7FC] border border-[#E8E5F4] text-[#615274] hover:bg-violet-50'
+                    ? 'bg-ak-accent text-white shadow-sm'
+                    : 'bg-ak-surface-card border border-ak-border-subtle text-ak-text-muted hover:bg-ak-surface-hover hover:text-ak-text'
                 }`}
               >
                 <Icon size={15} />
@@ -168,118 +168,118 @@ export function TerapeutaConfig() {
       </div>
 
       {/* Main Tab Content */}
-      <section className="therapist-animate therapist-settings-panel bg-white border border-[#E8E5F4] rounded-3xl p-5 sm:p-7 shadow-sm">
+      <section className="therapist-animate therapist-settings-panel bg-ak-surface-card border border-ak-border-subtle rounded-ak-card p-5 sm:p-7 shadow-sm">
         {tab === 'perfil' && (
           <div className="space-y-6">
-            <h2 className="text-xl font-black text-[#1C1135]">Información del perfil</h2>
+            <h2 className="text-xl font-black text-ak-text">Información del perfil</h2>
 
             <RemoteFeedback pending={profile.isPending} error={profile.error} retry={() => void profile.refetch()} />
 
             {/* Profile Avatar & Name */}
             <div className="flex items-center gap-4 pb-2">
-              <div className="w-16 h-16 rounded-full bg-[#EDE9FE] text-[#6B46FE] font-black text-xl flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-16 h-16 rounded-full bg-ak-accent-soft text-ak-accent font-black text-xl flex items-center justify-center shrink-0 shadow-sm">
                 {profilePhoto ? <img src={profilePhoto} alt={`Foto de ${fullName}`} className="w-full h-full rounded-full object-cover" /> : initials}
               </div>
               <div>
-                <p className="text-lg font-black text-[#1C1135]">{fullName}</p>
-                <p className="text-xs font-bold text-[#615274] mt-0.5">{specialty}</p>
+                <p className="text-lg font-black text-ak-text">{fullName}</p>
+                <p className="text-ak-caption font-bold text-ak-text-muted mt-0.5">{specialty}</p>
               </div>
             </div>
 
             {/* 2-Column Fields Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="therapist-profile-0" className="block text-xs font-bold text-[#615274] mb-1.5">Nombre completo</label>
+                <label htmlFor="therapist-profile-0" className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Nombre completo</label>
                 <div className="relative">
-                  <UserRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <UserRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-0"
                     aria-label="Nombre completo"
                     readOnly
                     value={fullName}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-1" className="block text-xs font-bold text-[#615274] mb-1.5">Correo electrónico</label>
+                <label htmlFor="therapist-profile-1" className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Correo electrónico</label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-1"
                     aria-label="Correo electrónico"
                     readOnly
                     value={email}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-2" className="block text-xs font-bold text-[#615274] mb-1.5">Especialidad principal</label>
+                <label htmlFor="therapist-profile-2" className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Especialidad principal</label>
                 <div className="relative">
-                  <GraduationCap size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <GraduationCap size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-2"
                     aria-label="Especialidad principal"
                     readOnly
                     value={specialty}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-3" className="block text-xs font-bold text-[#615274] mb-1.5">Años de experiencia</label>
+                <label htmlFor="therapist-profile-3" className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Años de experiencia</label>
                 <div className="relative">
-                  <Sliders size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Sliders size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-3"
                     aria-label="Años de experiencia"
                     readOnly
                     value={experience}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#615274] mb-1.5">Idiomas</label>
+                <label className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Idiomas</label>
                 <div className="relative">
-                  <Globe size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Globe size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     readOnly
                     value={languages}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#615274] mb-1.5">Sobre mí</label>
+                <label className="block text-ak-caption font-bold text-ak-text-muted mb-1.5">Sobre mí</label>
                 <div className="relative">
-                  <FileText size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <FileText size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-ak-text-subtle" />
                   <input
                     readOnly
                     value={bio}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="w-full pl-11 pr-4 py-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle text-ak-caption font-extrabold text-ak-text focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Admin Notice Banner */}
-            <div className="rounded-2xl bg-[#EDE9FE] border border-violet-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="rounded-ak-card bg-ak-accent-soft border border-ak-accent/20 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Info size={17} className="text-[#6B46FE] shrink-0" />
-                <p className="text-xs font-bold text-[#4C1D95]">
+                <Info size={17} className="text-ak-accent shrink-0" />
+                <p className="text-ak-caption font-bold text-ak-accent-strong">
                   Los datos institucionales se actualizan con administración. Aquí puedes editar tu teléfono, cédula y foto.
                 </p>
               </div>
               <a
                 href="mailto:soporte@ashakids.com"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#6B46FE] hover:underline shrink-0"
+                className="inline-flex items-center gap-1.5 text-ak-caption font-extrabold text-ak-accent hover:underline shrink-0"
               >
                 Solicitar actualización <ExternalLink size={13} />
               </a>
@@ -287,7 +287,7 @@ export function TerapeutaConfig() {
 
             {/* Bottom 3 Cards */}
             <form
-              className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4 border-t border-[#E8E5F4]"
+              className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4 border-t border-ak-border-subtle"
               onSubmit={(event) => {
                 event.preventDefault();
                 setProfileNotice('');
@@ -306,10 +306,10 @@ export function TerapeutaConfig() {
               }}
             >
               {/* Photo */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <p className="text-xs font-extrabold text-[#1C1135] mb-3">Foto de perfil</p>
+              <div className="p-4 rounded-ak-card bg-ak-surface-subtle border border-ak-border-subtle">
+                <p className="text-ak-caption font-extrabold text-ak-text mb-3">Foto de perfil</p>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#EDE9FE] text-[#6B46FE] font-black text-sm flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-ak-accent-soft text-ak-accent font-black text-sm flex items-center justify-center shrink-0">
                     {profilePhoto ? <img src={profilePhoto} alt="" className="w-full h-full rounded-full object-cover" /> : initials}
                   </div>
                   <div className="min-w-0">
@@ -325,7 +325,7 @@ export function TerapeutaConfig() {
                       type="button"
                       disabled={profileBusy || !therapist}
                       onClick={() => photoInput.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#6B46FE] hover:bg-violet-50 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-ak-control border border-ak-border-subtle bg-ak-surface-card text-ak-caption font-bold text-ak-accent hover:bg-ak-surface-hover transition-colors cursor-pointer"
                     >
                       <Camera size={13} />
                       {uploadPhoto.isPending ? 'Subiendo…' : 'Cambiar foto'}
@@ -343,16 +343,16 @@ export function TerapeutaConfig() {
                         Quitar foto
                       </button>
                     )}
-                    <p className="text-[10px] text-[#9E95B7] mt-1">JPG, PNG o WebP · máximo 3 MB</p>
+                    <p className="text-[10px] text-ak-text-subtle mt-1">JPG, PNG o WebP · máximo 3 MB</p>
                   </div>
                 </div>
               </div>
 
               {/* Phone */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <label htmlFor="therapist-profile-phone" className="block text-xs font-extrabold text-[#1C1135] mb-3">Teléfono</label>
-                <div className="flex items-center gap-2 px-3 rounded-xl border border-[#E8E5F4] bg-white">
-                  <Phone size={14} className="shrink-0 text-[#9E95B7]" />
+              <div className="p-4 rounded-ak-card bg-ak-surface-subtle border border-ak-border-subtle">
+                <label htmlFor="therapist-profile-phone" className="block text-ak-caption font-extrabold text-ak-text mb-3">Teléfono</label>
+                <div className="flex items-center gap-2 px-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-card">
+                  <Phone size={14} className="shrink-0 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-phone"
                     type="tel"
@@ -363,16 +363,16 @@ export function TerapeutaConfig() {
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     placeholder="Agregar teléfono"
-                    className="min-w-0 w-full py-2.5 text-xs font-bold text-[#1C1135] outline-none placeholder:text-[#9E95B7]"
+                    className="min-w-0 w-full py-2.5 text-ak-caption font-bold text-ak-text outline-none placeholder:text-ak-text-subtle"
                   />
                 </div>
               </div>
 
               {/* Credential */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <label htmlFor="therapist-profile-license" className="block text-xs font-extrabold text-[#1C1135] mb-3">Cédula profesional</label>
-                <div className="flex items-center gap-2 px-3 rounded-xl border border-[#E8E5F4] bg-white">
-                  <CreditCard size={14} className="shrink-0 text-[#9E95B7]" />
+              <div className="p-4 rounded-ak-card bg-ak-surface-subtle border border-ak-border-subtle">
+                <label htmlFor="therapist-profile-license" className="block text-ak-caption font-extrabold text-ak-text mb-3">Cédula profesional</label>
+                <div className="flex items-center gap-2 px-3 rounded-ak-input border border-ak-border-subtle bg-ak-surface-card">
+                  <CreditCard size={14} className="shrink-0 text-ak-text-subtle" />
                   <input
                     id="therapist-profile-license"
                     type="text"
@@ -382,7 +382,7 @@ export function TerapeutaConfig() {
                     value={professionalId}
                     onChange={(event) => setProfessionalId(event.target.value)}
                     placeholder="Agregar número de cédula"
-                    className="min-w-0 w-full py-2.5 text-xs font-bold text-[#1C1135] outline-none placeholder:text-[#9E95B7]"
+                    className="min-w-0 w-full py-2.5 text-ak-caption font-bold text-ak-text outline-none placeholder:text-ak-text-subtle"
                   />
                 </div>
               </div>
@@ -390,12 +390,12 @@ export function TerapeutaConfig() {
                 <Btn type="submit" disabled={profileBusy || !therapist}>
                   {saveProfile.isPending ? 'Guardando…' : 'Guardar teléfono y cédula'}
                 </Btn>
-                <p className="text-[10px] text-[#9E95B7]">Estos datos se guardan de forma privada en tu perfil profesional.</p>
+                <p className="text-[10px] text-ak-text-subtle">Estos datos se guardan de forma privada en tu perfil profesional.</p>
               </div>
               <div className="md:col-span-3 space-y-2">
                 <RemoteFeedback error={saveProfile.error || uploadPhoto.error || removePhoto.error} />
-                {profileValidation && <p role="alert" className="text-xs font-bold text-red-700">{profileValidation}</p>}
-                {profileNotice && <p role="status" className="text-xs font-bold text-green-700">✓ {profileNotice}</p>}
+                {profileValidation && <p role="alert" className="text-ak-caption font-bold text-red-700">{profileValidation}</p>}
+                {profileNotice && <p role="status" className="text-ak-caption font-bold text-emerald-700">✓ {profileNotice}</p>}
               </div>
             </form>
           </div>
@@ -425,10 +425,10 @@ export function TerapeutaConfig() {
               if (user) void change.submit(undefined);
             }}
           >
-            <h2 className="text-lg font-black text-[#1C1135]">Seguridad de la cuenta</h2>
+            <h2 className="text-lg font-black text-ak-text">Seguridad de la cuenta</h2>
             {(['current', 'next', 'confirm'] as const).map((key, index) => (
               <div key={key}>
-                <label htmlFor={`password-${key}`} className="block text-xs font-bold mb-1.5 text-[#615274]">
+                <label htmlFor={`password-${key}`} className="block text-ak-caption font-bold mb-1.5 text-ak-text-muted">
                   {['Contraseña actual', 'Nueva contraseña', 'Confirmar contraseña'][index]}
                 </label>
                 <div className="relative">
@@ -443,7 +443,7 @@ export function TerapeutaConfig() {
                     }}
                     disabled={change.isPending}
                     maxLength={128}
-                    className="w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-3 pr-12 text-xs font-bold text-[#1C1135] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6B46FE]"
+                    className="w-full rounded-ak-input border border-ak-border-subtle bg-ak-surface-subtle p-3 pr-12 text-ak-caption font-bold text-ak-text focus:bg-ak-surface-card focus:outline-none focus:ring-2 focus:ring-ak-accent"
                   />
                   <button
                     type="button"
@@ -451,17 +451,17 @@ export function TerapeutaConfig() {
                       ['contraseña actual', 'nueva contraseña', 'confirmación de contraseña'][index]
                     }`}
                     onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9E95B7] hover:text-[#1C1135] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ak-text-subtle hover:text-ak-text cursor-pointer"
                   >
                     {visible[key] ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
             ))}
-            {validation && <p role="alert" className="text-red-700 text-xs font-bold">{validation}</p>}
+            {validation && <p role="alert" className="text-red-700 text-ak-caption font-bold">{validation}</p>}
             <RemoteFeedback error={change.error} />
             {change.isSuccess && !Object.values(passwords).some(Boolean) && (
-              <p role="status" className="text-[#16A34A] text-xs font-bold">
+              <p role="status" className="text-emerald-700 text-ak-caption font-bold">
                 ✓ Contraseña actualizada correctamente.
               </p>
             )}

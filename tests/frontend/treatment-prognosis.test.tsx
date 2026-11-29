@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderRoute } from './helpers';
 
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) } });
@@ -31,7 +31,7 @@ async function openPlan(model: boolean) {
     return reply([]);
   });
   renderRoute('/terapeuta/agenda', 'TERAPEUTA');
-  fireEvent.click(await screen.findByText('Ana', { exact: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Abrir cita: Ana Prueba,/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar borrador desde línea base guardada' }));
   return calls;
 }
@@ -136,7 +136,7 @@ it('el expediente muestra «Sesión X de N», el estado del plan y cierra el tra
   });
   renderRoute('/terapeuta/pacientes', 'TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }));
-  expect(await screen.findByText('Sesión 3 de 12')).toBeInTheDocument();
+  expect(await screen.findByText((_, element) => element?.textContent?.replace(/\s+/g, ' ').trim() === 'Sesión 3 de 12')).toBeInTheDocument();
   expect(screen.getByText('Plan activo')).toBeInTheDocument();
   expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
 
@@ -147,7 +147,7 @@ it('el expediente muestra «Sesión X de N», el estado del plan y cierra el tra
   fireEvent.click(screen.getByLabelText('Abandono'));
   fireEvent.change(screen.getByLabelText('Observación (opcional)'), { target: { value: 'La familia se mudó' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar cierre' }));
-  expect(await screen.findByText(/Quedan 2 cita\(s\) futura\(s\)/)).toBeInTheDocument();
+  expect(await within(dialog).findByRole('note')).toHaveTextContent(/Quedan 2 cita\(s\) futura\(s\)/);
   const patch = calls.mock.calls.find(([, init]) => init?.method === 'PATCH');
   expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ desenlace: 'ABANDONO', observacion: 'La familia se mudó' });
   fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));

@@ -1,6 +1,14 @@
 import { expect,it,vi } from 'vitest';
 import { fireEvent,screen,waitFor } from '@testing-library/react';
 import { renderRoute } from './helpers';
+const therapistNotificationTrigger = async (name:string|RegExp) => {
+  const triggers = await screen.findAllByRole('button',{name});
+  const desktopTrigger = triggers.find(trigger =>
+    trigger.classList.contains('notification-center__trigger') && trigger.classList.contains('gap-2.5'),
+  );
+  if (!desktopTrigger) throw new Error('Therapist desktop notification trigger is missing.');
+  return desktopTrigger;
+};
 const response = (data:unknown,status=200) => new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const defaults = {nueva_cita:true,cancelacion:true,reprogramacion:true,recordatorio:true,mensajes:true};
 const notification = {id_notificacion:7,tipo:'NUEVA_CITA',titulo:'Nueva cita confirmada',texto:'María reservó una cita para Ana el 20/10/2026 a las 10:00.',id_reserva:3,id_conversacion:null,fecha_creacion:'2026-10-10T15:00:00Z',leida_en:null};
@@ -43,13 +51,13 @@ it('shows persisted events and changes unread state only after server success',a
     return response([]);
   });
   renderRoute('/terapeuta','TERAPEUTA');
-  fireEvent.click(await screen.findByRole('button',{name:'Notificaciones, 1 sin leer'}));
+  fireEvent.click(await therapistNotificationTrigger('Notificaciones, 1 sin leer'));
   await screen.findByText(notification.texto);
   fireEvent.click(screen.getByRole('button',{name:'Marcar como leída'}));
   await screen.findByText('No se pudo marcar');expect(screen.getByText('Sin leer')).toBeInTheDocument();
   fail=false;fireEvent.click(screen.getByRole('button',{name:'Marcar como leída'}));
   await screen.findByText('Leída');
-  expect(await screen.findByRole('button',{name:'Notificaciones, 0 sin leer'})).toBeInTheDocument();
+  expect(await therapistNotificationTrigger('Notificaciones, 0 sin leer')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Ver agenda'}));
   await screen.findByRole('heading',{name:/^Agenda$/});
 });
@@ -81,7 +89,7 @@ it('redirects to the therapist session workspace in the same tab and opens the g
   });
   const open = vi.spyOn(window,'open').mockReturnValue(null);
   renderRoute('/terapeuta','TERAPEUTA');
-  fireEvent.click(await screen.findByRole('button',{name:'Notificaciones, 1 sin leer'}));
+  fireEvent.click(await therapistNotificationTrigger('Notificaciones, 1 sin leer'));
   fireEvent.click(await screen.findByRole('button',{name:'Preparar inicio de reunión'}));
   expect(open).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenCalledWith('/terapeuta/sesion/espera/3/meet','_blank','noopener,noreferrer');
@@ -92,7 +100,7 @@ it('redirects to the therapist session workspace in the same tab and opens the g
 it('reports inbox failure without exposing stale entries and loads notifications in the family center',async () => {
   vi.mocked(fetch).mockImplementation(async input=>String(input).includes('/notificaciones')?response({detail:'Bandeja no disponible'},503):response([]));
   const view=renderRoute('/terapeuta','TERAPEUTA');
-  fireEvent.click(await screen.findByRole('button',{name:'Notificaciones, sin conexión'}));
+  fireEvent.click(await therapistNotificationTrigger('Notificaciones, sin conexión'));
   await screen.findByText('Bandeja no disponible');
   expect(screen.queryByText(notification.texto)).not.toBeInTheDocument();
   view.unmount();vi.mocked(fetch).mockClear();renderRoute('/padre','PADRE');

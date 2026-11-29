@@ -27,7 +27,7 @@ async function open(options: { readonly?: boolean; published?: boolean; fail?: b
     return reply([]);
   });
   renderRoute('/terapeuta/agenda','TERAPEUTA');
-  fireEvent.click(await screen.findByText('Ana',{exact:true}));
+  fireEvent.click(await screen.findByRole('button',{name:/^Abrir cita: Ana Prueba,/}));
   return calls;
 }
 it('convierte el reporte guardado en contexto editable y exige completar objetivos del plan antes de publicar', async () => {

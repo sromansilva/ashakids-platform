@@ -8,6 +8,11 @@ import { ReportHelpLevel } from './ReportHelpLevel';
 import { TherapistVoiceAIWidget } from './TherapistVoiceAIWidget';
 import { helpLevels, incompleteTemplateFields, reportTemplates, type NarrativeField } from './reportFormGuidance';
 import { appendArticulationResultToObservations, parseArticulationHistory } from '@/shared/application/articulationReportEntries';
+import { useAuth } from '@/modules/auth/application/useAuth';
+import { Btn } from './Btn';
+import { ConfirmDialog } from './Dialog';
+import { StatusBadge } from './StatusBadge';
+import { reportStatusTone } from './statusTone';
 
 export const REPORT_AUTOSAVE_DELAY_MS = 20_000;
 
@@ -33,6 +38,7 @@ export function ClinicalReportEditor({
   sessionType = 'INTRODUCTORIA',
   twoColumns = false,
   downloadAction,
+  previewAction,
   planAction,
   onSaved,
 }: {
@@ -43,9 +49,12 @@ export function ClinicalReportEditor({
   sessionType?: 'INTRODUCTORIA' | 'TERAPIA';
   twoColumns?: boolean;
   downloadAction?: ReactNode;
+  previewAction?: ReactNode;
   planAction?: ReactNode;
   onSaved?: () => void;
 }) {
+  const { role } = useAuth();
+  const isTherapist = String(role ?? '').toUpperCase() === 'TERAPEUTA';
   const [form, setForm] = useState<ReportData>(() => ({
     observaciones_iniciales: initial.observaciones_iniciales,
     objetivos_trabajados: initial.objetivos_trabajados,
@@ -58,10 +67,13 @@ export function ClinicalReportEditor({
   const [dirty, setDirty] = useState(false);
   const [reportStatus, setReportStatus] = useState<'BORRADOR' | 'FIRMADO'>(initial.estado_reporte ?? 'BORRADOR');
   const [signedAt, setSignedAt] = useState(initial.fecha_firma ?? null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [lastSaveWasAutomatic, setLastSaveWasAutomatic] = useState(false);
   const [validation, setValidation] = useState(false);
   const editRevision = useRef(0);
   const submittedRevision = useRef(0);
   const lastAutoSaveAttempt = useRef(0);
+  const saveWasAutomatic = useRef(false);
   const incomplete = incompleteTemplateFields(form);
   const session = useRemote(['session-for-signing', id], (signal) => sessionsService.get(id, signal));
   const history = useRemote(
@@ -94,6 +106,9 @@ export function ClinicalReportEditor({
     (draft: ReportData) => sessionsService.saveReport(id, draft),
     () => {
       setDirty(editRevision.current !== submittedRevision.current);
+      setLastSavedAt(new Date());
+      setLastSaveWasAutomatic(saveWasAutomatic.current);
+      saveWasAutomatic.current = false;
       onSaved?.();
     }
   );
@@ -107,6 +122,7 @@ export function ClinicalReportEditor({
       if (editRevision.current !== revision || revision <= lastAutoSaveAttempt.current) return;
       lastAutoSaveAttempt.current = revision;
       submittedRevision.current = revision;
+      saveWasAutomatic.current = true;
       void saveSubmitRef.current(draft);
     }, REPORT_AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(timeout);
@@ -133,7 +149,11 @@ export function ClinicalReportEditor({
 
   return (
     <form
-      className={twoColumns ? 'space-y-3' : 'space-y-4'}
+      className={isTherapist && twoColumns
+        ? 'flex h-full min-h-0 flex-col gap-3'
+        : isTherapist
+          ? 'in-data-[role=terapeuta]:flex in-data-[role=terapeuta]:min-h-full in-data-[role=terapeuta]:flex-col in-data-[role=terapeuta]:gap-4 in-data-[role=terapeuta]:space-y-0'
+          : ''}
       onSubmit={(e) => {
         e.preventDefault();
         setValidation(true);
@@ -141,10 +161,16 @@ export function ClinicalReportEditor({
           textareas.current[incomplete[0]]?.focus();
           return;
         }
+        saveWasAutomatic.current = false;
         submittedRevision.current = editRevision.current;
         void save.submit({ ...form });
       }}
     >
+      <div className={isTherapist && twoColumns
+        ? 'min-h-0 flex-1 space-y-3 overflow-y-auto pr-2 pb-2'
+        : isTherapist
+          ? 'space-y-4'
+          : twoColumns ? 'space-y-3' : 'space-y-4'}>
       {!twoColumns && (
         <div className="flex flex-col gap-x-3 gap-y-1 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3 text-sm text-[#4B4264] sm:flex-row sm:items-start">
           <p className="shrink-0 font-extrabold text-[#1C1135]">
@@ -180,6 +206,12 @@ export function ClinicalReportEditor({
             </ul>
           )}
         </section>
+      )}
+
+      {isTherapist && planAction && (
+        <div className="flex justify-end in-data-[role=terapeuta]:pb-3 in-data-[role=terapeuta]:border-b in-data-[role=terapeuta]:border-ak-border-subtle">
+          {planAction}
+        </div>
       )}
 
       {reportStatus !== 'FIRMADO' && <details className="group">
@@ -227,7 +259,7 @@ export function ClinicalReportEditor({
           const narrative = key as NarrativeField;
           const invalid = validation && incomplete.includes(narrative);
           return (
-            <div className="min-w-0 space-y-2 text-sm text-[#1C1135]" key={key}>
+            <div className="min-w-0 space-y-2 text-sm text-[#1C1135] in-data-[role=terapeuta]:max-w-[72ch] in-data-[role=terapeuta]:text-ak-text" key={key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-extrabold text-sm text-[#1C1135]" htmlFor={`${formId}-${key}`}>
                   {label}
@@ -237,7 +269,7 @@ export function ClinicalReportEditor({
                     type="button"
                     disabled={save.isPending || reportStatus === 'FIRMADO'}
                     aria-label={`Usar plantilla de ${label.toLowerCase()}`}
-                    className="rounded-xl px-3 py-1 text-xs font-bold text-[#6B46FE] hover:bg-violet-50 transition-colors"
+                    className="rounded-xl px-3 py-1 text-xs font-bold text-[#6B46FE] hover:bg-violet-50 transition-colors in-data-[role=terapeuta]:text-ak-accent-text in-data-[role=terapeuta]:hover:bg-ak-accent-soft"
                     onClick={() => useTemplate(narrative)}
                   >
                     Usar plantilla
@@ -255,12 +287,12 @@ export function ClinicalReportEditor({
                 placeholder={templates[narrative]}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${formId}-${key}-error` : undefined}
-                className={`w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-3.5 text-xs font-medium leading-relaxed text-[#1C1135] placeholder:text-[#9E95B7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all ${twoColumns ? 'min-h-[76px]' : 'min-h-[90px]'}`}
+                className={`w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-3.5 text-xs font-medium leading-relaxed text-[#1C1135] placeholder:text-[#9E95B7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all ${twoColumns ? 'min-h-[76px]' : 'min-h-[90px]'} in-data-[role=terapeuta]:max-w-[72ch] in-data-[role=terapeuta]:rounded-ak-control in-data-[role=terapeuta]:border-ak-border-strong in-data-[role=terapeuta]:bg-ak-surface-card in-data-[role=terapeuta]:text-ak-body-read in-data-[role=terapeuta]:text-ak-text in-data-[role=terapeuta]:placeholder:text-ak-text-muted in-data-[role=terapeuta]:focus:ring-ak-focus`}
                 value={form[narrative] ?? ''}
                 onChange={(e) => update(narrative, e.target.value)}
               />
               {invalid && (
-                <p id={`${formId}-${key}-error`} className="text-xs font-bold text-red-600">
+                <p id={`${formId}-${key}-error`} className="text-xs font-bold text-red-600 in-data-[role=terapeuta]:text-ak-danger-fg">
                   Completa o elimina los espacios entre corchetes de esta plantilla.
                 </p>
               )}
@@ -270,70 +302,136 @@ export function ClinicalReportEditor({
       </div>
 
       {validation && incomplete.length > 0 && (
-        <p role="alert" className="text-xs font-bold text-red-600">
+        <p role="alert" className="text-xs font-bold text-red-600 in-data-[role=terapeuta]:text-ak-danger-fg">
           Completa la plantilla antes de guardar: {incomplete.map((key) => reportLabels[key]).join(', ')}.
         </p>
       )}
 
       <RemoteFeedback error={save.error} />
       <RemoteFeedback error={sign.error} />
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        {planAction}
-        <div className="flex flex-wrap items-center justify-end gap-3">
+      </div>
+      {isTherapist ? (
+        <div className={`${twoColumns ? 'shrink-0' : 'sticky bottom-0 mt-auto'} z-(--ak-z-sticky) flex min-w-0 flex-col gap-2 border-t border-ak-border-subtle bg-ak-surface-card px-3 py-3 shadow-ak-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:pr-48`}>
           {reportStatus === 'FIRMADO' ? (
-            <p role="status" className="text-xs font-bold text-emerald-700">
-              Reporte firmado{signedAt ? ' · ' + new Date(signedAt).toLocaleString('es-PE') : ''}.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <StatusBadge tone={reportStatusTone(reportStatus).tone}>Firmado</StatusBadge>
+              {downloadAction}
+            </div>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={sign.isPending || signBlockers.length > 0}
-                aria-describedby={signBlockers.length ? blockersId : undefined}
-                onClick={() => setConfirmingSign(true)}
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-extrabold text-emerald-800 disabled:opacity-50"
-              >
-                {sign.isPending ? 'Firmando…' : 'Firmar y publicar reporte'}
-              </button>
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                <p role="status" aria-live="polite" className="mr-auto text-ak-small font-semibold text-ak-text-2 tabular-nums">
+                  {save.isPending
+                    ? 'Guardando…'
+                    : dirty
+                      ? 'Autoguardado tras 20 s sin edición'
+                      : lastSavedAt
+                        ? `${lastSaveWasAutomatic ? 'Autoguardado' : 'Guardado'} ${new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' }).format(lastSavedAt)}`
+                        : 'Autoguardado cada 20 s'}
+                </p>
+                {previewAction}
+                <Btn
+                  type="submit"
+                  variant="secondary"
+                  disabled={save.isPending}
+                  loading={save.isPending}
+                  leadingIcon={<Save size={16} aria-hidden="true" />}
+                  aria-label={save.isPending ? 'Guardando reporte…' : 'Guardar reporte'}
+                >
+                  {save.isPending ? 'Guardando…' : 'Guardar'}
+                </Btn>
+                <Btn
+                  variant="primary"
+                  disabled={sign.isPending || signBlockers.length > 0}
+                  aria-describedby={signBlockers.length ? blockersId : undefined}
+                  onClick={() => setConfirmingSign(true)}
+                  aria-label="Firmar y publicar reporte"
+                >
+                  {sign.isPending ? 'Firmando…' : 'Firmar y publicar'}
+                </Btn>
+              </div>
               {signBlockers.length > 0 && (
-                <ul id={blockersId} role="note" aria-label="Qué falta para firmar" className="w-full list-disc space-y-0.5 pl-5 text-left text-xs font-semibold text-[#615274]">
+                <ul id={blockersId} role="note" aria-label="Qué falta para firmar" className="w-full list-disc space-y-0.5 pl-5 text-ak-small font-semibold text-ak-text-2">
                   {signBlockers.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               )}
-              {confirmingSign && signBlockers.length === 0 && (
-                <div role="alertdialog" aria-label="Confirmar firma del reporte" className="w-full space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                  <p className="text-sm font-bold text-emerald-900">
-                    Firmar es irreversible: el reporte quedará publicado para la familia y ya no podrás editarlo. ¿Deseas continuar?
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" disabled={sign.isPending}
-                      onClick={() => { setConfirmingSign(false); void sign.submit(undefined); }}
-                      className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">
-                      Sí, firmar y publicar
-                    </button>
-                    <button type="button" onClick={() => setConfirmingSign(false)}
-                      className="rounded-xl border border-[#E8E5F4] bg-white px-4 py-2 text-xs font-bold text-[#615274]">
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              )}
             </>
           )}
-          {save.isPending && <p role="status" className="text-xs font-bold text-[#6B46FE]">Guardando borrador automáticamente…</p>}
-          {save.isSuccess && !dirty && <p role="status" className="text-xs font-bold text-[#16A34A]">Reporte guardado en el servidor.</p>}
-          {dirty && !save.isPending && <p role="status" className="text-xs font-bold text-[#EA580C]">Cambios sin guardar. Se guardarán automáticamente tras 20 segundos sin edición.</p>}
-          {downloadAction}
-          <button
-            type="submit"
-            disabled={save.isPending || reportStatus === 'FIRMADO'}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#6B46FE] px-5 py-2.5 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#5833EA] active:scale-[.98] disabled:opacity-50 cursor-pointer"
-          >
-            <Save size={16} />
-            {save.isPending ? 'Guardando reporte…' : 'Guardar reporte'}
-          </button>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          {planAction}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {reportStatus === 'FIRMADO' ? (
+              <p role="status" className="text-xs font-bold text-emerald-700">
+                Reporte firmado{signedAt ? ' · ' + new Date(signedAt).toLocaleString('es-PE') : ''}.
+              </p>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={sign.isPending || signBlockers.length > 0}
+                  aria-describedby={signBlockers.length ? blockersId : undefined}
+                  onClick={() => setConfirmingSign(true)}
+                  className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-extrabold text-emerald-800 disabled:opacity-50"
+                >
+                  {sign.isPending ? 'Firmando…' : 'Firmar y publicar reporte'}
+                </button>
+                {signBlockers.length > 0 && (
+                  <ul id={blockersId} role="note" aria-label="Qué falta para firmar" className="w-full list-disc space-y-0.5 pl-5 text-left text-xs font-semibold text-[#615274]">
+                    {signBlockers.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                )}
+                {confirmingSign && signBlockers.length === 0 && (
+                  <div role="alertdialog" aria-label="Confirmar firma del reporte" className="w-full space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                    <p className="text-sm font-bold text-emerald-900">
+                      Firmar es irreversible: el reporte quedará publicado para la familia y ya no podrás editarlo. ¿Deseas continuar?
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={sign.isPending}
+                        onClick={() => { setConfirmingSign(false); void sign.submit(undefined); }}
+                        className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">
+                        Sí, firmar y publicar
+                      </button>
+                      <button type="button" onClick={() => setConfirmingSign(false)}
+                        className="rounded-xl border border-[#E8E5F4] bg-white px-4 py-2 text-xs font-bold text-[#615274]">
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            {save.isPending && <p role="status" className="text-xs font-bold text-[#6B46FE]">Guardando borrador automáticamente…</p>}
+            {save.isSuccess && !dirty && <p role="status" className="text-xs font-bold text-[#16A34A]">Reporte guardado en el servidor.</p>}
+            {dirty && !save.isPending && <p role="status" className="text-xs font-bold text-[#EA580C]">Cambios sin guardar. Se guardarán automáticamente tras 20 segundos sin edición.</p>}
+            {downloadAction}
+            <button
+              type="submit"
+              disabled={save.isPending || reportStatus === 'FIRMADO'}
+              className="inline-flex items-center gap-2 rounded-2xl bg-[#6B46FE] px-5 py-2.5 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#5833EA] active:scale-[.98] disabled:opacity-50 cursor-pointer"
+            >
+              <Save size={16} />
+              {save.isPending ? 'Guardando reporte…' : 'Guardar reporte'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isTherapist && (
+        <ConfirmDialog
+          open={confirmingSign && signBlockers.length === 0}
+          onClose={() => setConfirmingSign(false)}
+          title="Confirmar firma del reporte"
+          message="Firmar es irreversible: el reporte quedará publicado para la familia y ya no podrás editarlo. ¿Deseas continuar?"
+          confirmLabel="Firmar y publicar"
+          onConfirm={() => {
+            setConfirmingSign(false);
+            void sign.submit(undefined);
+          }}
+          busy={sign.isPending}
+        />
+      )}
     </form>
   );
 }

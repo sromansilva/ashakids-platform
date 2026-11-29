@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderRoute } from './helpers';
 import { isMeetingUrl } from '@/shared/presentation/components/common/VirtualMeeting';
+import { getDateKey, getWeekDays } from '@/modules/terapeuta/presentation/agenda/agendaLayout';
 
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) } });
 const day = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year:'numeric',month:'2-digit',day:'2-digit' }).format(new Date());
@@ -72,11 +73,93 @@ it('opens completed professional attention from the agenda without offering canc
   const a = {...appointment(),estado_reserva:'COMPLETADA'};
   mockApi(path => path === '/citas' ? response([a]) : path === '/citas/1' ? response(a) : undefined);
   renderRoute('/terapeuta/agenda','TERAPEUTA');
-  fireEvent.click(await screen.findByRole('button',{name:/Ana 10:00/}));
+  fireEvent.click(await screen.findByRole('button',{name:/Abrir cita: Ana .*10:00/}));
   const dialog = await screen.findByRole('dialog',{name:'Detalle de la atención'});
   expect(screen.queryByRole('button',{name:'Cancelar sesión'})).not.toBeInTheDocument();
   fireEvent.keyDown(dialog,{key:'Escape'});
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('stacks pending appointment details and actions for narrow agenda layouts', async () => {
+  const pending = {...appointment(), estado_reserva:'PENDIENTE', paciente_nombre:'Teodoro Muestra'};
+  mockApi(path => path === '/citas' ? response([pending]) : undefined);
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  const title = await screen.findByRole('heading',{name:'Citas pendientes del flujo anterior'});
+  const row = title.closest('section')?.querySelector('li');
+  expect(row).toHaveClass('grid-cols-1','sm:flex');
+  expect(within(row as HTMLElement).getByText('Teodoro Muestra')).toBeInTheDocument();
+
+  const actions = within(row as HTMLElement).getByRole('group',{name:'Acciones para Teodoro Muestra'});
+  expect(actions).toHaveClass('flex-wrap');
+  expect(within(actions).getByRole('button',{name:'Aceptar'})).toBeInTheDocument();
+  expect(within(actions).getByRole('button',{name:'Rechazar'})).toBeInTheDocument();
+});
+
+it('shows the agenda empty state and keeps the schedule action available', async () => {
+  mockApi(path => path === '/citas' ? response([]) : undefined);
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  expect(await screen.findByText('No tienes citas esta semana')).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Configurar horarios'})).toBeInTheDocument();
+});
+
+it('keeps full appointment details in the week list until the wide-desktop grid breakpoint', async () => {
+  const a = {...appointment(),paciente_nombre:'Teodoro Muestra'};
+  mockApi(path => path === '/citas' ? response([a]) : path === '/citas/1' ? response(a) : undefined);
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  const grid = await screen.findByRole('region',{name:'Calendario semanal'});
+  expect(grid.parentElement).toHaveClass('hidden','xl:block');
+  const mobileLegend = screen.getByRole('group',{name:'Leyenda de bloqueos'});
+  const weekList = mobileLegend.closest('.xl\\:hidden');
+  expect(weekList).toBeInTheDocument();
+  expect(within(weekList as HTMLElement).getByText('Teodoro Muestra')).toBeInTheDocument();
+  expect(within(weekList as HTMLElement).getByText('Confirmada')).toBeInTheDocument();
+});
+
+it('announces agenda loading while intercepted requests are pending', () => {
+  vi.mocked(fetch).mockImplementation(() => new Promise(() => undefined));
+  const view = renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  expect(document.querySelector('main[data-role="terapeuta"][aria-busy="true"]')).toBeInTheDocument();
+  view.unmount();
+});
+
+it('shows an agenda error and retries after an intercepted server failure', async () => {
+  let citaReads = 0;
+  mockApi(path => {
+    if (path !== '/citas') return undefined;
+    citaReads += 1;
+    return citaReads === 1 ? response({detail:'Error ficticio'},503) : response([]);
+  });
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  expect(await screen.findByText('No se pudo cargar la agenda')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Reintentar'}));
+  await waitFor(() => expect(citaReads).toBeGreaterThan(1));
+  expect(await screen.findByText('No tienes citas esta semana')).toBeInTheDocument();
+});
+
+it('moves focus across week days and opens the focused day appointment with Enter', async () => {
+  const tuesday = getWeekDays(new Date())[1];
+  if (!tuesday) throw new Error('No se pudo determinar el martes de la semana actual.');
+  const date = getDateKey(tuesday);
+  const a = {...appointment(),fecha_hora_inicio:`${date}T10:00:00-05:00`,fecha_hora_fin:`${date}T10:40:00-05:00`};
+  mockApi(path => path === '/citas' ? response([a]) : path === '/citas/1' ? response(a) : undefined);
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+
+  const calendar = await screen.findByRole('region',{name:'Calendario semanal'});
+  const days = within(calendar).getAllByRole('button',{name:/^Seleccionar /});
+  const monday = days[0];
+  const tuesdayButton = days[1];
+  if (!monday || !tuesdayButton) throw new Error('Faltan botones de día en la rejilla semanal.');
+
+  fireEvent.keyDown(monday,{key:'ArrowRight'});
+  expect(tuesdayButton).toHaveFocus();
+  expect(tuesdayButton).toHaveAttribute('aria-pressed','true');
+  fireEvent.keyDown(tuesdayButton,{key:'Enter'});
+  expect(await screen.findByRole('dialog',{name:/Detalle de la/})).toBeInTheDocument();
 });
 
 it('filters persisted attendance by Lima month without counting scheduled or absent sessions as attended', async () => {

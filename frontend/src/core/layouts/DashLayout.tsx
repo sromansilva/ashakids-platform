@@ -16,6 +16,7 @@ import "@/modules/padre/presentation/family.css";
 import "@/modules/terapeuta/presentation/therapist.css";
 import { NotificationCenter } from '@/shared/presentation/components/common/NotificationCenter';
 import { FirstIntroductorySessionModal } from '@/shared/presentation/components/common/FirstIntroductorySessionModal';
+import { titles } from '@/core/router/routeTitles';
 
 export function DashLayout({
   role,
@@ -39,6 +40,7 @@ export function DashLayout({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const isFamily = role === 'padre';
+  const therapistTitle = role === 'terapeuta' ? titles[cur] ?? title : title;
   const familySidebarClass = role === 'padre' ? ' family-sidebar' : '';
   const isWelcome = isFamily && (location.pathname === '/padre/welcome' || cur === ('padre/welcome' as View));
   const currentSection = searchParams.get('section');
@@ -66,12 +68,18 @@ export function DashLayout({
   }, [mob]);
   return (
     <div
+      data-role={role === "soporte_tecnico" ? "soporte" : (role ?? undefined)}
       className={`flex h-screen overflow-hidden${isFamily ? " flex-col" : " flex-row"}${role === "admin" ? " asha-admin" : role === "padre" ? " asha-family" : role === "terapeuta" ? " asha-professional" : ""}${isFamily ? ' family-center-layout' : ''}`}
       style={{
         background: B.bg,
         fontFamily: '"Nunito", system-ui, sans-serif',
       }}
     >
+      {role === "terapeuta" && (
+        <a className="therapist-skip-link" href="#main-content">
+          Saltar al contenido principal
+        </a>
+      )}
       {!isFamily && <Sidebar role={role} cur={cur} go={go} logout={logout} collapsed={role === "terapeuta" || role === "admin"} hideUserFooter={role === "terapeuta" || role === "admin"} padreUserName={padreUserName} />}
 
       {mob && !isFamily && (
@@ -115,7 +123,11 @@ export function DashLayout({
 
       <div className={isFamily ? "flex flex-1 min-h-0 overflow-hidden" : "contents"}>
       {isFamily && isFamilyContextual && <FamilySidebar go={go} />}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <main
+        id={role === "terapeuta" ? "main-content" : undefined}
+        tabIndex={role === "terapeuta" ? -1 : undefined}
+        className="flex-1 flex flex-col min-w-0 overflow-hidden"
+      >
         {role === "admin" && (
           <header className="flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-white/80 backdrop-blur-md border-b border-[#E8E5F4] shrink-0 sticky top-0 z-20">
             <div className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-[#625779]">
@@ -160,40 +172,26 @@ export function DashLayout({
           </header>
         )}
         {role === "terapeuta" && (
-          <header aria-label="Barra superior del terapeuta" className="hidden md:flex h-[72px] shrink-0 items-center justify-between gap-6 border-b border-[#E8E5F4] bg-white/90 px-6 backdrop-blur-xl lg:px-8">
+          <header aria-label="Barra superior del terapeuta" className="hidden md:flex h-[72px] shrink-0 items-center justify-between gap-6 px-6 lg:px-8 relative">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-50 to-violet-100 text-[#6B46FE] ring-1 ring-violet-100">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-ak-card bg-ak-accent-soft text-ak-accent ring-1 ring-ak-border-subtle">
                 <Stethoscope size={18} />
               </span>
-              {cur === "terapeuta/reportes" ? (
-                <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#9E95B7]">Espacio profesional</p>
-                  <h1 className="mt-0.5 truncate text-sm font-black text-[#1C1135]">Reportes clínicos</h1>
-                </div>
-              ) : cur === "terapeuta/mensajes" ? (
-                <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#9E95B7]">Comunicación familiar</p>
-                  <h1 className="mt-0.5 truncate text-base font-black text-[#1C1135]">Mensajes</h1>
-                </div>
-              ) : (
-                <p className="truncate text-sm font-extrabold text-[#1C1135]">
-                  {cur === "terapeuta" ? "Panel del terapeuta" : "Espacio profesional"}
-                </p>
-              )}
+              <h1 className="min-w-0 truncate text-ak-subtitle text-ak-text">{therapistTitle}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <NotificationCenter go={go} />
-              <span aria-hidden="true" className="mx-1 h-8 w-px bg-[#E8E5F4]" />
+              <NotificationCenter go={go} focusManaged />
+              <span aria-hidden="true" className="mx-1 h-8 w-px bg-ak-border-subtle" />
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2.5 rounded-2xl border border-[#E8E5F4] bg-white px-2 py-1.5 shadow-sm">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F2EDFF] text-[#6B46FE]">
+                <div className="flex items-center gap-2.5 rounded-ak-card border border-ak-border-subtle bg-ak-surface-card px-2 py-1.5 shadow-ak-1">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ak-accent-soft text-ak-accent">
                     <UserRound size={17} />
                   </span>
                   <div className="min-w-0 max-w-[180px]">
-                    <p className="truncate text-xs font-extrabold leading-tight text-[#1C1135]">
+                    <p className="truncate text-xs font-extrabold leading-tight text-ak-text">
                       {user?.nombres ? `${user.nombres} ${user.apellidos || ""}` : "Terapeuta"}
                     </p>
-                    <p className="mt-0.5 text-[10px] font-bold leading-tight text-[#7E6AA5]">Terapeuta</p>
+                    <p className="mt-0.5 text-ak-micro leading-tight text-ak-text-2">Terapeuta</p>
                   </div>
                 </div>
                 <button
@@ -210,7 +208,14 @@ export function DashLayout({
             </div>
           </header>
         )}
-        {!isFamily && <MobileTopBar title={title} onMenu={() => setMob(true)} menuOpen={mob} />}
+        {!isFamily && (
+          <MobileTopBar
+            title={therapistTitle}
+            onMenu={() => setMob(true)}
+            menuOpen={mob}
+            rightSlot={role === "terapeuta" ? <NotificationCenter go={go} compact focusManaged /> : undefined}
+          />
+        )}
         <div className="flex-1 overflow-y-auto flex min-h-0">
           <div className={`flex-1 min-w-0 overflow-x-hidden${role === "admin" ? " admin-content" : role === "padre" ? " family-content" : role === "terapeuta" ? " professional-content" : ""}`}>
             {children}

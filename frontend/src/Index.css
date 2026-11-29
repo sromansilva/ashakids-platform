@@ -1,3 +1,4 @@
 @import './shared/presentation/theme/fonts.css';
 @import './shared/presentation/theme/tailwind.css';
 @import './shared/presentation/theme/theme.css';
+@import './shared/presentation/theme/tokens.css';

@@ -100,3 +100,8 @@ ml-artifacts/*
 output/*
 !output/pdf/
 !output/pdf/**
+/informe-apf3
+# Rediseño: capturas completas de trabajo (solo locales; al repo van solo las de referencia y cierre)
+docs/rediseno/_local/
+.playwright-cli/
+qa/

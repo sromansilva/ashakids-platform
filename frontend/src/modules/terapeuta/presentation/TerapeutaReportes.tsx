@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Eye, Plus, X, FileText, ChevronRight, Mic } from 'lucide-react';
+import { Eye, FileText, Plus } from 'lucide-react';
 import type { View } from '@/shared/domain/types/navigation';
 import type { Session } from '@/modules/clinica/domain/clinical';
 import { canDocumentClinicalSession } from '@/modules/clinica/domain/clinical';
 import { Btn } from '@/shared/presentation/components/common/Btn';
-import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
+import { Dialog } from '@/shared/presentation/components/common/Dialog';
+import { EmptyState, ErrorState, Skeleton } from '@/shared/presentation/components/common/StateViews';
+import { StatusBadge } from '@/shared/presentation/components/common/StatusBadge';
+import { reportStatusTone } from '@/shared/presentation/components/common/statusTone';
 import { useRemote } from '@/shared/application/hooks/useRemoteData';
 import { sessionsService } from '@/modules/clinica/infrastructure/clinicalService';
 import { readAllPages } from '@/core/api/readAllPages';
@@ -25,250 +28,213 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [newReportOpen, setNewReportOpen] = useState(false);
   const [candidate, setCandidate] = useState(0);
-  const rows = sessions.error ? [] : sessions.data ?? [];
-  const reports = rows.filter((s) => s.reporte_disponible);
-  const eligible = rows.filter(
-    (s) => !s.reporte_disponible && canDocumentClinicalSession(s)
-  );
+  const rows = sessions.data ?? [];
+  const reports = rows.filter((session) => session.reporte_disponible);
+  const eligible = rows.filter((session) => !session.reporte_disponible && canDocumentClinicalSession(session));
 
-  // Auto-selecciona la primera sesión con reporte o elegible para que el terapeuta nunca vea la pantalla vacía
-  const selected = rows.find((s) => s.id_sesion === selectedId) ?? reports[0] ?? eligible[0];
+  // Prioriza la primera sesión redactable; los reportes guardados se abren si no quedan pendientes.
+  const selected = rows.find((session) => session.id_sesion === selectedId) ?? eligible[0] ?? reports[0];
+  const retrySessions = () => void sessions.refetch();
+  const noReportTone = reportStatusTone(null, { reporteDisponible: false });
 
   return (
-    <div className="therapist-reports-page w-full max-w-none px-4 py-5 sm:px-6 sm:py-6 2xl:px-8 text-[#1C1135]">
-      <RemoteFeedback pending={sessions.isPending} error={sessions.error} retry={() => void sessions.refetch()} />
+    <main className="therapist-reports-page w-full max-w-none px-4 py-5 pb-24 text-ak-text sm:px-6 sm:py-6 2xl:px-8">
+      {sessions.isPending && (
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,2.15fr)]">
+          <div className="space-y-4" role="status" aria-label="Cargando reportes">
+            <Skeleton variant="block" height={240} />
+            <Skeleton variant="block" height={300} />
+          </div>
+          <Skeleton variant="block" height={620} />
+        </div>
+      )}
 
-      {/* Main Grid: Left session lists + Right Editor */}
-      <div className="grid grid-cols-1 gap-6 xl:h-[calc(100dvh-7.5rem)] xl:grid-cols-[minmax(330px,0.85fr)_minmax(0,2.15fr)] xl:items-stretch 2xl:gap-7">
-        <div className="flex flex-col gap-4 xl:h-full xl:min-h-0">
-          {/* Sesiones Listas para Redactar Reporte */}
-            <div className="shrink-0 rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50/75 via-white to-violet-50/40 p-5 shadow-[0_10px_26px_rgba(95,68,170,0.08)] xl:max-h-[38%] xl:flex xl:flex-col">
-              <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 2xl:flex-nowrap">
-                <div className="flex min-w-0 shrink-0 items-center gap-2">
-                  <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-500" />
-                  <h2 className="whitespace-nowrap text-sm font-extrabold text-[#1C1135]">Sesiones por redactar</h2>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="whitespace-nowrap rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-extrabold text-orange-700">
-                    {eligible.length} {eligible.length === 1 ? 'pendiente' : 'pendientes'}
+      {sessions.error && (
+        <ErrorState
+          title="No se pudieron cargar las sesiones"
+          description={sessions.error instanceof Error ? sessions.error.message : 'Vuelve a intentarlo para consultar los reportes.'}
+          onRetry={retrySessions}
+          retrying={sessions.isFetching}
+        />
+      )}
+
+      {sessions.isSuccess && (
+        <div className="grid grid-cols-1 gap-5 xl:h-[calc(100dvh-18rem)] xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,2.15fr)] xl:items-stretch 2xl:gap-6">
+          <aside className="flex min-w-0 flex-col gap-4 xl:h-full xl:min-h-0" aria-label="Sesiones y reportes">
+            <section className="flex min-h-0 max-h-[34dvh] flex-col rounded-ak-card border border-ak-border-subtle bg-ak-surface-card p-4 xl:max-h-[42%] xl:flex-1">
+              <header className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <h2 className="text-ak-subtitle text-ak-text">Sesiones por redactar</h2>
+                  <span className="tabular-nums rounded-ak-pill bg-ak-surface-sunken px-2.5 py-1 text-ak-micro text-ak-text-2">
+                    {eligible.length}
                   </span>
-                  <button
-                    onClick={() => setNewReportOpen(true)}
-                    disabled={sessions.isPending || !!sessions.error}
-                    className="inline-flex items-center gap-1 rounded-xl bg-orange-500 px-2.5 py-1.5 text-[11px] font-extrabold text-white shadow-[0_6px_14px_rgba(249,115,22,0.22)] transition-colors hover:bg-orange-600 disabled:opacity-50 cursor-pointer"
-                  >
-                    <Plus size={14} />
-                    Nuevo reporte
-                  </button>
                 </div>
-              </div>
-              <div className="space-y-3 xl:flex-1 xl:min-h-0 xl:overflow-y-auto xl:pr-1">
-                {eligible.map((s) => {
-                  const isCur = (selected?.id_sesion ?? 0) === s.id_sesion;
+                {eligible.length > 0 && (
+                  <Btn
+                    variant="outline"
+                    size="sm"
+                    leadingIcon={<Plus size={16} aria-hidden="true" />}
+                    onClick={() => {
+                      setCandidate(eligible[0].id_sesion);
+                      setNewReportOpen(true);
+                    }}
+                  >
+                    Nuevo reporte
+                  </Btn>
+                )}
+              </header>
+
+              <div className="min-h-0 space-y-1 overflow-y-auto">
+                {eligible.map((session) => {
+                  const isSelected = selected?.id_sesion === session.id_sesion;
                   return (
                     <button
-                      key={s.id_sesion}
-                      onClick={() => setSelectedId(s.id_sesion)}
-                      className={`group w-full rounded-xl p-4 text-left transition-all border flex items-center justify-between gap-3 cursor-pointer ${
-                        isCur
-                          ? 'bg-orange-50/70 border-orange-400 ring-2 ring-orange-200'
-                          : 'bg-white border-[#E8E5F4] hover:border-orange-300'
-                      }`}
+                      key={session.id_sesion}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedId(session.id_sesion)}
+                      className={`flex min-h-[52px] w-full items-center justify-between gap-3 border-l-[3px] px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ak-focus ${isSelected ? 'border-ak-select-bar bg-ak-accent-soft text-ak-text' : 'border-transparent text-ak-text hover:bg-ak-surface-sunken'}`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-sm text-[#1C1135] truncate">
-                          Sesión #{s.id_sesion} — {s.cita.paciente_nombre}
-                        </p>
-                        <div className="flex items-center gap-2.5 mt-1">
-                          <span className="text-xs text-[#615274]">{dateLabel(s)}</span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-orange-100 text-orange-700">
-                            Redactar ahora
-                          </span>
-                        </div>
-                      </div>
-                      <ChevronRight size={16} className={isCur ? 'text-orange-600' : 'text-[#9E95B7]'} />
+                      <span className="min-w-0">
+                        <span className={`block truncate text-sm ${isSelected ? 'font-bold' : 'font-semibold'}`}>
+                          Sesión #{session.id_sesion} · {session.cita.paciente_nombre}
+                        </span>
+                        <span className="mt-0.5 block truncate text-ak-small text-ak-text-2 tabular-nums">{dateLabel(session)}</span>
+                      </span>
+                      <StatusBadge tone={noReportTone.tone} size="sm">{noReportTone.label}</StatusBadge>
                     </button>
                   );
                 })}
-                {sessions.isSuccess && !sessions.error && eligible.length === 0 && (
-                  <p className="rounded-xl border border-dashed border-orange-200 bg-white/80 px-3.5 py-4 text-sm text-[#615274]">
-                    No hay sesiones pendientes para redactar.
-                  </p>
+                {eligible.length === 0 && (
+                  <p className="px-3 py-4 text-ak-body text-ak-text-2">No hay sesiones pendientes para redactar.</p>
                 )}
               </div>
-            </div>
+            </section>
 
-          {/* Saved Reports Card */}
-          <div className="flex flex-col rounded-2xl border border-[#E8E5F4] bg-white p-5 sm:p-6 shadow-[0_8px_24px_rgba(48,33,87,0.045)] xl:flex-1 xl:min-h-0">
-            <div className="flex shrink-0 items-center justify-between gap-2.5 mb-4">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-violet-50"><FileText size={17} className="text-[#6B46FE]" /></span>
-                <div>
-                  <h2 className="text-base font-extrabold text-[#1C1135]">Reportes guardados</h2>
-                  <p className="text-xs text-[#8C82A8]">Sesiones con informe registrado</p>
-                </div>
-              </div>
-              <span className="rounded-full bg-[#EDE9FE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#6B46FE]">
-                {reports.length}
-              </span>
-            </div>
-            <div className="space-y-3 overflow-y-auto pr-1 max-h-[420px] xl:max-h-none xl:flex-1 xl:min-h-0">
-              {reports.map((s) => {
-                const isCur = (selected?.id_sesion ?? 0) === s.id_sesion;
-                return (
-                  <button
-                    key={s.id_sesion}
-                    onClick={() => setSelectedId(s.id_sesion)}
-                    className={`w-full rounded-xl p-4 text-left transition-all border flex items-center justify-between gap-3 cursor-pointer ${
-                      isCur
-                        ? 'bg-[#F8F7FC] border-[#6B46FE] ring-1 ring-[#6B46FE]'
-                        : 'bg-white border-[#E8E5F4] hover:border-violet-300'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-extrabold text-sm text-[#1C1135] truncate">
-                        Reporte #{s.id_sesion} — {s.cita.paciente_nombre}
-                      </p>
-                      <div className="flex items-center gap-2.5 mt-1">
-                        <span className="text-xs text-[#615274]">{dateLabel(s)}</span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DCFCE7] text-[#16A34A]">
-                          Guardado
-                        </span>
-                      </div>
-                    </div>
-                    <ChevronRight size={16} className={isCur ? 'text-[#6B46FE]' : 'text-[#9E95B7]'} />
-                  </button>
-                );
-              })}
-              {sessions.isSuccess && !sessions.error && reports.length === 0 && (
-                <p className="text-xs text-[#615274] py-2">No hay reportes guardados en tus sesiones autorizadas.</p>
-              )}
-            </div>
-          </div>
-
-        </div>
-
-        <div className="flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-[#E8E5F4] bg-white shadow-[0_14px_36px_rgba(48,33,87,0.07)] xl:h-full xl:min-h-0">
-          {selected && !sessions.error ? (
-            <div className="flex h-full min-h-0 flex-col">
-              {/* Editor Header */}
-              <div className="flex shrink-0 flex-col items-start justify-between gap-3 border-b border-[#E8E5F4] bg-gradient-to-r from-violet-50/55 via-white to-orange-50/60 px-6 py-5 sm:flex-row sm:items-center 2xl:px-7">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-bold text-[#615274]">Sesión clínica · {selected.cita.paciente_nombre}</p>
+            <section className="flex min-h-0 max-h-[34dvh] flex-col rounded-ak-card border border-ak-border-subtle bg-ak-surface-card p-4 xl:max-h-full xl:flex-1">
+              <header className="mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-ak-border-subtle pb-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-ak-control bg-ak-surface-sunken text-ak-text-2">
+                    <FileText size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-ak-subtitle text-ak-text">Reportes guardados</h2>
+                    <p className="text-ak-small text-ak-text-2">Sesiones con informe registrado</p>
                   </div>
-                  <h2 className="text-lg font-black text-[#1C1135] mt-0.5 sm:text-xl">
-                    Reporte de sesión #{selected.id_sesion}
-                  </h2>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    onClick={() => setPreviewOpen(true)}
+                <span className="tabular-nums rounded-ak-pill bg-ak-surface-sunken px-2.5 py-1 text-ak-micro font-bold text-ak-text-2">
+                  {reports.length}
+                </span>
+              </header>
+
+              <div className="min-h-0 space-y-1 overflow-y-auto">
+                {reports.map((session) => {
+                  const isSelected = selected?.id_sesion === session.id_sesion;
+                  return (
+                    <button
+                      key={session.id_sesion}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedId(session.id_sesion)}
+                      className={`flex min-h-[52px] w-full items-center justify-between gap-3 border-l-[3px] px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ak-focus ${isSelected ? 'border-ak-select-bar bg-ak-accent-soft text-ak-text' : 'border-transparent text-ak-text hover:bg-ak-surface-sunken'}`}
+                    >
+                      <span className="min-w-0">
+                        <span className={`block truncate text-sm ${isSelected ? 'font-bold' : 'font-semibold'}`}>
+                          Reporte #{session.id_sesion} · {session.cita.paciente_nombre}
+                        </span>
+                        <span className="mt-0.5 block truncate text-ak-small text-ak-text-2 tabular-nums">{dateLabel(session)}</span>
+                      </span>
+                      <StatusBadge tone="neutral" size="sm">Guardado</StatusBadge>
+                    </button>
+                  );
+                })}
+                {reports.length === 0 && (
+                  <p className="px-3 py-4 text-ak-body text-ak-text-2">No hay reportes guardados en tus sesiones autorizadas.</p>
+                )}
+              </div>
+            </section>
+          </aside>
+
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-ak-card border border-ak-border-subtle bg-ak-surface-card xl:h-full xl:min-h-0" aria-label="Editor del reporte">
+            {selected ? (
+              <ReportWorkspace
+                key={selected.id_sesion}
+                session={selected}
+                previewAction={(
+                  <Btn
+                    variant="outline"
+                    leadingIcon={<Eye size={16} aria-hidden="true" />}
                     disabled={!selected.reporte_disponible}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 border border-orange-200 text-xs font-extrabold text-orange-700 hover:bg-orange-100 disabled:opacity-40 transition-all cursor-pointer"
+                    onClick={() => setPreviewOpen(true)}
                   >
-                    <Eye size={14} className="text-orange-600" />
                     Vista previa
-                  </button>
-                </div>
+                  </Btn>
+                )}
+              />
+            ) : (
+              <div className="flex min-h-[320px] flex-1 items-center justify-center p-5">
+                <EmptyState
+                  title="Selecciona una sesión clínica"
+                  description="Los reportes quedan vinculados a sesiones reales autorizadas."
+                  action={<Btn variant="outline" onClick={retrySessions}>Actualizar sesiones</Btn>}
+                />
               </div>
-
-              {/* Editor Body */}
-              <div className="flex-1 min-h-0 overflow-y-auto">
-                <ReportWorkspace key={selected.id_sesion} session={selected} />
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center space-y-4 p-12 text-center">
-              <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-violet-100 to-orange-100 border border-violet-200/70 flex items-center justify-center text-[#6B46FE]">
-                <Mic size={28} />
-              </div>
-              <div>
-                <h3 className="text-lg font-black text-[#1C1135]">Selecciona una sesión clínica</h3>
-                <p className="text-xs font-bold text-[#615274] max-w-sm mt-1">
-                  Los reportes y sus resultados se guardan únicamente en sesiones reales autorizadas. Inicia o finaliza una sesión desde la agenda para redactar su reporte.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* New Report Modal */}
-      {newReportOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <button
-            className="absolute inset-0 bg-[#1C1135]/45 backdrop-blur-sm cursor-pointer"
-            onClick={() => setNewReportOpen(false)}
-            aria-label="Cerrar"
-          />
-          <div role="dialog" aria-label="Nuevo reporte" className="relative w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 shadow-2xl">
-            <h3 className="text-xl font-black text-[#1C1135]">Nuevo reporte</h3>
-            <p className="my-2.5 text-xs text-[#615274]">
-              Selecciona una sesión iniciada o finalizada. El reporte solo se creará al guardar los cuatro campos.
-            </p>
-            <label className="block text-xs font-extrabold text-[#1C1135] mt-4">
-              Sesión
-              <select
-                value={candidate}
-                onChange={(e) => setCandidate(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] px-4 py-3 text-xs font-bold text-[#1C1135] focus:ring-2 focus:ring-[#6B46FE]"
-              >
-                <option value={0}>Selecciona una sesión</option>
-                {eligible.map((s) => (
-                  <option key={s.id_sesion} value={s.id_sesion}>
-                    #{s.id_sesion} · {s.cita.paciente_nombre} · {dateLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!eligible.length && (
-              <p className="text-xs text-[#615274] mt-2">
-                No hay sesiones elegibles sin reporte. Registra e inicia una sesión desde la agenda.
-              </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
-              <Btn variant="outline" onClick={() => setNewReportOpen(false)}>
-                Cancelar
-              </Btn>
-              <Btn
-                variant="cta"
-                disabled={!eligible.some((s) => s.id_sesion === candidate)}
-                onClick={() => {
-                  setSelectedId(candidate);
-                  setNewReportOpen(false);
-                }}
-              >
-                <Plus size={14} /> Crear reporte
-              </Btn>
-            </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {/* Preview Modal */}
-      {previewOpen && selected && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <button
-            className="absolute inset-0 bg-[#1C1135]/45 backdrop-blur-sm cursor-pointer"
-            onClick={() => setPreviewOpen(false)}
-            aria-label="Cerrar vista previa"
-          />
-          <div
-            role="dialog"
-            aria-label="Vista previa del reporte"
-            className="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl p-6"
+      <Dialog
+        open={newReportOpen && eligible.length > 0}
+        onClose={() => setNewReportOpen(false)}
+        title="Nuevo reporte"
+        description="Selecciona una sesión iniciada o finalizada. El reporte se guarda al completar sus cuatro campos."
+        size="md"
+        footer={(
+          <>
+            <Btn variant="outline" onClick={() => setNewReportOpen(false)}>Cancelar</Btn>
+            <Btn
+              variant="primary"
+              disabled={!eligible.some((session) => session.id_sesion === candidate)}
+              onClick={() => {
+                setSelectedId(candidate);
+                setNewReportOpen(false);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" /> Crear reporte
+            </Btn>
+          </>
+        )}
+      >
+        <label htmlFor="new-report-session" className="block space-y-2 text-ak-body font-bold text-ak-text">
+          Sesión
+          <select
+            id="new-report-session"
+            value={candidate}
+            onChange={(event) => setCandidate(Number(event.target.value))}
+            className="min-h-(--ak-hit) w-full rounded-ak-control border border-ak-border-strong bg-ak-surface-card px-4 py-3 text-base font-medium text-ak-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ak-focus"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-[#E8E5F4] bg-white pb-4 mb-4">
-              <h3 className="font-black text-lg text-[#1C1135]">Reporte de sesión #{selected.id_sesion}</h3>
-              <button aria-label="Cerrar vista previa" onClick={() => setPreviewOpen(false)} className="cursor-pointer text-[#615274]">
-                <X size={20} />
-              </button>
-            </div>
-            <ReportWorkspace session={selected} readOnly />
-          </div>
-        </div>
+            <option value={0}>Selecciona una sesión</option>
+            {eligible.map((session) => (
+              <option key={session.id_sesion} value={session.id_sesion}>
+                #{session.id_sesion} · {session.cita.paciente_nombre} · {dateLabel(session)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Dialog>
+
+      {selected && (
+        <Dialog
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          title="Vista previa del reporte"
+          description={`Sesión #${selected.id_sesion}`}
+          size="lg"
+        >
+          <ReportWorkspace key={selected.id_sesion} session={selected} readOnly />
+        </Dialog>
       )}
-    </div>
+    </main>
   );
 }
