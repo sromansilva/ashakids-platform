@@ -1,4 +1,7 @@
-/* Capa de tokens de diseño AshaKids (Fase 3 · solo definición, sin alterar estilos existentes) */
+/* ==========================================================================
+   Sistema de Tokens de Diseño AshaKids (Cierre Global · Gate G12)
+   Acentos por rol: Terapeuta (#21654D), Admin (#19596A), Familia (#6B46FE), Soporte (#864320)
+   ========================================================================== */
 
 :root {
   /* Primitivos: tintas neutras */

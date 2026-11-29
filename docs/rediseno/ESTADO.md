@@ -1,16 +1,16 @@
 # Estado del rediseño de AshaKids
 
-- **Fase activa:** 11 · Verificación del Acceso Común y Login (plan: `11-acceso/plan.md`) — Completada y verificada
-- **Último punto de control aprobado:** G11 · 2026-11-29. Acceso común, login y autenticación 100% verificados y consolidados en Gate G11.
-- **Rama y revisión del código:** `feat/rediseno-acceso` (derivada de `feat/rediseno-soporte` en `V199`).
-- **Próximo hito:** Commit `V200_Cierre_Rediseno_Acceso_G11` y Pase a Fase 12 (Cierre Global del Programa de Rediseño).
+- **Fase activa:** 12 · Cierre Global del Programa de Rediseño (plan: `12-cierre-global/plan.md`) — Completada y verificada
+- **Último punto de control aprobado:** G12 · 2026-11-29. Programa de rediseño integral de AshaKids completado en los cuatro roles, Mundo ASHA y Acceso Común.
+- **Rama y revisión del código:** `feat/rediseno-cierre-global` (derivada de `feat/rediseno-acceso` en `V200`).
+- **Próximo hito:** Commit `V201_Cierre_Global_Rediseno_G12`, push a `origin/feat/rediseno-cierre-global` y apertura de Pull Request hacia `dev`.
 
 ## Modo de trabajo acordado (2026-11-29, persona responsable: Sergio Román)
 
-- Alcance de esta tanda: **Acceso Común y Login (Fase 11 · Gate G11)**.
-- Foco: Inicio de sesión (`LoginPage.tsx`), recuperación de contraseña (`ForgotPassword.tsx`), activación de cuentas (`CreatePassword.tsx`), redirección por rol y accesibilidad de autenticación (WCAG 2.2 criterio 3.3.8).
-- Puertas técnicas aprobadas: G0 a G10. En desarrollo: G11 (Acceso Común).
-- Implementación: Antigravity supervisa y ejecuta asegurando cero regresiones en Terapeuta, Admin y Soporte.
+- Alcance de esta tanda: **Cierre Global del Programa de Rediseño (Fase 12 · Gate G12)**.
+- Foco: Comparativa de roles (12.1), auditoría final WCAG 2.2 AA y regresión cruzada (12.2), limpieza de tokens (12.3), actualización de documentación raíz `AGENTS.md` y `README.md` (12.4), plan de despliegue y reversión (12.5), retrospectiva (12.6) y verificación de suite integral de calidad.
+- Puertas técnicas aprobadas: G0 a G12 (100% de puertas del Plan Maestro completadas).
+- Implementación: Antigravity supervisó y ejecutó el programa completo garantizando cero regresiones, cero violación de contratos y tipado estricto.
 
 ## Plan de la fase 0
 

@@ -63,15 +63,21 @@ Cualquier cambio propuesto o realizado en el código debe respetar estas reglas:
 - **Base de Datos y PostgreSQL**:
   - Respetar la integridad referencial. Si se prueba la reserva de citas para un paciente (ej. `id_paciente: 3`), verificar que existan su `expediente` y su `tratamiento` activo para evitar violaciones de clave foránea (`fk_reservas_paciente`, `fk_reservas_tratamiento`).
 
-### Regla 2: Fidelidad de Diseño UI (Sistema ASHA)
-- Seguir la paleta y componentes de diseño oficiales:
-  - **Color Primario / Acento**: Violeta `#6B46FE` (hover: `#5833EA`, fondos suaves: `#EDE9FE` / `#F8F7FC`).
-  - **Texto Principal**: `#1C1135`.
-  - **Texto Secundario**: `#615274` o `#9E95B7`.
-  - **Bordes**: `#E8E5F4`.
-  - **Contenedores**: Esquinas redondeadas `rounded-3xl` o `rounded-2xl` con sombras suaves `shadow-sm`.
-- **Diseño Responsivo**: Todas las vistas deben funcionar de forma fluida en Mobile (<640px), Tablet (640px-1024px) y Desktop (>1024px).
-- **Consistencia de Ilustraciones 3D**: Usar las ilustraciones de Ashi ubicadas en `frontend/public/illustrations/` (`ashi-hero-v1.png`, `ashi-folder.png`, `ashi-tablet.png`, etc.).
+### Regla 2: Fidelidad de Diseño UI (Sistema de Diseño AshaKids)
+- **Sistema de Tokens Desacoplado por Rol**: El sistema utiliza variables CSS tokenizadas (`frontend/src/shared/presentation/theme/tokens.css`) gobernadas por el atributo `data-role` en los contenedores de vista/layout:
+  - **TERAPEUTA** (`data-role="terapeuta"`): Verde Hoja `#21654D` (`--ak-leaf-600`, hover `#184F3C`, fondos suaves `#EBF4F0`). Enfoque clínico sereno, densidad media-alta y foco en evoluciones.
+  - **ADMINISTRACIÓN** (`data-role="admin"`): Azul Petróleo `#19596A` (`--ak-petrol-600`, hover `#124350`, fondos suaves `#E9F1F3`). Enfoque institucional, tablas densas y auditoría trazable.
+  - **PADRE / FAMILIA y MUNDO ASHA** (`data-role="padre"`): Violeta ASHA `#6B46FE` (`--ak-violet-600`, hover `#5833EA`, fondos suaves `#EDE9FE` / `#F8F7FC`). Enfoque cálido, comprensible e interactivo.
+  - **SOPORTE TÉCNICO** (`data-role="soporte"`): Cobre `#864320` (`--ak-copper-600`, hover `#6C3518`, fondos suaves `#F6EFEA`). Enfoque ágil resolutivo con tablero Kanban y separación de notas internas.
+  - **ACCESO COMÚN / LOGIN**: Base neutra adaptable, foco accesible y cumplimiento estricto de WCAG 2.2 criterio 3.3.8 (autenticación accesible, pegado de credenciales permitido).
+- **Tipografía y Legibilidad**: Fuente principal **Nunito** para títulos, acciones y calidez infantil, con jerarquía estructurada en `--ak-text-*` y soporte de pesos semánticos para datos clínicos y administrativos.
+- **Colores Neutros y Estructura**:
+  - **Texto Principal**: `#1C1135` (`--ak-ink-900`), **Texto Secundario**: `#615274` (`--ak-ink-600`) / `#9E95B7` (`--ak-ink-400`).
+  - **Superficies**: `#FFFFFF` (`--ak-white`), `#F7F6FB` (`--ak-paper`), `#F1EFF8` (`--ak-mist`).
+  - **Bordes**: `#E8E5F4` (`--ak-line-200`) y `#D9D4EA` (`--ak-line-300`).
+  - **Contenedores y Radios**: `rounded-ak-card` (`16px`), `rounded-ak-panel` (`24px`), `rounded-ak-pill` (`999px`) con sombras suaves `--ak-shadow-1`.
+- **Diseño Responsivo y Accesibilidad (WCAG 2.2 AA)**: Vistas fluidas en Mobile (<640px, con tablas scrollables o acordeones), Tablet (640px-1024px) y Desktop (>1024px). Ratios de contraste > 4.5:1 en todos los textos y anillos de foco visibles (`ring-2 ring-ak-accent ring-offset-2`).
+- **Consistencia de Ilustraciones 3D**: Usar las ilustraciones oficiales de Ashi en `frontend/public/illustrations/` (`ashi-hero-v1.png`, `ashi-folder.png`, `ashi-tablet.png`, etc.) con atributos `alt` descriptivos o decorativos.
 
 ### Regla 3: Flujo de Versionado, Commits y Git
 - **Nomenclatura Oficial Obligatoria para Commits y Pull Requests**:

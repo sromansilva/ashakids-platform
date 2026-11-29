@@ -26,13 +26,13 @@
 
 </div>
 
-## 🎯 Portales y Experiencia de Usuario
+## 🎯 Portales y Experiencia de Usuario (Sistema de Diseño AshaKids)
 
-La **Plataforma Educativa Ashakids** implementa un control de acceso basado en roles con flujos dedicados para cada actor:
+La **Plataforma Educativa Ashakids** implementa un control de acceso basado en roles con flujos dedicados para cada actor, gobernados por un sistema de diseño desacoplado mediante tokens de rol (`data-role`):
 
-| 👨‍👩‍👧 Portal Familiar (`PADRE`) | 🩺 Portal Clínico (`TERAPEUTA`) | 🛡️ Portal de Gestión (`ADMIN`) |
-| :--- | :--- | :--- |
-| • **Centro Familiar**: Gestión multi-hijo con selector activo.<br>• **Camino ASHA**: Seguimiento visual del plan y etapas terapéuticas.<br>• **Agendamiento**: Reserva de consulta introductoria y citas Google Meet/Presencial.<br>• **Mundo ASHA**: 5 mundos lúdicos con reconocimiento fonético de voz.<br>• **Reportes de Evolución**: Descarga en PDF con observaciones estructuradas. | • **Dashboard Clínico**: Métricas de pacientes, próximas citas y alertas.<br>• **Agenda Interactiva**: Turnos semanales, bloqueos y gestión de disponibilidad.<br>• **Expediente del Paciente**: Historial médico, notas de sesión y evolución.<br>• **Editor Clínico Asistido**: Objetivos, niveles de ayuda (1–5) y plantillas.<br>• **Seguimiento Lúdico**: Analítica de participación en mundos de juego. | • **Control de Cuentas**: Gestión de tutores y terapeutas, activación y reseteo.<br>• **Auditoría en Tiempo Real**: Bitácora cronológica con trazabilidad.<br>• **Supervisión Operativa**: Resumen financiero, soporte y conciliación.<br>• **Bandeja de Incidencias**: Atención de reportes de familias y terapeutas.<br>• **Gobierno del Sistema**: Parámetros globales y salud de servicios. |
+| 👨‍👩‍👧 Portal Familiar (`PADRE`)<br>`#6B46FE` Violeta ASHA | 🩺 Portal Clínico (`TERAPEUTA`)<br>`#21654D` Verde Hoja | 🛡️ Portal de Gestión (`ADMIN`)<br>`#19596A` Azul Petróleo | 🛠️ Soporte Técnico (`SOPORTE_TECNICO`)<br>`#864320` Cobre |
+| :--- | :--- | :--- | :--- |
+| • **Centro Familiar**: Gestión multi-hijo con selector activo.<br>• **Camino ASHA**: Seguimiento visual del plan y etapas terapéuticas.<br>• **Agendamiento**: Reserva de consulta introductoria y citas Google Meet/Presencial.<br>• **Mundo ASHA**: 5 mundos lúdicos con reconocimiento fonético de voz.<br>• **Reportes de Evolución**: Descarga en PDF con observaciones estructuradas. | • **Dashboard Clínico**: Métricas de pacientes, próximas citas y alertas.<br>• **Agenda Interactiva**: Turnos semanales, bloqueos y gestión de disponibilidad.<br>• **Expediente del Paciente**: Historial médico, notas de sesión y evolución.<br>• **Editor Clínico Asistido**: Objetivos, niveles de ayuda (1–5) y plantillas.<br>• **Seguimiento Lúdico**: Analítica de participación en mundos de juego. | • **Control de Cuentas**: Gestión de tutores, terapeutas y soporte, activación y reseteo.<br>• **Auditoría en Tiempo Real**: Bitácora cronológica con trazabilidad.<br>• **Supervisión Operativa**: Resumen financiero, soporte y conciliación.<br>• **Bandeja de Incidencias**: Atención de reportes de familias y terapeutas.<br>• **Gobierno del Sistema**: Parámetros globales y salud de servicios. | • **Tablero Kanban**: Flujo ágil de incidencias (Recibida, En Atención, Resuelta).<br>• **Priorización Estricta**: Clasificación visual Alta, Media y Baja.<br>• **Hilo de Atención**: Separación inequívoca de respuestas públicas y notas internas.<br>• **Modo Live vs Seguro**: Soporte de solo lectura para inspección en producción.<br>• **Aislamiento Total**: Panel exclusivo sin acceso a expedientes clínicos. |
 
 ---
 
