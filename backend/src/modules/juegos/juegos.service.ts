@@ -13,6 +13,8 @@ const LUDIC_ACTIVITY_CODES: Record<string, ReadonlySet<string>> = {
   HABLA: new Set(['sound:explore', 'sound:identify', 'sound:pairs2', 'sound:pairs3', 'sound:same', 'sound:sequence', 'sound:count', 'sound:memory', 'sound:missing', 'sound:order', 'sound:odd']),
   LENGUAJE: new Set(['word:treasure', 'word:memory', 'word:sort', 'word:story', 'word:opposites', 'word:syllables', 'word:count', 'word:positions', 'word:rhymes', 'word:sentence', 'word:naming']),
   FLUIDEZ: new Set(['fluency:beat', 'fluency:islands', 'fluency:turns', 'fluency:train', 'fluency:echo', 'fluency:chat', 'fluency:wordpath', 'fluency:story', 'fluency:listen', 'fluency:bridge', 'fluency:round']),
+  VOZ: new Set(['voice:echo', 'voice:melody', 'voice:story']),
+  OROFACIAL: new Set(['gesture:mirror', 'gesture:detective', 'gesture:emotions']),
 };
 
 export const MUNDOS_CATALOGO: Record<string, any> = {

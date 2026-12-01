@@ -10,6 +10,7 @@ import { worldArt } from './worldArt';
 import { SoundWorld } from './SoundGames/SoundWorld';
 import { WordWorld } from './WordGames/WordWorld';
 import { FluencyWorld } from './FluencyGames/FluencyWorld';
+import { CreativeWorld } from './CreativeWorlds/CreativeWorld';
 
 function LevelActivity({ level, world, patientId, onSaved, exit, onPending }: {
   level: BasicLevel; world: WorldProgress; patientId: number; onSaved: (progress: GameProgress) => void; exit: () => void; onPending: (pending: boolean) => void;
@@ -85,7 +86,8 @@ export function DemoWorldPlayer(props: {
     />;
   }
   if (props.world.id === 'FLUIDEZ' && !previousActivities) return <FluencyWorld key={`${props.patientId}:${props.birthDate}`} patientId={props.patientId} birthDate={props.birthDate} back={props.back} legacy={() => setPreviousActivities(true)}/>;
-  return <>{['HABLA','LENGUAJE','FLUIDEZ'].includes(props.world.id) && <button type="button" className="asha-map-back" onClick={() => setPreviousActivities(false)}><ArrowLeft size={18}/> Volver a juegos de {props.world.id==='HABLA'?'sonidos':props.world.id==='LENGUAJE'?'palabras':'Ritmo de las Palabras'}</button>}<BasicWorldPlayer {...props}/></>;
+  if ((props.world.id === 'VOZ' || props.world.id === 'OROFACIAL') && !previousActivities) return <CreativeWorld key={`${props.patientId}:${props.world.id}`} world={props.world.id} patientId={props.patientId} back={props.back} legacy={() => setPreviousActivities(true)}/>;
+  return <>{previousActivities && <button type="button" className="asha-map-back" onClick={() => setPreviousActivities(false)}><ArrowLeft size={18}/> Volver a los juegos del mundo</button>}<BasicWorldPlayer {...props}/></>;
 }
 
 function BasicWorldPlayer({ world, patientId, onSaved, back }: {
