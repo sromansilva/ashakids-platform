@@ -47,28 +47,33 @@ it('starts with two child destinations, keeps clinical information secondary and
   expect(screen.getByRole('heading',{name:'¡Hola, Leo!'})).toHaveFocus();
 });
 
-it('shows assigned worlds, opens the word collection and changes siblings by patient ID',async()=>{
+it('shows only the five therapy worlds and opens an assigned world by patient ID',async()=>{
   api(); renderRoute('/padre?section=world','PADRE');
-  const worlds=await screen.findByRole('list',{name:'Mis mundos asignados'});
-  expect(within(worlds).getByRole('heading',{name:'La Isla de las Palabras'})).toBeInTheDocument();
-  expect(screen.queryByRole('heading',{name:'El Estudio de la Voz'})).not.toBeInTheDocument();
-  fireEvent.click(within(worlds).getByRole('button',{name:'Explorar'}));
+  const catalogue=await screen.findByRole('region',{name:'Mundos de Mi Mundo'});
+  await screen.findByText('Incluido en tu plan');
+  expect(within(catalogue).getAllByRole('listitem')).toHaveLength(5);
+  expect(within(catalogue).getByRole('heading',{name:'La Isla de las Palabras'})).toBeInTheDocument();
+  expect(within(catalogue).queryByRole('heading',{name:'Aventuras de Voces'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('group',{name:'Filtrar actividades por categoría'})).not.toBeInTheDocument();
+  expect(within(catalogue).getByRole('button',{name:'Ver estado de: El Estudio de la Voz'})).toBeDisabled();
+  fireEvent.click(within(catalogue).getByRole('button',{name:'Jugar: La Isla de las Palabras'}));
   await screen.findByRole('button',{name:'Jugar El tesoro de palabras'});
   fireEvent.click(screen.getByText('Leo',{selector:'summary span'}));
   fireEvent.click(screen.getByRole('button',{name:'Luna Ejemplo'}));
-  await screen.findByRole('heading',{name:'Tu aventura se está preparando'});
+  await screen.findByRole('heading',{name:'Tu camino se está preparando'});
   expect(screen.queryByRole('button',{name:'Jugar El tesoro de palabras'})).not.toBeInTheDocument();
   expect(sessionStorage.getItem('ashakids:selected-patient:1')).toBe('22');
 });
 
-it('does not open a world through an unassigned URL or invent journey events',async()=>{
+it('does not open a world through an unassigned URL or invent a therapy plan',async()=>{
   api(); const view=renderRoute('/padre?section=world&world=VOZ','PADRE');
   await screen.findByText(/Este mundo no está disponible/);
   expect(screen.queryByRole('button',{name:/Jugar nivel/})).not.toBeInTheDocument();
   view.unmount(); renderRoute('/padre?section=journey','PADRE');
-  await screen.findByRole('list',{name:'Mi recorrido con mi equipo'});
-  expect(screen.getByText('Tu familia prepara tu primer encuentro.')).toBeInTheDocument();
-  expect(screen.queryByText('Ya es parte de tu historia')).not.toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'Tu camino empezará con la reunión inicial'})).toBeInTheDocument();
+  expect(screen.getByText('Todavía no hay sesiones pendientes ni logros por completar.')).toBeInTheDocument();
+  expect(screen.queryByRole('list',{name:'Sesiones recomendadas en el plan activo'})).not.toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/pacientes/21/tratamientos'))).toBe(true);
 });
 
 it('handles empty profiles and retries errors without falling back to sample names',async()=>{

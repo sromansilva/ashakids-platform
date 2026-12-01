@@ -14,18 +14,23 @@ export function AnimalPicture({ animal }: { animal: SoundAnimal }) {
     {failed ? <span className="sound-image-error">Imagen no disponible: {animal.name}</span> : <img src={animal.image} alt="" width="240" height="240" draggable={false} onLoad={() => setLoaded(true)} onError={() => setFailed(true)}/>}
   </span>;
 }
-export function AnimalCard({ animal, onClick, active, completed, incorrect, voice, disabled, onDrop, label, dataSoundAnimalId, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }: {
+export function AnimalCard({ animal, onClick, active, completed, incorrect, dropActive, voice, disabled, onDrop, label, dataSoundAnimalId, dataSoundDropTargetId, dropLabel, onPointerDown, onPointerMove, onPointerUp, onPointerCancel }: {
   animal: SoundAnimal; onClick: () => void; active?: boolean; completed?: boolean; incorrect?: boolean; voice?: boolean;
-  disabled?: boolean; onDrop?: (event: DragEvent<HTMLButtonElement>) => void; label?: string; dataSoundAnimalId?: string;
+  disabled?: boolean; dropActive?: boolean; onDrop?: (event: DragEvent<HTMLButtonElement>) => void; label?: string; dataSoundAnimalId?: string;
+  dataSoundDropTargetId?: string; dropLabel?: string;
   onPointerDown?: PointerEventHandler<HTMLButtonElement>; onPointerMove?: PointerEventHandler<HTMLButtonElement>;
   onPointerUp?: PointerEventHandler<HTMLButtonElement>; onPointerCancel?: PointerEventHandler<HTMLButtonElement>;
 }) {
-  return <button type="button" className={`sound-animal ${active ? 'is-active' : ''} ${completed ? 'is-complete' : ''} ${incorrect ? 'is-incorrect' : ''}`} style={{ '--animal-soft': animal.color } as CSSProperties}
+  return <button type="button" className={`sound-animal ${active ? 'is-active' : ''} ${completed ? 'is-complete' : ''} ${incorrect ? 'is-incorrect' : ''} ${dropActive ? 'is-drop-active' : ''}`} style={{ '--animal-soft': animal.color } as CSSProperties}
     aria-label={label ?? animal.name} aria-pressed={active} disabled={disabled} data-sound-animal={dataSoundAnimalId} onClick={onClick} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onDragOver={event => { if (onDrop) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }} onDrop={onDrop}>
     <span className="sound-card-check" aria-hidden="true">{incorrect ? <X size={18}/> : completed ? <Check size={18}/> : <Volume2 size={18}/>}</span>
     <AnimalPicture animal={animal}/><strong>{animal.name}</strong>
     <span className="sound-card-caption">{incorrect ? 'Intenta otra vez' : completed ? '¡Encontrado!' : active ? 'Seleccionado' : voice ? animal.voice : 'Toca aquí'}</span>
-    {onDrop && <span className={`sound-pair-slot ${completed ? 'is-filled' : ''}`}><Volume2 size={16} aria-hidden="true"/>{completed ? 'Sonido en su lugar' : 'Pon aquí su sonido'}{completed && <Check size={16} aria-hidden="true"/>}</span>}
+    {(onDrop || dataSoundDropTargetId) && <span className={`sound-pair-slot ${completed ? 'is-filled' : ''}`} data-sound-drop-target={dataSoundDropTargetId}>
+      {completed
+        ? <><span className="sound-pair-slot-token"><img src={animal.image} alt="" width="36" height="36" draggable={false}/><Check size={13} aria-hidden="true"/></span><span className="sound-pair-slot-success">¡Muy bien!</span></>
+        : <><Volume2 size={16} aria-hidden="true"/><span>{dropLabel ?? 'Pon aquí su sonido'}</span></>}
+    </span>}
     {completed && <span className="sound-sr">Completado</span>}
   </button>;
 }

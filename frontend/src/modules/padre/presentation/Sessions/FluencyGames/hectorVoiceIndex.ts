@@ -1,0 +1,23 @@
+// Grabaciones de Héctor, segmentadas con la transcripción temporal.
+export const hectorVoiceFiles: Record<string, string> = {
+  "me gusta jugar con el tambor.": "/words/voice/hector-chat/hector-01.wav",
+  "¡sí! me divierto mucho creando ritmos.": "/words/voice/hector-chat/hector-02.wav",
+  "¡genial! podemos tocar juntos.": "/words/voice/hector-chat/hector-03.wav",
+  "¡claro! te enseñaré uno muy divertido.": "/words/voice/hector-chat/hector-04.wav",
+  "hoy encontré una mariposa en el jardín.": "/words/voice/hector-chat/hector-05.wav",
+  "¡sí! sus alas eran muy bonitas.": "/words/voice/hector-chat/hector-06.wav",
+  "era amarilla y tenía puntitos azules.": "/words/voice/hector-chat/hector-07.wav",
+  "¡vamos juntos a buscarla en el jardín!": "/words/voice/hector-chat/hector-08.wav",
+  "tengo una pelota nueva.": "/words/voice/hector-chat/hector-09.wav",
+  "¡sí! podemos jugar juntos.": "/words/voice/hector-chat/hector-10.wav",
+  "es azul y tiene estrellas amarillas.": "/words/voice/hector-chat/hector-11.wav",
+  "¡sí! me gusta mucho jugar con ella.": "/words/voice/hector-chat/hector-12.wav",
+  "hoy estoy muy feliz.": "/words/voice/hector-chat/hector-13.wav",
+  "¡gracias! me gusta compartir mi alegría.": "/words/voice/hector-chat/hector-14.wav",
+  "hoy jugué con mis amigos en el parque.": "/words/voice/hector-chat/hector-15.wav",
+  "¡qué alegría estar felices juntos!": "/words/voice/hector-chat/hector-16.wav",
+  "me gusta pasar tiempo contigo.": "/words/voice/hector-chat/hector-17.wav",
+  "¡me alegra que disfrutemos juntos!": "/words/voice/hector-chat/hector-18.wav",
+  "¡sí! me encanta ser tu amigo.": "/words/voice/hector-chat/hector-19.wav",
+  "¡claro! elijamos un juego juntos.": "/words/voice/hector-chat/hector-20.wav",
+};

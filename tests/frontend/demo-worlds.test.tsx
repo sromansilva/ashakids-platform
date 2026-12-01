@@ -39,7 +39,7 @@ function api(failOnce=false) {
     return reply([]);
   });
 }
-async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
+async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
 it('permite jugar nivel 3 primero y solo completa ese nivel después de guardar',async()=>{
   api();await open();
   expect(screen.getByRole('button',{name:'Jugar nivel 3'})).toBeEnabled();
@@ -74,8 +74,9 @@ it('la recarga usa el servidor y otro hijo conserva su progreso separado',async(
 
 it('abre el mundo solicitado por la landing sólo si está asignado y permite volver',async()=>{
   api();renderRoute('/mundo-asha?world=HABLA','PADRE');
-  expect(await screen.findByRole('button',{name:'Jugar Mis primeras dos parejas'})).toBeEnabled();
-  fireEvent.click(screen.getByRole('button',{name:'Volver a mundos'}));
+  expect(await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/})).toBeEnabled();
+  fireEvent.click(screen.getByRole('button',{name:'Volver a Mi Mundo'}));
   expect(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'})).toBeEnabled();
 });
 it('rechaza el mundo solicitado para un niño sin asignación',async()=>{

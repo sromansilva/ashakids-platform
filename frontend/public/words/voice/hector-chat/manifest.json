@@ -1,0 +1,122 @@
+[
+  {
+    "text": "Me gusta jugar con el tambor.",
+    "file": "hector-01.wav",
+    "start": 0,
+    "end": 2.125
+  },
+  {
+    "text": "¡Sí! Me divierto mucho creando ritmos.",
+    "file": "hector-02.wav",
+    "start": 2.125,
+    "end": 5.15
+  },
+  {
+    "text": "¡Genial! Podemos tocar juntos.",
+    "file": "hector-03.wav",
+    "start": 5.15,
+    "end": 7.69
+  },
+  {
+    "text": "¡Claro! Te enseñaré uno muy divertido.",
+    "file": "hector-04.wav",
+    "start": 7.69,
+    "end": 10.74
+  },
+  {
+    "text": "Hoy encontré una mariposa en el jardín.",
+    "file": "hector-05.wav",
+    "start": 10.74,
+    "end": 13.185
+  },
+  {
+    "text": "¡Sí! Sus alas eran muy bonitas.",
+    "file": "hector-06.wav",
+    "start": 13.185,
+    "end": 15.895
+  },
+  {
+    "text": "Era amarilla y tenía puntitos azules.",
+    "file": "hector-07.wav",
+    "start": 15.895,
+    "end": 18.62
+  },
+  {
+    "text": "¡Vamos juntos a buscarla en el jardín!",
+    "file": "hector-08.wav",
+    "start": 18.62,
+    "end": 21.28
+  },
+  {
+    "text": "Tengo una pelota nueva.",
+    "file": "hector-09.wav",
+    "start": 21.28,
+    "end": 22.91
+  },
+  {
+    "text": "¡Sí! Podemos jugar juntos.",
+    "file": "hector-10.wav",
+    "start": 22.91,
+    "end": 25.47
+  },
+  {
+    "text": "Es azul y tiene estrellas amarillas.",
+    "file": "hector-11.wav",
+    "start": 25.47,
+    "end": 28.59
+  },
+  {
+    "text": "¡Sí! Me gusta mucho jugar con ella.",
+    "file": "hector-12.wav",
+    "start": 28.59,
+    "end": 31.6
+  },
+  {
+    "text": "Hoy estoy muy feliz.",
+    "file": "hector-13.wav",
+    "start": 31.6,
+    "end": 33.445
+  },
+  {
+    "text": "¡Gracias! Me gusta compartir mi alegría.",
+    "file": "hector-14.wav",
+    "start": 33.445,
+    "end": 36.46
+  },
+  {
+    "text": "Hoy jugué con mis amigos en el parque.",
+    "file": "hector-15.wav",
+    "start": 36.46,
+    "end": 38.815
+  },
+  {
+    "text": "¡Qué alegría estar felices juntos!",
+    "file": "hector-16.wav",
+    "start": 38.815,
+    "end": 40.935
+  },
+  {
+    "text": "Me gusta pasar tiempo contigo.",
+    "file": "hector-17.wav",
+    "start": 40.935,
+    "end": 43.08
+  },
+  {
+    "text": "¡Me alegra que disfrutemos juntos!",
+    "file": "hector-18.wav",
+    "start": 43.08,
+    "end": 45.27
+  },
+  {
+    "text": "¡Sí! Me encanta ser tu amigo.",
+    "file": "hector-19.wav",
+    "start": 45.27,
+    "end": 47.785
+  },
+  {
+    "text": "¡Claro! Elijamos un juego juntos.",
+    "file": "hector-20.wav",
+    "start": 47.785,
+    "end": 50.496
+  }
+]

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { useSearchParams, Navigate } from 'react-router-dom';
 import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelectedFamilyPatient';
 import { useRemote } from '@/shared/application/hooks/useRemoteData';
@@ -7,15 +7,18 @@ import { PublicIllustration } from '@/shared/presentation/components/illustratio
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 import type { View } from '@/shared/domain/types/navigation';
 import type { WorldArea } from '@/modules/clinica/domain/clinical';
+import { FamilyImmersionContext } from '@/core/layouts/FamilyImmersionContext';
 import { FamilyWorlds } from './FamilyWorlds';
 import { FamilyChildJourney, FamilyAdultArea } from './FamilyCenterSections';
 import './family-center.css';
+import './mi-mundo.css';
 
 type Section = 'world' | 'journey' | 'family';
-const sectionTitles = { world: 'Mi mundo', journey: 'Mi camino ASHA', family: 'Para mi familia' };
+const sectionTitles = { world: 'Mi mundo', journey: 'Mi Camino ASHA', family: 'Para mi familia' };
 
 export function FamilyCenter({ go, familyName }: { go: (view: View) => void; familyName?: string }) {
   const { patients, patient } = useSelectedFamilyPatient();
+  const { active: soundImmersionActive } = useContext(FamilyImmersionContext);
   const progress = useRemote(
     ['game-progress', patient?.id_paciente],
     (signal) => learningGames.progress(patient!.id_paciente, signal),
@@ -51,18 +54,20 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
   }
 
   const navigate = (view: View) => (view === 'mundo-asha' ? open('world') : go(view));
+  const showWelcome = section !== 'journey' && !(section === 'world' && Boolean(world) && soundImmersionActive);
 
   return (
-    <section className={`family-center${section === 'world' ? (world ? ' family-center--world-open' : ' family-center--world-list') : ''}`}>
-      <div className="fc-welcome fc-welcome--small">
+    <section className={`family-center${section === 'world' ? (world ? ' family-center--world-open' : ' family-center--world-list') : ''}${section === 'journey' ? ' family-center--journey' : ''}`}>
+      {showWelcome && <div className={`fc-welcome fc-welcome--small${section === 'world' && !world ? ' mw-world-hero' : ''}`}>
+        {section === 'world' && !world && <img className="mw-hero-child" src="/illustrations/mi-mundo-asha/nino-brazos-abiertos-3d-v1.webp" alt="" />}
         <PublicIllustration
           src="/illustrations/family-ashi-wave-v88.png"
           alt=""
           width={160}
           height={180}
-          className="fc-ashi"
+          className={`fc-ashi${section === 'world' && !world ? ' mw-hero-ashi' : ''}`}
         />
-        <div>
+        <div className={section === 'world' && !world ? 'mw-hero-copy' : undefined}>
           <h1 ref={heading} tabIndex={-1}>
             {sectionTitles[section]}
           </h1>
@@ -71,29 +76,27 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
               ? world
                 ? 'Elige una aventura para explorar.'
                 : 'Juega, explora y descubre nuevas formas de comunicarte.'
-              : section === 'journey'
-                ? 'Cada encuentro es parte de tu historia.'
-                : 'El acompañamiento de tu familia, en un solo lugar.'}
+              : 'El acompañamiento de tu familia, en un solo lugar.'}
           </p>
         </div>
-      </div>
-      <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />
+      </div>}
+      {section !== 'journey' && !soundImmersionActive && <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />}
       {patient && !patients.error && section === 'world' && (
         <FamilyWorlds
           patientId={patient.id_paciente}
           progress={progress}
           worldId={world}
           birthDate={patient.fecha_nacimiento}
-          onOpen={(id) => open('world', id)}
+          onOpenWorld={(id) => open('world', id)}
           onBack={() => open('world')}
           onFamily={() => open('family')}
         />
       )}
-      {patient && !patients.error && section === 'journey' && (
+      {section === 'journey' && (
         <FamilyChildJourney
-          key={patient.id_paciente}
-          onWorld={() => open('world')}
-          onFamily={() => open('family')}
+          key={patient?.id_paciente ?? 'empty'}
+          go={navigate}
+          headingRef={heading}
         />
       )}
       {!patients.error && section === 'family' && (

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderRoute } from "./helpers";
-import { summarizeFamily } from "@/modules/padre/application/familyTracking";
+import { buildJourneyBookSlots, summarizeFamily } from "@/modules/padre/application/familyTracking";
 import type { Appointment, Patient, Report, Session, Treatment } from "@/modules/clinica/domain/clinical";
 
 const now = Date.parse("2026-10-09T12:00:00Z");
@@ -10,7 +10,7 @@ const sibling: Patient = { ...patient, id_paciente: 2, apellidos_paciente: "Segu
 const appointment: Appointment = { id_reserva: 1, id_paciente: 1, id_tratamiento: 1, id_terapeuta: 1, paciente_nombre: "Alex Primero", terapeuta_nombre: "Profesional Uno", fecha_hora_inicio: "2099-10-10T14:00:00Z", fecha_hora_fin: "2099-10-10T14:45:00Z", modalidad: "VIRTUAL", localizacion: null, estado_reserva: "CONFIRMADA", fecha_creacion: "2026-01-01", id_sesion: 1 };
 const session: Session = { id_sesion: 1, id_reserva: 1, cita: { ...appointment, estado_reserva: "COMPLETADA", fecha_hora_inicio: "2026-10-09T10:00:00Z" }, estado_sesion: "FINALIZADA", asistencia: "ASISTIO", reporte_disponible: true, fecha_hora_inicio_real: "2026-10-09T10:00:00Z", fecha_hora_fin_real: "2026-10-09T10:45:00Z" };
 const treatment: Treatment = { id_tratamiento: 1, id_expediente: 1, id_paciente: 1, id_terapeuta: 1, nombre_tratamiento: "Plan persistente", paciente_nombre: "Alex Primero", terapeuta_nombre: "Profesional Uno", estado_tratamiento: "ACTIVO", fecha_fin: null };
-const report: Report = { id_sesion: 1, id_reporte_sesion: 1, fecha_creacion: "2026-10-09", observaciones_iniciales: "Observación real del servidor", objetivos_trabajados: "Objetivo registrado", nivel_ayuda: "Apoyo registrado", proximos_pasos: "Recomendación persistente" };
+const report: Report = { id_sesion: 1, id_reporte_sesion: 1, fecha_creacion: "2026-10-09", observaciones_iniciales: "Observación real del servidor", objetivos_trabajados: "Objetivo registrado", nivel_ayuda: "Apoyo registrado", proximos_pasos: "Recomendación persistente", estado_reporte: "FIRMADO", id_usuario_firma: 7, fecha_firma: "2026-10-09", firmado_por: "Profesional Uno" };
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "X-Total-Count": String(Array.isArray(body) ? body.length : 1) } });
 
 beforeEach(() => sessionStorage.clear());
@@ -60,6 +60,19 @@ it("Does not mark reservation, therapy, attendance or report milestones without 
   expect(result.milestones.filter(m => m.done).map(m => m.title)).toEqual(["Perfil del hijo"]);
 });
 
+it("Builds the route from the active recommendation and advances only attended sessions", () => {
+  const plan = { ...treatment, sesiones_recomendadas: 4 };
+  const missed = { ...session, id_sesion: 2, id_reserva: 2, cita: { ...session.cita, id_sesion: 2, id_reserva: 2 }, asistencia: "NO_ASISTIO" as const };
+  const scheduledAppointment = { ...appointment, id_reserva: 3, id_sesion: 3, fecha_hora_inicio: "2099-10-11T14:00:00Z", fecha_hora_fin: "2099-10-11T14:45:00Z" };
+  const scheduled = { ...session, id_sesion: 3, id_reserva: 3, cita: scheduledAppointment, estado_sesion: "PROGRAMADA" as const, asistencia: null, reporte_disponible: false };
+  const result = buildJourneyBookSlots(plan, [scheduledAppointment], [session, missed, scheduled], now);
+  expect(result.recommended).toBe(4);
+  expect(result.attended).toEqual([session]);
+  expect(result.books.map(book => book.state)).toEqual(["completed", "current", "pending", "pending"]);
+  expect(result.books[1].appointment?.id_reserva).toBe(3);
+  expect(buildJourneyBookSlots({ ...plan, sesiones_recomendadas: 6 }, [], [session], now).books).toHaveLength(6);
+});
+
 it("The secondary family area presents persisted reports without invented progress", async () => {
   api(); renderRoute("/padre?section=family", "PADRE");
   expect(await screen.findByText("Recomendación persistente")).toBeInTheDocument();
@@ -76,12 +89,13 @@ it("Switches siblings with identical names and retains selection after a new rou
   await screen.findByText("Todavía no hay reportes guardados para este hijo.");
   expect(screen.queryByText("Recomendación persistente")).not.toBeInTheDocument();
   first.unmount(); renderRoute("/padre/seguimiento", "PADRE");
-  expect(await screen.findByRole('combobox',{name:'Hijo o hija'})).toHaveValue('2');
+  expect(await screen.findByRole('heading',{name:'¡Vamos, Alex!'})).toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/pacientes/2/tratamientos'))).toBe(true);
 });
 
 it("Shows empty family state without falling back to fictional children", async () => {
   api({ patients: [] }); renderRoute("/padre/seguimiento", "PADRE");
-  expect(await screen.findByText("Aún no tienes hijos registrados")).toBeInTheDocument();
+  expect(await screen.findByText("Aún no hay un perfil infantil")).toBeInTheDocument();
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   expect(screen.queryByText(/Mateo|Gómez|78%|Dra. Ana Ruiz/)).not.toBeInTheDocument();
 });
@@ -101,13 +115,13 @@ it("Keeps server failures visible and retries a read", async () => {
   expect(await screen.findByText("Recomendación persistente")).toBeInTheDocument();
 });
 
-it("Journey shows real treatments and sessions in its sections", async () => {
+it("Shows the active treatment and loads signed observations from the session report API", async () => {
   api(); renderRoute("/padre/seguimiento", "PADRE");
-  await screen.findByText("Recomendación persistente");
-  fireEvent.click(screen.getByRole("button", { name: /^Planes$/ }));
   expect(await screen.findByText("Plan persistente")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /^Sesiones$/ }));
-  expect(await screen.findByText(/Sesión #1 ·/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Sesión 1, Sesión completada/ }));
+  expect(await screen.findByText("Recomendación persistente")).toBeInTheDocument();
+  expect(screen.getByText("Observación real del servidor")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Descargar informe PDF" })).toBeInTheDocument();
 });
 
 it("Reports without rows do not invent recommendations", async () => {
@@ -118,6 +132,8 @@ it("Reports without rows do not invent recommendations", async () => {
 
 it("A failed report read offers retry without presenting a made-up report", async () => {
   api({ reportError: true }); renderRoute("/padre/seguimiento", "PADRE");
-  expect(await screen.findByRole("alert")).toHaveTextContent("Reporte no disponible");
+  fireEvent.click(await screen.findByRole("button", { name: /Sesión 1, Sesión completada/ }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar las observaciones.");
+  expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   expect(screen.queryByText("Recomendación persistente")).not.toBeInTheDocument();
 });

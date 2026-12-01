@@ -163,7 +163,7 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
     world.unmount();
 
     const journey = renderRoute('/padre?section=journey', 'PADRE');
-    await screen.findByRole('heading', { name: 'Mi camino ASHA' });
+    await screen.findByRole('heading', { name: 'Mi Camino ASHA' });
     expect(screen.queryByRole('navigation', { name: 'Herramientas para mi familia' })).not.toBeInTheDocument();
     journey.unmount();
   });

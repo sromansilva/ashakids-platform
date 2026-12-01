@@ -126,12 +126,14 @@ it("Family directory displays active professionals before a treatment is assigne
   expect(screen.queryByText(/Dra. Ana Ruiz|Solicitud enviada|Pago/)).not.toBeInTheDocument();
   expect(screen.queryByText('Tratamiento autorizado')).not.toBeInTheDocument();
 });
-it.each(["/padre/recorrido", "/padre/seguimiento"])("%s reuses the persisted tracking model", async path => {
+it.each(["/padre/recorrido", "/padre/seguimiento"])("%s renders the persisted treatment and attendance path", async path => {
   api(); renderRoute(path, "PADRE");
-  expect(await screen.findByRole('combobox',{name:'Hijo o hija'})).toHaveValue('1');
-  fireEvent.click(await screen.findByRole('button',{name:'Planes'}));
-  expect(await screen.findByText('Profesional Uno · ACTIVO')).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'¡Vamos, Alex!'})).toBeInTheDocument();
+  expect(await screen.findByText('Tratamiento autorizado')).toBeInTheDocument();
+  expect(await screen.findByRole('button',{name:/Sesión 1, Sesión completada/})).toBeInTheDocument();
+  expect(screen.getByText('Próxima sesión')).toBeInTheDocument();
   expect(screen.queryByText(/60%|6\/10|Dra. Ana Ruiz|Correo electrónico verificado/)).not.toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/pacientes/1/tratamientos'))).toBe(true);
 });
 it("Therapist dashboard counts authorised data and never requests administrator accounts", async () => {
   api(); renderRoute("/terapeuta", "TERAPEUTA");

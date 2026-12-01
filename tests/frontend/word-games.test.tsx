@@ -21,7 +21,7 @@ it('conserva el catálogo familiar, bienvenida, restauración de foco y limpieza
  expect(screen.getByRole('heading',{name:'El tesoro de palabras'})).toHaveFocus();expect(screen.getByRole('region',{name:'Antes de jugar'})).toBeInTheDocument();expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
  click('Escuchar cómo jugar');expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();expect(window.speechSynthesis.speak).not.toHaveBeenCalled();click('¡Vamos a jugar!');expect(screen.queryByRole('region',{name:'Antes de jugar'})).not.toBeInTheDocument();
  click('Volver a los juegos');expect(screen.getByRole('button',{name:'Jugar El tesoro de palabras'})).toHaveFocus();expect(screen.getAllByRole('button',{name:/^Jugar /})).toHaveLength(11);
- expect(document.querySelectorAll('.word-game-card img[src^="/words/games/"]')).toHaveLength(10);view.unmount();expect(window.speechSynthesis.cancel).toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
+ expect(document.querySelectorAll('.island-card img[src^="/words/games/"]')).toHaveLength(10);view.unmount();expect(window.speechSynthesis.cancel).toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled();
 });
 it('enlaza cualquier fonema recomendado con el Laberinto y solo muestra el enlace si hay foco clínico',()=>{
  const openLabyrinth=vi.fn();

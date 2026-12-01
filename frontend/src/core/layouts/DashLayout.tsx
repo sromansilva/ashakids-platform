@@ -15,6 +15,7 @@ import "@/modules/admin/presentation/admin.css";
 import "@/modules/padre/presentation/family.css";
 import "@/modules/terapeuta/presentation/therapist.css";
 import { NotificationCenter } from '@/shared/presentation/components/common/NotificationCenter';
+import { FamilyImmersionContext } from './FamilyImmersionContext';
 
 export function DashLayout({
   role,
@@ -38,6 +39,7 @@ export function DashLayout({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const isFamily = role === 'padre';
+  const [familyImmersionActive, setFamilyImmersionActive] = useState(false);
   const familySidebarClass = role === 'padre' ? ' family-sidebar' : '';
   const isWelcome = isFamily && (location.pathname === '/padre/welcome' || cur === ('padre/welcome' as View));
   const currentSection = searchParams.get('section');
@@ -64,7 +66,7 @@ export function DashLayout({
   }, [mob]);
   return (
     <div
-      className={`flex h-screen overflow-hidden${isFamily ? " flex-col" : " flex-row"}${role === "admin" ? " asha-admin" : role === "padre" ? " asha-family" : role === "terapeuta" ? " asha-professional" : ""}${isFamily ? ' family-center-layout' : ''}`}
+      className={`flex h-screen overflow-hidden${isFamily ? " flex-col" : " flex-row"}${role === "admin" ? " asha-admin" : role === "padre" ? " asha-family" : role === "terapeuta" ? " asha-professional" : ""}${isFamily ? ' family-center-layout' : ''}${isFamily && familyImmersionActive ? ' family-center-layout--sound-immersive' : ''}`}
       style={{
         background: B.bg,
         fontFamily: '"Nunito", system-ui, sans-serif',
@@ -109,7 +111,7 @@ export function DashLayout({
         </div>
       )}
 
-      {isFamily && <FamilyTopNav cur={cur} go={go} logout={logout} padreUserName={padreUserName} />}
+      {isFamily && !familyImmersionActive && <FamilyTopNav cur={cur} go={go} logout={logout} padreUserName={padreUserName} />}
 
       <div className={isFamily ? "flex flex-1 min-h-0 overflow-hidden" : "contents"}>
       {isFamily && isFamilyContextual && <FamilySidebar go={go} />}
@@ -211,7 +213,9 @@ export function DashLayout({
         {!isFamily && <MobileTopBar title={title} onMenu={() => setMob(true)} menuOpen={mob} />}
         <div className="flex-1 overflow-y-auto flex min-h-0">
           <div className={`flex-1 min-w-0 overflow-x-hidden${role === "admin" ? " admin-content" : role === "padre" ? " family-content" : role === "terapeuta" ? " professional-content" : ""}`}>
-            {children}
+            <FamilyImmersionContext.Provider value={{ active: familyImmersionActive, setActive: setFamilyImmersionActive }}>
+              {children}
+            </FamilyImmersionContext.Provider>
           </div>
 
 
@@ -219,7 +223,7 @@ export function DashLayout({
       </main>
       </div>
       {role === 'admin' && <div className="admin-support-rail">Ayuda y asistente</div>}
-      {!childCenter && role !== "admin" && <AshhiFloat key={user?.id_usuario ?? 'guest'} role={role} />}
+      {!childCenter && role !== "admin" && !(isFamily && familyImmersionActive) && <AshhiFloat key={user?.id_usuario ?? 'guest'} role={role} />}
     </div>
   );
 }

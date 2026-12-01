@@ -16,6 +16,7 @@ export const soundGames = [
   { id: 'odd', title: 'El intruso del coro', instruction: 'Escucha tres sonidos. Uno es diferente.', description: '¿Quién canta una nota distinta?', action: 'Distinguir', color: '#FFCFC3', image: '/sounds/games/sound-odd-v108.webp', goal: 'Encuentra el sonido diferente dentro del coro.', steps: ['Escucha los tres sonidos del coro.', 'Dos pertenecen al mismo amigo.', 'Elige al amigo que suena diferente.'] },
 ] as const;
 export type SoundGameId = typeof soundGames[number]['id'];
+export type SoundGame = typeof soundGames[number];
 const selections: Record<'early' | 'middle' | 'older', readonly string[]> = {
   early: ['explore', 'identify', 'pairs2', 'same', 'sequence', 'count', 'memory', 'missing', 'order'],
   middle: ['explore', 'identify', 'pairs3', 'same', 'sequence', 'count', 'memory', 'missing', 'odd'],

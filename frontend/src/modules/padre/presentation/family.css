@@ -68,6 +68,19 @@
 .asha-family .family-content { min-height: 100%; background: transparent; }
 .asha-family .family-content > :is(section, div) { scroll-margin-top: 88px; }
 
+.asha-family.family-center-layout.family-center-layout--sound-immersive { width: 100%; height: 100dvh; min-height: 0; background: transparent !important; }
+.asha-family.family-center-layout--sound-immersive > .flex.flex-1.min-h-0.overflow-hidden { width: 100%; min-width: 0; min-height: 0; }
+.asha-family.family-center-layout--sound-immersive main { min-width: 0; min-height: 0; }
+.asha-family.family-center-layout--sound-immersive main > .flex-1.overflow-y-auto.flex.min-h-0 { height: 100%; min-height: 0; overflow: hidden; }
+.asha-family.family-center-layout--sound-immersive .family-content { display: flex; width: 100%; height: 100%; min-height: 0; overflow: hidden; padding: 0; }
+.asha-family.family-center-layout--sound-immersive .family-content > .family-center.family-center--world-open { display: flex; flex: 1; flex-direction: column; width: 100%; height: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+.asha-family.family-center-layout--sound-immersive .mw-world-screen { display: flex; flex: 1; flex-direction: column; width: 100%; height: 100%; max-width: none; min-height: 0; margin: 0; }
+.asha-family.family-center-layout--sound-immersive :is(.sound-garden-viewport,.sound-forest-map-viewport) { display: flex; flex: 1; width: 100%; height: 100%; min-height: 0; }
+.asha-family.family-center-layout--sound-immersive :is(.sound-garden-screen,.sound-forest-map) { flex: 1; min-height: 0; }
+.asha-family.family-center-layout--sound-immersive .sound-world.word-world { width: 100%; height: 100%; min-height: 100%; max-width: none; margin: 0; overflow-x: hidden; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; }
+.asha-family.family-center-layout--sound-immersive .asha-worlds--sound-immersive { display: flex; width: 100%; height: 100%; min-height: 0; padding: 0; }
+.asha-family.family-center-layout--sound-immersive .asha-worlds-inner--sound-immersive { display: flex; flex: 1; flex-direction: column; width: 100%; height: 100%; max-width: none; min-height: 0; gap: 0; margin: 0; padding: 0; }
+
 .family-role-sidebar {
   width: 76px;
   flex: 0 0 76px;

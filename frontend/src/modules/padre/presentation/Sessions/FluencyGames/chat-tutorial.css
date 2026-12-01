@@ -1,0 +1,225 @@
+.chat-tutorial{gap:1.2vh}.chat-hero{justify-content:flex-start;padding:1vh 23% 1vh 19%;text-align:left}.chat-title h1{font-size:clamp(30px,3.7vw,70px);white-space:nowrap}.chat-bubbles{position:absolute;left:3%;display:flex;align-items:center}.chat-bubbles svg{width:clamp(55px,6vw,110px);height:auto;fill:#a43ee9;stroke:white;stroke-width:1}.chat-bubbles svg+svg{fill:#19cbea;margin-left:-30px;margin-top:40px}.chat-panel{padding:1.3vh 2vw 2vh}.chat-panel-top{display:flex;align-items:center;justify-content:space-between;gap:20px}.chat-content{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:2%;align-items:center}.chat-demo{min-width:0;position:relative}.chat-scene{position:relative;height:clamp(300px,43vh,470px);overflow:hidden;border:4px solid #ad77e4;border-radius:36px;background:#a9eefa url('/illustrations/sound-garden/garden-background-v1.png') center/cover}.chat-puppy{position:absolute;bottom:0;left:0;width:38%;height:72%;object-fit:contain;object-position:bottom}.chat-question{position:absolute;top:7%;left:24%;width:26%;padding:2%;border:4px solid #8323cf;border-radius:50%;background:white;text-align:center;font-size:clamp(16px,1.6vw,30px);font-weight:1000;line-height:1.1}.chat-question svg,.chat-answer svg:not(.chat-hand){width:24px;color:#f5a000;vertical-align:middle}.chat-question.is-active{box-shadow:0 0 0 6px #ffdc56,0 0 24px #ffcf33}.chat-answers{position:absolute;right:5%;top:5%;height:86%;width:45%;display:flex;flex-direction:column;justify-content:space-between;gap:8px}.chat-answer{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;flex:1;max-height:30%;padding:5px 9px;border:3px solid #ac47d9;border-bottom-width:6px;border-radius:35px;color:#350b78;box-shadow:0 5px 7px #43257355;font-size:clamp(15px,1.55vw,29px)!important;line-height:1.1;transition:transform .25s,box-shadow .25s}.chat-answer span{font-size:clamp(30px,3.1vw,58px)}.chat-answer-0{background:#fff0a9}.chat-answer-1{background:#a7f0ff}.chat-answer-2{background:#f5c6ee}.chat-answer.is-active{transform:scale(1.04);box-shadow:0 0 0 5px #ffdb43,0 0 25px #fff}.chat-answer.is-selected{box-shadow:0 0 0 6px #ffc928,0 0 25px #ffdf47}.chat-hand{position:absolute;right:-10px;bottom:-16px;width:42px;height:42px;fill:white;stroke:#47117a;animation:beat-float 1s infinite}.chat-hint{position:relative;margin:-12px auto 0;padding:10px 15px;width:82%;border:2px solid #ffdb93;border-radius:30px;background:#fff1cf;text-align:center;font-size:clamp(14px,1.2vw,23px);font-weight:900}.chat-guide h3{text-align:left}.chat-guide .beat-step{width:100%;text-align:left}.chat-footer{display:flex;justify-content:flex-end;gap:12px;margin-top:1vh}.chat-footer button{padding:10px 20px;font-size:clamp(15px,1.25vw,23px)}.chat-footer button:disabled{opacity:.48;cursor:not-allowed}.chat-notice{margin:2px;text-align:right;font-size:14px;font-weight:700}@media(max-width:900px){.chat-hero{padding:18px 23% 18px 20%;min-height:130px}.chat-title h1{font-size:clamp(25px,4vw,40px);white-space:normal}.chat-content{grid-template-columns:1fr;gap:20px}.chat-panel-top{align-items:flex-start;flex-wrap:wrap}.chat-scene{height:350px}.chat-footer{flex-wrap:wrap;justify-content:center;margin-top:20px}.chat-guide{padding:0}.chat-question{font-size:18px}.chat-answer{font-size:18px!important}}@media(max-width:520px){.chat-scene{height:280px}.chat-answer{font-size:14px!important}.chat-answer span{font-size:28px}.chat-question{font-size:14px}.chat-footer button{flex:1}.chat-footer .beat-start{flex-basis:100%}}
+
+/* El tutorial crece con su contenido para conservar los espacios en cada pantalla. */
+.chat-tutorial{height:auto;min-height:100dvh;gap:16px}
+.chat-panel{flex:none;padding:clamp(20px,2vw,36px);gap:24px}
+.chat-panel-top{align-items:flex-start;gap:20px}
+.chat-panel .beat-panel-heading,.chat-guide{min-width:0}
+.chat-panel .beat-panel-heading h2{margin:12px 0 0}
+.chat-content{flex:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,2.5vw,48px);align-items:start}
+.chat-demo{display:flex;flex-direction:column;gap:14px}
+.chat-scene{height:clamp(340px,38vw,470px)}
+.chat-hint{position:static;width:100%;margin:0;padding:12px 18px;line-height:1.35}
+.chat-guide{padding:0;align-self:center}
+.chat-guide h3{margin:0 0 20px;line-height:1.3}
+.chat-guide ol{gap:14px}
+.chat-guide .beat-step{min-height:90px;padding:12px 18px}
+.chat-footer{margin:0;flex-wrap:wrap;gap:12px}
+.chat-footer button{min-height:52px}
+.chat-notice{margin:0;line-height:1.4}
+@media(max-width:900px){
+  .chat-panel{gap:20px}
+  .chat-content{grid-template-columns:minmax(0,1fr);gap:24px}
+  .chat-guide{align-self:auto}
+  .chat-scene{height:350px}
+  .chat-footer{margin:0}
+}
+@media(max-width:520px){
+  .chat-panel{padding:18px;gap:18px}
+  .chat-panel-top .beat-listen{white-space:normal}
+  .chat-scene{height:280px;border-radius:24px}
+  .chat-question{left:22%;width:29%;padding:8px 5px;line-height:1.15}
+  .chat-answers{right:3%;width:46%;gap:8px}
+  .chat-answer{border-radius:22px;padding:5px;gap:4px}
+  .chat-guide .beat-step{min-height:76px;padding:10px}
+  .chat-footer button{white-space:normal}
+}
+
+/* En escritorio, toda la experiencia se ajusta a la altura visible. */
+@media (min-width:901px){
+  .chat-tutorial{height:100dvh;min-height:0;padding:1vh 3vw 1.5vh;gap:1vh}
+  .chat-tutorial .beat-nav{height:6vh;min-height:38px;flex:none}
+  .chat-tutorial .beat-nav button{padding:clamp(4px,.7vh,8px) 16px;font-size:clamp(12px,1.7vh,17px)}
+  .chat-tutorial .beat-sign{font-size:clamp(17px,2.7vh,30px);padding:3px 25px}
+  .chat-tutorial .beat-sign svg{width:clamp(20px,3vh,30px);height:clamp(20px,3vh,30px)}
+  .chat-hero{min-height:0;height:13vh;flex:none}
+  .chat-hero h1{font-size:clamp(24px,5vh,52px)}
+  .chat-hero p{margin:.25em 0 0;font-size:clamp(13px,2vh,20px)}
+  .chat-bubbles svg{width:clamp(42px,7vh,80px)}
+  .chat-panel{flex:1;min-height:0;gap:1vh;padding:1.5vh 2vw;border-radius:38px}
+  .chat-panel-top{align-items:center;flex:none;gap:16px}
+  .chat-panel .beat-panel-heading span{padding:3px 16px;font-size:clamp(12px,1.8vh,18px)}
+  .chat-panel .beat-panel-heading h2{margin:.5vh 0 0;font-size:clamp(19px,3.1vh,34px)}
+  .chat-panel-top .beat-listen{padding:clamp(4px,.8vh,9px) 15px;font-size:clamp(12px,1.7vh,17px)}
+  .chat-content{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:2vw}
+  .chat-demo{min-height:0;gap:1vh}
+  .chat-scene{height:auto;flex:1;min-height:0;border-radius:28px}
+  .chat-question{top:6%;left:4%;width:42%;padding:1.5% 2%;border-radius:30px;font-size:clamp(14px,2.4vh,25px);line-height:1.15}
+  .chat-puppy{width:45%;height:70%}
+  .chat-answers{top:6%;right:4%;width:47%;height:88%;gap:1vh}
+  .chat-answer{max-height:none;min-height:0;border-radius:24px;font-size:clamp(14px,2.4vh,25px)!important}
+  .chat-answer span{font-size:clamp(25px,4vh,46px)}
+  .chat-hint{padding:.7vh 12px;font-size:clamp(12px,1.8vh,18px)}
+  .chat-guide{min-height:0;width:100%;align-self:center;padding:0 4px}
+  .chat-guide h3{margin:0 0 1.5vh;font-size:clamp(17px,2.6vh,28px)}
+  .chat-guide ol{gap:1vh}
+  .chat-guide .beat-step{min-height:0;height:clamp(54px,9vh,88px);padding:.6vh 14px;grid-template-columns:clamp(36px,6vh,64px) clamp(44px,7vh,75px) 1fr;font-size:clamp(14px,2vh,21px)}
+  .chat-guide .beat-number{font-size:clamp(20px,3vh,32px)}
+  .chat-guide .beat-icon svg{width:clamp(28px,5vh,48px);height:clamp(28px,5vh,48px)}
+  .chat-notice{font-size:clamp(11px,1.4vh,14px)}
+  .chat-footer{flex:none;margin:0;gap:10px}
+  .chat-footer button{min-height:0;padding:clamp(5px,.8vh,9px) 16px;font-size:clamp(13px,1.9vh,20px)}
+}
+
+/* Un margen lateral equilibrado deja respirar el marco del tutorial. */
+@media (min-width:901px){
+  .chat-panel{width:min(100%, 1600px);align-self:center}
+}
+@media (min-width:1100px){
+  .chat-panel{width:min(92%, 1600px)}
+}
+
+/* Composición de Burbujas: escena ilustrada y respuestas independientes. */
+.chat-scene{background-image:url('/illustrations/word-island/tropical-island.png');background-position:center;background-size:cover;border-color:#a877e3;box-shadow:0 5px 0 #a35bd5,0 9px 18px #501c7a40}
+.chat-question{background:#fffdf7;border-radius:48%;box-shadow:0 4px 0 #5a0a9d,0 7px 12px #50207044}
+.chat-answer{background-image:linear-gradient(180deg,#ffffff99,transparent 65%);box-shadow:inset 0 3px 0 #ffffffbb,0 5px 0 #8834a9,0 8px 10px #43257355}
+.chat-answer .chat-answer-icon{flex:0 0 25%;display:grid;place-items:center;line-height:1}
+.chat-answer .chat-answer-icon svg{width:clamp(30px,4vw,70px);height:clamp(30px,4vw,70px);color:#6c20aa;stroke-width:2.3;filter:drop-shadow(0 2px 1px #ffffff)}
+.chat-answer-0 .chat-answer-icon svg{color:#423342}.chat-answer-1 .chat-answer-icon svg{color:#d95e48}.chat-answer-2 .chat-answer-icon svg{color:#b84182}
+.chat-answer strong{flex:1;text-align:left}.chat-answer.is-active,.chat-answer.is-selected{z-index:2}
+.chat-answer.is-selected .chat-hand{display:block;animation:beat-float 1s infinite}
+.chat-guide .beat-step.is-speaking{box-shadow:0 0 0 4px #ffd33d,0 5px 12px #8a56b64d}
+@media (min-width:901px){.chat-question{left:24%;width:26%;top:8%;padding:2%;border-radius:48%}.chat-puppy{width:38%;height:70%}.chat-hint{width:82%;margin:-2vh auto 0;z-index:1}.chat-panel{width:min(96%, 1760px)}}
+@media (prefers-reduced-motion:reduce){.chat-answer,.chat-hand{animation:none!important;transition:none!important}}
+
+/* Composición del tutorial inspirada en la referencia ilustrada. */
+.chat-tutorial{background-image:url('/illustrations/word-island/tropical-island.png');background-position:center;background-size:cover;color:#350a78}
+.chat-tutorial .beat-sign{background:linear-gradient(180deg,#ffd27d 0%,#ffad48 48%,#df7729 100%);border-color:#a95821;text-shadow:0 2px #ffd09a;box-shadow:inset 0 3px #ffe3a9,0 5px 0 #81451d}
+.chat-tutorial .beat-sign svg{fill:#fa4a99;color:#ba176a;filter:drop-shadow(1px 3px 1px #845020)}
+.chat-hero{background:linear-gradient(180deg,#fffaff,#eee0fc);border-radius:80px 80px 35px 35px;box-shadow:inset 0 3px white,0 7px 0 #a86ce0,0 11px 15px #4b236d45}
+.chat-title h1{color:#4a059d;letter-spacing:-.025em;text-shadow:0 2px white}
+.chat-panel{background:linear-gradient(135deg,#fdf8ff,#f1e8fb);border-color:#c38aef;box-shadow:inset 0 0 0 4px #fff,0 8px 0 #8924c7,0 14px 20px #42226b55}
+.chat-scene{background-image:url('/illustrations/sound-garden/garden-background-v1.png');background-position:center;border-radius:35px}
+.chat-puppy{z-index:1;filter:drop-shadow(0 4px 3px #315b324d)}
+.chat-question{z-index:2;display:grid;place-items:center;min-height:34%;line-height:1.12}
+.chat-question:after{content:'';position:absolute;bottom:-13px;left:17%;width:25px;height:25px;background:#fffdf7;border-bottom:4px solid #8323cf;border-left:4px solid #8323cf;transform:skew(-23deg) rotate(-28deg)}
+.chat-answers{z-index:3}
+.chat-answer{border-width:3px;border-bottom-width:6px}
+.chat-answer-0{background-color:#fff0c0}.chat-answer-1{background-color:#9defff;border-color:#00bcd4}.chat-answer-2{background-color:#f7d6fa}
+.chat-answer .chat-answer-icon{font-size:clamp(30px,4.4vw,68px);filter:drop-shadow(0 3px 1px #6e49604a)}
+.chat-butterfly,.chat-turtle{position:absolute;z-index:2;font-size:clamp(28px,3vw,50px);filter:drop-shadow(0 3px 1px #416f4255)}
+.chat-butterfly{left:7%;top:6%}.chat-turtle{right:2%;bottom:1%}
+.chat-guide .beat-icon{position:relative;border:0}.chat-guide .beat-icon img{max-width:75px;object-fit:contain}.chat-guide .chat-step-sound{position:absolute;right:-2px;width:25px;height:25px;color:#ffa800;filter:none}
+.chat-guide .beat-step{border-radius:30px}.chat-guide .beat-number{box-shadow:inset 0 3px 1px #fff9,0 3px 0 #a8662380}
+.chat-footer .beat-listen{background:#fffaf6;border-color:#e1c4c3;border-bottom-color:#d5aeaa}
+@media(min-width:901px){
+ .chat-tutorial{padding:1.5vh 1.8vw 2vh;gap:1.2vh}
+ .chat-tutorial .beat-nav{height:7vh}
+ .chat-tutorial .beat-nav button{font-size:clamp(13px,2.1vh,23px);padding:1vh 1.4vw}
+ .chat-tutorial .beat-sign{font-size:clamp(22px,3.6vh,42px);padding:.3vh 2.2vw}
+ .chat-hero{height:17vh;margin:0 5%;padding-left:19%;padding-right:23%}
+ .chat-hero h1{font-size:clamp(27px,6.1vh,70px)}
+ .chat-hero p{font-size:clamp(15px,3vh,32px)}
+ .chat-bubbles svg{width:clamp(50px,9vh,105px)}
+ .chat-panel{width:97%;padding:1.2vh 2vw 2vh;gap:1vh}
+ .chat-panel .beat-panel-heading h2{font-size:clamp(20px,4.1vh,43px)}
+ .chat-panel .beat-panel-heading span{font-size:clamp(13px,2.3vh,24px)}
+ .chat-content{gap:2vw}
+ .chat-guide h3{font-size:clamp(17px,2.8vh,29px)}
+ .chat-guide .beat-step{height:clamp(52px,9.8vh,100px);font-size:clamp(14px,2.6vh,27px)}
+ .chat-hint{font-size:clamp(12px,2.3vh,25px);line-height:1.15;padding:1vh 12px}
+ .chat-footer button{font-size:clamp(13px,2.2vh,24px);padding:1vh 1.5vw}
+}
+
+/* Botones recortados del mockup, aplicados a controles independientes. */
+@media (min-width:901px){
+  .chat-tutorial{width:100%;height:100dvh;min-height:0;overflow:hidden;gap:1vh;padding:1vh 1.8vw 1.5vh}
+  .chat-tutorial .beat-nav{height:7vh;min-height:0}
+  .chat-tutorial .beat-nav button,.chat-panel-top .beat-listen,.chat-footer .beat-start,.chat-footer .beat-listen:not(:disabled):nth-child(2){background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;border:0;box-shadow:none;color:transparent;overflow:hidden}
+  .chat-tutorial .beat-nav button svg,.chat-panel-top .beat-listen svg,.chat-footer .beat-start svg,.chat-footer .beat-listen:not(:disabled):nth-child(2) svg{opacity:0}
+  .chat-tutorial .beat-nav button:first-child{background-image:url('/illustrations/fluency-menu/chat-nav-back.png');width:clamp(200px,17vw,315px);height:100%}
+  .chat-tutorial .beat-nav button:last-child{background-image:url('/illustrations/fluency-menu/chat-nav-listen.png');width:clamp(200px,16.5vw,300px);height:100%}
+  .chat-panel-top .beat-listen{background-image:url('/illustrations/fluency-menu/chat-listen-instructions.png');width:clamp(230px,21vw,350px);height:6.7vh;flex:none}
+  .chat-footer .beat-start{background-image:url('/illustrations/fluency-menu/chat-button-start.png');width:clamp(195px,17vw,288px);height:8vh}
+  .chat-footer .beat-listen:not(:disabled):nth-child(2){background-image:url('/illustrations/fluency-menu/chat-button-next.png');width:clamp(185px,16vw,268px);height:8vh}
+  .chat-answer{border:0;background-color:transparent;background-size:100% 100%;background-position:center;background-repeat:no-repeat;box-shadow:none}
+  .chat-answer-0{background-image:url('/illustrations/fluency-menu/chat-answer-football.png')}
+  .chat-answer-1{background-image:url('/illustrations/fluency-menu/chat-answer-book.png')}
+  .chat-answer-2{background-image:url('/illustrations/fluency-menu/chat-answer-paint.png')}
+  .chat-answer .chat-answer-icon,.chat-answer strong{opacity:0}
+  .chat-answer.is-active,.chat-answer.is-selected{box-shadow:0 0 0 4px #ffdc46,0 0 18px #fff27b}
+  .chat-answer .chat-hand{display:none}
+  .chat-content{min-height:0}.chat-demo{min-height:0}.chat-panel{min-height:0}
+}
+
+/* Encabezado del tutorial con sus ilustraciones extraídas por separado. */
+.chat-tutorial .chat-world-sign{position:relative;display:grid;place-items:center;width:clamp(300px,39vw,655px);height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-shadow:none}
+.chat-world-sign img{display:block;width:100%;height:100%;object-fit:contain}
+.chat-world-sign span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.chat-hero .chat-bubbles{left:3%;width:14%;height:85%;display:flex;align-items:center;justify-content:center}
+.chat-hero .chat-bubbles img{display:block;max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #6c33a14d)}
+.chat-title{text-align:left;min-width:0}
+.chat-title h1{color:#4d079d;letter-spacing:-.035em;line-height:1.05}
+.chat-title p{color:#4d079d;font-weight:900}
+@media(min-width:901px){
+ .chat-tutorial .chat-world-sign{height:clamp(54px,9vh,96px);z-index:2}
+ .chat-hero{padding-left:19%;padding-right:23%;justify-content:flex-start}
+ .chat-hero h1{font-size:clamp(27px,5.6vh,70px);white-space:nowrap}
+ .chat-hero p{font-size:clamp(15px,2.7vh,32px)}
+}
+@media(max-width:900px){
+ .chat-tutorial .chat-world-sign{height:75px;max-width:440px;margin:auto}
+ .chat-hero .chat-bubbles{left:2%;width:17%;height:75%}
+}
+
+/* Cada ilustración y su sonido ocupan su propio espacio. */
+.chat-guide .beat-icon{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;overflow:visible}
+.chat-guide .beat-icon > img{width:min(65%,58px);height:100%;object-fit:contain}
+.chat-guide .beat-icon > svg:not(.chat-step-sound){width:min(60%,48px);height:auto;max-height:100%}
+.chat-guide .beat-icon .chat-step-sound{position:static;flex:0 0 auto;width:clamp(14px,1.4vw,24px);height:auto;filter:none}
+@media(min-width:901px){
+ .chat-question{left:22%;width:24%;padding:1.5%;font-size:clamp(13px,2.2vh,24px)}
+ .chat-answers{right:3%;width:46%}
+}
+@media(max-width:900px){
+ .chat-guide .beat-icon > img{width:62%}
+ .chat-guide .beat-icon .chat-step-sound{width:15px}
+}
+
+/* Respuestas reales con iconos separados, sin recortes del escenario. */
+.chat-tutorial .chat-answer{display:flex;align-items:center;justify-content:flex-start;gap:clamp(8px,1vw,18px);padding:5px 7%;border:3px solid #b34ee5;border-bottom:6px solid #8730c1;border-radius:999px;box-shadow:inset 0 3px 1px #fff9,0 4px 5px #4b2c6c55;color:#350b78;background-image:none;font-size:clamp(14px,2.35vh,26px)!important;line-height:1.08}
+.chat-tutorial .chat-answer-0{background:linear-gradient(#fffdf7,#fff0b4);border-color:#b944df}
+.chat-tutorial .chat-answer-1{background:linear-gradient(#d8fcff,#8ce7f4);border-color:#13bfdb;border-bottom-color:#068da9}
+.chat-tutorial .chat-answer-2{background:linear-gradient(#fff1ff,#e9c0f7);border-color:#cf77ed;border-bottom-color:#9c41c8}
+.chat-tutorial .chat-answer .chat-answer-icon{display:grid;place-items:center;flex:0 0 27%;opacity:1}
+.chat-tutorial .chat-answer-icon img{display:block;width:min(100%,65px);max-height:8vh;object-fit:contain}
+.chat-tutorial .chat-answer strong{display:block;flex:1;opacity:1;text-align:left}
+.chat-tutorial .chat-answer.is-active,.chat-tutorial .chat-answer.is-selected{box-shadow:0 0 0 4px #ffdc46,0 0 18px #ffe674}
+.chat-tutorial .chat-answer:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
+@media(max-width:900px){.chat-tutorial .chat-answer-icon img{max-height:60px}.chat-tutorial .chat-answer{padding:5px 6%;font-size:clamp(14px,2.5vw,20px)!important}}
+
+/* Pasos uniformes con ilustraciones amplias y selección estable. */
+.chat-guide ol{gap:clamp(9px,1.1vh,14px)}
+.chat-guide .beat-step{width:100%;display:grid;grid-template-columns:clamp(42px,5.7vh,64px) clamp(72px,7vw,112px) minmax(0,1fr);gap:clamp(10px,1vw,18px);text-align:left;transform:none;cursor:pointer;transition:box-shadow .18s,border-color .18s}
+.chat-guide .beat-step.is-speaking{transform:none;box-shadow:0 0 0 4px #ffd642,0 4px 12px #753a9d35}
+.chat-guide .beat-step:hover{box-shadow:0 0 0 3px #ffdb62,0 4px 12px #753a9d25}
+.chat-guide .beat-step:focus-visible{outline:4px solid #ffb900;outline-offset:3px}
+.chat-guide .beat-number{width:100%;height:auto;aspect-ratio:1;font-size:clamp(22px,3vh,34px)}
+.chat-guide .beat-icon{height:100%;min-width:0;display:flex;align-items:center;justify-content:center}
+.chat-guide .beat-icon > img{display:block;width:100%;height:100%;max-width:none;max-height:clamp(54px,8vh,88px);object-fit:contain}
+.chat-guide .beat-step > span:last-child{min-width:0;line-height:1.2}
+.chat-tutorial .chat-footer button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:clamp(48px,7vh,76px);padding:.7em 1.2em;border:2px solid #dcbdbb;border-bottom-width:5px;border-radius:28px;background:#fffaf7;color:#401080;box-shadow:0 4px 6px #55258825;font-size:clamp(14px,2vh,23px);font-weight:900}
+.chat-tutorial .chat-footer button svg{opacity:1;width:1.2em;height:1.2em}
+.chat-tutorial .chat-footer .beat-start{border-color:#9a47dc;border-bottom-color:#50058e;background:linear-gradient(#b33cf0,#7106c5);color:white}
+.chat-tutorial .chat-footer button:disabled{opacity:.48;cursor:not-allowed}
+@media(min-width:901px){
+ .chat-guide .beat-step{height:clamp(58px,10vh,102px);padding:.7vh clamp(10px,1vw,18px);font-size:clamp(15px,2.4vh,27px)}
+ .chat-tutorial .chat-footer button,.chat-tutorial .chat-footer .beat-listen:not(:disabled):nth-child(2),.chat-tutorial .chat-footer .beat-start{width:auto;height:auto;background-image:none;color:#401080}
+ .chat-tutorial .chat-footer .beat-start{background:linear-gradient(#b33cf0,#7106c5);color:white}
+ .chat-tutorial .chat-answer{font-size:clamp(16px,2.6vh,28px)!important}
+}
+@media(max-width:520px){.chat-guide .beat-step{grid-template-columns:42px 68px minmax(0,1fr);gap:8px}.chat-guide .beat-icon > img{max-height:60px}.chat-tutorial .chat-footer button{width:auto;flex:1}.chat-tutorial .chat-footer .beat-start{flex-basis:100%}}
+@media(min-width:901px){
+ .chat-tutorial .chat-footer .beat-listen:not(:disabled):nth-child(2){background:#fffaf7;border:2px solid #dcbdbb;border-bottom:5px solid #d0a5a0;box-shadow:0 4px 6px #55258825;color:#401080}
+ .chat-tutorial .chat-footer .beat-listen:not(:disabled):nth-child(2) svg{opacity:1}
+}

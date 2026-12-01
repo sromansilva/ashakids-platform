@@ -20,7 +20,7 @@ describe('Wav2Vec transcription service', () => {
       const service = new SpeechTranscriptionService();
       const result = await service.transcribirAudio('UklGRiQAAABXQVZFZm10IBAAAAABAAEA', 'audio/wav');
       assert.deepEqual(result, { texto: 'pelota', motor: 'wav2vec2-transcription' });
-      assert.equal(requestPath, '/predict/file');
+      assert.equal(requestPath, '/transcribe/file');
       assert.ok(requestBody?.get('file') instanceof Blob);
     } finally {
       globalThis.fetch = originalFetch;

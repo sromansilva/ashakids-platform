@@ -1,45 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Square, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { PhonemeTarget } from '@/modules/clinica/domain/clinical';
 import { learningGames, type AttemptData, type GameProgress } from '@/modules/mundo_asha/infrastructure/learningGames';
-import { choiceWords, pickRounds, words, type FocusedWordLevel, type WordId, type WordPlayMode } from './wordContent';
-import { Listen, PictureButton, RoundFooter, useRounds, WordPicture, WordProgress, type WordSpeech } from './WordParts';
-import { useWordRecorder } from './useWordRecorder';
+import { pickRounds, words, type FocusedWordLevel, type WordId, type WordPlayMode } from './wordContent';
+import { useRounds, WordProgress, type WordSpeech } from './WordParts';
+import { NamingIslandRound } from './NamingIslandRound';
+import { WordIslandTutorialShell } from './WordIslandTutorialShell';
 
-function NamingRound({ target, speech, solved, saving, tracked, patientId, solve }: {
-  target: WordId; speech: WordSpeech; solved: boolean; saving: boolean; tracked: boolean; patientId: number; solve: (target: WordId) => void;
-}) {
-  const recording = useWordRecorder(words[target].name, speech.stop, patientId);
-  const [images, setImages] = useState(false);
-  const [selectionNotice, setSelectionNotice] = useState('');
-  const [options] = useState(() => choiceWords(target, [target, 'dog', 'apple', 'book'].filter((id, i, values) => values.indexOf(id) === i) as WordId[], 'gentle'));
-  const match = recording.result?.comparacion?.es_coincidente === true;
-  return <section className="word-naming" aria-label="Nombra el dibujo">
-    <div className="word-naming-model"><WordPicture id={target} label/><Listen disabled={recording.busy} label="Escuchar la palabra" text={words[target].name} speech={speech}/></div>
-    {!images ? <>
-      <p>Di la palabra cuando pulses el micrófono. Se detiene a los 10 segundos.</p>
-      <div className="word-naming-controls">
-        {!recording.busy && !solved && <button type="button" disabled={saving} className="word-button" onClick={() => void recording.start()}><Mic size={23}/>{recording.recordingUrl ? 'Grabar otra vez' : 'Pulsar para hablar'}</button>}
-        {recording.phase === 'recording' && <button type="button" className="word-button" onClick={recording.stop}><Square size={22}/> Terminar grabación</button>}
-        {recording.busy && <button type="button" className="word-button is-light" onClick={recording.cancel}>Cancelar grabación</button>}
-      </div>
-      <p role="status" className="word-feedback">{recording.phase === 'requesting' ? 'Permite el micrófono en tu navegador para empezar.' : recording.phase === 'recording' ? 'Te escuchamos. Di la palabra a tu ritmo.' : recording.phase === 'processing' ? 'Estamos escuchando tu grabación…' : recording.message}</p>
-      {recording.recordingUrl && <div className="word-recording"><label htmlFor={`recording-${target}`}>Escuchar mi grabación</label><audio id={`recording-${target}`} aria-label="Escuchar mi grabación" src={recording.recordingUrl} controls onPlay={speech.stop}/></div>}
-      {recording.result && <div className="word-naming-result" role="status"><p>El sistema escuchó: <strong>«{recording.result.transcripcion}»</strong></p><p>{match ? '¡Encontramos la palabra! Puedes escuchar tu grabación y continuar.' : 'Escucha tu grabación y el modelo. Puedes volver a probar o seguir con las imágenes.'}</p>{match && !solved && <button type="button" disabled={saving} className="word-button" onClick={() => solve(target)}>{saving ? 'Guardando intento…' : '¡Ya dije la palabra!'}</button>}</div>}
-      {!solved && <button type="button" disabled={saving} className="word-back" onClick={() => { recording.cancel(); setImages(true); }}>Seguir con imágenes</button>}
-      <p className="word-naming-note">Al grabar, el audio se envía al servidor para reconocer palabras y no se guarda la grabación. {tracked ? 'Este intento se registra como progreso de juego y puede sumar XP.' : 'Esta visita no registra XP.'} El reconocimiento puede equivocarse y no evalúa tu pronunciación.</p>
-    </> : <>
-      <p>Escucha la palabra y encuentra su dibujo.</p>
-      <div className="word-choice-grid">{options.map(id => <PictureButton key={id} id={id} disabled={solved || saving} onClick={() => {
-        if (id === target) solve(target); else setSelectionNotice('Escucha otra vez y mira los dibujos.');
-      }}/>)}</div>
-      <p role="status">{selectionNotice}</p>
-      {!solved && <button type="button" className="word-back" onClick={() => { setSelectionNotice(''); setImages(false); }}><RotateCcw size={18}/> Volver al micrófono</button>}
-    </>}
-  </section>;
-}
-
-export function NamingGame({ speech, finish, mode, patientId, focusedPhonemes = [], focusedWordLevels = [], gameVersion = 'basica-1', onProgressSaved }: {
+export function NamingGame({ speech, finish, mode, patientId, focusedPhonemes = [], focusedWordLevels = [], gameVersion = 'basica-1', onProgressSaved, muted, volume, onVolume, onMute, onBack, onRestart }: {
   speech: WordSpeech;
   finish: () => void;
   mode: WordPlayMode;
@@ -48,6 +16,7 @@ export function NamingGame({ speech, finish, mode, patientId, focusedPhonemes = 
   focusedWordLevels?: FocusedWordLevel[];
   gameVersion?: string;
   onProgressSaved?: (progress: GameProgress) => void;
+  muted: boolean; volume: number; onVolume:(value:number)=>void; onMute:()=>void; onBack:()=>void; onRestart:()=>void;
 }) {
   const [rounds] = useState(() => {
     const targetedWords = Array.from(new Set(focusedWordLevels
@@ -55,7 +24,7 @@ export function NamingGame({ speech, finish, mode, patientId, focusedPhonemes = 
       .map((item) => item.wordId as WordId)));
     const defaultWords = mode === 'gentle' ? ['cat', 'house', 'ball', 'sun', 'apple', 'dog'] : ['butterfly', 'carrot', 'snail', 'rabbit', 'banana', 'bird'];
     const pool = focusedPhonemes.length ? targetedWords : defaultWords;
-    return pickRounds<WordId>(pool as WordId[], Math.min(3, pool.length));
+    return focusedPhonemes.length ? pickRounds<WordId>(pool as WordId[], Math.min(3, pool.length)) : ['dog', ...pickRounds<WordId>((pool as WordId[]).filter(id=>id!=='dog'), 2)] as WordId[];
   });
   const state = useRounds(finish, rounds.length);
   const [saving, setSaving] = useState(false);
@@ -111,11 +80,9 @@ export function NamingGame({ speech, finish, mode, patientId, focusedPhonemes = 
     state.check(true, '¡Una palabra más para tu isla!');
   };
 
-  return <>
-    <WordProgress value={state.round} total={rounds.length} label="Palabras por descubrir"/>
-    <div className="word-instruction"><p>{focusedPhonemes.length ? `Palabras seleccionadas para practicar ${focusedPhonemes.join(', ')}. El reconocimiento de voz compara la palabra, no evalúa la pronunciación.` : 'Mira, escucha y prueba con tu voz.'}</p></div>
-    {saveError && <p role="alert" className="word-feedback">{saveError}</p>}
-    <NamingRound key={state.round} target={rounds[state.round]} speech={speech} solved={state.solved} saving={saving} tracked={focusedPhonemes.length > 0} patientId={patientId} solve={(target) => void solveTarget(target)}/>
-    <RoundFooter state={state}/>
-  </>;
+  return <div className="naming-tutorial naming-game"><WordIslandTutorialShell variant="game" title="Nombra el dibujo" subtitle="Escucha, habla y descubre tu propia voz" muted={muted} volume={volume} onVolume={onVolume} onMute={onMute} onBack={onBack} onSpeak={()=>{if(!muted)speech.speak(words[rounds[state.round]].name);}}>
+    <div className="naming-game-top"><WordProgress value={state.round} total={rounds.length} label="Palabras por descubrir"/><button type="button" onClick={onRestart}><RotateCcw/> Empezar otra vez</button></div>
+    {saveError && <p role="alert" className="naming-game-status">{saveError}</p>}
+    <NamingIslandRound key={state.round} target={rounds[state.round]} speech={speech} muted={muted} volume={volume} patientId={patientId} saving={saving} solved={state.solved} onFinish={matched=>{if(matched)void solveTarget(rounds[state.round]);else state.check(true,'Puedes continuar.');}} onAdvance={state.advance}/>
+  </WordIslandTutorialShell></div>;
 }

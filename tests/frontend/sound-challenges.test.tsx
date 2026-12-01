@@ -14,7 +14,16 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function open(title: string, challenge = false) {
   const view = render(<SoundWorld back={vi.fn()} legacy={vi.fn()}/>);
-  click('Explorar los 11 juegos en familia');
+  const zone = ['¿Suenan igual?', 'El tren de sonidos', 'Uno, dos… ¡a escuchar!'].includes(title)
+    ? 'La Estación Musical'
+    : ['Parejas que se escuchan', 'El sonido que falta', 'El intruso del coro'].includes(title)
+      ? 'El Bosque de los Ecos'
+      : 'El Jardín de los Sonidos';
+  click(new RegExp(`Abrir ${zone}`));
+  if (title === 'Primero y al final' || title === 'Mis primeras dos parejas') {
+    fireEvent.click(screen.getByText('Para la familia'));
+    click('Explorar los 11 juegos en familia');
+  }
   if (challenge) click(/Un poquito más/);
   click(`Jugar ${title}`); click('¡Vamos a jugar!'); return view;
 }
@@ -37,12 +46,16 @@ it('las franjas cambian contenido del taller sin eliminar el catálogo familiar'
   expect(selectSoundGames('2022-01-01', now).games.map(game => game.id)).toContain('pairs2');
   expect(selectSoundGames('2018-01-01', now).games.map(game => game.id)).not.toContain('explore');
   render(<SoundWorld back={vi.fn()} legacy={vi.fn()}/>);
-  expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(9);
+  expect(screen.getAllByRole('button', { name: /^Abrir / })).toHaveLength(3);
+  click(/Abrir El Jardín de los Sonidos/);
+  expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(3);
+  fireEvent.click(screen.getByText('Para la familia'));
   click('Explorar los 11 juegos en familia'); expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(11);
-  click('Volver a mis nueve juegos'); expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(9);
+  click('Volver a las aventuras de esta zona'); expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(3);
 });
 it('las siete tarjetas nuevas apuntan a sus ilustraciones transparentes optimizadas', () => {
   render(<SoundWorld back={vi.fn()} legacy={vi.fn()}/>);
+  click(/Abrir El Jardín de los Sonidos/);
   fireEvent.click(screen.getByText('Para la familia')); click('Explorar los 11 juegos en familia');
   const images = [...document.querySelectorAll('.sound-game-art img')].map(image => image.getAttribute('src'));
   expect(images.filter(path => path?.includes('sound-') && path?.endsWith('-v108.webp'))).toHaveLength(7);
