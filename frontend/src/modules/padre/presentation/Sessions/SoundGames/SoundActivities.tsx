@@ -229,7 +229,7 @@ export function MatchSounds({ audio, next, count, onComplete, presentation }: Ac
     return null;
   }
   function findAnimalCard(clientX: number, clientY: number): AnimalId | null {
-    const cards = Array.from(boardRef.current?.querySelectorAll<HTMLButtonElement>('[data-sound-animal]') ?? []);
+    const cards = Array.from((boardRef.current ?? document).querySelectorAll<HTMLButtonElement>('[data-sound-animal]'));
     const target = cards.find(node => {
       const bounds = node.getBoundingClientRect();
       return clientX >= bounds.left && clientX <= bounds.right && clientY >= bounds.top && clientY <= bounds.bottom;

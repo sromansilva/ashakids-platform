@@ -27,7 +27,7 @@ beforeEach(()=>{
 
 it('starts with two child destinations, keeps clinical information secondary and removes the sidebar', async()=>{
   api(); renderRoute('/padre','PADRE');
-  await screen.findByRole('heading',{name:'¡Hola, Leo!'});
+  await screen.findByRole('heading',{name:'¡Hola, Leo!'},{timeout:5000});
   expect(screen.getByRole('heading',{name:'Mi mundo'})).toBeInTheDocument();
   expect(screen.getByRole('heading',{name:'Mi camino'})).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Actualizar seguimiento'})).not.toBeInTheDocument();
@@ -58,6 +58,7 @@ it('shows only the five therapy worlds and opens an assigned world by patient ID
   expect(within(catalogue).getByRole('button',{name:'Ver estado de: El Estudio de la Voz'})).toBeDisabled();
   fireEvent.click(within(catalogue).getByRole('button',{name:'Jugar: La Isla de las Palabras'}));
   await screen.findByRole('button',{name:'Jugar El tesoro de palabras'});
+  fireEvent.click(screen.getByRole('button',{name:'Volver a Mi Mundo'}));
   fireEvent.click(screen.getByText('Leo',{selector:'summary span'}));
   fireEvent.click(screen.getByRole('button',{name:'Luna Ejemplo'}));
   await screen.findByRole('heading',{name:'Tu camino se está preparando'});

@@ -39,7 +39,7 @@ function api(failOnce=false) {
     return reply([]);
   });
 }
-async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
+async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'},{timeout:5000}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
 it('permite jugar nivel 3 primero y solo completa ese nivel después de guardar',async()=>{
   api();await open();
   expect(screen.getByRole('button',{name:'Jugar nivel 3'})).toBeEnabled();

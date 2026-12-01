@@ -30,7 +30,7 @@ export function SnackTutorial({ speech, muted, volume, onVolume, onMute, onBack,
   const timers = useRef<number[]>([]);
   const clear = () => { timers.current.forEach(window.clearTimeout); timers.current = []; setHighlight(null); };
   useEffect(() => () => { timers.current.forEach(window.clearTimeout); speech.stop(); }, [speech.stop]);
-  const listen = () => { if (muted) return; clear(); setHighlight(0); timers.current = [window.setTimeout(() => setHighlight(1), 3500), window.setTimeout(() => setHighlight(2), 7000)]; speech.speak(instructions.join(' '), clear); };
+  const listen = () => { if (muted) return; clear(); setHighlight(0); timers.current = [window.setTimeout(() => setHighlight(1), 3500), window.setTimeout(() => setHighlight(2), 7000)]; speech.speak(`Prepara la merienda sin que falte ni sobre fruta. ${instructions.join(' ')}`, clear); };
   const leave = (fn: () => void) => { clear(); speech.stop(); fn(); };
   return <div className="snack-tutorial"><WordIslandTutorialShell title="La merienda de la isla" subtitle="Una fruta para cada amigo." muted={muted} volume={volume} onVolume={onVolume} onMute={() => leave(onMute)} onBack={() => leave(onBack)} onSpeak={() => speech.speak('Una fruta para cada amigo.')}>
     <div className="island-tutorial-steps snack-steps">

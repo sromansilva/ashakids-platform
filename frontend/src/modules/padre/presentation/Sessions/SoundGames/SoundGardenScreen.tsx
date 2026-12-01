@@ -18,6 +18,7 @@ export function SoundGardenScreen({
   onSelectAdventure,
   onAdventureButtonRef,
   onRetrySave,
+  familyDetails,
 }: {
   adventures: readonly SoundGame[];
   completedIds: readonly string[];
@@ -30,6 +31,7 @@ export function SoundGardenScreen({
   onSelectAdventure: (id: SoundGame['id']) => void;
   onAdventureButtonRef?: (id: SoundGame['id'], node: HTMLButtonElement | null) => void;
   onRetrySave: () => void;
+  familyDetails?: React.ReactNode;
 }) {
   const completed = adventures.filter((adventure) => completedIds.includes(adventure.id)).length;
   const [interacted, setInteracted] = useState(false);
@@ -320,6 +322,7 @@ export function SoundGardenScreen({
           {practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}
         </p>}
 
+        {familyDetails}
         <Music2 className="sound-garden-note sound-garden-note--one" size={25} aria-hidden="true" />
         <Music2 className="sound-garden-note sound-garden-note--two" size={19} aria-hidden="true" />
       </section>

@@ -152,7 +152,8 @@ export function SoundWorld({ back, legacy, birthDate, patientId, focusedPhonemes
     onRestart={() => { stop(); practice.begin(); }}
     onRetrySave={() => void practice.retry()}
   />;
-  if (!game && selectedZone?.id === 'garden') return <SoundGardenScreen
+  const familyDetails = <details className="word-family"><summary>Para la familia</summary><p>La fecha de nacimiento orienta nueve juegos para 4–5, 6–7 y 8 años en adelante. Son agrupaciones editoriales, no una evaluación del desarrollo. Ajusta las ayudas y acompaña al niño. Los mundos asignados por el terapeuta se conservan.</p>{selection.age === null && <p>No tenemos una fecha de nacimiento válida. Mostramos nueve actividades iniciales con ayuda.</p>}{selection.age !== null && selection.age < 4 && <p>Esta colección está pensada desde los 4 años. Consulta al profesional y acompaña la actividad.</p>}<button type="button" className="word-back" onClick={() => setCatalog(value => !value)}>{catalog ? 'Mostrar mis nueve juegos' : `Explorar los ${soundGames.length} juegos en familia`}</button><p>Sonidos reales de animales y narración suave. Al completar un juego se registra participación y duración; no evalúa fonemas ni otorga XP o medallas. La colección de visita se reinicia al salir o cambiar de niño.</p>{practice.state==='saving'&&<p role="status">Guardando la participación…</p>}{practice.state==='error'&&<p role="alert">No se pudo guardar la actividad. <button type="button" className="word-back" onClick={()=>void practice.retry()}>Reintentar guardado</button></p>}<button type="button" className="word-back" onClick={legacy}>Actividades con progreso guardado <ArrowRight size={18}/></button><a href="/sounds/animals/CREDITS.md" target="_blank" rel="noreferrer">Créditos de sonidos e ilustraciones</a><a href="/sounds/voice/CREDITS.md" target="_blank" rel="noreferrer">Créditos de la narración</a></details>;
+  if (!game && !catalog && selectedZone?.id === 'garden') return <SoundGardenScreen familyDetails={familyDetails}
     adventures={menu}
     completedIds={visited}
     muted={audio.muted}
@@ -165,7 +166,7 @@ export function SoundWorld({ back, legacy, birthDate, patientId, focusedPhonemes
     onAdventureButtonRef={(id, node) => { buttons.current[id] = node; }}
     onRetrySave={() => void practice.retry()}
   />;
-  if (!game && selectedZone?.id === 'station') return <SoundStationScreen
+  if (!game && !catalog && selectedZone?.id === 'station') return <SoundStationScreen
     adventures={menu}
     completedIds={visited}
     muted={audio.muted}
@@ -178,7 +179,7 @@ export function SoundWorld({ back, legacy, birthDate, patientId, focusedPhonemes
     onAdventureButtonRef={(id, node) => { buttons.current[id] = node; }}
     onRetrySave={() => void practice.retry()}
   />;
-  if (!game && selectedZone?.id === 'echo') return <SoundEchoScreen
+  if (!game && !catalog && selectedZone?.id === 'echo') return <SoundEchoScreen
     adventures={menu} completedIds={visited} muted={audio.muted} volume={soundVolume} challenge={challenge}
     notice={audio.error || narration.notice} practiceState={practice.state} onBack={returnToPrevious}
     onToggleMuted={() => { narration.stop(); audio.toggleMuted(); }} onVolumeChange={setSoundVolume}
