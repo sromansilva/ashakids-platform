@@ -1,14 +1,33 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ArrowRight, Check, Compass, Heart, RotateCcw, Shell, Sparkles, Sprout, Volume2 } from 'lucide-react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowLeft, ArrowRight, Check, Compass, RotateCcw, Shell, Sprout, Volume2 } from 'lucide-react';
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
 import { WordPicture } from '../WordGames/WordParts';
-import { fluencyGames, type FluencyGameId } from './fluencyContent';
+import { fluencyGames, visibleFluencyGameIds, type FluencyGameId } from './fluencyContent';
 import { selectFluencyGames } from './fluencySelection';
 import { FluencyGameDemo } from './FluencyGameDemo';
 import { FluencyActivityScene } from './FluencyActivityScene';
 import { useFluencySpeech } from './useFluencySpeech';
+import { fluencyVoiceFiles } from './fluencyVoiceIndex';
 import { usePracticeActivityLog } from '@/modules/mundo_asha/application/usePracticeActivityLog';
+import { FamilyImmersionContext } from '@/core/layouts/FamilyImmersionContext';
+import { FluencyMenu } from './FluencyMenu';
+import { BeatTutorial } from './BeatTutorial';
+import { IslandsTutorial } from './IslandsTutorial';
+import { BeatGameScreen } from './BeatGameScreen';
+import { TurnsTutorial } from './TurnsTutorial';
+import { RoundTutorial } from './RoundTutorial';
+import { RoundGameScreen } from './RoundGameScreen';
+import { FluencyCelebration } from './FluencyCelebration';
+import { EchoTutorial } from './EchoTutorial';
+import { ChatTutorial } from './ChatTutorial';
+import { ChatGameScreen } from './ChatGameScreen';
+import { TurnsGameScreen } from './TurnsGameScreen';
+import { EchoGameScreen } from './EchoGameScreen';
+import { WordpathTutorial } from './WordpathTutorial';
+import { WordpathGameScreen } from './WordpathGameScreen';
 import './fluency-world.css';
+
+const welcomeVoice = Object.keys(fluencyVoiceFiles).find(text => text.startsWith('hola. bienvenido al ritmo de las palabras.')) ?? '';
 
 function FluencyTutorial({ game, speech, onStart }: {
   game: typeof fluencyGames[number]; speech: ReturnType<typeof useFluencySpeech>; onStart: () => void;
@@ -35,6 +54,7 @@ function FluencyTutorial({ game, speech, onStart }: {
 
 export function FluencyWorld({ back, legacy, birthDate, patientId }: { back: () => void; legacy: () => void; birthDate?: string; patientId: number }) {
   const selection = selectFluencyGames(birthDate);
+  const { setActive: setImmersionActive } = useContext(FamilyImmersionContext);
   const [active, setActive] = useState<FluencyGameId | null>(null);
   const [started, setStarted] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -44,17 +64,57 @@ export function FluencyWorld({ back, legacy, birthDate, patientId }: { back: () 
   const practice = usePracticeActivityLog(patientId, 'FLUIDEZ');
   const heading = useRef<HTMLHeadingElement>(null);
   const game = fluencyGames.find(item => item.id === active);
-  const menu = catalog ? fluencyGames : selection.games;
+  const removedIds: FluencyGameId[] = ['islands', 'train', 'bridge'];
+  const menu = catalog ? fluencyGames.filter(item => !removedIds.includes(item.id)) : visibleFluencyGameIds.map(id => fluencyGames.find(item => item.id === id)!);
+  useLayoutEffect(() => { setImmersionActive(complete || !active || active === 'beat' || active === 'turns' || active === 'echo' || active === 'chat' || active === 'wordpath' || active === 'round' || (active === 'islands' && !started)); return () => setImmersionActive(false); }, [active, started, complete, setImmersionActive]);
   const visitedCount = menu.filter(item => visited.includes(item.id)).length;
   useEffect(() => { if (active) heading.current?.focus(); }, [active, started, complete]);
+  useEffect(() => {
+    if (!welcomeVoice) return;
+    const timer = window.setTimeout(() => speech.speak(welcomeVoice), 100);
+    return () => window.clearTimeout(timer);
+  }, [speech.speak]);
 
   function open(id: FluencyGameId | null) {
     speech.stop(); practice.begin(); setActive(id); setStarted(false); setComplete(false);
     const selected = fluencyGames.find(item => item.id === id);
-    if (selected) speech.speak(`${selected.goal} ${selected.steps.join(' ')}`);
+    if (selected) setVisited(previous => previous.includes(selected.id) ? previous : [...previous, selected.id]);
+    if (selected && selected.id !== 'beat' && selected.id !== 'islands' && selected.id !== 'turns' && selected.id !== 'echo' && selected.id !== 'chat' && selected.id !== 'wordpath' && selected.id !== 'round') speech.speak(`${selected.goal} ${selected.steps.join(' ')}`);
   }
   function finish() { if (active) { setVisited(previous => previous.includes(active) ? previous : [...previous, active]); void practice.record(`fluency:${active}`); } setComplete(true); }
   function repeat() { speech.stop(); practice.begin(); setComplete(false); setStarted(true); }
+
+  if (active && complete) return <FluencyCelebration gameId={active} speech={speech} saveState={practice.state} onRetry={() => void practice.retry()} onReplay={repeat} onBack={() => open(null)}/>;
+
+  if (active && complete) return <FluencyCelebration gameId={active} speech={speech} saveState={practice.state} onRetry={() => { void practice.retry(); }} onReplay={repeat} onBack={() => open(null)}/>;
+
+  if (!active) return <FluencyMenu games={menu} visited={visited} catalog={catalog} age={selection.age} notice={speech.notice} onBack={() => { speech.stop(); back(); }} onSpeak={() => speech.speak(welcomeVoice)} onSelect={open} onCatalog={() => setCatalog(value => !value)} onLegacy={legacy} />;
+
+  if (active === 'beat' && !started) return <BeatTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'islands' && !started) return <IslandsTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'wordpath' && !started) return <WordpathTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'round' && !started) return <RoundTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'turns' && !started) return <TurnsTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'chat' && !started) return <ChatTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'echo' && !started) return <EchoTutorial speech={speech} onBack={() => open(null)} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }} />;
+
+  if (active === 'beat' && started && !complete) return <BeatGameScreen patientId={patientId} speech={speech} onBack={() => open(null)} onFinish={finish}/>;
+
+  if (active === 'turns' && started && !complete) return <TurnsGameScreen patientId={patientId} speech={speech} onBack={() => open(null)} onFinish={finish}/>;
+
+  if (active === 'echo' && started && !complete) return <EchoGameScreen speech={speech} onBack={() => open(null)} onFinish={finish}/>;
+
+  if (active === 'chat' && started && !complete) return <ChatGameScreen speech={speech} onBack={() => open(null)} onFinish={finish}/>;
+
+  if (active === 'wordpath' && started && !complete) return <WordpathGameScreen patientId={patientId} speech={speech} onBack={() => open(null)} onFinish={finish}/>;
+
+  if (active === 'round' && started && !complete) return <RoundGameScreen patientId={patientId} speech={speech} onBack={() => open(null)} onFinish={finish}/>;
 
   return <section className="fluency-world" aria-label="Ritmo de las Palabras" style={game ? { '--fluency-accent': game.color } as CSSProperties : undefined}>
     <nav className="fluency-toolbar" aria-label="Navegación del mundo"><button type="button" onClick={() => { speech.stop(); active ? open(null) : back(); }}><ArrowLeft/> {active ? 'Volver a los juegos' : 'Volver a mundos'}</button>
@@ -78,10 +138,7 @@ export function FluencyWorld({ back, legacy, birthDate, patientId }: { back: () 
       </details>
     </> : <div className="fluency-playground">
       {!started ? <FluencyTutorial game={game!} speech={speech} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }}/>
-        : complete ? <section className="fluency-celebration" aria-label="Juego terminado"><div><Sparkles/><Heart size={48}/><Sparkles/></div><h3>¡Qué buena ronda!</h3><WordPicture id={game!.art} label/><p>{game!.detail} Cada quien tiene su manera de compartir.</p>
-          <p role="status">{practice.state==='saving'?'Guardando la participación…':practice.state==='saved'?'Participación y duración registradas. No representan un resultado clínico.':practice.state==='error'?'No se pudo guardar la actividad. Puedes reintentarlo.':''}</p>{practice.state==='error'&&<button type="button" className="fluency-secondary" onClick={()=>void practice.retry()}>Reintentar guardado</button>}
-          <button type="button" className="fluency-secondary" onClick={repeat}><RotateCcw/> Otra vez</button><button type="button" className="fluency-action" onClick={() => open(null)}>Elegir otro juego <ArrowRight/></button>
-        </section> : <>
+        : <>
           <div className="fluency-session-bar"><button type="button" className="fluency-secondary" onClick={repeat}><RotateCcw/> Empezar otra vez</button><button type="button" className="fluency-secondary" onClick={() => speech.speak(`${game!.goal} ${game!.steps.join(' ')}`)}><Volume2/> Repetir instrucciones</button></div>
           <div className="fluency-activity-card"><FluencyActivityScene key={active} gameId={active} onComplete={finish} onSpeak={speech.speak}/></div>
         </>}

@@ -1,6 +1,6 @@
 import type { View } from "@/shared/domain/types/navigation";
-import { FamilyTrackingPanel } from "@/shared/presentation/components/common/FamilyTrackingPanel";
+import { MiCaminoAsha } from "./camino/MiCaminoAsha";
 
 export function PadreRecorrido({ go }: { go: (v: View) => void }) {
-  return <FamilyTrackingPanel go={go} mode="journey" />;
+  return <MiCaminoAsha go={go} />;
 }

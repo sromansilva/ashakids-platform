@@ -37,7 +37,7 @@ export class SpeechTranscriptionService {
         try {
           const formData = new FormData();
           formData.append('file', audioBlob, mimeType.includes('wav') ? 'audio.wav' : 'audio.webm');
-          const response = await fetch(new URL('/predict/file', settings.ML_SERVICE_URL), {
+          const response = await fetch(new URL('/transcribe/file', settings.ML_SERVICE_URL), {
             method: 'POST',
             body: formData,
             signal: controller.signal,

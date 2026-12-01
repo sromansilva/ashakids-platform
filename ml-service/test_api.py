@@ -12,6 +12,30 @@ from wav2vec_engine import MODEL_REVISION
 
 
 class LocalAudioApiTests(unittest.TestCase):
+    def test_game_transcription_accepts_six_seconds_without_relaxing_clinical_limit(self):
+        original_initialize = engine.initialize
+        original_inference = engine.inferir_audio
+        received = []
+        def fake_inference(audio_bytes):
+            received.append(audio_bytes)
+            return {"transcripcion": "pero", "duracion_segundos": 6.0, "motor_red_neuronal_activa": True}
+        buffer = io.BytesIO()
+        sf.write(buffer, np.zeros(16_000 * 6, dtype=np.float32), 16_000, format="WAV", subtype="PCM_16")
+        data = buffer.getvalue()
+        engine.initialize = lambda: None
+        engine.inferir_audio = fake_inference
+        try:
+            with TestClient(app) as client:
+                game = client.post('/transcribe/file', files={'file': ('audio.wav', data, 'audio/wav')})
+                self.assertEqual(game.status_code, 200)
+                self.assertEqual(game.json()['transcripcion'], 'pero')
+                self.assertEqual(received[0], bytearray(len(received[0])))
+                clinical = client.post('/predict/file', files={'file': ('audio.wav', data, 'audio/wav')})
+                self.assertEqual(clinical.status_code, 422)
+        finally:
+            engine.initialize = original_initialize
+            engine.inferir_audio = original_inference
+
     def test_phonetics_api_rejects_samples_outside_the_two_to_three_second_window(self):
         original_initialize = engine.initialize
         original_inference = engine.inferir_audio

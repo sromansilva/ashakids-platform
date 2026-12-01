@@ -14,6 +14,8 @@ export const fluencyGames = [
 
 export type FluencyGameId = typeof fluencyGames[number]['id'];
 
+export const visibleFluencyGameIds: readonly FluencyGameId[] = ['beat', 'turns', 'echo', 'chat', 'wordpath', 'round'];
+
 export const fluencyBeatWords = [
   { id: 'butterfly', word: 'mariposa', syllables: ['ma', 'ri', 'po', 'sa'] },
   { id: 'apple', word: 'manzana', syllables: ['man', 'za', 'na'] },

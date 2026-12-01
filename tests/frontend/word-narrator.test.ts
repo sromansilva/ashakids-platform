@@ -5,6 +5,7 @@ import { wordGames, words } from '@/modules/padre/presentation/Sessions/WordGame
 
 class Player {
   static last: Player;
+  volume = 1;
   onended: (() => void) | null = null; onerror: (() => void) | null = null;
   play = vi.fn().mockResolvedValue(undefined);
   pause = vi.fn(); removeAttribute = vi.fn(); load = vi.fn();
@@ -56,3 +57,5 @@ it('una indicación sin grabación conserva la alternativa visual sin voz robót
   const notice = vi.fn(); createWordNarrator(notice).speak('Texto nuevo sin grabación');
   expect(notice).toHaveBeenLastCalledWith(expect.stringContaining('imágenes y el texto'));
 });
+
+it('aplica el volumen elegido a los audios siguientes', () => { const narrator = createWordNarrator(vi.fn()); narrator.setVolume(.4); narrator.speak('Gato'); expect(Player.last.volume).toBe(.4); narrator.setVolume(0); expect(Player.last.volume).toBe(0); narrator.speak('Casa'); expect(Player.last.volume).toBe(0); });

@@ -1,45 +1,19 @@
+import { useContext, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, Check, Gamepad2 } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import type { useRemote } from '@/shared/application/hooks/useRemoteData';
 import type { GameProgress } from '@/modules/mundo_asha/infrastructure/learningGames';
-import type { WorldArea } from '@/modules/clinica/domain/clinical';
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 import { DemoWorldPlayer } from '../Sessions/DemoWorldPlayer';
-
-const worldCardsData: { id: WorldArea; name: string; image: string }[] = [
-  {
-    id: 'HABLA',
-    name: 'Taller de los Sonidos',
-    image: '/illustrations/optimized/world-habla-v54-640-7077559296.webp',
-  },
-  {
-    id: 'LENGUAJE',
-    name: 'La Isla de las Palabras',
-    image: '/illustrations/optimized/world-lenguaje-v54-640-6f46efcc02.webp',
-  },
-  {
-    id: 'FLUIDEZ',
-    name: 'Ritmo de las Palabras',
-    image: '/illustrations/optimized/world-fluidez-v54-640-b44769ba04.webp',
-  },
-  {
-    id: 'VOZ',
-    name: 'El Estudio de la Voz',
-    image: '/illustrations/optimized/world-voz-v54-640-54efd359d2.webp',
-  },
-  {
-    id: 'OROFACIAL',
-    name: 'Laboratorio de los Gestos',
-    image: '/illustrations/optimized/world-orofacial-v54-640-32062e7d41.webp',
-  },
-];
+import { MI_MUNDO_WORLDS, type MiMundoActivity } from './mi-mundo-activities';
+import { FamilyImmersionContext } from '@/core/layouts/FamilyImmersionContext';
 
 export function FamilyWorlds({
   patientId,
   progress,
   worldId,
-  onOpen,
+  onOpenWorld,
   onBack,
   onFamily,
   birthDate,
@@ -47,95 +21,90 @@ export function FamilyWorlds({
   patientId: number;
   progress: ReturnType<typeof useRemote<GameProgress>>;
   worldId: string | null;
-  onOpen: (id: WorldArea) => void;
+  onOpenWorld: (id: NonNullable<MiMundoActivity['world']>) => void;
   onBack: () => void;
   onFamily: () => void;
   birthDate?: string | null;
 }) {
   const { user } = useAuth();
+  const { active: soundImmersionActive } = useContext(FamilyImmersionContext);
   const client = useQueryClient();
+  const [notice, setNotice] = useState('');
   const assigned = progress.data?.mundos.filter((world) => world.asignado) ?? [];
-  const selected = assigned.find((w) => w.id === worldId);
+  const selectedWorld = assigned.find((world) => world.id === worldId);
+
+  function launch(activity: MiMundoActivity) {
+    setNotice('');
+    if (!assigned.some((world) => world.id === activity.world)) {
+      setNotice(`«${activity.name}» aparecerá disponible cuando tu terapeuta lo incluya en el plan.`);
+      return;
+    }
+    onOpenWorld(activity.world);
+  }
+
+  if (worldId && selectedWorld) {
+    return (
+      <div className="mw-world-screen">
+        {!soundImmersionActive && <button type="button" className="mw-back-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Volver a Mi Mundo</button>}
+        <DemoWorldPlayer
+          key={`${patientId}:${selectedWorld.id}`}
+          world={selectedWorld}
+          patientId={patientId}
+          birthDate={birthDate ?? undefined}
+          back={onBack}
+          onSaved={(value) => client.setQueryData([user?.id_usuario, 'game-progress', patientId], value)}
+        />
+      </div>
+    );
+  }
+
+  if (worldId && progress.isSuccess && !selectedWorld) {
+    return <div className="mw-world-screen"><p className="mw-notice" role="status">Este mundo no está disponible porque no está asignado en el plan activo de {progress.data?.mundos.find((world) => world.id === worldId)?.name ?? 'este niño'}.</p><button type="button" className="mw-back-button" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" /> Volver a Mi Mundo</button></div>;
+  }
 
   return (
-    <div className={`family-worlds-stage ${worldId ? 'family-worlds-stage--selected' : 'family-worlds-stage--list'}`} style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="mw-catalog">
       <RemoteFeedback pending={progress.isPending} error={progress.error} retry={() => void progress.refetch()} />
 
-      {progress.isSuccess && !progress.error && (
-        <>
-          {worldId && !selected && (
-            <p className="p-4 mb-4 rounded-2xl bg-amber-50 text-amber-900 border border-amber-200 text-sm font-bold" role="status">
-              Este mundo no está disponible en tu perfil. Puedes elegir uno de tus mundos asignados.
-            </p>
-          )}
+      {notice && <p className="mw-notice" role="status">{notice}</p>}
 
-          {selected ? (
-            <DemoWorldPlayer
-              key={`${patientId}:${selected.id}`}
-              world={selected}
-              patientId={patientId}
-              birthDate={birthDate}
-              back={onBack}
-              onSaved={(value) => client.setQueryData([user?.id_usuario, 'game-progress', patientId], value)}
-            />
-          ) : assigned.length > 0 ? (
-            <div className="space-y-6">
-              <ul className={`family-worlds-grid family-worlds-grid--${Math.min(assigned.length, 5)}`} aria-label="Mis mundos asignados">
-                {assigned.map((w) => {
-                  const card = worldCardsData.find((item) => item.id === w.id);
-                  const image = card?.image || '/illustrations/optimized/world-lenguaje-v54-640-6f46efcc02.webp';
-                  return (
-                    <li key={w.id} className={`family-world-card family-world-card--${w.id.toLowerCase()}`}>
-                      <div className="family-world-card-art">
-                        <img
-                          src={image}
-                          alt=""
-                          className="family-world-card-image"
-                        />
-                      </div>
-                      <div className="family-world-card-content">
-                        {w.recomendado_esta_semana && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[11px] mb-1.5 self-start shadow-xs">
-                            ⭐ Juegos recomendados por tu terapeuta para esta semana
-                          </span>
-                        )}
-                        <h2>{w.name}</h2>
-                        {w.recomendado_esta_semana && w.fonemas_recomendados?.length ? (
-                          <p className="mb-2 text-xs font-semibold text-[#615274]">
-                            En «Nombra el dibujo», practica palabras con: {w.fonemas_recomendados.join(', ')}
-                            {w.frecuencia_semanal ? ` · ${w.frecuencia_semanal} ${w.frecuencia_semanal === 1 ? 'sesión' : 'sesiones'} por semana` : ''}.
-                          </p>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => onOpen(w.id)}
-                          className="family-world-card-action"
-                        >
-                          <span>Explorar</span>
-                          <ArrowRight size={17} />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <img src="/illustrations/family-storybook-v88.png" alt="" className="w-40 h-40 object-contain mb-4" />
-              <h2 className="text-2xl font-black text-[#1C1135] mb-2">Tu aventura se está preparando</h2>
-              <p className="text-sm font-bold text-[#615274] mb-6">Tu familia y tu terapeuta te ayudarán a empezar.</p>
-              <button
-                type="button"
-                onClick={onFamily}
-                className="px-6 py-3 rounded-2xl border-2 border-[#6B46FE] text-[#6B46FE] hover:bg-violet-50 font-black text-sm transition-all"
-              >
-                Ir con mi familia
-              </button>
-            </div>
-          )}
-        </>
+      <div className="mw-activity-rows" role="region" aria-label="Mundos de Mi Mundo" aria-live="polite">
+        <ul className="mw-activity-row mw-activity-row--worlds">
+          {MI_MUNDO_WORLDS.map((activity) => {
+            const world = progress.data?.mundos.find((item) => item.id === activity.world);
+            return <ActivityCard key={activity.id} activity={activity} assigned={assigned.some((item) => item.id === activity.world)} recommended={Boolean(world?.recomendado_esta_semana && world.asignado)} onLaunch={() => launch(activity)} />;
+          })}
+        </ul>
+      </div>
+
+      {!assigned.length && progress.isSuccess && (
+        <aside className="mw-plan-note" role="note">
+          <img src="/illustrations/optimized/family-storybook-v88-640-384ae4ef06.webp" alt="" />
+          <div><h2>Tu camino se está preparando</h2><span>Tu terapeuta podrá habilitar los mundos que acompañen los objetivos de tu niño.</span></div>
+          <button type="button" onClick={onFamily}>Ir con mi familia</button>
+        </aside>
       )}
     </div>
+  );
+}
+
+function ActivityCard({ activity, assigned, recommended, onLaunch }: { activity: MiMundoActivity; assigned: boolean; recommended: boolean; onLaunch: () => void }) {
+  const canPlay = assigned;
+  const status = recommended ? 'Sugerido esta semana por tu terapeuta' : assigned ? 'Incluido en tu plan' : 'Disponible al asignarse';
+  return (
+    <li className={`mw-card mw-card--${activity.id}${recommended ? ' is-recommended' : ''}`}>
+      <div className={`mw-card-art mw-card-art--${activity.row}`}>
+        <img className="mw-card-image" src={activity.image.src} alt={`Ilustración de ${activity.name}`} loading="lazy" />
+        {recommended && <span className="mw-recommended"><Check size={14} aria-hidden="true" /> Recomendado</span>}
+      </div>
+      <div className="mw-card-body">
+        <span className="mw-card-category mw-sr-only">{activity.category}</span>
+        <h2>{activity.name}</h2>
+        <span className={`mw-card-status mw-sr-only${recommended ? ' is-recommended' : ''}`}>{status}</span>
+        <button type="button" className="mw-play-button" onClick={onLaunch} disabled={!canPlay} title={status} aria-description={status} aria-label={`${canPlay ? 'Jugar' : 'Ver estado de'}: ${activity.name}`}>
+          <Gamepad2 size={19} aria-hidden="true" /><span>{canPlay ? 'Jugar' : 'Ver plan'}</span>
+        </button>
+      </div>
+    </li>
   );
 }

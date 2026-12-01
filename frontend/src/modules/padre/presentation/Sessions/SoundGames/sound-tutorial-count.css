@@ -1,0 +1,158 @@
+.sound-tutorial-screen[data-game-id='count'] {
+  overflow: auto;
+  padding: 8px 0 18px;
+  color: #321065;
+}
+
+[data-game-id='count'] .sound-tutorial-landscape { position: fixed; }
+[data-game-id='count'] .sound-tutorial-heading { width: min(44vw, 620px); aspect-ratio: auto; margin: 0 auto; }
+[data-game-id='count'] .sound-tutorial-plaque { height: clamp(90px, 16vh, 150px); }
+[data-game-id='count'] .sound-tutorial-plaque > img { object-fit: fill; }
+[data-game-id='count'] .sound-tutorial-plaque h1 { max-width: 75%; font-size: clamp(26px, 3vw, 50px); line-height: 1; }
+[data-game-id='count'] .sound-tutorial-subtitle { position: relative; top: auto; max-width: 100%; margin-top: 3px; }
+[data-game-id='count'] .sound-tutorial-subtitle button { order: -1; }
+
+[data-game-id='count'] .sound-tutorial-board {
+  flex: none;
+  width: min(80vw, 1370px);
+  max-height: none;
+  margin: clamp(42px, 6vh, 60px) auto 0;
+  padding: clamp(34px, 5vh, 50px) clamp(20px, 3vw, 48px) 34px;
+  border-color: #fff;
+  border-bottom-color: #bf94eb;
+  background: #f8f0fff7;
+  box-shadow: inset 0 0 0 4px #d7b9f7, 0 8px 0 #9565c6, 0 14px 22px #35135144;
+}
+
+[data-game-id='count'] .sound-tutorial-board-title { min-width: clamp(230px, 24vw, 380px); }
+[data-game-id='count'] .sound-tutorial-steps {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(22px, 3vw, 52px);
+  height: clamp(145px, 21vh, 200px);
+  min-height: 0;
+}
+
+[data-game-id='count'] .sound-tutorial-step {
+  overflow: visible;
+  min-height: 0;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  border: 2px solid white;
+  border-bottom: 5px solid var(--count-edge);
+  background: var(--count-background);
+  box-shadow: inset 0 2px 0 white, 0 5px 8px #4b247437;
+}
+
+[data-game-id='count'] .sound-tutorial-step:nth-child(1) { --count-edge:#f3b91e; --count-background:linear-gradient(#fff8c9,#ffeca0); }
+[data-game-id='count'] .sound-tutorial-step:nth-child(2) { --count-edge:#bd84e5; --count-background:linear-gradient(#fbf3ff,#e7d0fa); }
+[data-game-id='count'] .sound-tutorial-step:nth-child(3) { --count-edge:#e68bd3; --count-background:linear-gradient(#ffebfb,#facdf3); }
+[data-game-id='count'] .sound-tutorial-step.is-active { box-shadow: 0 0 0 4px #ffe45a, inset 0 0 0 2px white, 0 6px 12px #4b247437; }
+[data-game-id='count'] .sound-tutorial-step > strong { padding-left: 14%; font-size: clamp(13px, 1.5vw, 25px); }
+[data-game-id='count'] .sound-tutorial-step-number {
+  width: clamp(32px, 4vw, 64px);
+  height: clamp(32px, 4vw, 64px);
+  border: 3px solid white;
+  border-radius: 42%;
+  background: linear-gradient(#bd53ff,#6900bf);
+  color: white;
+  font-size: clamp(18px,2.4vw,38px);
+  box-shadow: 0 3px 3px #54237999;
+}
+[data-game-id='count'] .sound-tutorial-step.is-complete .sound-tutorial-step-number { background: linear-gradient(#78d99a,#2a9e5a); }
+[data-game-id='count'] .sound-tutorial-step.is-complete .sound-tutorial-step-number svg { width: 55%; height: 55%; }
+[data-game-id='count'] .sound-tutorial-arrow { top: 50%; transform: translateY(-50%); color: #7d18cc; }
+
+.count-tutorial-step-art { display:flex; align-items:center; justify-content:center; gap:5%; width:100%; min-height:0; }
+.count-tutorial-step-art > img { width:44%; height:100%; object-fit:contain; transform:scale(1.28); filter:drop-shadow(0 4px 3px #78402635); }
+.count-tutorial-step-art > svg { width:24%; height:54%; }
+.count-tutorial-speaker { color:#8d3de1; filter:drop-shadow(0 3px 0 #d3a1f2); }
+.count-tutorial-waves { color:#00a5ed; animation:count-waves 1.4s ease-in-out infinite; }
+.count-tutorial-step-numbers { display:flex; gap:clamp(6px,1vw,16px); }
+.count-tutorial-step-numbers b, .count-tutorial-answers button {
+  display:grid; place-items:center;
+  width:clamp(44px,4.5vw,72px); aspect-ratio:1;
+  border:2px solid white; border-bottom:5px solid #c8a7e5; border-radius:18px;
+  background:linear-gradient(#fff,#e9d5f9); color:#6920b6;
+  box-shadow:0 4px 6px #542c7730;
+  font:inherit; font-size:clamp(22px,2.5vw,43px); font-weight:1000;
+}
+
+[data-game-id='count'] .sound-tutorial-practice {
+  flex: none;
+  width: min(86%, 980px);
+  align-self: center;
+  min-height: 0;
+  margin-top: clamp(15px, 2vh, 22px);
+  padding: 8px 20px 12px;
+  overflow: visible;
+  border: 2px solid #f6eaff;
+  border-radius: 46px;
+  background: linear-gradient(140deg, #f3e7fe, #e9d7f9);
+}
+
+[data-game-id='count'] .sound-tutorial-demo { gap: 5px; max-height: none; }
+[data-game-id='count'] .sound-tutorial-auto-cue {
+  display:inline-flex; align-items:center; gap:6px;
+  padding-right:12px; border:1px solid #d3a8f4; border-radius:999px;
+  background:#fff9; font-size:clamp(13px,1.2vw,19px); font-weight:1000;
+}
+[data-game-id='count'] .sound-tutorial-auto-cue > span { padding:4px 14px; border-radius:999px; background:linear-gradient(#fff38c,#ffd221); }
+[data-game-id='count'] .sound-tutorial-demo-prompt { margin:0; text-align:center; font-size:clamp(12px,1.05vw,18px); font-weight:900; }
+.count-tutorial-practice-row { display:flex; align-items:center; justify-content:center; gap:clamp(20px,4vw,65px); width:100%; }
+.count-tutorial-indicators { display:flex; align-items:center; justify-content:center; gap:clamp(8px,1vw,18px); }
+.count-tutorial-indicators span {
+  display:grid; place-items:center; width:clamp(47px,5.8vw,94px); height:clamp(43px,7vh,68px);
+  border:3px solid #f1d785; border-bottom:6px solid #dfb63c; border-radius:999px;
+  background:linear-gradient(#fff,#f5edff); color:#a992c8; box-shadow:0 4px 6px #542c7730;
+  transition:background .2s, color .2s, transform .2s;
+}
+.count-tutorial-indicators span.is-on { color:#7626d2; background:linear-gradient(#fff8c9,#ffdb42); transform:scale(1.05); }
+.count-tutorial-indicators svg { width:52%; height:52%; }
+.count-tutorial-chick {
+  display:grid; place-items:center; grid-template-rows:minmax(0,1fr) auto;
+  width:clamp(90px,9vw,145px); height:clamp(90px,13vh,130px);
+  border:4px solid white; border-bottom:7px solid #d4b6e7; border-radius:26px;
+  background:linear-gradient(#fffce4,#ffeda8); color:#321065; font:inherit; font-weight:1000; cursor:pointer;
+}
+.count-tutorial-chick:disabled { cursor:default; opacity:.85; }
+.count-tutorial-chick img { width:90%; height:100%; min-height:0; object-fit:contain; transform:scale(1.2); }
+.count-tutorial-chick.is-playing img { animation:count-chick .45s ease-in-out infinite alternate; }
+.count-tutorial-answers { display:flex; gap:12px; justify-content:center; }
+.count-tutorial-answers button { width:clamp(38px,4vw,55px); border-radius:14px; font-size:clamp(20px,2vw,30px); cursor:pointer; }
+.count-tutorial-answers button:disabled { opacity:.55; cursor:default; }
+.count-tutorial-answers button.is-correct { background:#a8f1bd; border-bottom-color:#42ad65; }
+.count-tutorial-answers button.is-incorrect { background:#ffd5d5; border-bottom-color:#e88383; }
+
+[data-game-id='count'] .sound-tutorial-owl { display:block; position:absolute; z-index:2; left:-10%; bottom:-4%; width:min(20vw,300px); height:auto; max-height:none; object-fit:contain; pointer-events:none; }
+[data-game-id='count'] .sound-tutorial-start-row { position:relative; z-index:3; margin-top:-20px; }
+@keyframes count-waves { 50% { transform:scale(1.12); opacity:.65; } }
+@keyframes count-chick { to { transform:translateY(-4px) rotate(-3deg); } }
+
+@media(max-width:900px) {
+  [data-game-id='count'] .sound-tutorial-heading { width:min(80vw, 500px); margin-top:42px; }
+  [data-game-id='count'] .sound-tutorial-board { width:94vw; }
+  [data-game-id='count'] .sound-tutorial-owl { width:15vw; left:-5%; bottom:0; }
+  [data-game-id='count'] .sound-tutorial-practice { width:90%; }
+}
+@media(max-width:640px) {
+  [data-game-id='count'] .sound-tutorial-heading { margin:42px auto 46px; }
+  [data-game-id='count'] .sound-tutorial-plaque { height:110px; }
+  [data-game-id='count'] .sound-tutorial-board { margin:0; width:100%; padding:38px 8px 30px; }
+  [data-game-id='count'] .sound-tutorial-steps { grid-template-columns:repeat(3,minmax(0,1fr)); height:155px; gap:6px; }
+  [data-game-id='count'] .sound-tutorial-step { grid-template: auto minmax(0,1fr) / minmax(0,1fr); padding:25px 3px 5px; border-radius:16px; }
+  [data-game-id='count'] .sound-tutorial-step > strong { padding:0; text-align:center; justify-content:center; font-size:clamp(10px,3vw,14px); }
+  [data-game-id='count'] .sound-tutorial-step-number { top:-6px; left:4px; transform:none; }
+  [data-game-id='count'] .sound-tutorial-arrow { display:block; width:17px; z-index:2; }
+  [data-game-id='count'] .sound-tutorial-arrow--one { left:calc(33.33% - 8px); }
+  [data-game-id='count'] .sound-tutorial-arrow--two { left:calc(66.66% - 8px); }
+  .count-tutorial-step-numbers { gap:3px; }
+  .count-tutorial-step-numbers b { width:clamp(23px,7vw,38px); border-radius:8px; font-size:18px; }
+  [data-game-id='count'] .sound-tutorial-practice { width:100%; padding:8px 5px 12px; border-radius:24px; }
+  [data-game-id='count'] .sound-tutorial-owl { width:58px; left:-8px; bottom:15px; }
+  .count-tutorial-practice-row { gap:10px; padding-left:35px; }
+  .count-tutorial-indicators { gap:4px; }
+  [data-game-id='count'] .sound-tutorial-start-row { margin-top:-12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-game-id='count'] *, [data-game-id='count'] *::before, [data-game-id='count'] *::after { animation:none!important; transition:none!important; }
+}

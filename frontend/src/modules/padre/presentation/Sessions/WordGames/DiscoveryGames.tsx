@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Eye, Link2, Volume2 } from 'lucide-react';
+import { IslandMemoryTile } from './IslandMemoryTile';
 import { choiceWords,pickRounds,rhymes,shuffle,vocabulary,words,type WordId,type WordPlayMode } from './wordContent';
 import { GameInstruction,Hint,PictureButton,RoundFooter,useRounds,WordPicture,WordProgress,WordScene,type WordSpeech } from './WordParts';
 export interface WordActivityProps {finish:()=>void;speech:WordSpeech;mode:WordPlayMode}
@@ -65,7 +66,7 @@ export function MemoryGame({finish,speech,mode}:WordActivityProps) {
   }
   return <><WordProgress value={matched.length} total={total} label="Parejas encontradas"/>
     <GameInstruction text={peek?'Mira dónde están los dibujos iguales. Cuando estés listo, toca Ya las vi.':'Toca dos cartas y busca los dibujos iguales.'} speech={speech}>{peek?'Mira los dibujos. ¿Dónde están las parejas?':'¿Recuerdas dónde está su pareja?'}</GameInstruction>
-    <div className={`word-memory ${mode==='challenge'?'has-eight':''}`} aria-label="Cartas de memoria">{cards.map((id,index)=>{const visible=peek||open.includes(index)||matched.includes(id);return <button type="button" key={index} className={`word-memory-card ${visible?'is-open':''} ${matched.includes(id)?'is-complete':''}`} aria-label={visible?`${words[id].name}, carta ${index+1}`:`Descubrir carta ${index+1}`} disabled={peek||matched.includes(id)||(open.length===2&&!open.includes(index))} onClick={()=>flip(index)}>{visible?<WordPicture id={id} label/>:<><span className="word-memory-shell" aria-hidden="true">?</span><span>Carta {index+1}</span></>}</button>;})}</div>
+    <div className={`word-memory ${mode==='challenge'?'has-eight':''}`} aria-label="Cartas de memoria">{cards.map((id,index)=>{const visible=peek||open.includes(index)||matched.includes(id);return <IslandMemoryTile key={index} id={id} visible={visible} matched={matched.includes(id)} label={visible?`${words[id].name}, carta ${index+1}`:`Descubrir carta ${index+1}`} disabled={peek||matched.includes(id)||(open.length===2&&!open.includes(index))} onClick={()=>flip(index)}/>;})}</div>
     <p role="status" className="word-feedback">{message}</p>
     {peek?<button type="button" className="word-button word-next" onClick={()=>{setPeek(false);setOpen([]);setMessage('¡Ahora busca una pareja!');}}>Ya las vi</button>:matched.length<total&&<button type="button" className="word-back word-next" onClick={()=>{setPeek(true);setOpen([]);setMessage('Puedes mirar otra vez. Tómate tu tiempo.');}}><Eye size={20}/> Mirar otra vez</button>}
     {!peek&&open.length===2&&<button type="button" className="word-button is-light word-next" onClick={()=>{setOpen([]);setMessage('¡Busca otra pareja!');}}>Volver a intentar</button>}

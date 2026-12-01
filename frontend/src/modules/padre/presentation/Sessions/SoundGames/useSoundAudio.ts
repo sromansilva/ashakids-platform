@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { animalById, type AnimalId } from './soundContent';
 
 /** One player per mounted world. Completion means the whole clip ended, not a tap. */
-export function useSoundAudio(beforePlay?: () => void) {
+export function useSoundAudio(beforePlay?: () => void, volume = 0.7) {
   const player = useRef<HTMLAudioElement | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   const live = useRef(true);
@@ -13,6 +13,11 @@ export function useSoundAudio(beforePlay?: () => void) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [last, setLast] = useState<AnimalId | null>(null);
+  const volumeRef = useRef(Math.max(0, Math.min(1, volume)));
+  volumeRef.current = Math.max(0, Math.min(1, volume));
+  useEffect(() => {
+    if (player.current) player.current.volume = volumeRef.current;
+  }, [volume]);
   const stop = useCallback(() => {
     epoch.current++;
     cancel.current?.();
@@ -34,7 +39,7 @@ export function useSoundAudio(beforePlay?: () => void) {
     window.speechSynthesis?.cancel();
     const audio = player.current ?? new Audio();
     player.current = audio;
-    audio.volume = 0.7;
+    audio.volume = volumeRef.current;
     audio.preload = 'auto';
     audio.src = animalById(id).audio;
     setLoading(true);
