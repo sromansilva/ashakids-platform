@@ -1,14 +1,43 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle, FileText, Settings, Target } from 'lucide-react';
 import {
+  categoriaDeIncidencia,
+  categoriasIncidencia,
+  categoriasIncidenciaParaRol,
+  variedadesIncidenciaParaRol,
   incidenciasService,
-  tiposIncidencia,
-  TerapeutaOption,
-  Incidencia,
 } from '@/modules/comunicacion/infrastructure/incidenciasService';
+import type { Incidencia, RolIncidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
+
+export function getAutomaticAreaForTipo(
+  tipo: string,
+  role: 'PADRE' | 'TERAPEUTA' | 'ADMIN' | 'SOPORTE_TECNICO' = 'PADRE',
+  hasRelatedTherapist = false,
+): 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO' | null {
+  if (role === 'SOPORTE_TECNICO') return 'ADMINISTRACION';
+  const categoria = categoriaDeIncidencia(tipo);
+  if (categoria === 'Problemas técnicos') return 'SOPORTE_TECNICO';
+  if (categoria === 'Problemas de permisos') return role === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION';
+  if (categoria === 'Problemas de información') {
+    if (['Paciente / Agenda', 'Seguimiento Terapéutico', 'Sesiones y Citas', 'Mundo ASHA'].includes(tipo)) {
+      if (role === 'PADRE' && hasRelatedTherapist) return 'TERAPEUTA';
+      return role === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION';
+    }
+    return role === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION';
+  }
+  return null;
+}
 
 interface IncidentFormProps {
-  role?: 'PADRE' | 'TERAPEUTA' | 'ADMIN';
+  role?: RolIncidencia;
+  submitIncident?: (body: {
+    envio_id: string;
+    tipo: string;
+    titulo?: string;
+    descripcion: string;
+    area_destino?: 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO';
+    id_terapeuta?: number | null;
+  }) => Promise<Incidencia>;
   defaultTipo?: string;
   submitButtonText?: string;
   title?: string;
@@ -20,13 +49,17 @@ interface IncidentFormProps {
 export function IncidentForm({
   role = 'PADRE',
   defaultTipo = '',
-  submitButtonText = 'Enviar a administración',
+  submitButtonText = 'Enviar solicitud',
   title = 'Reportar incidencia',
   subtitle = 'Cuéntanos qué problema encontraste. El área correspondiente atenderá tu solicitud.',
   className = '',
   onSuccess,
+  submitIncident = incidenciasService.crear,
 }: IncidentFormProps) {
+  const defaultCategory = categoriaDeIncidencia(defaultTipo) ?? '';
+  const [categoria, setCategoria] = useState<keyof typeof categoriasIncidencia | ''>(defaultCategory);
   const [tipo, setTipo] = useState(defaultTipo);
+  const variedades = categoria ? variedadesIncidenciaParaRol(role, categoria) : [];
   const [titulo, setTitulo] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [envio, setEnvio] = useState(() => crypto.randomUUID());
@@ -34,33 +67,38 @@ export function IncidentForm({
   const [sent, setSent] = useState<number | null>(null);
   const [sentTicket, setSentTicket] = useState<string>('');
   const [error, setError] = useState('');
+  const categoriasDisponibles = categoriasIncidenciaParaRol(role);
 
-  // Terapeutas relacionados (para Padres)
-  const [terapeutasPrevios, setTerapeutaPrevios] = useState<TerapeutaOption[]>([]);
-  const [terapeutasDisponibles, setTerapeutaDisponibles] = useState<TerapeutaOption[]>([]);
-  const [terapeutaMode, setTerapeutaMode] = useState<'PREVIO' | 'OTRO'>('PREVIO');
-  const [selectedTerapeutaId, setSelectedTerapeutaId] = useState<number | null>(null);
+  const [hasRelatedTherapist, setHasRelatedTherapist] = useState(false);
+  const [therapistLookupDone, setTherapistLookupDone] = useState(role !== 'PADRE');
 
   const fieldStyle =
     'block w-full rounded-2xl border border-[#E8E5F4] bg-white px-4 py-3.5 text-sm text-[#1C1135] placeholder:text-[#9E95B7] focus:outline-hidden focus:border-[#6B46FE] focus:ring-3 focus:ring-[#6B46FE]/15 disabled:opacity-60 transition-all';
 
   useEffect(() => {
-    if (role === 'PADRE' && typeof incidenciasService.terapeutasRelacionados === 'function') {
-      incidenciasService
-        .terapeutasRelacionados()
-        .then((data) => {
-          setTerapeutaPrevios(data.previos || []);
-          setTerapeutaDisponibles(data.disponibles || []);
-          if (data.previos && data.previos.length > 0) {
-            setSelectedTerapeutaId(data.previos[0].id_terapeuta);
-          } else if (data.disponibles && data.disponibles.length > 0) {
-            setSelectedTerapeutaId(data.disponibles[0].id_terapeuta);
-          }
-        })
-        .catch(() => {
-          // Fallback silencioso si no hay conexión
-        });
+    if (role !== 'PADRE') {
+      setTherapistLookupDone(true);
+      return;
     }
+    setTherapistLookupDone(false);
+    if (typeof incidenciasService.terapeutasRelacionados !== 'function') {
+      setHasRelatedTherapist(false);
+      setTherapistLookupDone(true);
+      return;
+    }
+    let active = true;
+    incidenciasService
+      .terapeutasRelacionados()
+      .then((data) => {
+        if (active) setHasRelatedTherapist((data.previos || []).length > 0);
+      })
+      .catch(() => {
+        if (active) setHasRelatedTherapist(false);
+      })
+      .finally(() => {
+        if (active) setTherapistLookupDone(true);
+      });
+    return () => { active = false; };
   }, [role]);
 
   const changed = () => {
@@ -68,32 +106,24 @@ export function IncidentForm({
     setError('');
   };
 
-  // Determinar si el tipo seleccionado está relacionado al terapeuta
-  const isTerapeutaRelated =
-    role === 'PADRE' &&
-    [
-      'Seguimiento Terapéutico',
-      'Sesiones y Citas',
-      'Mundo ASHA',
-      'Paciente / Agenda',
-    ].includes(tipo);
+  const resolvedArea = tipo ? getAutomaticAreaForTipo(tipo, role, hasRelatedTherapist) : null;
+  const waitingForTherapist = role === 'PADRE' && ['Paciente / Agenda', 'Seguimiento Terapéutico', 'Sesiones y Citas', 'Mundo ASHA'].includes(tipo) && !therapistLookupDone;
 
   const isValid =
     !!tipo &&
+    !!resolvedArea &&
     !!titulo.trim() &&
     !!descripcion.trim() &&
-    (!isTerapeutaRelated || (isTerapeutaRelated && selectedTerapeutaId !== null));
+    !waitingForTherapist;
 
   return (
     <section className={`${className ? 'w-full max-w-[1320px]' : 'w-full max-w-5xl'} mx-auto p-4 sm:p-8 ${className}`} style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      {/* Page Title & Subtitle */}
       <div className="mb-6">
         <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">{title}</h1>
         <p className="text-sm font-medium text-[#6B5E8A] mt-1.5 max-w-2xl leading-relaxed">{subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8 items-start">
-        {/* Left Side: Form */}
         <div className="bg-white rounded-3xl border border-[#E8E5F4] p-6 sm:p-8 shadow-xs">
           {sent !== null ? (
             <div role="status" className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-emerald-900">
@@ -102,8 +132,9 @@ export function IncidentForm({
                 {sentTicket ? `Ticket ${sentTicket} registrado` : `Reporte #${sent} enviado`}
               </h2>
               <p className="text-sm mt-1 text-emerald-800">
-                Tu solicitud ha sido registrada exitosamente y asignada al área correspondiente. Puedes seguir su estado en
-                tu historial.
+                {role === 'SOPORTE_TECNICO'
+                  ? 'La solicitud de acceso se envió a Administración para su revisión. No aparecerá en la bandeja de Soporte Técnico.'
+                  : 'Tu solicitud ha sido registrada exitosamente y asignada al área correspondiente. Puedes seguir su estado en tu historial.'}
               </p>
               <button
                 type="button"
@@ -111,6 +142,7 @@ export function IncidentForm({
                 onClick={() => {
                   setSent(null);
                   setSentTicket('');
+                  setCategoria(defaultCategory);
                   setTipo(defaultTipo);
                   setTitulo('');
                   setDescripcion('');
@@ -129,12 +161,11 @@ export function IncidentForm({
                 setSending(true);
                 setError('');
                 try {
-                  const result = await incidenciasService.crear({
+                  const result = await submitIncident({
                     envio_id: envio,
                     tipo,
                     titulo: titulo.trim(),
                     descripcion: descripcion.trim(),
-                    id_terapeuta: isTerapeutaRelated ? selectedTerapeutaId : null,
                   });
                   setSent(result.id_incidencia);
                   if (result.ticket) setSentTicket(result.ticket);
@@ -149,89 +180,74 @@ export function IncidentForm({
               }}
             >
               <div>
-                <label htmlFor="incident-type" className="block text-xs font-bold text-[#1C1135] mb-2">
-                  Tipo de incidencia
+                <label htmlFor="incident-category" className="block text-xs font-bold text-[#1C1135] mb-2">
+                  Tipo general de incidencia
                 </label>
                 <select
-                  id="incident-type"
+                  id="incident-category"
                   required
                   disabled={sending}
-                  value={tipo}
+                  value={categoria}
                   className={fieldStyle}
                   onChange={(e) => {
-                    setTipo(e.target.value);
+                    setCategoria(e.target.value as keyof typeof categoriasIncidencia);
+                    setTipo('');
                     changed();
                   }}
                 >
                   <option value="" disabled>
-                    Selecciona el tipo de problema
+                    Selecciona el área del problema
                   </option>
-                  {tiposIncidencia.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+                  {categoriasDisponibles.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Campo adicional condicional para Padres: Terapeuta relacionado */}
-              {isTerapeutaRelated && (
-                <div className="bg-[#FAF9FD] border border-[#E8E5F4] p-4 rounded-2xl space-y-3">
-                  <label htmlFor="incident-therapist" className="block text-xs font-bold text-[#1C1135]">
-                    Terapeuta relacionado
+              {!!categoria && (
+                <div>
+                  <label htmlFor="incident-type" className="block text-xs font-bold text-[#1C1135] mb-2">
+                    Variedad de incidencia
                   </label>
                   <select
-                    id="incident-therapist"
+                    id="incident-type"
+                    required
+                    disabled={sending}
+                    value={tipo}
                     className={fieldStyle}
-                    value={terapeutaMode === 'OTRO' ? 'OTRO' : String(selectedTerapeutaId || '')}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === 'OTRO') {
-                        setTerapeutaMode('OTRO');
-                        if (terapeutasDisponibles.length > 0) {
-                          setSelectedTerapeutaId(terapeutasDisponibles[0].id_terapeuta);
-                        }
-                      } else {
-                        setTerapeutaMode('PREVIO');
-                        setSelectedTerapeutaId(parseInt(val, 10));
-                      }
+                      setTipo(e.target.value);
                       changed();
                     }}
                   >
-                    {terapeutasPrevios.length > 0 ? (
-                      <optgroup label="Terapeutas con sesiones previas">
-                        {terapeutasPrevios.map((t) => (
-                          <option key={t.id_terapeuta} value={t.id_terapeuta}>
-                            {t.nombre} — {t.especialidad} (Sesión previa)
-                          </option>
-                        ))}
-                      </optgroup>
-                    ) : null}
-                    <option value="OTRO">Otro terapeuta disponible en la plataforma...</option>
+                    <option value="" disabled>Selecciona la variedad que describe el problema</option>
+                    {variedades.map((variedad) => <option key={variedad.value} value={variedad.value}>{variedad.label}</option>)}
                   </select>
+                </div>
+              )}
 
-                  {/* Selector expandido de Otro terapeuta */}
-                  {terapeutaMode === 'OTRO' && (
-                    <div>
-                      <span className="block text-xs font-semibold text-[#6B5E8A] mb-1.5">
-                        Selecciona un especialista del directorio:
-                      </span>
-                      <select
-                        className={fieldStyle}
-                        value={String(selectedTerapeutaId || '')}
-                        onChange={(e) => {
-                          setSelectedTerapeutaId(parseInt(e.target.value, 10));
-                          changed();
-                        }}
-                      >
-                        {terapeutasDisponibles.map((t) => (
-                          <option key={t.id_terapeuta} value={t.id_terapeuta}>
-                            {t.nombre} — {t.especialidad}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
+              {/* Mostrar el destinatario antes de enviar; el backend decide y valida la asignación. */}
+              {!!tipo && (
+                <div className="bg-[#FAF9FD] border border-[#E8E5F4] p-4 rounded-2xl space-y-3">
+                  <label htmlFor="incident-destination-area" className="block text-xs font-bold text-[#1C1135] mb-2">
+                    Área de destino
+                  </label>
+                  <input
+                    id="incident-destination-area"
+                    type="text"
+                    readOnly
+                    disabled
+                    value={waitingForTherapist ? 'Consultando destino…' : resolvedArea === 'SOPORTE_TECNICO' ? 'Soporte Técnico' : resolvedArea === 'ADMINISTRACION' ? 'Administración' : 'Terapeuta relacionado'}
+                    className={`${fieldStyle} bg-[#F4F2FA] text-[#1C1135] font-bold cursor-not-allowed border-[#DDD8EE] select-none`}
+                  />
+                  <p className="text-[11px] text-[#6B5E8A] font-medium mt-1.5">
+                    {waitingForTherapist && 'Estamos identificando al terapeuta que atenderá la consulta.'}
+                    {!waitingForTherapist && resolvedArea === 'SOPORTE_TECNICO' && 'Asignación automática: recibirá el reporte Soporte Técnico.'}
+                    {!waitingForTherapist && resolvedArea === 'ADMINISTRACION' && 'Asignación automática: recibirá el reporte Administración.'}
+                    {!waitingForTherapist && resolvedArea === 'TERAPEUTA' && 'Asignación automática: recibirá el reporte el terapeuta relacionado con tu familia.'}
+                  </p>
                 </div>
               )}
 
@@ -296,7 +312,7 @@ export function IncidentForm({
           )}
         </div>
 
-        {/* Right Side: Guía informativa */}
+        {/* Guía informativa lateral */}
         <div className="bg-gradient-to-b from-[#FFF7EE] to-white rounded-3xl border border-[#FFE8D1] p-6 sm:p-7 shadow-xs">
           <div className="flex justify-center mb-2">
             <img

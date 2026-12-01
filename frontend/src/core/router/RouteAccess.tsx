@@ -9,14 +9,14 @@ export function RouteAccess({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { user, role, isAuthenticated, isLoading, sessionError, refreshUser } = useAuth();
   const required = getRequiredRoleForPath(location.pathname, role);
-  const home = role === "ADMIN" ? "/admin" : role === "TERAPEUTA" ? "/terapeuta" : "/padre";
+  const home = role === 'SOPORTE_TECNICO' ? '/soporte' : role === "ADMIN" ? "/admin" : role === "TERAPEUTA" ? "/terapeuta" : "/padre";
   if (sessionError && (required || user?.password_change_required)) return <main className="p-8" role="alert"><p>{sessionError}</p><button onClick={() => void refreshUser()}>Reintentar verificación</button></main>;
   if (isLoading && (required || isAuthenticated || location.pathname === "/login" || location.pathname === "/mundo-asha")) {
     return <RouteLoading label="Verificando sesión segura…" />;
   }
   if (required && !isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
   if (user?.password_change_required && location.pathname !== "/crear-contrasena") return <AccountActivation />;
-  if (required && required !== role) return (
+  if (required && !(user?.roles?.includes('SOPORTE_TECNICO') || role === 'SOPORTE_TECNICO' ? required === 'SOPORTE_TECNICO' : required === role || user?.roles?.includes(required))) return (
     <main className="min-h-screen flex items-center justify-center p-6">
       <section className="max-w-md rounded-3xl border p-8 text-center bg-white">
         <h1 className="text-xl font-black">Acceso restringido</h1>

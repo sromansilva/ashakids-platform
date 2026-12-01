@@ -2,7 +2,7 @@
  * Tipos de dominio para el sistema de autenticación y roles de ASHAKids.
  */
 
-export type SemanticRole = "PADRE" | "TERAPEUTA" | "ADMIN";
+export type SemanticRole = "PADRE" | "TERAPEUTA" | "ADMIN" | "SOPORTE_TECNICO";
 
 export interface User {
   id_usuario: number;
@@ -24,6 +24,24 @@ export interface LoginCredentials {
 export interface AuthResponse {
   user: User;
   message: string;
+}
+
+export interface LoginResponse {
+  requires_2fa?: boolean;
+  mfa_ticket?: string;
+  user: User;
+  message: string;
+}
+
+export interface TwoFactorSetupData {
+  qr_code: string;
+  secret: string;
+  manual_code: string;
+  uri: string;
+}
+
+export interface TwoFactorStatusResponse {
+  totp_activado: boolean;
 }
 
 export interface MessageResponse {
@@ -105,7 +123,9 @@ export interface CuentaItem {
   apellidos: string;
   rol: SemanticRole;
   activo: boolean;
-  fecha_creacion: string;
+  /** Nombre que envía el listado de cuentas de administración. */
+  creado_en?: string;
+  fecha_creacion?: string;
   tutor?: TutorData | null;
   terapeuta?: TerapeutaData | null;
 }

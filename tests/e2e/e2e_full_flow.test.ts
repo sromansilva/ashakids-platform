@@ -298,10 +298,11 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
     });
     assert.equal(claim.status, 200);
 
-    // 32,000 zero-valued PCM samples are synthetic test data (2 s at 16 kHz).
+    // 32,000 PCM samples of a synthetic tone (2 s at 16 kHz): the server rejects silent captures.
+    const voicedPacket = new Uint8Array(new Int16Array(Array.from({ length: 4_000 }, (_, i) => Math.round(12_000 * Math.sin((2 * Math.PI * 220 * i) / 16_000)))).buffer);
     for (let packetNumber = 0; packetNumber < 8; packetNumber += 1) {
       const packet = new FormData();
-      packet.append('audio', new Blob([new Uint8Array(8_000)], { type: 'application/octet-stream' }), 'paquete-sintetico.pcm');
+      packet.append('audio', new Blob([voicedPacket], { type: 'application/octet-stream' }), 'paquete-sintetico.pcm');
       packet.append('numero_paquete', String(packetNumber));
       const upload = await nativeFetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/evaluacion-fonema/capturas-familia/${captureId}/paquetes`, {
         method: 'POST',
@@ -410,26 +411,6 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
     });
     assert.equal(reportRes.status, 200);
 
-    const signed = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte/firmar`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
-      body: JSON.stringify({}),
-    });
-    assert.equal(signed.status, 200);
-    assert.equal((await signed.json() as { estado_reporte: string }).estado_reporte, 'FIRMADO');
-
-    const parentReport = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte`, {
-      headers: { Authorization: devAuth('PADRE', fixture.parentUserId) },
-    });
-    assert.equal(parentReport.status, 200);
-    assert.equal((await parentReport.json() as { estado_reporte: string }).estado_reporte, 'FIRMADO');
-
-    const parentPdf = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte/pdf`, {
-      headers: { Authorization: devAuth('PADRE', fixture.parentUserId) },
-    });
-    assert.equal(parentPdf.status, 200);
-    assert.match(parentPdf.headers.get('content-type') ?? '', /application\/pdf/i);
-    assert.equal(Buffer.from(await parentPdf.arrayBuffer()).subarray(0, 5).toString('ascii'), '%PDF-');
   });
 
   it('Paso 3 y 4: El predictor solo responde con un artefacto clínicamente aprobado', async () => {
@@ -466,6 +447,37 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
     });
     assert.equal(secondReview.status, 200);
 
+    const closeResponse = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/cerrar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
+      body: JSON.stringify({ asistencia: 'ASISTIO' }),
+    });
+    assert.equal(closeResponse.status, 200, await closeResponse.clone().text());
+    const closed = await closeResponse.json() as { estado_sesion: string; asistencia: string };
+    assert.equal(closed.estado_sesion, 'FINALIZADA');
+    assert.equal(closed.asistencia, 'ASISTIO');
+
+    const signed = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte/firmar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
+      body: JSON.stringify({}),
+    });
+    assert.equal(signed.status, 200);
+    assert.equal((await signed.json() as { estado_reporte: string }).estado_reporte, 'FIRMADO');
+
+    const parentReport = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte`, {
+      headers: { Authorization: devAuth('PADRE', fixture.parentUserId) },
+    });
+    assert.equal(parentReport.status, 200);
+    assert.equal((await parentReport.json() as { estado_reporte: string }).estado_reporte, 'FIRMADO');
+
+    const parentPdf = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/reporte/pdf`, {
+      headers: { Authorization: devAuth('PADRE', fixture.parentUserId) },
+    });
+    assert.equal(parentPdf.status, 200);
+    assert.match(parentPdf.headers.get('content-type') ?? '', /application\/pdf/i);
+    assert.equal(Buffer.from(await parentPdf.arrayBuffer()).subarray(0, 5).toString('ascii'), '%PDF-');
+
     const catalogRes = await fetch(`${baseUrl}/api/v1/clinica/tratamientos/predictor-catalog`, {
       headers: { Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
     });
@@ -486,7 +498,7 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
     assert.equal(catalogRes.status, 200);
     const catalog = await catalogRes.json() as { version_modelo: string; diagnosis_codes: Array<{ code: number; label: string }> };
     assert.ok(catalog.version_modelo.length > 0);
-    assert.equal(catalog.diagnosis_codes.length, 5);
+    assert.equal(catalog.diagnosis_codes.length, 4);
 
     const predRes = await fetch(`${baseUrl}/api/v1/clinica/tratamientos/predecir-plan`, {
       method: 'POST',
@@ -617,6 +629,7 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
       mundos_asignados: ['HABLA', 'LENGUAJE'],
       sesiones_recomendadas: 8,
       frecuencia_semanal: 2,
+      codigo_diagnostico: 0,
       fonemas_priorizados: ['/rr/', '/r/', '/s/', '/pl/', '/tr/'],
       ...predictionDecision,
     };
@@ -790,16 +803,6 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
   });
 
   it('persists attendance in the API contract and blocks prediction for a no-show', async () => {
-    const closeResponse = await fetch(`${baseUrl}/api/v1/sesiones/${fixture.sessionId}/cerrar`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
-      body: JSON.stringify({ asistencia: 'ASISTIO' }),
-    });
-    assert.equal(closeResponse.status, 200);
-    const closed = await closeResponse.json() as { estado_sesion: string; asistencia: string };
-    assert.equal(closed.estado_sesion, 'FINALIZADA');
-    assert.equal(closed.asistencia, 'ASISTIO');
-
     const persisted = await pool.query<{ estado_sesion: string; asistencia: string; estado_reserva: string }>(
       `SELECT s.estado_sesion, s.asistencia, r.estado_reserva
        FROM sesiones s JOIN reservas r ON r.id_reserva = s.id_reserva

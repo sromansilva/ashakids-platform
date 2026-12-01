@@ -16,6 +16,7 @@ import "@/modules/padre/presentation/family.css";
 import "@/modules/terapeuta/presentation/therapist.css";
 import { NotificationCenter } from '@/shared/presentation/components/common/NotificationCenter';
 import { FamilyImmersionContext } from './FamilyImmersionContext';
+import { FirstIntroductorySessionModal } from '@/shared/presentation/components/common/FirstIntroductorySessionModal';
 
 export function DashLayout({
   role,
@@ -50,6 +51,7 @@ export function DashLayout({
     location.pathname.startsWith('/padre/psicologos') ||
     location.pathname.startsWith('/padre/reportes') ||
     location.pathname.startsWith('/padre/config') ||
+    location.pathname.startsWith('/padre/camino') ||
     location.pathname.startsWith('/padre/perfil') ||
     location.pathname.startsWith('/padre/incidencias')
   );
@@ -117,8 +119,8 @@ export function DashLayout({
       {isFamily && isFamilyContextual && <FamilySidebar go={go} />}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {role === "admin" && (
-          <header className="flex items-center justify-between px-6 sm:px-8 py-3 bg-white/80 backdrop-blur-md border-b border-[#E8E5F4] shrink-0 sticky top-0 z-20">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#625779]">
+          <header className="flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-white/80 backdrop-blur-md border-b border-[#E8E5F4] shrink-0 sticky top-0 z-20">
+            <div className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-[#625779]">
               <span className="text-[#1C1135]">Inicio</span>
               {cur !== "admin" &&
                 cur !== "admin/dashboard" && (
@@ -224,6 +226,7 @@ export function DashLayout({
       </div>
       {role === 'admin' && <div className="admin-support-rail">Ayuda y asistente</div>}
       {!childCenter && role !== "admin" && !(isFamily && familyImmersionActive) && <AshhiFloat key={user?.id_usuario ?? 'guest'} role={role} />}
+      {isFamily && <FirstIntroductorySessionModal go={go} />}
     </div>
   );
 }

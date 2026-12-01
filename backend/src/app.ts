@@ -6,6 +6,9 @@ import path from 'node:path';
 import { settings } from './core/config.js';
 import { pool } from './core/database.js';
 import { securityHeaders } from './core/middleware/security.middleware.js';
+import { optionalAuthenticate } from './core/middleware/auth.middleware.js';
+import { restrictSupportAccess } from './core/middleware/support-access.middleware.js';
+import { soporteRouter } from './modules/soporte/routes/soporte.routes.js';
 import { errorHandler, notFoundHandler } from './core/middleware/error.middleware.js';
 
 // Modular Routers
@@ -26,6 +29,7 @@ import { educacionRouter } from './modules/educacion/educacion.routes.js';
 import { valoracionesRouter } from './modules/valoraciones/valoraciones.routes.js';
 import { newsletterRouter } from './modules/newsletter/newsletter.routes.js';
 import { identidadRouter } from './modules/identidad/identidad.routes.js';
+import { whatsappRouter } from './modules/whatsapp/whatsapp.routes.js';
 
 // Legacy Module Routers for backward compatibility
 import { agendaRouter } from './modules/agenda/routes/agenda.routes.js';
@@ -35,6 +39,7 @@ import { mundoAshaRouter } from './modules/mundo_asha/routes/mundo_asha.routes.j
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', settings.ENVIRONMENT === 'production' ? 1 : false);
   const frontendDistPath =
     process.env.FRONTEND_DIST_DIR || path.resolve(process.cwd(), '../frontend-dist');
   const frontendIndexPath = path.join(frontendDistPath, 'index.html');
@@ -52,8 +57,61 @@ export function createApp() {
     })
   );
   app.use(cookieParser());
+  // El webhook de WhatsApp necesita el cuerpo CRUDO para validar la firma HMAC de Meta.
+  app.use(`${settings.API_V1_PREFIX}/whatsapp/webhook`, express.raw({ type: 'application/json', limit: '1mb' }));
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  // Protección CSRF para métodos que modifican estado en /api/v1
+  app.use((req, res, next) => {
+    const urlPath = req.originalUrl?.split('?')[0] || req.path;
+    if (!urlPath.startsWith(settings.API_V1_PREFIX)) {
+      return next();
+    }
+    if (urlPath === `${settings.API_V1_PREFIX}/whatsapp/webhook`) {
+      return next();
+    }
+    const modifyingMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+    if (!modifyingMethods.includes(req.method)) {
+      return next();
+    }
+
+    const rawOrigin = req.headers['origin'];
+    const rawReferer = req.headers['referer'];
+    const originHeader = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+    const refererHeader = Array.isArray(rawReferer) ? rawReferer[0] : rawReferer;
+
+    let sourceOrigin: string | undefined;
+    if (typeof originHeader === 'string' && originHeader.trim()) {
+      sourceOrigin = originHeader.trim();
+    } else if (typeof refererHeader === 'string' && refererHeader.trim()) {
+      try {
+        sourceOrigin = new URL(refererHeader).origin;
+      } catch {
+        sourceOrigin = refererHeader.trim();
+      }
+    }
+
+    if (!sourceOrigin) {
+      return next();
+    }
+
+    if (!settings.CORS_ORIGINS.includes(sourceOrigin)) {
+      res.status(403).json({ detail: 'Origen no permitido.', error: 'Origen no permitido.' });
+      return;
+    }
+
+    next();
+  });
+  if (settings.DEVELOPMENT_READ_ONLY) {
+    app.use((req, res, next) => {
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        res.status(503).json({ error: 'Entorno de solo lectura: las operaciones de escritura están deshabilitadas.' });
+        return;
+      }
+      next();
+    });
+  }
 
   if (servesFrontend) {
     app.use(express.static(frontendDistPath));
@@ -82,12 +140,16 @@ export function createApp() {
     try {
       await pool.query('SELECT 1;');
       res.json({ status: 'ready', database: 'connected' });
-    } catch (err: any) {
-      res.status(503).json({ status: 'unready', database: 'disconnected', error: err?.message });
+    } catch (err: unknown) {
+      const code = typeof err === 'object' && err !== null && 'code' in err ? (err as { code: string }).code : undefined;
+      console.error('[Health] Base de datos no disponible', code ? `(código ${code})` : '');
+      res.status(503).json({ status: 'unready', database: 'disconnected', error: 'Servicio no disponible' });
     }
   });
 
   // Mount Standard REST Routers (Catalog Specification)
+  app.use(settings.API_V1_PREFIX, optionalAuthenticate, restrictSupportAccess);
+  app.use(`${settings.API_V1_PREFIX}/soporte`, soporteRouter);
   app.use(`${settings.API_V1_PREFIX}/auth`, authRouter);
   app.use(`${settings.API_V1_PREFIX}/admin`, adminRouter);
   app.use(`${settings.API_V1_PREFIX}/terapeutas`, terapeutaRouter);
@@ -105,6 +167,7 @@ export function createApp() {
   app.use(`${settings.API_V1_PREFIX}/valoraciones`, valoracionesRouter);
   app.use(`${settings.API_V1_PREFIX}/newsletter`, newsletterRouter);
   app.use(`${settings.API_V1_PREFIX}/identidad`, identidadRouter);
+  app.use(`${settings.API_V1_PREFIX}/whatsapp`, whatsappRouter);
 
   // Backward compatibility alias mounts
   app.use(`${settings.API_V1_PREFIX}/agenda`, agendaRouter);

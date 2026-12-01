@@ -7,6 +7,7 @@ import { familyDate, familyTime } from "@/modules/padre/application/familyTracki
 import type { View } from "@/shared/domain/types/navigation";
 import { Btn } from "./Btn";
 import { CalendarDays, ClipboardList, FileText, Users, ArrowRight, RotateCw, Clock } from "lucide-react";
+import { reservationStatusLabel } from '@/shared/domain/statusLabels';
 
 const limaDay = (date: string | number) =>
   new Intl.DateTimeFormat("en-CA", {
@@ -50,7 +51,6 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
   const today = (appointments.data ?? []).filter(
     (a) =>
       ["PENDIENTE", "CONFIRMADA"].includes(a.estado_reserva) &&
-      Date.parse(a.fecha_hora_inicio) >= now &&
       Date.parse(a.fecha_hora_fin) > now &&
       limaDay(a.fecha_hora_inicio) === limaDay(now)
   );
@@ -58,7 +58,6 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
     .filter(
       (a) =>
         ["PENDIENTE", "CONFIRMADA"].includes(a.estado_reserva) &&
-        Date.parse(a.fecha_hora_inicio) >= now &&
         Date.parse(a.fecha_hora_fin) > now
     )
     .sort((a, b) => Date.parse(a.fecha_hora_inicio) - Date.parse(b.fecha_hora_inicio));
@@ -88,7 +87,11 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
           <button
             onClick={reload}
             disabled={queries.some((q) => q.isFetching)}
-            className="mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-bold text-sm shadow-md shadow-violet-200 transition-all active:scale-[.98] disabled:opacity-50"
+            className={`mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl text-white font-bold text-sm shadow-md transition-all active:scale-[.98] disabled:opacity-50 cursor-pointer ${
+              admin
+                ? "bg-[#6B46FE] hover:bg-[#5833EA] shadow-violet-200"
+                : "bg-orange-500 hover:bg-orange-600 shadow-orange-200"
+            }`}
           >
             <RotateCw size={16} className={queries.some((q) => q.isFetching) ? "animate-spin" : ""} />
             Actualizar panel
@@ -314,7 +317,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                       <li key={a.id_reserva} className="p-3.5 bg-[#F8F7FC] rounded-2xl border border-[#E8E5F4] flex items-center justify-between">
                         <div>
                           <p className="font-extrabold text-sm text-[#1C1135]">{a.paciente_nombre}</p>
-                          <p className="text-xs text-[#615274] mt-0.5">{a.terapeuta_nombre} · {a.estado_reserva}</p>
+                          <p className="text-xs text-[#615274] mt-0.5">{a.terapeuta_nombre} · {reservationStatusLabel(a.estado_reserva)}</p>
                           <p className="text-xs text-[#9E95B7]">
                             {familyDate(a.fecha_hora_inicio)} · {familyTime(a.fecha_hora_inicio)} · {a.modalidad}
                           </p>

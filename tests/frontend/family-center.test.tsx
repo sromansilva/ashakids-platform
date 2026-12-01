@@ -78,7 +78,8 @@ it('does not open a world through an unassigned URL or invent a therapy plan',as
 
 it('handles empty profiles and retries errors without falling back to sample names',async()=>{
   api({empty:true}); const view=renderRoute('/padre','PADRE');
-  await screen.findByRole('heading',{name:'Aún no tienes hijos registrados'});
+  await screen.findByRole('heading',{name:'Tus primeros pasos en ASHA'});
+  expect(screen.getByRole('button',{name:'Registrar hijo'})).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Explorar'})).not.toBeInTheDocument();
   view.unmount(); api({error:true}); renderRoute('/padre','PADRE');
   await screen.findByRole('alert'); api();
@@ -117,11 +118,11 @@ it.each([
   renderRoute('/padre?section=family','PADRE');
   fireEvent.click(await screen.findByRole('button',{name:therapy?'Reservar sesión de terapia':'Reservar introducción'}));
   const dialog=await screen.findByRole('dialog');
-  expect(within(dialog).getByLabelText('Hijo o hija')).toHaveValue('21');
+  expect(within(dialog).getByLabelText(/Hijo o hija/)).toHaveValue('Leo Ejemplo');
+  expect(within(dialog).getByLabelText(/Hijo o hija/)).toBeDisabled();
   const address='Jr. Ricardo Treneman 252, Chorrillos 15064';
   const meet='La reunión será mediante Google Meet.';
   expect(within(dialog).getByText(address)).toBeInTheDocument();
-  expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('radio',{name:/^Virtual/}));
   expect(within(dialog).getByText(meet)).toBeInTheDocument();
   expect(within(dialog).queryByText(address)).not.toBeInTheDocument();
@@ -138,5 +139,9 @@ it.each([
   }
   fireEvent.click(within(dialog).getByRole('button',{name:'Confirmar cita'}));
   await waitFor(()=>expect(create).toHaveBeenCalledWith(expect.objectContaining({id_paciente:21,id_terapeuta:4,id_tratamiento:therapy?8:null,tipo_cita:therapy?'TERAPIA':'INTRODUCTORIA',fecha_hora_inicio:start,fecha_hora_fin:end,modalidad:mode,localizacion:mode==='PRESENCIAL'?address:meet})));
-  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(await screen.findByRole('heading',{name:/Cita confirmada para el/})).toBeInTheDocument();
+  const confirmation = within(screen.getByRole('dialog'));
+  expect(confirmation.getByRole('button',{name:'Ver mi agenda'})).toBeInTheDocument();
+  fireEvent.click(confirmation.getByRole('button',{name:'Cerrar'}));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

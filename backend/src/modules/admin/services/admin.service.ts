@@ -4,6 +4,14 @@ import { pool } from '../../../core/database.js';
 import { settings } from '../../../core/config.js';
 import { GmailService } from '../../../infrastructure/mailer/gmail.service.js';
 import { createResetToken } from '../../../core/security/password-reset-token.js';
+import { registrarAuditoria } from '../../../core/audit/audit.service.js';
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!domain) return email;
+  const visible = local.slice(0, 2);
+  return `${visible}***@${domain}`;
+}
 
 export interface CuentaItem {
   id_usuario: number;
@@ -151,17 +159,18 @@ export class AdminService {
     return res.cuenta;
   }
 
-  private async createInvitedAccount(data: any, role: 'PADRE' | 'TERAPEUTA', children: any[] = []) {
-    const prefix = role === 'PADRE' ? 'p' : 't';
+  private async createInvitedAccount(
+    data: any,
+    role: 'PADRE' | 'TERAPEUTA' | 'SOPORTE_TECNICO',
+    children: any[] = [],
+    actorId?: number | null
+  ) {
+    const prefix = role === 'PADRE' ? 'p' : role === 'TERAPEUTA' ? 't' : 's';
     const codigo_usuario = `${prefix}${randomInt(10000, 100000)}`;
     const oneTimePassword = randomBytes(48);
     let password_hash: string;
     try {
-      password_hash = await argon2.hash(oneTimePassword, {
-        timeCost: 3,
-        memoryCost: 65536,
-        parallelism: 4,
-      });
+      password_hash = await argon2.hash(oneTimePassword, { timeCost: 3, memoryCost: 65536, parallelism: 4 });
     } finally {
       oneTimePassword.fill(0);
     }
@@ -169,12 +178,33 @@ export class AdminService {
     let user: Record<string, unknown>;
     try {
       await client.query('BEGIN;');
+
+      const emailNorm = String(data.email).trim().toLowerCase();
+      const existing = await client.query(
+        `SELECT id_usuario, codigo_usuario, email, activo FROM public.usuarios WHERE LOWER(email) = LOWER($1) LIMIT 1;`,
+        [emailNorm]
+      );
+      if (existing.rows.length > 0) {
+        const userEx = existing.rows[0];
+        if (userEx.activo) {
+          throw Object.assign(
+            new Error(`El correo '${emailNorm}' ya está registrado con el código ${userEx.codigo_usuario}. Puedes buscarlo en la lista de cuentas.`),
+            { status: 409 }
+          );
+        } else {
+          throw Object.assign(
+            new Error(`El correo '${emailNorm}' ya pertenece a una cuenta suspendida o inactiva (${userEx.codigo_usuario}). Puedes reactivarla o eliminarla permanentemente desde la lista de cuentas.`),
+            { status: 409 }
+          );
+        }
+      }
+
       const userResult = await client.query(
         `INSERT INTO public.usuarios
           (nombres, apellidos, codigo_usuario, email, password_hash, activo, password_change_required, fecha_creacion)
          VALUES ($1, $2, $3, $4, $5, TRUE, TRUE, NOW())
          RETURNING id_usuario, codigo_usuario, email, nombres, apellidos, activo;`,
-        [data.nombres, data.apellidos, codigo_usuario, String(data.email).trim().toLowerCase(), password_hash],
+        [data.nombres, data.apellidos, codigo_usuario, emailNorm, password_hash],
       );
       user = userResult.rows[0] as Record<string, unknown>;
       const roleResult = await client.query(`SELECT id_rol FROM public.roles WHERE nombre_rol = $1 LIMIT 1;`, [role]);
@@ -202,16 +232,64 @@ export class AdminService {
             [tutorId, child.nombres_paciente, child.apellidos_paciente, child.fecha_nacimiento, child.sexo, child.avatar_nombre],
           );
         }
-      } else {
-        await client.query(
+      } else if (role === 'TERAPEUTA') {
+        const terRes = await client.query(
           `INSERT INTO public.terapeutas (id_usuario, especialidad, anios_experiencia, idiomas, descripcion_profesional)
-           VALUES ($1, $2, $3, $4, $5);`,
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING id_terapeuta;`,
           [user.id_usuario, data.especialidad || 'Fonoaudiología', data.anios_experiencia ?? 3, data.idiomas || 'Español', data.descripcion_profesional || ''],
         );
+        const newTerId = terRes.rows[0]?.id_terapeuta;
+        if (newTerId) {
+          await client.query(`
+            INSERT INTO turnos_semanales (id_terapeuta, dia, hora)
+            SELECT $1, d.dia, h.hora
+            FROM (VALUES (1), (2), (3), (4), (5)) AS d(dia)
+            CROSS JOIN (VALUES (9), (10), (11), (14), (15), (16)) AS h(hora)
+            ON CONFLICT (id_terapeuta, dia, hora) DO NOTHING;
+          `, [newTerId]);
+        }
       }
+
+      // Registro de auditoría dentro de la transacción de creación
+      const accionCreacion = role === 'PADRE' ? 'CREAR_PADRE' : role === 'TERAPEUTA' ? 'CREAR_TERAP' : 'CREAR_SOP';
+      await registrarAuditoria(
+        client,
+        {
+          idUsuarioActor: actorId,
+          tabla: 'usuarios',
+          entidad: String(user.id_usuario),
+          accion: accionCreacion,
+          detalle: {
+            id_usuario: Number(user.id_usuario),
+            codigo_usuario: String(user.codigo_usuario),
+            rol: role,
+            ...(role === 'PADRE' ? { total_hijos: children.length } : {}),
+          },
+        },
+        true
+      );
+
       await client.query('COMMIT;');
-    } catch (error) {
+    } catch (error: any) {
       await client.query('ROLLBACK;');
+      if (error?.status) throw error;
+      if (error?.code === '23505') {
+        const constraint = error?.constraint;
+        if (constraint === 'usuarios_email_key') {
+          throw Object.assign(
+            new Error(`El correo electrónico '${data.email}' ya se encuentra registrado en el sistema.`),
+            { status: 409 }
+          );
+        }
+        if (constraint === 'usuarios_codigo_usuario_key') {
+          throw Object.assign(
+            new Error('Conflicto con el código de usuario generado. Por favor, intenta de nuevo.'),
+            { status: 409 }
+          );
+        }
+        throw Object.assign(new Error('El registro ya existe en el sistema.'), { status: 409 });
+      }
       throw error;
     } finally {
       client.release();
@@ -227,7 +305,7 @@ export class AdminService {
       const mailResult = await GmailService.sendAccountActivationEmail({
         to: recipient,
         name: `${data.nombres} ${data.apellidos || ''}`.trim(),
-        role: role === 'PADRE' ? 'Familia' : 'Terapeuta',
+        role: role === 'PADRE' ? 'Familia' : role === 'TERAPEUTA' ? 'Terapeuta' : 'Soporte Técnico',
         code: String(user.codigo_usuario),
         activationUrl,
       }).catch((error: unknown) => {
@@ -237,71 +315,325 @@ export class AdminService {
       if (mailResult?.status === 'ENVIADO') correo_bienvenida = 'ENVIADO';
       else if (mailResult?.status === 'NO_CONFIGURADO') correo_bienvenida = 'NO_CONFIGURADO';
     }
+
+    const shouldLogActivationLink = process.env.ENVIRONMENT === 'development' && process.env.DEV_LOG_ACTIVATION_LINKS === 'true';
+    if (settings.ENVIRONMENT !== 'production') {
+      console.log(`\n======================================================`);
+      console.log(`[DEV ENLACE DE ACTIVACIÓN ASHAKIDS]`);
+      console.log(`Cuenta: ${maskEmail(String(user.email))} (Código: ${user.codigo_usuario})`);
+      if (shouldLogActivationLink) {
+        console.log(`URL de activación: ${activationUrl}`);
+      }
+      console.log(`======================================================\n`);
+    }
+
     return {
-      message: role === 'PADRE' ? 'Cuenta familiar creada con éxito' : 'Cuenta de terapeuta creada con éxito',
+      message: role === 'PADRE' ? 'Cuenta familiar creada con éxito' : role === 'TERAPEUTA' ? 'Cuenta de terapeuta creada con éxito' : 'Cuenta de soporte técnico creada con éxito',
       cuenta: { ...user, rol: role },
       correo_bienvenida,
+      activation_url: settings.ENVIRONMENT !== 'production' ? activationUrl : undefined,
     };
   }
 
-  async crearPadre(data: any) {
-    return this.createInvitedAccount(data, 'PADRE');
+  async reenviarActivacion(id: number, actorId?: number | null) {
+    const result = await pool.query(`SELECT u.id_usuario, u.codigo_usuario, u.email, u.password_hash, u.nombres, u.apellidos, u.activo, u.password_change_required, r.nombre_rol
+      FROM usuarios u LEFT JOIN usuario_roles ur ON ur.id_usuario = u.id_usuario AND ur.activo = true
+      LEFT JOIN roles r ON r.id_rol = ur.id_rol
+      WHERE u.id_usuario = $1 AND r.nombre_rol IN ('PADRE', 'TERAPEUTA') LIMIT 1`, [id]);
+    const user = result.rows[0];
+    if (!user) { const err = new Error('Cuenta no encontrada.'); (err as any).status = 404; throw err; }
+    if (user.activo !== true || user.password_change_required !== true) {
+      const err = new Error('La cuenta no tiene una activacion pendiente.'); (err as any).status = 409; throw err;
+    }
+    const token = createResetToken(Number(user.id_usuario), String(user.codigo_usuario), String(user.password_hash), 2);
+    const activationUrl = `${settings.PUBLIC_ORIGIN.replace(/\/+$/, '')}/crear-contrasena?token=${encodeURIComponent(token)}`;
+    let recipient = String(user.email ?? '').trim();
+    if (recipient.endsWith('@ashakids.test') && settings.GMAIL_SENDER_EMAIL) recipient = settings.GMAIL_SENDER_EMAIL;
+    let correo_estado: 'ENVIADO' | 'PENDIENTE' | 'NO_CONFIGURADO' = 'PENDIENTE';
+    if (recipient) {
+      const mail = await GmailService.sendAccountActivationEmail({ to: recipient, name: `${user.nombres} ${user.apellidos || ''}`.trim(), role: user.nombre_rol === 'PADRE' ? 'Familia' : 'Terapeuta', code: String(user.codigo_usuario), activationUrl }).catch(() => null);
+      if (mail?.status === 'ENVIADO' || mail?.status === 'NO_CONFIGURADO') correo_estado = mail.status;
+    }
+
+    const shouldLogActivationLink = process.env.ENVIRONMENT === 'development' && process.env.DEV_LOG_ACTIVATION_LINKS === 'true';
+    if (settings.ENVIRONMENT !== 'production') {
+      console.log(`\n======================================================`);
+      console.log(`[DEV REENVÍO DE ACTIVACIÓN ASHAKIDS]`);
+      console.log(`Cuenta: ${maskEmail(String(user.email))} (Código: ${user.codigo_usuario})`);
+      if (shouldLogActivationLink) {
+        console.log(`URL de activación: ${activationUrl}`);
+      }
+      console.log(`======================================================\n`);
+    }
+
+    await pool.query("UPDATE public.solicitudes_acceso_familia SET correo_estado = $2 WHERE id_usuario_creado = $1 AND estado = 'APROBADA'", [id, correo_estado]);
+
+    await registrarAuditoria(
+      pool,
+      {
+        idUsuarioActor: actorId,
+        tabla: 'usuarios',
+        entidad: String(id),
+        accion: 'REENVIAR_ACT',
+        detalle: {
+          id_usuario: id,
+          codigo_usuario: String(user.codigo_usuario),
+          estado_envio: correo_estado,
+        },
+      },
+      false
+    );
+
+    return {
+      correo_estado,
+      activation_url: settings.ENVIRONMENT !== 'production' ? activationUrl : undefined,
+    };
   }
 
-  async crearTerapeuta(data: any) {
-    return this.createInvitedAccount(data, 'TERAPEUTA');
+  async crearPadre(data: any, actorId?: number | null) {
+    return this.createInvitedAccount(data, 'PADRE', [], actorId);
   }
 
-  async registrarFamilia(data: any) {
-    const result = await this.createInvitedAccount(data, 'PADRE', Array.isArray(data.hijos) ? data.hijos : []);
+  async crearTerapeuta(data: any, actorId?: number | null) {
+    return this.createInvitedAccount(data, 'TERAPEUTA', [], actorId);
+  }
+
+  async crearSoporte(data: { nombres: string; apellidos: string; email: string }, actorId?: number | null) {
+    return this.createInvitedAccount(data, 'SOPORTE_TECNICO', [], actorId);
+  }
+
+  async registrarFamilia(data: any, actorId?: number | null) {
+    const result = await this.createInvitedAccount(data, 'PADRE', Array.isArray(data.hijos) ? data.hijos : [], actorId);
     return { ...result, message: 'Familia registrada con éxito' };
   }
 
-  async actualizarCuenta(id: number, data: any) {
-    try {
-      await pool.query(
-        `UPDATE usuarios 
-         SET nombres = COALESCE($1, nombres), 
-             apellidos = COALESCE($2, apellidos), 
-             email = COALESCE($3, email),
-             activo = COALESCE($4, activo)
-         WHERE id_usuario = $5;`,
-        [data.nombres, data.apellidos, data.email, data.activo, id]
+  async actualizarCuenta(id: number, data: any, actorId?: number | null) {
+    if (data.email) {
+      const emailNorm = String(data.email).trim().toLowerCase();
+      const existing = await pool.query(
+        `SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario != $2 LIMIT 1;`,
+        [emailNorm, id]
       );
-    } catch (err) {
-      console.warn('[AdminService] Fallback actualizarCuenta:', err);
+      if (existing.rows.length > 0) {
+        throw Object.assign(new Error(`El correo '${emailNorm}' ya está en uso por otra cuenta.`), { status: 409 });
+      }
+      data.email = emailNorm;
     }
+
+    const res = await pool.query(
+      `UPDATE usuarios 
+       SET nombres = COALESCE($1, nombres), 
+           apellidos = COALESCE($2, apellidos), 
+           email = COALESCE($3, email),
+           activo = COALESCE($4, activo)
+       WHERE id_usuario = $5
+       RETURNING id_usuario;`,
+      [data.nombres, data.apellidos, data.email, data.activo, id]
+    );
+    if (!res.rows.length) {
+      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
+    }
+
+    if (data.rol) {
+      const rolUpper = String(data.rol).trim().toUpperCase();
+      if (actorId && actorId === id && rolUpper !== 'ADMIN') {
+        throw Object.assign(
+          new Error('Un administrador no puede retirarse a sí mismo el rol ADMIN.'),
+          { status: 403 }
+        );
+      }
+      await this.cambiarRol(id, rolUpper, actorId);
+    }
+
+    const modifiedFields = Object.keys(data).filter(k => k !== 'rol' && data[k] !== undefined);
+    if (modifiedFields.length > 0) {
+      await registrarAuditoria(
+        pool,
+        {
+          idUsuarioActor: actorId,
+          tabla: 'usuarios',
+          entidad: String(id),
+          accion: 'UPDATE',
+          detalle: { id_usuario: id, campos_modificados: modifiedFields },
+        },
+        false
+      );
+    }
+
     const cuenta = await this.getCuenta(id);
     return { message: 'Cuenta actualizada correctamente', cuenta };
   }
 
-  async suspenderCuenta(id: number) {
-    try {
-      await pool.query(`UPDATE usuarios SET activo = false WHERE id_usuario = $1;`, [id]);
-    } catch (err) {
-      console.warn('[AdminService] Fallback suspenderCuenta:', err);
+  async cambiarRol(id: number, nuevoRol: string, actorId?: number | null) {
+    const rolUpper = nuevoRol.trim().toUpperCase();
+    if (!['ADMIN', 'TERAPEUTA', 'PADRE', 'SOPORTE_TECNICO'].includes(rolUpper)) {
+      throw Object.assign(new Error(`Rol inválido: ${nuevoRol}. Debe ser ADMIN, TERAPEUTA, PADRE o SOPORTE_TECNICO.`), { status: 400 });
     }
+    if (actorId && actorId === id && rolUpper !== 'ADMIN') {
+      throw Object.assign(
+        new Error('Un administrador no puede retirarse a sí mismo el rol ADMIN.'),
+        { status: 403 }
+      );
+    }
+    const rolRes = await pool.query(`SELECT id_rol FROM roles WHERE UPPER(nombre_rol) = $1 LIMIT 1;`, [rolUpper]);
+    if (!rolRes.rows[0]) {
+      throw Object.assign(new Error(`Rol no encontrado en el sistema: ${nuevoRol}`), { status: 400 });
+    }
+    const idRol = Number(rolRes.rows[0].id_rol);
+    await pool.query(`UPDATE usuario_roles SET activo = false WHERE id_usuario = $1;`, [id]);
+    await pool.query(
+      `INSERT INTO usuario_roles (id_usuario, id_rol, fecha_asignacion, activo)
+       VALUES ($1, $2, NOW(), true)
+       ON CONFLICT (id_usuario, id_rol) DO UPDATE SET activo = true, fecha_asignacion = NOW();`,
+      [id, idRol]
+    );
+    await registrarAuditoria(
+      pool,
+      {
+        idUsuarioActor: actorId,
+        tabla: 'usuario_roles',
+        entidad: String(id),
+        accion: 'CAMBIAR_ROL',
+        detalle: { id_usuario: id, nuevo_rol: rolUpper },
+      },
+      false
+    );
+    return { message: `Rol actualizado a ${rolUpper}`, id_usuario: id, rol: rolUpper };
+  }
+
+  async suspenderCuenta(id: number, actorId?: number | null) {
+    const res = await pool.query(`UPDATE usuarios SET activo = false WHERE id_usuario = $1 RETURNING id_usuario;`, [id]);
+    if (!res.rows.length) {
+      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
+    }
+    await registrarAuditoria(
+      pool,
+      {
+        idUsuarioActor: actorId,
+        tabla: 'usuarios',
+        entidad: String(id),
+        accion: 'DESACTIVAR',
+        detalle: { id_usuario: id, activo: false },
+      },
+      false
+    );
     const cuenta = await this.getCuenta(id);
     return { message: 'Cuenta suspendida correctamente', cuenta: { ...cuenta, activo: false } };
   }
 
-  async activarCuenta(id: number) {
-    try {
-      await pool.query(`UPDATE usuarios SET activo = true WHERE id_usuario = $1;`, [id]);
-    } catch (err) {
-      console.warn('[AdminService] Fallback activarCuenta:', err);
+  async activarCuenta(id: number, actorId?: number | null) {
+    const res = await pool.query(`UPDATE usuarios SET activo = true WHERE id_usuario = $1 RETURNING id_usuario;`, [id]);
+    if (!res.rows.length) {
+      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
     }
+    await registrarAuditoria(
+      pool,
+      {
+        idUsuarioActor: actorId,
+        tabla: 'usuarios',
+        entidad: String(id),
+        accion: 'ACTIVAR',
+        detalle: { id_usuario: id, activo: true },
+      },
+      false
+    );
     const cuenta = await this.getCuenta(id);
     return { message: 'Cuenta activada correctamente', cuenta: { ...cuenta, activo: true } };
   }
 
-  async eliminarCuenta(id: number) {
+  async eliminarCuenta(id: number, actorId?: number | null) {
+    const client = await pool.connect();
     try {
-      await pool.query(`DELETE FROM usuarios WHERE id_usuario = $1;`, [id]);
-    } catch (err) {
-      console.warn('[AdminService] Fallback eliminarCuenta:', err);
+      await client.query('BEGIN;');
+
+      // 1. Verificar existencia
+      const userRes = await client.query(
+        `SELECT id_usuario, codigo_usuario, email, nombres, apellidos FROM usuarios WHERE id_usuario = $1;`,
+        [id]
+      );
+      if (!userRes.rows.length) {
+        throw Object.assign(new Error('La cuenta no existe o ya fue eliminada.'), { status: 404 });
+      }
+
+      // 2. Si es Padre/Tutor, verificar y limpiar dependencias
+      const tutorRes = await client.query(`SELECT id_tutor FROM tutores WHERE id_usuario = $1;`, [id]);
+      if (tutorRes.rows.length > 0) {
+        const idTutor = tutorRes.rows[0].id_tutor;
+        const resCheck = await client.query(
+          `SELECT COUNT(*) AS total FROM reservas r
+           JOIN pacientes p ON r.id_paciente = p.id_paciente
+           WHERE p.id_tutor = $1;`,
+          [idTutor]
+        );
+        const totalReservas = Number(resCheck.rows[0]?.total ?? 0);
+        if (totalReservas > 0) {
+          throw Object.assign(
+            new Error('No es posible eliminar la cuenta permanentemente porque sus pacientes tienen citas o historial clínico registrado. Puedes suspender la cuenta para desactivar su acceso conservando la integridad clínica.'),
+            { status: 409 }
+          );
+        }
+
+        // Eliminar pacientes asociados (cascada actividades, perfiles, etc.) y el tutor
+        await client.query(`DELETE FROM pacientes WHERE id_tutor = $1;`, [idTutor]);
+        await client.query(`DELETE FROM tutores WHERE id_tutor = $1;`, [idTutor]);
+      }
+
+      // 3. Si es Terapeuta, verificar reservas y limpiar tratamientos huérfanos
+      const terapeutaRes = await client.query(`SELECT id_terapeuta FROM terapeutas WHERE id_usuario = $1;`, [id]);
+      if (terapeutaRes.rows.length > 0) {
+        const idTerapeuta = terapeutaRes.rows[0].id_terapeuta;
+        const resCheck = await client.query(`SELECT COUNT(*) AS total FROM reservas WHERE id_terapeuta = $1;`, [idTerapeuta]);
+        const totalReservas = Number(resCheck.rows[0]?.total ?? 0);
+        if (totalReservas > 0) {
+          throw Object.assign(
+            new Error('No es posible eliminar la cuenta del profesional porque tiene citas o historial clínico registrado. Puedes suspender la cuenta para desactivarla.'),
+            { status: 409 }
+          );
+        }
+        await client.query(`DELETE FROM tratamientos WHERE id_terapeuta = $1;`, [idTerapeuta]);
+        await client.query(`DELETE FROM terapeutas WHERE id_terapeuta = $1;`, [idTerapeuta]);
+      }
+
+      // 4. Limpiar referencias foráneas que admiten NULL
+      await client.query(`UPDATE solicitudes_acceso_familia SET id_usuario_creado = NULL WHERE id_usuario_creado = $1;`, [id]);
+      await client.query(`UPDATE solicitudes_acceso_familia SET revisado_por = NULL WHERE revisado_por = $1;`, [id]);
+
+      // 5. Eliminar usuario (cascada roles, sesiones_autenticacion, notificaciones, etc.)
+      await client.query(`DELETE FROM usuarios WHERE id_usuario = $1;`, [id]);
+
+      // 6. Registrar auditoría de eliminación dentro de la transacción usando client
+      await registrarAuditoria(
+        client,
+        {
+          idUsuarioActor: actorId,
+          tabla: 'usuarios',
+          entidad: String(id),
+          accion: 'ELIMINAR',
+          detalle: {
+            id_usuario: id,
+            codigo_usuario: String(userRes.rows[0].codigo_usuario),
+            eliminado: true,
+          },
+        },
+        true
+      );
+
+      await client.query('COMMIT;');
+      return { message: 'Cuenta eliminada permanentemente con éxito' };
+    } catch (err: any) {
+      await client.query('ROLLBACK;');
+      if (err.status) throw err;
+      if (err.code === '23503' || err.code === '23001') {
+        throw Object.assign(
+          new Error('No se pudo eliminar la cuenta debido a registros asociados. Para preservar la integridad clínica, suspende la cuenta.'),
+          { status: 409 }
+        );
+      }
+      console.error('[AdminService] Error al eliminarCuenta:', err);
+      throw Object.assign(new Error('Error interno al eliminar la cuenta.'), { status: 500 });
+    } finally {
+      client.release();
     }
-    return { message: 'Cuenta eliminada correctamente' };
   }
 
   async getHijosDePadre(idUsuario: number) {
@@ -344,34 +676,28 @@ export class AdminService {
   async getAuditoria() {
     try {
       const res = await pool.query(
-        `SELECT id_auditoria, nombre_tabla, accion, fecha_evento, id_registro
-         FROM auditoria_cambios
-         ORDER BY fecha_evento DESC
-         LIMIT 20;`
+        `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
+                u.nombres, u.apellidos, u.codigo_usuario
+         FROM public.auditoria_cambios a
+         LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
+         ORDER BY a.fecha_evento DESC, a.id_auditoria DESC
+         LIMIT 100;`
       );
-      if (res.rows.length > 0) {
-        return {
-          items: res.rows.map(r => ({
-            id_auditoria: r.id_auditoria,
-            actor: 'Admin',
-            nombre_tabla: r.nombre_tabla,
-            nombre_entidad: String(r.id_registro || 1),
-            accion: r.accion,
-            fecha_evento: new Date(r.fecha_evento).toISOString(),
-          })),
-          total: res.rows.length,
-        };
-      }
+      const items = res.rows.map(r => ({
+        id_auditoria: Number(r.id_auditoria),
+        actor: r.id_usuario_actor
+          ? (r.nombres ? `${r.nombres} ${r.apellidos || ''}`.trim() + (r.codigo_usuario ? ` (${r.codigo_usuario})` : '') : `Usuario #${r.id_usuario_actor}`)
+          : 'Sistema',
+        nombre_tabla: r.nombre_tabla,
+        nombre_entidad: r.nombre_entidad || '1',
+        accion: r.accion,
+        fecha_evento: new Date(r.fecha_evento).toISOString(),
+      }));
+      return { items, total: items.length };
     } catch (err) {
-      console.warn('[AdminService] Fallback auditoria:', err);
+      console.warn('[AdminService] Error al obtener auditoria:', (err as any)?.message || err);
+      return { items: [], total: 0 };
     }
-    return {
-      items: [
-        { id_auditoria: 1, actor: 'Admin', nombre_tabla: 'usuarios', nombre_entidad: '1', accion: 'LOGIN', fecha_evento: new Date().toISOString() },
-        { id_auditoria: 2, actor: 'Admin', nombre_tabla: 'reservas', nombre_entidad: '10', accion: 'UPDATE', fecha_evento: new Date().toISOString() },
-      ],
-      total: 2,
-    };
   }
 }
 

@@ -15,8 +15,30 @@ import {
 import { HijoListResponse, OperacionHijoResponse } from "@/modules/pacientes/domain/pacientes";
 
 export const adminService = {
+  async reenviarActivacion(id: number): Promise<{ correo_estado: 'ENVIADO' | 'PENDIENTE' | 'NO_CONFIGURADO'; activation_url?: string }> {
+    return apiClient.post(`/admin/cuentas/${id}/reenviar-activacion`);
+  },
+  crearSoporte: (payload: { nombres: string; apellidos: string; email: string }) =>
+    apiClient.post<OperacionCuentaResponse>('/admin/cuentas/soporte', payload),
   async getAuditoria(): Promise<{ items: AuditoriaItem[]; total: number }> {
     return apiClient.get("/admin/auditoria");
+  },
+  /** Solicitudes de baja de cuenta enviadas por padres (GET /admin/solicitudes-baja). */
+  async getSolicitudesBaja(): Promise<SolicitudesBajaResponse> {
+    return apiClient.get<SolicitudesBajaResponse>("/admin/solicitudes-baja");
+  },
+  /** Solicitudes de acceso familiar recibidas por WhatsApp (GET /admin/solicitudes-acceso). */
+  async getSolicitudesAcceso(estado?: SolicitudAccesoEstado): Promise<SolicitudesAccesoResponse> {
+    return apiClient.get<SolicitudesAccesoResponse>("/admin/solicitudes-acceso", { params: { estado } });
+  },
+  async aprobarSolicitudAcceso(id: number): Promise<ResultadoSolicitudAcceso> {
+    return apiClient.post<ResultadoSolicitudAcceso>(`/admin/solicitudes-acceso/${id}/aprobar`);
+  },
+  async rechazarSolicitud(id: number, motivo: string): Promise<ResultadoSolicitudAcceso> {
+    return apiClient.post<ResultadoSolicitudAcceso>(`/admin/solicitudes-acceso/${id}/rechazar`, { motivo });
+  },
+  async verificarDniSolicitud(id: number): Promise<VerificarDniResponse> {
+    return apiClient.post<VerificarDniResponse>(`/admin/solicitudes-acceso/${id}/verificar-dni`);
   },
   async registrarFamilia(payload: CrearPadrePayload): Promise<OperacionCuentaResponse> {
     const { password, hijos, tipo_documento: _tipoDocumento, numero_documento: _numeroDocumento, ...adulto } = payload;
@@ -136,6 +158,72 @@ export const adminService = {
     );
   },
 };
+
+export const SOLICITUDES_QUERY_KEY = ["admin", "solicitudes-acceso"] as const;
+export const SOLICITUDES_PENDIENTES_QUERY_KEY = ["admin", "solicitudes-acceso", "PENDIENTE"] as const;
+
+export type SolicitudAccesoEstado = "PENDIENTE" | "PROCESANDO" | "APROBADA" | "RECHAZADA";
+export type DniVerificacionEstado = "COINCIDE" | "NO_COINCIDE" | "NO_ENCONTRADO" | "NO_CONFIGURADO" | "ERROR";
+
+export interface SolicitudAcceso {
+  id_solicitud: number;
+  telefono: string | null;
+  nombres: string;
+  apellidos: string;
+  dni: string | null;
+  email: string;
+  estado: SolicitudAccesoEstado;
+  consentimiento_en: string;
+  id_usuario_creado: number | null;
+  revisado_por: number | null;
+  revisado_en: string | null;
+  correo_estado: string | null;
+  aviso_whatsapp_estado: string | null;
+  motivo_rechazo: string | null;
+  dni_verificacion_estado: DniVerificacionEstado | null;
+  dni_verificado_en: string | null;
+  ultimo_mensaje_en: string;
+  creado_en: string;
+}
+
+export interface SolicitudesAccesoResponse {
+  items: SolicitudAcceso[];
+  total: number;
+}
+
+export interface VerificarDniResponse {
+  estado: DniVerificacionEstado;
+  verificado_en: string | null;
+  nombre_reniec?: string;
+  solicitud: SolicitudAcceso;
+}
+
+export interface ResultadoSolicitudAcceso {
+  message: string;
+  solicitud: SolicitudAcceso;
+  /** 'ENVIADO' solo si el enlace de activación salió por correo. */
+  correo_bienvenida?: string | null;
+  /** ENVIADO | NO_CONFIGURADO | ERROR | FUERA_DE_VENTANA | OMITIDO */
+  aviso_whatsapp?: string;
+  /** Solo al rechazar: ENVIADO | NO_CONFIGURADO | FALLO */
+  correo_rechazo?: "ENVIADO" | "NO_CONFIGURADO" | "FALLO";
+}
+
+export interface SolicitudBajaItem {
+  id_solicitud: number;
+  id_usuario: number;
+  padre_nombre: string;
+  codigo_usuario: string;
+  email: string;
+  cuenta_activa: boolean;
+  estado: string;
+  fecha_solicitud: string | null;
+}
+
+export interface SolicitudesBajaResponse {
+  items: SolicitudBajaItem[];
+  total: number;
+}
 
 export type AuditoriaItem = {
   id_auditoria: number;

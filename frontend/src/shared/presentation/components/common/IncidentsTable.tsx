@@ -8,15 +8,19 @@ import {
   X,
   RefreshCw,
   ChevronRight,
+  ArrowUpDown,
 } from 'lucide-react';
-import { Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
+import { incidenciasService, type Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
+import { incidentStates, type IncidentState } from '@/shared/domain/types/IncidentState';
+import { IncidentThread } from './IncidentThread';
+import { IncidentDateRangeFilter } from './IncidentDateRangeFilter';
 
 interface IncidentsTableProps {
   items: Incidencia[];
   loading: boolean;
   onRefresh: () => void;
   canUpdateStatus?: boolean;
-  onStatusChange?: (id: number, newStatus: string) => Promise<void>;
+  onStatusChange?: (id: number, newStatus: IncidentState) => Promise<void>;
   emptyMessage?: string;
   isReceivedView?: boolean;
 }
@@ -32,19 +36,16 @@ export function IncidentsTable({
 }: IncidentsTableProps) {
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState<string>('TODAS');
+  const [startDate, setStartDate] = useState<string>('');
+  const [endDate, setEndDate] = useState<string>('');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [selected, setSelected] = useState<Incidencia | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState('');
 
   // Normalizar y filtrar
   const filtered = items.filter((item) => {
-    if (filterEstado !== 'TODAS') {
-      const st = (item.estado || '').toUpperCase();
-      if (filterEstado === 'RECIBIDA' && !['RECIBIDA', 'NUEVA', 'ABIERTA'].includes(st)) return false;
-      if (filterEstado === 'LEIDA' && !['LEIDA', 'LEÍDA'].includes(st)) return false;
-      if (filterEstado === 'EN_PROCESO' && !['EN PROCESO', 'EN_PROCESO'].includes(st)) return false;
-      if (filterEstado === 'SOLUCIONADA' && !['SOLUCIONADA', 'ATENDIDA', 'RESUELTA'].includes(st)) return false;
-    }
+    if (filterEstado !== 'TODAS' && item.estado !== filterEstado) return false;
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -56,35 +57,45 @@ export function IncidentsTable({
         (item.area_destino && item.area_destino.toLowerCase().includes(q));
       if (!match) return false;
     }
+
+    if (startDate) {
+      const start = new Date(`${startDate}T00:00:00`);
+      const itemDate = new Date(item.fecha_creacion);
+      if (!isNaN(itemDate.getTime()) && itemDate < start) return false;
+    }
+
+    if (endDate) {
+      const end = new Date(`${endDate}T23:59:59.999`);
+      const itemDate = new Date(item.fecha_creacion);
+      if (!isNaN(itemDate.getTime()) && itemDate > end) return false;
+    }
+
     return true;
   });
 
-  const getStatusBadge = (estado: string) => {
+  const sortedItems = [...filtered].sort((a, b) => {
+    const timeA = a.fecha_creacion ? new Date(a.fecha_creacion).getTime() : 0;
+    const timeB = b.fecha_creacion ? new Date(b.fecha_creacion).getTime() : 0;
+    return sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
+  });
+
+  const getStatusBadge = (estado: IncidentState | string) => {
     const st = (estado || '').toUpperCase();
-    if (['SOLUCIONADA', 'ATENDIDA', 'RESUELTA'].includes(st)) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-          <CheckCircle2 size={13} /> Solucionada
-        </span>
-      );
-    }
-    if (['EN PROCESO', 'EN_PROCESO'].includes(st)) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-200">
-          <Clock size={13} /> En Proceso
-        </span>
-      );
-    }
-    if (['LEIDA', 'LEÍDA'].includes(st)) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800 border border-blue-200">
-          <FileText size={13} /> Leída
-        </span>
-      );
-    }
+    const resolved = ['RESUELTA', 'SOLUCIONADA', 'ATENDIDA'].includes(st);
+    const active = ['EN ATENCIÓN', 'EN ATENCION', 'EN PROCESO', 'EN_PROCESO'].includes(st);
+    const read = ['LEIDA', 'LEÍDA'].includes(st);
+    const Icon = resolved ? CheckCircle2 : active ? Clock : read ? FileText : AlertCircle;
+    const color = resolved
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      : active
+      ? 'bg-amber-100 text-amber-800 border-amber-200'
+      : read
+      ? 'bg-blue-100 text-blue-800 border-blue-200'
+      : 'bg-purple-100 text-purple-800 border-purple-200';
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-800 border border-purple-200">
-        <AlertCircle size={13} /> Recibida
+      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border ${color}`}>
+        <Icon size={13} />
+        {estado}
       </span>
     );
   };
@@ -121,7 +132,7 @@ export function IncidentsTable({
     return responsable || 'Administración';
   };
 
-  const handleUpdate = async (id: number, newSt: string) => {
+  const handleUpdate = async (id: number, newSt: IncidentState) => {
     if (!onStatusChange) return;
     setUpdatingId(id);
     setActionError('');
@@ -140,21 +151,47 @@ export function IncidentsTable({
   return (
     <div className="space-y-4">
       {/* Search and Filters Bar */}
-      <div className="bg-white rounded-2xl border border-[#E8E5F4] p-4 flex flex-col md:flex-row gap-3 items-center justify-between shadow-2xs">
-        <div className="relative w-full md:w-80">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por ticket, asunto o texto..."
-            className="w-full pl-10 pr-4 py-2 bg-[#F8F7FC] rounded-xl text-xs font-semibold text-[#1C1135] placeholder:text-[#9E95B7] border border-[#E8E5F4] focus:outline-hidden focus:border-[#6B46FE]"
-          />
+      <div className="bg-white rounded-2xl border border-[#E8E5F4] p-4 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between shadow-2xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por ticket, asunto o texto..."
+              className="w-full pl-10 pr-4 py-2 bg-[#F8F7FC] rounded-xl text-xs font-semibold text-[#1C1135] placeholder:text-[#9E95B7] border border-[#E8E5F4] focus:outline-hidden focus:border-[#6B46FE]"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <IncidentDateRangeFilter
+              startDate={startDate}
+              endDate={endDate}
+              onChange={(s, e) => {
+                setStartDate(s);
+                setEndDate(e);
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              title={sortOrder === 'desc' ? 'Orden: Más recientes primero' : 'Orden: Más antiguas primero'}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#615274] hover:text-[#6B46FE] hover:bg-[#F8F7FC] transition shadow-2xs cursor-pointer shrink-0"
+              aria-label="Alternar orden cronológico"
+            >
+              <ArrowUpDown size={14} className="text-[#6B46FE]" />
+              <span className="hidden sm:inline">
+                {sortOrder === 'desc' ? 'Más recientes' : 'Más antiguas'}
+              </span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+        <div className="flex items-center gap-2 w-full xl:w-auto overflow-x-auto pb-1 xl:pb-0">
           <span className="text-xs font-bold text-[#6B5E8A] shrink-0">Estado:</span>
-          {(['TODAS', 'RECIBIDA', 'LEIDA', 'EN_PROCESO', 'SOLUCIONADA'] as const).map((st) => (
+          {(['TODAS', ...incidentStates] as const).map((st) => (
             <button
               key={st}
               type="button"
@@ -165,15 +202,7 @@ export function IncidentsTable({
                   : 'bg-[#F0EEF8] text-[#615274] hover:bg-[#E8E5F4]'
               }`}
             >
-              {st === 'TODAS'
-                ? 'Todas'
-                : st === 'RECIBIDA'
-                ? 'Recibidas'
-                : st === 'LEIDA'
-                ? 'Leídas'
-                : st === 'EN_PROCESO'
-                ? 'En Proceso'
-                : 'Solucionadas'}
+              {st === 'TODAS' ? 'Todas' : st}
             </button>
           ))}
 
@@ -201,7 +230,7 @@ export function IncidentsTable({
             <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-[#6B46FE]" />
             Cargando solicitudes...
           </div>
-        ) : filtered.length === 0 ? (
+        ) : sortedItems.length === 0 ? (
           <div className="py-16 text-center text-[#6B5E8A] px-4">
             <FileText size={36} className="mx-auto mb-3 text-[#C8C2DC]" />
             <p className="font-bold text-base text-[#1C1135]">{emptyMessage}</p>
@@ -218,13 +247,22 @@ export function IncidentsTable({
                   {isReceivedView && <th className="py-3.5 px-4">Solicitante</th>}
                   {!isReceivedView && <th className="py-3.5 px-4">Destinatario / Área</th>}
                   <th className="py-3.5 px-4">Prioridad</th>
-                  <th className="py-3.5 px-4">Fecha</th>
+                  <th
+                    className="py-3.5 px-4 cursor-pointer hover:text-[#6B46FE] transition-colors select-none"
+                    onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+                    title="Clic para ordenar por fecha"
+                  >
+                    <div className="inline-flex items-center gap-1.5">
+                      <span>Fecha</span>
+                      <ArrowUpDown size={12} className={sortOrder === 'desc' ? 'text-[#6B46FE]' : 'text-[#8C82A8]'} />
+                    </div>
+                  </th>
                   <th className="py-3.5 px-4">Estado</th>
                   <th className="py-3.5 px-4 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EEF8] text-xs font-semibold text-[#1C1135]">
-                {filtered.map((item) => (
+                {sortedItems.map((item) => (
                   <tr
                     key={item.id_incidencia}
                     className="hover:bg-[#F8F7FC] transition-colors cursor-pointer"
@@ -346,6 +384,8 @@ export function IncidentsTable({
                 </div>
               </div>
 
+              <IncidentThread key={selected.id_incidencia} id={selected.id_incidencia} load={incidenciasService.notas} />
+
               {/* Cambios de Estado para Responsables Autorizados */}
               {canUpdateStatus && onStatusChange && (
                 <div className="pt-4 border-t border-[#E8E5F4]">
@@ -353,30 +393,13 @@ export function IncidentsTable({
                     Actualizar estado de atención:
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    {incidentStates.map((estado) => <button
+                      key={estado}
                       type="button"
-                      disabled={updatingId !== null || ['LEIDA', 'LEÍDA'].includes(selected.estado.toUpperCase())}
-                      onClick={() => handleUpdate(selected.id_incidencia, 'LEÍDA')}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50 transition-all"
-                    >
-                      Marcar como Leída
-                    </button>
-                    <button
-                      type="button"
-                      disabled={updatingId !== null || ['EN PROCESO', 'EN_PROCESO'].includes(selected.estado.toUpperCase())}
-                      onClick={() => handleUpdate(selected.id_incidencia, 'EN PROCESO')}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 disabled:opacity-50 transition-all"
-                    >
-                      Poner En Proceso
-                    </button>
-                    <button
-                      type="button"
-                      disabled={updatingId !== null || ['SOLUCIONADA', 'ATENDIDA', 'RESUELTA'].includes(selected.estado.toUpperCase())}
-                      onClick={() => handleUpdate(selected.id_incidencia, 'SOLUCIONADA')}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 transition-all"
-                    >
-                      Marcar como Solucionada
-                    </button>
+                      disabled={updatingId !== null || selected.estado === estado}
+                      onClick={() => handleUpdate(selected.id_incidencia, estado)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold border border-[#E8E5F4] bg-[#EDE9FE] text-[#6B46FE] hover:bg-violet-100 disabled:opacity-50"
+                    >{estado}</button>)}
                   </div>
                 </div>
               )}

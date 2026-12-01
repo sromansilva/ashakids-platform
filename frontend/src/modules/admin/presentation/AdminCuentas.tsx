@@ -7,7 +7,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { View } from "@/shared/domain/types/navigation";
-import { adminService } from "@/modules/admin/infrastructure/adminService";
+import { adminService, type SolicitudBajaItem } from "@/modules/admin/infrastructure/adminService";
 import {
   ActualizarCuentaPayload,
   CrearPadrePayload,
@@ -24,34 +24,17 @@ import { AdminCuentasDetalleModal } from "./AdminCuentasDetalleModal";
 import { AdminCuentasTable } from "./AdminCuentasTable";
 import { AdminCuentasStats } from "./AdminCuentasStats";
 import { emptyChild } from "./FamilyChildrenFields";
+import { AdminSoporteCrearModal } from './AdminSoporteCrearModal';
+import { AdminSolicitudesBajaModal } from "./AdminSolicitudesBajaModal";
 // ─── Tipos Locales y Mapeos ────────────────────────────────────────────────────────
-export type TabRole = "PADRE" | "TERAPEUTA";
+export type TabRole = "PADRE" | "TERAPEUTA" | "SOPORTE_TECNICO";
 // Compatibilidad hacia atrás (re-exportado por Admin.tsx)
 export type AccountRole = "familia" | "terapeuta";
 export type AccountStatus = "activa" | "pendiente" | "suspendida";
-export type ManagedAccount = {
-  id: string;
-  name: string;
-  email: string;
-  role: AccountRole;
-  status: AccountStatus;
-  createdAt: string;
-  detail: string;
-  avatar: string;
-  phone?: string;
-  specialty?: string;
-};
+export type ManagedAccount = { id: string; name: string; email: string; role: AccountRole; status: AccountStatus; createdAt: string; detail: string; avatar: string; phone?: string; specialty?: string };
 export const INITIAL_ACCOUNTS: ManagedAccount[] = [];
-export const STATUS_LABEL: Record<AccountStatus, string> = {
-  activa: "Activa",
-  pendiente: "Pendiente",
-  suspendida: "Suspendida",
-};
-export const STATUS_COLOR: Record<AccountStatus, { bg: string; color: string }> = {
-  activa: { bg: "#ECFDF5", color: "#059669" },
-  pendiente: { bg: "#FFFBEB", color: "#D97706" },
-  suspendida: { bg: "#FEF2F2", color: "#DC2626" },
-};
+export const STATUS_LABEL: Record<AccountStatus, string> = { activa: "Activa", pendiente: "Pendiente", suspendida: "Suspendida" };
+export const STATUS_COLOR: Record<AccountStatus, { bg: string; color: string }> = { activa: { bg: "#ECFDF5", color: "#059669" }, pendiente: { bg: "#FFFBEB", color: "#D97706" }, suspendida: { bg: "#FEF2F2", color: "#DC2626" } };
 export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const [tab, setTab] = useState<TabRole>("PADRE");
   const [cuentas, setCuentas] = useState<CuentaItem[]>([]);
@@ -65,6 +48,12 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
     "nueva" | "detail" | "editar" | "suspender" | "activar" | "eliminar" | null
   >(null);
   const [selected, setSelected] = useState<CuentaItem | null>(null);
+  // Estado para solicitudes de baja
+  const [modalSolicitudesBaja, setModalSolicitudesBaja] = useState<boolean>(false);
+  const [solicitudesBaja, setSolicitudesBaja] = useState<SolicitudBajaItem[]>([]);
+  const [loadingSolicitudesBaja, setLoadingSolicitudesBaja] = useState<boolean>(false);
+  const [errorSolicitudesBaja, setErrorSolicitudesBaja] = useState<string | null>(null);
+
   // Estado para gestión administrativa de hijos
   const [modalHijos, setModalHijos] = useState<boolean>(false);
   const [hijosPadre, setHijosPadre] = useState<PacienteItem[]>([]);
@@ -74,27 +63,13 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const [reactivando, setReactivando] = useState<boolean>(false);
   // Formulario de Creación
   const [formPadre, setFormPadre] = useState<CrearPadrePayload>({
-    nombres: "",
-    apellidos: "",
-    email: "",
-    password: "",
-    parentesco: "Padre",
-    hijos: [],
-    telefono: "",
-    direccion: "",
-    tipo_documento: "DNI",
-    numero_documento: "",
+    nombres: "", apellidos: "", email: "", password: "", parentesco: "Padre",
+    hijos: [], telefono: "", direccion: "", tipo_documento: "DNI", numero_documento: "",
   });
   const [hijoEnEdicion, setHijoEnEdicion] = useState<RegistroHijo>(emptyChild());
   const [formTerapeuta, setFormTerapeuta] = useState<CrearTerapeutaPayload>({
-    nombres: "",
-    apellidos: "",
-    email: "",
-    password: "",
-    especialidad: "Terapia de lenguaje",
-    anios_experiencia: 1,
-    idiomas: "Español",
-    descripcion_profesional: "",
+    nombres: "", apellidos: "", email: "", password: "", especialidad: "Terapia de lenguaje",
+    anios_experiencia: 1, idiomas: "Español", descripcion_profesional: "",
     tipo_documento: "DNI", numero_documento: "", ruc: "", razon_social: "",
   });
   // Formulario de Edición
@@ -114,8 +89,23 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       setLoading(false);
     }
   }
+  async function cargarSolicitudesBaja() {
+    setLoadingSolicitudesBaja(true);
+    setErrorSolicitudesBaja(null);
+    try {
+      const res = await adminService.getSolicitudesBaja();
+      setSolicitudesBaja(res.items || []);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof ApiError ? err.message : "Error al cargar las solicitudes de baja.";
+      setErrorSolicitudesBaja(msg);
+    } finally {
+      setLoadingSolicitudesBaja(false);
+    }
+  }
   useEffect(() => {
     cargarCuentas();
+    cargarSolicitudesBaja();
   }, []);
   // Notificación temporal
   function showToast(msg: string) {
@@ -139,43 +129,20 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const famCount = cuentas.filter(a => a.rol === "PADRE").length;
   const terCount = cuentas.filter(a => a.rol === "TERAPEUTA").length;
   const suspCount = cuentas.filter(a => !a.activo).length;
-  function formatDate(dStr: string) {
-    try {
-      return new Date(dStr).toLocaleDateString("es-PE", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
-    } catch {
-      return dStr;
-    }
+  function formatDate(dStr?: string | null) {
+    const date = dStr ? new Date(dStr) : null;
+    if (!date || Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleDateString("es-PE", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   }
   // Apertura de Modales
   function openNueva() {
-    setFormPadre({
-      nombres: "",
-      apellidos: "",
-      email: "",
-      password: "",
-      parentesco: "Padre",
-      hijos: [],
-      telefono: "",
-      direccion: "",
-      tipo_documento: "DNI",
-      numero_documento: "",
-    });
+    setFormPadre({ nombres: "", apellidos: "", email: "", password: "", parentesco: "Padre", hijos: [], telefono: "", direccion: "", tipo_documento: "DNI", numero_documento: "" });
     setHijoEnEdicion(emptyChild());
-    setFormTerapeuta({
-      nombres: "",
-      apellidos: "",
-      email: "",
-      password: "",
-      especialidad: "Terapia de lenguaje",
-      anios_experiencia: 1,
-      idiomas: "Español",
-      descripcion_profesional: "",
-      tipo_documento: "DNI", numero_documento: "", ruc: "", razon_social: "",
-    });
+    setFormTerapeuta({ nombres: "", apellidos: "", email: "", password: "", especialidad: "Terapia de lenguaje", anios_experiencia: 1, idiomas: "Español", descripcion_profesional: "", tipo_documento: "DNI", numero_documento: "", ruc: "", razon_social: "" });
     setErrorBanner(null);
     setModal("nueva");
   }
@@ -215,6 +182,10 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
     try {
       if (tab === "PADRE") {
         const res = await adminService.registrarFamilia(formPadre);
+        setSuccessBanner(`${res.message} ${correoEstado(res.correo_bienvenida)}`.trim());
+      } else if (tab === 'SOPORTE_TECNICO') {
+        const { nombres, apellidos, email } = formTerapeuta;
+        const res = await adminService.crearSoporte({ nombres, apellidos, email });
         setSuccessBanner(`${res.message} ${correoEstado(res.correo_bienvenida)}`.trim());
       } else {
         const res = await adminService.crearTerapeuta(formTerapeuta);
@@ -374,7 +345,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         <div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1C1135] tracking-tight">Gestión de Cuentas</h1>
           <p className="text-sm sm:text-base text-[#615274] font-medium mt-1">
-            Registra familias y terapeutas, consulta sus datos y administra el acceso.
+            Registra familias, terapeutas y soporte técnico; administra sus accesos.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -408,6 +379,11 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
           setSearch("");
         }}
         onSearchChange={setSearch}
+        solicitudesBajaCount={solicitudesBaja.filter((s) => s.cuenta_activa).length}
+        onOpenSolicitudesBaja={() => {
+          setModalSolicitudesBaja(true);
+          void cargarSolicitudesBaja();
+        }}
       />
 
       {/* Listado de Cuentas */}
@@ -436,7 +412,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       />
 
       <AdminCuentasCrearModal
-        isOpen={modal === "nueva"}
+        isOpen={modal === "nueva" && tab !== 'SOPORTE_TECNICO'}
         tab={tab}
         errorBanner={errorBanner}
         formPadre={formPadre}
@@ -449,6 +425,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         onClose={() => setModal(null)}
         onCrear={handleCrear}
       />
+
+      <AdminSoporteCrearModal open={modal === 'nueva' && tab === 'SOPORTE_TECNICO'} value={formTerapeuta} onChange={(identity) => setFormTerapeuta((current) => ({ ...current, ...identity }))} onClose={() => setModal(null)} onCreate={handleCrear} busy={submitting} error={errorBanner} />
 
       <AdminCuentasEditarModal
         isOpen={modal === "editar"}
@@ -473,6 +451,25 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         onSelectReactivar={(hijo) => setHijoAReactivar(hijo)}
         onCancelReactivar={() => setHijoAReactivar(null)}
         onConfirmReactivar={handleConfirmarReactivacion}
+      />
+      <AdminSolicitudesBajaModal
+        isOpen={modalSolicitudesBaja}
+        loading={loadingSolicitudesBaja}
+        error={errorSolicitudesBaja}
+        items={solicitudesBaja}
+        formatDate={formatDate}
+        onClose={() => setModalSolicitudesBaja(false)}
+        onRefresh={() => {
+          void cargarSolicitudesBaja();
+        }}
+        onInspectAccount={(idUsuario) => {
+          const found = cuentas.find((c) => c.id_usuario === idUsuario);
+          setModalSolicitudesBaja(false);
+          if (found) {
+            setTab(found.rol === "TERAPEUTA" ? "TERAPEUTA" : found.rol === "SOPORTE_TECNICO" ? "SOPORTE_TECNICO" : "PADRE");
+            openDetail(found);
+          }
+        }}
       />
     </div>
   );

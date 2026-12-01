@@ -1,5 +1,37 @@
 import { pool } from '../../core/database.js';
 import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js';
+import { notasRepository } from './infrastructure/notas.repository.js';
+import { estadosIncidencia, normalizarEstadoPersistido, type EstadoIncidencia } from './domain/estado.js';
+
+export function assertReaperturaPermitida(inc: { estado: string; fecha_actualizacion: Date | string | null; fecha_creacion: Date | string }, estado: string) {
+  if (normalizarEstadoPersistido(inc.estado) === 'RESUELTA' && estado !== 'RESUELTA' && Date.now() - new Date(inc.fecha_actualizacion || inc.fecha_creacion).getTime() > 2 * 24 * 60 * 60 * 1000) {
+    throw Object.assign(new Error('No es posible revocar una incidencia resuelta hace más de 2 días.'), { status: 400 });
+  }
+}
+
+const therapistIncidentTypes = new Set([
+  'Seguimiento Terapéutico',
+  'Sesiones y Citas',
+  'Mundo ASHA',
+  'Paciente / Agenda',
+]);
+const technicalIncidentTypes = new Set([
+  'Funcional', 'Visual / Diseño', 'Carga / Rendimiento', 'Error de datos', 'Soporte de Plataforma',
+]);
+const permissionIncidentTypes = new Set([
+  'Cuentas y Permisos',
+  'Seguridad y Acceso',
+  'Acceso a pacientes asignados',
+  'Acceso a agenda y sesiones',
+  'Permisos para reportes clínicos',
+  'Acceso a herramientas terapéuticas',
+]);
+const informationIncidentTypes = new Set([
+  'Información de Perfil', 'Paciente / Agenda', 'Seguimiento Terapéutico', 'Sesiones y Citas', 'Mundo ASHA', 'Otro',
+]);
+const categoryIncidentTypes = new Set([
+  'Problemas técnicos', 'Problemas de permisos', 'Problemas de información',
+]);
 
 export interface IncidenciaItem {
   id_incidencia: number;
@@ -15,7 +47,7 @@ export interface IncidenciaItem {
   terapeuta_nombre?: string | null;
   prioridad: number;
   prioridad_texto: 'BAJA' | 'MEDIA' | 'ALTA';
-  estado: string;
+  estado: EstadoIncidencia;
   envio_id?: string | null;
   es_prueba: boolean;
   fecha_creacion: string;
@@ -31,23 +63,98 @@ export interface CreateIncidenciaDTO {
   tipo: string;
   titulo?: string;
   descripcion: string;
+  area_destino?: 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO';
   id_terapeuta?: number | null;
   envio_id?: string;
 }
 
 export class IncidenciasService {
+  async notas(id: number, user: AuthenticatedUser) {
+    await this.obtenerPorId(id, user);
+    return notasRepository.listar(id, false);
+  }
   /**
-   * Clasifica automáticamente el área de destino según el rol, tipo y descripción
+   * Clasifica automáticamente el área de destino según el rol, tipo, área explícita y descripción
    */
   clasificarDestinatario(
     rolSolicitante: string,
     tipo: string,
     descripcion: string,
-    idTerapeuta?: number | null
+    idTerapeuta?: number | null,
+    areaDestino?: 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO'
   ): { area_destino: 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO'; responsable: string; id_terapeuta: number | null } {
-    // Si quien envía es ADMIN, va dirigido a SOPORTE_TECNICO
-    if (rolSolicitante === 'ADMIN') {
-      return { area_destino: 'SOPORTE_TECNICO', responsable: 'soporte_tecnico', id_terapeuta: null };
+    const destino = (area: 'ADMINISTRACION' | 'TERAPEUTA' | 'SOPORTE_TECNICO', terapeutaId: number | null = null) => ({
+      area_destino: area,
+      responsable: area === 'SOPORTE_TECNICO' ? 'soporte_tecnico' : area === 'TERAPEUTA' ? 'terapeuta' : 'admin',
+      id_terapeuta: area === 'TERAPEUTA' ? terapeutaId : null,
+    });
+
+    // Soporte solo puede escalar permisos/acceso a Administración. El alta
+    // valida la variedad permitida antes de llegar a esta clasificación.
+    if (rolSolicitante === 'SOPORTE_TECNICO') {
+      return permissionIncidentTypes.has(tipo) || tipo === 'Problemas de permisos'
+        ? destino('ADMINISTRACION')
+        : destino('SOPORTE_TECNICO');
+    }
+
+    // New categories are mapped on the server; client supplied destinations are ignored.
+    if (tipo === 'Problemas técnicos') return destino('SOPORTE_TECNICO');
+    if (tipo === 'Problemas de permisos') {
+      return destino(rolSolicitante === 'ADMIN' || rolSolicitante === 'SOPORTE_TECNICO' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION');
+    }
+    if (tipo === 'Problemas de información') {
+      if (rolSolicitante === 'PADRE' && idTerapeuta) return destino('TERAPEUTA', idTerapeuta);
+      return destino(rolSolicitante === 'PADRE' || rolSolicitante === 'TERAPEUTA' ? 'ADMINISTRACION' : 'SOPORTE_TECNICO');
+    }
+
+    // 0. Si se especifica un área de destino explícita válida, respetarla
+    if (areaDestino === 'TERAPEUTA') {
+      return destino(rolSolicitante === 'TERAPEUTA' ? 'ADMINISTRACION' : 'TERAPEUTA', idTerapeuta || null);
+    }
+    if (areaDestino === 'SOPORTE_TECNICO') {
+      return destino('SOPORTE_TECNICO');
+    }
+    if (areaDestino === 'ADMINISTRACION') {
+      return destino(rolSolicitante === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION');
+    }
+
+    // 1. Mapeo determinista según los tipos oficiales del catálogo
+    if (therapistIncidentTypes.has(tipo)) {
+      if (rolSolicitante === 'PADRE') {
+        return idTerapeuta ? destino('TERAPEUTA', idTerapeuta) : destino('ADMINISTRACION');
+      }
+      if (rolSolicitante === 'TERAPEUTA') return destino('ADMINISTRACION');
+      return destino('SOPORTE_TECNICO');
+    }
+
+    const adminTypes = [...permissionIncidentTypes, 'Información de Perfil'];
+    if (adminTypes.includes(tipo)) {
+      return destino(rolSolicitante === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION');
+    }
+
+    const techSupportTypes = [
+      'Funcional',
+      'Visual / Diseño',
+      'Carga / Rendimiento',
+      'Error de datos',
+      'Soporte de Plataforma',
+    ];
+    if (techSupportTypes.includes(tipo)) {
+      return destino('SOPORTE_TECNICO');
+    }
+
+    if (tipo === 'Otro') {
+      if (idTerapeuta) {
+        return destino(rolSolicitante === 'TERAPEUTA' ? 'ADMINISTRACION' : 'TERAPEUTA', idTerapeuta);
+      }
+      if (rolSolicitante === 'ADMIN' || rolSolicitante === 'SOPORTE_TECNICO') {
+        return destino('SOPORTE_TECNICO');
+      }
+    }
+
+    // Si quien envía es ADMIN, va dirigido a SOPORTE_TECNICO por defecto
+    if (rolSolicitante === 'ADMIN' || rolSolicitante === 'SOPORTE_TECNICO') {
+      return destino('SOPORTE_TECNICO');
     }
 
     const text = `${tipo} ${descripcion}`.toLowerCase();
@@ -113,27 +220,27 @@ export class IncidenciasService {
       tipo === 'Paciente / Agenda';
 
     if (isTechSupport && !isTherapist && !isAdmin) {
-      return { area_destino: 'SOPORTE_TECNICO', responsable: 'soporte_tecnico', id_terapeuta: null };
+      return destino('SOPORTE_TECNICO');
     }
 
     if (isAdmin && !isTechSupport) {
-      return { area_destino: 'ADMINISTRACION', responsable: 'admin', id_terapeuta: null };
+      return destino(rolSolicitante === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION');
     }
 
     if (isTherapist && !isTechSupport) {
-      return { area_destino: 'TERAPEUTA', responsable: 'terapeuta', id_terapeuta: idTerapeuta || null };
+      return destino(rolSolicitante === 'TERAPEUTA' ? 'ADMINISTRACION' : 'TERAPEUTA', idTerapeuta || null);
     }
 
     // Si tiene terapeuta explícito asignado
     if (idTerapeuta) {
-      return { area_destino: 'TERAPEUTA', responsable: 'terapeuta', id_terapeuta: idTerapeuta };
+      return destino(rolSolicitante === 'TERAPEUTA' ? 'ADMINISTRACION' : 'TERAPEUTA', idTerapeuta);
     }
 
     // Default: si es de plataforma -> SOPORTE_TECNICO; si es de gestión -> ADMINISTRACION
     if (isTechSupport) {
-      return { area_destino: 'SOPORTE_TECNICO', responsable: 'soporte_tecnico', id_terapeuta: null };
+      return destino('SOPORTE_TECNICO');
     }
-    return { area_destino: 'ADMINISTRACION', responsable: 'admin', id_terapeuta: null };
+    return destino(rolSolicitante === 'ADMIN' ? 'SOPORTE_TECNICO' : 'ADMINISTRACION');
   }
 
   calcularPrioridad(solicitud: string, tipo: string): number {
@@ -168,12 +275,34 @@ export class IncidenciasService {
   ): Promise<IncidenciaItem> {
     const solicitud = data.descripcion || data.titulo || '';
     const tipo = data.tipo || 'Consulta General';
-    const clasif = this.clasificarDestinatario(rol, tipo, solicitud, data.id_terapeuta);
+    const allowedTypes = rol === 'PADRE'
+      ? new Set([...technicalIncidentTypes, ...permissionIncidentTypes, ...informationIncidentTypes, ...categoryIncidentTypes])
+      : rol === 'TERAPEUTA'
+        ? new Set([...technicalIncidentTypes, ...permissionIncidentTypes, 'Problemas técnicos', 'Problemas de permisos'])
+        : rol === 'ADMIN'
+          ? new Set([...technicalIncidentTypes, 'Problemas técnicos'])
+          : permissionIncidentTypes;
+    const knownTypes = new Set([...technicalIncidentTypes, ...permissionIncidentTypes, ...informationIncidentTypes, ...categoryIncidentTypes]);
+    if ((rol === 'SOPORTE_TECNICO' || knownTypes.has(tipo)) && !allowedTypes.has(tipo)) {
+      throw Object.assign(new Error('Esta variedad de incidencia no está disponible para tu rol.'), { status: 400 });
+    }
+    let terapeutaRelacionado: number | null = null;
+    if (rol === 'PADRE' && therapistIncidentTypes.has(tipo)) {
+      const relacionados = await this.obtenerTerapeutasRelacionados(userId);
+      terapeutaRelacionado = relacionados.previos[0]?.id_terapeuta ?? null;
+    }
+    const clasif = this.clasificarDestinatario(
+      rol,
+      tipo,
+      solicitud,
+      therapistIncidentTypes.has(tipo) && rol === 'PADRE' ? terapeutaRelacionado : data.id_terapeuta,
+      data.area_destino
+    );
     const prioridad = this.calcularPrioridad(solicitud, tipo);
 
     try {
-      // Si rol es TERAPEUTA, verificar que si el destino es terapeuta no se autoasigne inconsistente
-      let id_ter = clasif.id_terapeuta;
+      // Si rol es TERAPEUTA o destino es TERAPEUTA, gestionar id_terapeuta
+      let id_ter = clasif.area_destino === 'TERAPEUTA' ? clasif.id_terapeuta : null;
       if (clasif.area_destino === 'TERAPEUTA' && !id_ter) {
         const terRow = await pool.query('SELECT id_terapeuta FROM terapeutas LIMIT 1;');
         id_ter = terRow.rows.length > 0 ? terRow.rows[0].id_terapeuta : null;
@@ -193,6 +322,7 @@ export class IncidenciasService {
            tipo = EXCLUDED.tipo,
            solicitud = EXCLUDED.solicitud,
            fecha_actualizacion = NOW()
+         WHERE incidencias.id_usuario = EXCLUDED.id_usuario
          RETURNING *;`,
         [
           userId,
@@ -209,6 +339,7 @@ export class IncidenciasService {
       );
 
       const r = res.rows[0];
+      if (!r) throw Object.assign(new Error('El identificador de envío pertenece a otra solicitud.'), { status: 409 });
 
       // Obtener nombre del terapeuta si fue asignado
       let terapeuta_nombre = null;
@@ -237,13 +368,14 @@ export class IncidenciasService {
         terapeuta_nombre,
         prioridad: r.prioridad,
         prioridad_texto: this.prioridadTexto(r.prioridad),
-        estado: r.estado,
+        estado: normalizarEstadoPersistido(r.estado),
         envio_id: r.envio_id,
         es_prueba: r.es_prueba,
         fecha_creacion: new Date(r.fecha_creacion).toISOString(),
         fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
       };
     } catch (err) {
+      if (rol === 'SOPORTE_TECNICO' || (err instanceof Error && 'status' in err)) throw err;
       console.warn('[IncidenciasService] Fallback crear:', err);
       return {
         id_incidencia: Date.now(),
@@ -295,7 +427,7 @@ export class IncidenciasService {
         terapeuta_nombre: r.terapeuta_nombre ? r.terapeuta_nombre.trim() : null,
         prioridad: r.prioridad,
         prioridad_texto: this.prioridadTexto(r.prioridad),
-        estado: r.estado,
+        estado: normalizarEstadoPersistido(r.estado),
         envio_id: r.envio_id,
         es_prueba: r.es_prueba,
         fecha_creacion: new Date(r.fecha_creacion).toISOString(),
@@ -314,7 +446,7 @@ export class IncidenciasService {
     try {
       // Buscar el id_terapeuta del usuario
       const terRes = await pool.query('SELECT id_terapeuta FROM public.terapeutas WHERE id_usuario = $1;', [userId]);
-      const id_terapeuta = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : 1;
+      const id_terapeuta = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : null;
 
       const res = await pool.query(
         `SELECT i.*, CONCAT(u_ter.nombres, ' ', u_ter.apellidos) as terapeuta_nombre
@@ -322,9 +454,9 @@ export class IncidenciasService {
          LEFT JOIN public.terapeutas t ON i.id_terapeuta = t.id_terapeuta
          LEFT JOIN public.usuarios u_ter ON t.id_usuario = u_ter.id_usuario
          WHERE i.area_destino = 'TERAPEUTA' 
-           AND (i.id_terapeuta = $1 OR i.id_terapeuta IS NULL)
+           AND (i.id_terapeuta = $1 OR i.id_usuario = $2)
          ORDER BY i.fecha_creacion DESC;`,
-        [id_terapeuta]
+        [id_terapeuta, userId]
       );
 
       return res.rows.map((r) => ({
@@ -341,7 +473,7 @@ export class IncidenciasService {
         terapeuta_nombre: r.terapeuta_nombre ? r.terapeuta_nombre.trim() : null,
         prioridad: r.prioridad,
         prioridad_texto: this.prioridadTexto(r.prioridad),
-        estado: r.estado,
+        estado: normalizarEstadoPersistido(r.estado),
         envio_id: r.envio_id,
         es_prueba: r.es_prueba,
         fecha_creacion: new Date(r.fecha_creacion).toISOString(),
@@ -354,7 +486,7 @@ export class IncidenciasService {
   }
 
   /**
-   * Bandeja de incidencias recibidas por Administración (solo área ADMINISTRACION)
+   * Bandeja de incidencias recibidas y supervisadas por Administración
    */
   async listarRecibidasAdmin(
     offset = 0,
@@ -364,16 +496,25 @@ export class IncidenciasService {
       const res = await pool.query(
         `SELECT i.*, 
                 COALESCE(i.rol_solicitante, 'PADRE') as rol,
-                i.solicitante as usuario
+                i.solicitante as usuario,
+                CONCAT(u_ter.nombres, ' ', u_ter.apellidos) as terapeuta_nombre
          FROM public.incidencias i
-         WHERE i.area_destino = 'ADMINISTRACION'
+         JOIN public.usuarios u ON i.id_usuario = u.id_usuario
+         LEFT JOIN public.terapeutas t ON i.id_terapeuta = t.id_terapeuta
+         LEFT JOIN public.usuarios u_ter ON t.id_usuario = u_ter.id_usuario
+         WHERE (i.area_destino IN ('ADMINISTRACION', 'SOPORTE_TECNICO', 'TERAPEUTA') OR i.area_destino IS NOT NULL)
+           AND (i.rol_solicitante IN ('PADRE', 'TERAPEUTA', 'ADMIN', 'SOPORTE_TECNICO') OR i.rol_solicitante IS NOT NULL)
          ORDER BY i.fecha_creacion DESC
          LIMIT $1 OFFSET $2;`,
         [limit, offset]
       );
 
       const totalRes = await pool.query(
-        "SELECT count(*) as total FROM public.incidencias WHERE area_destino = 'ADMINISTRACION';"
+        `SELECT count(*) as total 
+         FROM public.incidencias i 
+         JOIN public.usuarios u ON i.id_usuario = u.id_usuario
+         WHERE (i.area_destino IN ('ADMINISTRACION', 'SOPORTE_TECNICO', 'TERAPEUTA') OR i.area_destino IS NOT NULL)
+           AND (i.rol_solicitante IN ('PADRE', 'TERAPEUTA', 'ADMIN', 'SOPORTE_TECNICO') OR i.rol_solicitante IS NOT NULL);`
       );
       const total = parseInt(totalRes.rows[0]?.total ?? '0', 10);
 
@@ -388,13 +529,15 @@ export class IncidenciasService {
         area_destino: r.area_destino,
         responsable: r.responsable,
         id_terapeuta: r.id_terapeuta,
+        terapeuta_nombre: r.terapeuta_nombre ? r.terapeuta_nombre.trim() : null,
         prioridad: r.prioridad,
         prioridad_texto: this.prioridadTexto(r.prioridad),
-        estado: r.estado,
+        estado: normalizarEstadoPersistido(r.estado),
+        envio_id: r.envio_id,
         es_prueba: r.es_prueba,
         fecha_creacion: new Date(r.fecha_creacion).toISOString(),
         fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
-        usuario: r.usuario.trim(),
+        usuario: (r.usuario || 'Usuario').trim(),
         rol: r.rol,
       }));
 
@@ -436,7 +579,7 @@ export class IncidenciasService {
         user.id_usuario,
       ]);
       const myTerapeutaId = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : null;
-      if (r.area_destino === 'TERAPEUTA' && (r.id_terapeuta === myTerapeutaId || r.id_terapeuta === null)) {
+      if (r.area_destino === 'TERAPEUTA' && (myTerapeutaId !== null && r.id_terapeuta === myTerapeutaId)) {
         esTerapeutaAsignado = true;
       }
     }
@@ -461,7 +604,7 @@ export class IncidenciasService {
       terapeuta_nombre: r.terapeuta_nombre ? r.terapeuta_nombre.trim() : null,
       prioridad: r.prioridad,
       prioridad_texto: this.prioridadTexto(r.prioridad),
-      estado: r.estado,
+      estado: normalizarEstadoPersistido(r.estado),
       envio_id: r.envio_id,
       es_prueba: r.es_prueba,
       fecha_creacion: new Date(r.fecha_creacion).toISOString(),
@@ -477,14 +620,8 @@ export class IncidenciasService {
     nuevoEstadoRaw: string,
     user: AuthenticatedUser
   ): Promise<IncidenciaItem> {
-    // Normalizar estado
-    let estado = nuevoEstadoRaw.toUpperCase().trim();
-    if (estado === 'LEIDA') estado = 'LEÍDA';
-    if (estado === 'RESUELTA') estado = 'SOLUCIONADA';
-    if (estado === 'ABIERTA') estado = 'RECIBIDA';
-
-    const validStates = ['RECIBIDA', 'LEÍDA', 'LEIDA', 'EN PROCESO', 'SOLUCIONADA', 'ATENDIDA', 'RESUELTA'];
-    if (!validStates.includes(estado)) {
+    const estado = typeof nuevoEstadoRaw === 'string' ? nuevoEstadoRaw : '';
+    if (!estadosIncidencia.some((value) => value === estado)) {
       const err = new Error(`Estado no permitido: ${nuevoEstadoRaw}`);
       (err as any).status = 400;
       throw err;
@@ -506,9 +643,10 @@ export class IncidenciasService {
       throw err;
     }
 
-    // Regla: Soporte Técnico no se puede modificar desde las vistas actuales
-    if (inc.area_destino === 'SOPORTE_TECNICO') {
-      const err = new Error('Las incidencias de Soporte Técnico permanecen en estado pendiente y no pueden modificarse en esta fase.');
+    assertReaperturaPermitida(inc, estado);
+
+    if (inc.area_destino === 'SOPORTE_TECNICO' && user.rol !== 'ADMIN' && !user.roles?.includes('ADMIN')) {
+      const err = new Error('Solo administracion puede gestionar incidencias de soporte.');
       (err as any).status = 403;
       throw err;
     }
@@ -516,18 +654,9 @@ export class IncidenciasService {
     // Regla: Terapeuta solo puede modificar sus incidencias asignadas
     if (user.rol === 'TERAPEUTA' || user.roles?.includes('TERAPEUTA')) {
       const terRes = await pool.query('SELECT id_terapeuta FROM public.terapeutas WHERE id_usuario = $1;', [user.id_usuario]);
-      const myTerapeutaId = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : 1;
-      if (inc.area_destino !== 'TERAPEUTA' || (inc.id_terapeuta && inc.id_terapeuta !== myTerapeutaId)) {
+      const myTerapeutaId = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : null;
+      if (inc.area_destino !== 'TERAPEUTA' || (myTerapeutaId === null || inc.id_terapeuta !== myTerapeutaId)) {
         const err = new Error('Un terapeuta no puede modificar incidencias que no le pertenecen.');
-        (err as any).status = 403;
-        throw err;
-      }
-    }
-
-    // Regla: Administración solo puede modificar incidencias asignadas a Administración
-    if (user.rol === 'ADMIN' || user.roles?.includes('ADMIN')) {
-      if (inc.area_destino !== 'ADMINISTRACION') {
-        const err = new Error('Administración solo puede modificar incidencias dirigidas a su área.');
         (err as any).status = 403;
         throw err;
       }
@@ -555,7 +684,7 @@ export class IncidenciasService {
       id_terapeuta: r.id_terapeuta,
       prioridad: r.prioridad,
       prioridad_texto: this.prioridadTexto(r.prioridad),
-      estado: r.estado,
+      estado: normalizarEstadoPersistido(r.estado),
       es_prueba: r.es_prueba,
       fecha_creacion: new Date(r.fecha_creacion).toISOString(),
       fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
@@ -612,6 +741,84 @@ export class IncidenciasService {
       console.warn('[IncidenciasService] Fallback terapeutas relacionados:', err);
       return { previos: [], disponibles: [] };
     }
+  }
+
+  /**
+   * Redirigir una incidencia a otra área de destino (ADMINISTRACION, SOPORTE_TECNICO o TERAPEUTA)
+   */
+  async redirigir(
+    id: number,
+    nuevaArea: 'ADMINISTRACION' | 'SOPORTE_TECNICO' | 'TERAPEUTA',
+    idTerapeuta: number | null | undefined,
+    user: AuthenticatedUser
+  ): Promise<IncidenciaAdminItem> {
+    if (user.rol !== 'ADMIN' && !user.roles?.includes('ADMIN')) {
+      const err = new Error('Solo administración puede redirigir incidencias.');
+      (err as any).status = 403;
+      throw err;
+    }
+
+    const checkRes = await pool.query('SELECT * FROM public.incidencias WHERE id_incidencia = $1;', [id]);
+    if (checkRes.rows.length === 0) {
+      const err = new Error('Incidencia no encontrada.');
+      (err as any).status = 404;
+      throw err;
+    }
+
+    const responsable =
+      nuevaArea === 'SOPORTE_TECNICO' ? 'soporte_tecnico' : nuevaArea === 'TERAPEUTA' ? 'terapeuta' : 'admin';
+    const terId = nuevaArea === 'TERAPEUTA' ? idTerapeuta || null : null;
+
+    const updateRes = await pool.query(
+      `UPDATE public.incidencias
+       SET area_destino = $1, responsable = $2, id_terapeuta = $3, fecha_actualizacion = NOW()
+       WHERE id_incidencia = $4
+       RETURNING *;`,
+      [nuevaArea, responsable, terId, id]
+    );
+
+    const r = updateRes.rows[0];
+    let terapeuta_nombre = null;
+    if (r.id_terapeuta) {
+      const terRes = await pool.query(
+        `SELECT CONCAT(u.nombres, ' ', u.apellidos) as nombre
+         FROM terapeutas t
+         JOIN usuarios u ON t.id_usuario = u.id_usuario
+         WHERE t.id_terapeuta = $1;`,
+        [r.id_terapeuta]
+      );
+      if (terRes.rows.length > 0) terapeuta_nombre = terRes.rows[0].nombre.trim();
+    }
+
+    return {
+      id_incidencia: r.id_incidencia,
+      ticket: r.ticket,
+      tipo: r.tipo,
+      titulo: r.tipo,
+      descripcion: r.solicitud,
+      solicitante: r.solicitante,
+      rol_solicitante: r.rol_solicitante,
+      area_destino: r.area_destino,
+      responsable: r.responsable,
+      id_terapeuta: r.id_terapeuta,
+      terapeuta_nombre,
+      prioridad: r.prioridad,
+      prioridad_texto: this.prioridadTexto(r.prioridad),
+      estado: normalizarEstadoPersistido(r.estado),
+      envio_id: r.envio_id,
+      es_prueba: r.es_prueba,
+      fecha_creacion: new Date(r.fecha_creacion).toISOString(),
+      fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
+      usuario: (r.solicitante || 'Usuario').trim(),
+      rol: r.rol_solicitante || 'PADRE',
+    };
+  }
+
+  /**
+   * Revocar estado de una incidencia resuelta devolviéndola a 'EN ATENCIÓN', sujeto al límite de 2 días
+   */
+  async revocar(id: number, user: AuthenticatedUser): Promise<IncidenciaItem> {
+    return this.cambiarEstado(id, 'EN ATENCIÓN', user);
   }
 }
 

@@ -2,7 +2,6 @@ import type { PoolClient } from 'pg';
 import { pool } from '../../core/database.js';
 import { GmailService } from '../../infrastructure/mailer/gmail.service.js';
 import { isReminderRecipientEnabled } from './notification-recipient.js';
-import { safeGoogleMeetUrl } from '../../core/security/google-meet-url.js';
 
 const SCHEDULER_LOCK_A = 8612;
 const SCHEDULER_LOCK_B = 3;
@@ -59,14 +58,19 @@ export class AppointmentReminderScheduler {
 
   runOnce() {
     if (this.inFlight) return this.inFlight;
-    this.inFlight = this.execute().finally(() => { this.inFlight = null; });
+    this.inFlight = this.execute()
+      .catch((error) => {
+        console.warn('[AppointmentReminderScheduler] Error en ciclo de recordatorios:', error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => { this.inFlight = null; });
     return this.inFlight;
   }
 
   private async execute() {
-    const client = await pool.connect();
+    let client;
     let locked = false;
     try {
+      client = await pool.connect();
       const lockResult = await client.query<{ locked: boolean }>(
         'SELECT pg_try_advisory_lock($1, $2) AS locked;',
         [SCHEDULER_LOCK_A, SCHEDULER_LOCK_B],
@@ -79,11 +83,13 @@ export class AppointmentReminderScheduler {
     } catch (error) {
       console.error('[AppointmentReminderScheduler] No se pudo procesar los recordatorios:', error instanceof Error ? error.message : String(error));
     } finally {
-      if (locked) {
-        try { await client.query('SELECT pg_advisory_unlock($1, $2);', [SCHEDULER_LOCK_A, SCHEDULER_LOCK_B]); }
-        catch (error) { console.error('[AppointmentReminderScheduler] No se pudo liberar el bloqueo del planificador.'); }
+      if (client) {
+        if (locked) {
+          try { await client.query('SELECT pg_advisory_unlock($1, $2);', [SCHEDULER_LOCK_A, SCHEDULER_LOCK_B]); }
+          catch (error) { console.error('[AppointmentReminderScheduler] No se pudo liberar el bloqueo del planificador.'); }
+        }
+        client.release();
       }
-      client.release();
     }
   }
 
@@ -188,11 +194,9 @@ export class AppointmentReminderScheduler {
         email: string;
         parent_name: string;
         patient_name: string;
-        meet_url: string | null;
       }>(
         `SELECT u.email, CONCAT(u.nombres, ' ', u.apellidos) AS parent_name,
-                CONCAT(p.nombres_paciente, ' ', p.apellidos_paciente) AS patient_name,
-                r.meet_url
+                CONCAT(p.nombres_paciente, ' ', p.apellidos_paciente) AS patient_name
          FROM public.notificacion_email_outbox outbox
          JOIN public.reservas r ON r.id_reserva = outbox.id_reserva
            AND r.fecha_hora_inicio = outbox.fecha_hora_inicio
@@ -227,7 +231,7 @@ export class AppointmentReminderScheduler {
         childName: row.patient_name,
         date,
         time,
-        meetUrl: safeGoogleMeetUrl(row.meet_url) ?? undefined,
+        portalNotice: true,
       });
       if (result.success && result.status === 'ENVIADO') {
         await client.query(

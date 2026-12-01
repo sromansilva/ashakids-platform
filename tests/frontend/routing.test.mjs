@@ -1,3 +1,4 @@
+import { routePaths } from '../../frontend/src/core/router/routeManifest.ts';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -15,17 +16,12 @@ describe('ASHAKids Frontend Routing Tests', () => {
       '/crear-contrasena',
       '/reset-password',
       '/onboarding',
-      '/especialistas',
-      '/especialidades',
       '/recursos',
       '/sobre-nosotros',
       '/nosotros',
-      '/planes',
       '/ayuda',
       '/contacto',
-      '/trabaja',
       '/ashi',
-      '/historias',
     ];
 
     for (const path of publicPaths) {
@@ -47,8 +43,6 @@ describe('ASHAKids Frontend Routing Tests', () => {
       assert.equal(getRequiredRoleForPath('/padre'), 'PADRE');
       assert.equal(getRequiredRoleForPath('/padre/pacientes'), 'PADRE');
       assert.equal(getRequiredRoleForPath('/padre/agenda'), 'PADRE');
-      assert.equal(getRequiredRoleForPath('/session/active'), 'PADRE');
-      assert.equal(getRequiredRoleForPath('/pay/history'), 'PADRE');
       assert.equal(getRequiredRoleForPath('/mundo-asha', 'PADRE'), 'PADRE');
     });
 
@@ -68,6 +62,12 @@ describe('ASHAKids Frontend Routing Tests', () => {
       assert.equal(getRequiredRoleForPath('/admin/ml'), 'ADMIN');
       assert.equal(getRequiredRoleForPath('/admin/sesion/espera/42/panel'), 'ADMIN');
       assert.equal(getRequiredRoleForPath('/admin/sesion/espera/42/meet'), 'ADMIN');
+    });
+
+    it('reserva perfil y seguridad de soporte a SOPORTE_TECNICO y protege la configuración administrativa', () => {
+      assert.equal(getRequiredRoleForPath('/soporte/config'), 'SOPORTE_TECNICO');
+      assert.equal(getRequiredRoleForPath('/admin/config'), 'ADMIN');
+      assert.ok(routePaths.includes('/soporte/config'));
     });
   });
 
@@ -96,7 +96,7 @@ describe('ASHAKids Frontend Routing Tests', () => {
     }
 
     it('Ruta pública sin sesión: debe permitir acceso', () => {
-      const result = simulateGuard({ pathname: '/especialistas', userRole: null, isAuthenticated: false });
+      const result = simulateGuard({ pathname: '/recursos', userRole: null, isAuthenticated: false });
       assert.equal(result.status, 'ALLOW_PUBLIC');
     });
 
@@ -168,8 +168,11 @@ describe('ASHAKids Frontend Routing Tests', () => {
     it('debe mapear correctamente viewToPath', () => {
       assert.equal(viewToPath('landing'), '/');
       assert.equal(viewToPath('login'), '/login');
-      assert.equal(viewToPath('public/especialistas'), '/especialistas');
+      assert.equal(viewToPath('public/recursos'), '/recursos');
       assert.equal(viewToPath('public/nosotros'), '/sobre-nosotros');
+      assert.equal(viewToPath('public/ayuda'), '/ayuda');
+      assert.equal(viewToPath('public/contacto'), '/contacto');
+      assert.equal(viewToPath('public/ashi'), '/ashi');
       assert.equal(viewToPath('padre/hijos'), '/padre/hijos');
       assert.equal(viewToPath('terapeuta/agenda'), '/terapeuta/agenda');
       assert.equal(viewToPath('admin/cuentas'), '/admin/cuentas');
@@ -181,5 +184,12 @@ describe('ASHAKids Frontend Routing Tests', () => {
       assert.equal(pathToView('/padre/perfil'), 'padre/config');
       assert.equal(pathToView('/admin/dashboard'), 'admin');
     });
+  });
+});
+
+
+describe('Rutas retiradas', () => {
+  it('no registra pagos ni rutas obsoletas retiradas', () => {
+    for (const path of ['/especialistas', '/especialidades', '/historias', '/trabaja', '/planes', '/pay', '/pay/history', '/pay/wallet', '/padre/compras', '/admin/pagos', '/admin/analiticas', '/admin/mensajes', '/admin/moderacion', '/admin/core', '/admin/reportes', '/terapeuta/ingresos', '/session', '/session/active']) assert.equal(routePaths.includes(path), false, path);
   });
 });

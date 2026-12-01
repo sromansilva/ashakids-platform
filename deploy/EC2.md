@@ -22,7 +22,7 @@ Ya en la terminal de EC2, instala Git y clona la rama que contiene el commit pub
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
-git clone -b feat/sroman https://github.com/sromansilva/ashakids-platform.git
+git clone -b main https://github.com/sromansilva/ashakids-platform.git
 cd ashakids-platform
 chmod +x scripts/deploy-ec2.sh
 ./scripts/deploy-ec2.sh
@@ -39,5 +39,11 @@ sudo docker compose --project-name ashakids-ec2 --env-file .env.ec2 --file docke
 sudo docker compose --project-name ashakids-ec2 --env-file .env.ec2 --file docker-compose.ec2.yml logs --tail=100 app caddy postgres
 curl -fsS "https://$(grep '^APP_HOST=' .env.ec2 | cut -d= -f2)/health/ready"
 ```
+
+## WhatsApp (opcional)
+
+El chatbot de WhatsApp mediante Meta Cloud API permite captar solicitudes de acceso familiar en estado `PENDIENTE`. Para activarlo en producción se requiere un dominio DNS propio con certificado SSL público (`TLS_MODE=domain`), ya que Meta exige HTTPS con nombre de host público y no acepta certificados IP de corta duración ni sin dominio.
+
+Consulta la guía detallada de configuración en [docs/WhatsApp_Meta_Setup.md](../docs/WhatsApp_Meta_Setup.md) para dar de alta la app en Meta for Developers, obtener el Phone Number ID, generar el token permanente y registrar el webhook.
 
 Antes de producción con datos reales, prueba el inicio/cierre de sesión por HTTPS, los permisos por rol, la separación de datos, y un respaldo con restauración. No guardes credenciales reales en Git ni en archivos del frontend.

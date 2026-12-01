@@ -1,6 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as argon2 from '@node-rs/argon2';
-import { loginSchema, forgotPasswordSchema } from '../dtos/auth.dto.js';
+import {
+  loginSchema,
+  forgotPasswordSchema,
+  login2faSchema,
+  verify2faSetupSchema,
+  disable2faSchema,
+} from '../dtos/auth.dto.js';
 import { authService } from '../services/auth.service.js';
 import { settings } from '../../../core/config.js';
 import { getSessionToken } from '../../../core/middleware/auth.middleware.js';
@@ -26,9 +32,113 @@ export class AuthController {
   async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const dto = loginSchema.parse(req.body);
-      const { user, token } = await authService.login(dto);
-      setSessionCookie(res, token);
-      res.json({ message: 'Inicio de sesión exitoso', token, user });
+      const result = await authService.login(dto);
+      if ('requires_2fa' in result && result.requires_2fa) {
+        res.json({
+          requires_2fa: true,
+          mfa_ticket: result.mfa_ticket,
+          message: result.message,
+          user: result.user,
+        });
+        return;
+      }
+      setSessionCookie(res, (result as { token: string }).token);
+      res.json({ message: 'Inicio de sesión exitoso', token: (result as { token: string }).token, user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async changePassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const currentPassword = typeof body.current_password === 'string' ? body.current_password : '';
+      const newPassword = typeof body.new_password === 'string' ? body.new_password : '';
+      if (!currentPassword || newPassword.length < 12 || newPassword.length > 128) {
+        res.status(400).json({ error: 'Ingresa tu contraseña actual y una nueva de 12 a 128 caracteres.' });
+        return;
+      }
+      const result = await authService.changePassword(
+        req.user.id_usuario,
+        currentPassword,
+        newPassword,
+        getSessionToken(req),
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async verify2faLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const dto = login2faSchema.parse(req.body);
+      const result = await authService.verify2faLogin(dto.mfa_ticket, dto.code);
+      setSessionCookie(res, result.token);
+      res.json({ message: 'Inicio de sesión exitoso', token: result.token, user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async get2faStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      const result = await authService.get2faStatus(req.user.id_usuario);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async setup2fa(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      const result = await authService.setup2fa(
+        req.user.id_usuario,
+        req.user.codigo_usuario || `USR${req.user.id_usuario}`,
+        typeof req.body?.password === 'string' ? req.body.password : '',
+        typeof req.body?.current_code === 'string' ? req.body.current_code : undefined
+      );
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async confirm2faSetup(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      const dto = verify2faSetupSchema.parse(req.body);
+      const result = await authService.confirm2faSetup(req.user.id_usuario, dto.code, getSessionToken(req));
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async disable2fa(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({ error: 'No autenticado' });
+        return;
+      }
+      const dto = disable2faSchema.parse(req.body);
+      const result = await authService.disable2fa(req.user.id_usuario, dto.password, dto.code);
+      res.json(result);
     } catch (err) {
       next(err);
     }
@@ -86,8 +196,7 @@ export class AuthController {
         }
       }
 
-      let mailStatus = 'NO_CONFIGURADO';
-      if (recipient) {
+      if (recipient && userFound) {
         let targetEmail = recipient;
         if (targetEmail.endsWith('@ashakids.test') && settings.GMAIL_SENDER_EMAIL) {
           targetEmail = settings.GMAIL_SENDER_EMAIL;
@@ -108,13 +217,10 @@ export class AuthController {
           console.warn('[AuthController] Error enviando correo de reseteo:', e);
           return null;
         });
-        if (mailRes?.status) mailStatus = mailRes.status;
+        void mailRes;
       }
 
-      res.json({
-        message: `Si ${dto.email || dto.codigo_usuario} está registrado, recibirá instrucciones de recuperación.`,
-        status: mailStatus,
-      });
+      res.json({ message: 'Si la cuenta está registrada, recibirás instrucciones de recuperación.' });
     } catch (err) {
       next(err);
     }
@@ -129,8 +235,8 @@ export class AuthController {
         res.status(400).json({ error: 'Token de recuperación no proporcionado.' });
         return;
       }
-      if (!newPassword || newPassword.length < 8) {
-        res.status(400).json({ error: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+      if (!newPassword || newPassword.length < 12) {
+        res.status(400).json({ error: 'La nueva contraseña debe tener al menos 12 caracteres.' });
         return;
       }
 
@@ -164,7 +270,9 @@ export class AuthController {
       });
 
       await pool.query(
-        `UPDATE usuarios SET password_hash = $1, password_change_required = false WHERE id_usuario = $2;`,
+        `UPDATE usuarios
+         SET password_hash = $1, password_change_required = false, intentos_fallidos = 0, bloqueado_hasta = NULL
+         WHERE id_usuario = $2;`,
         [newHash, user.id_usuario]
       );
 

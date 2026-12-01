@@ -8,6 +8,7 @@ import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { SessionActions } from "@/shared/presentation/components/common/SessionActions";
 import { Av } from "@/shared/presentation/components/common/Av";
+import { reservationStatusLabel } from '@/shared/domain/statusLabels';
 
 export function AdminCitas() {
   const [statusFilter, setStatusFilter] = useState("todas");
@@ -49,7 +50,7 @@ export function AdminCitas() {
       <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
         <div>
           <h2 className="text-2xl font-black text-[#1C1135] mb-1">Gestión de Citas</h2>
-          <p className="text-sm text-[#7C6F9A] font-medium">Calendario global de la plataforma · America/Lima</p>
+          <p className="text-sm text-[#7C6F9A] font-medium">Calendario global de la plataforma</p>
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
@@ -85,7 +86,7 @@ export function AdminCitas() {
           </label>
         </div>
         <div className="flex items-center justify-between flex-wrap gap-3 mt-4">
-          <p id="appointment-date-help" className="text-xs text-[#625779]">Filtra por inicio de la cita. Ambas fechas incluyen el día completo en horario de Lima.</p>
+          <p id="appointment-date-help" className="text-xs text-[#625779]">Filtra por inicio de la cita. Ambas fechas incluyen el día completo.</p>
           <Btn size="sm" variant="secondary" onClick={clearFilters}>Limpiar filtros</Btn>
         </div>
         {invalidRange && <p role="alert" className="text-sm text-red-800 mt-3">La fecha hasta debe ser igual o posterior a la fecha desde.</p>}
@@ -94,7 +95,7 @@ export function AdminCitas() {
         {statuses.map(s => (
           <button key={s} className="px-3 py-1.5 rounded-2xl text-xs font-bold capitalize transition-all"
             style={{ background: statusFilter === s ? B.violet : B.violetLight, color: statusFilter === s ? "white" : B.textMid }}
-            aria-pressed={statusFilter === s} onClick={() => setStatusFilter(s)}>{s}</button>
+            aria-pressed={statusFilter === s} onClick={() => setStatusFilter(s)}>{s === 'todas' ? 'Todas' : reservationStatusLabel(s)}</button>
         ))}
       </div>
       <div className="flex flex-col gap-3">
@@ -112,7 +113,7 @@ export function AdminCitas() {
                 </div>
                 <div className="text-xs text-[#7C6F9A] font-medium">{c.date} · {c.dur}</div>
                 <Bdg color={c.type === "Virtual" ? "violet" : "gray"}>{c.type}</Bdg>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: sc.bg, color: sc.color }}>{c.status}</span>
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: sc.bg, color: sc.color }}>{reservationStatusLabel(c.status)}</span>
                 <div className="flex gap-1 flex-wrap">
                   <Btn size="sm" variant="ghost" onClick={() => setDetail(c.id)}>Detalle</Btn>
                 </div>
