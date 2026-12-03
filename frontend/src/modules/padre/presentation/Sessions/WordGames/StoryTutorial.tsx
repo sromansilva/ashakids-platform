@@ -15,6 +15,6 @@ export function StoryTutorial({speech,muted,volume,onVolume,onMute,onBack,onStar
    <article><b>2</b><h3>Ordena<br/> la historia.</h3><Scenes ordered/><p>Coloca cada dibujo en su lugar.</p></article>
    <article><b>3</b><h3>Escucha<br/> tu historia.</h3><div className="story-book"><img src="/words/games/story-v104.webp" alt="Libro abierto con la historia de una flor"/><Volume2 className="story-book-sound" aria-hidden="true"/></div><p>¡Escucha la historia que creaste!</p></article>
   </div>
-  <div className="story-actions"><button type="button" className="story-listen" onClick={speak} disabled={muted}><Volume2/> Escuchar cómo jugar</button><button type="button" className="story-start" onClick={onStart}>¡Vamos a jugar! <ArrowRight/></button></div>
+  <div className="story-actions"><button type="button" className="story-listen" onClick={speak} disabled={muted}><Volume2/> Escuchar instrucción</button><button type="button" className="story-start" onClick={onStart}>¡Vamos a jugar! <ArrowRight/></button></div>
  </WordIslandTutorialShell></div>;
 }

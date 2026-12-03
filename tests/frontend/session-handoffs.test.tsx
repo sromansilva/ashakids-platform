@@ -36,6 +36,18 @@ const pendingRow = (id: number, word: string, transcript: string, session = 7) =
 });
 
 describe('muestras pendientes tras recargar', () => {
+  it.each(['VIRTUAL', 'PRESENCIAL'])('ofrece la muestra familiar solo en modalidad %s', async (modalidad) => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (path === '/clinica/consentimientos/3') return json({ consentido: true, estado: 'CONCEDIDO' });
+      if (path === '/sesiones/7') return json({ id_sesion: 7, cita: { modalidad } });
+      return json([]);
+    });
+    renderAs(<TherapistVoiceAIWidget sessionId={7} patientId={3} />, 'TERAPEUTA');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Grabar en este dispositivo' })).toBeEnabled());
+    if (modalidad === 'VIRTUAL') expect(await screen.findByRole('button', { name: 'Solicitar muestra en dispositivo familiar' })).toBeEnabled();
+    else await waitFor(() => expect(screen.queryByRole('button', { name: 'Solicitar muestra en dispositivo familiar' })).not.toBeInTheDocument());
+  });
   it('lista varias pendientes de la sesión con su indicador etiquetado y permite descartar una', async () => {
     const reviews: Array<{ path: string; body: string }> = [];
     vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
@@ -61,6 +73,7 @@ describe('muestras pendientes tras recargar', () => {
     await waitFor(() => expect(reviews).toHaveLength(1));
     expect(reviews[0].path).toBe('/evaluaciones-fonologicas/11/revision'.replace('/evaluaciones', '/clinica/evaluaciones'));
     expect(JSON.parse(reviews[0].body)).toMatchObject({ estado: 'DESCARTADO' });
+    expect(await screen.findByText('Muestra descartada; no se añadió al reporte.')).toBeInTheDocument();
   });
 
   it('al confirmar entrega el resultado al informe sin la hipótesis y exige observación y resultado', async () => {
@@ -113,7 +126,7 @@ describe('editor del reporte', () => {
     const incomplete = { ...emptyReport, observaciones_iniciales: 'Obs', objetivos_trabajados: 'Obj', proximos_pasos: 'Casa' };
     const view = renderAs(<ClinicalReportEditor id={5} initial={incomplete} />, 'TERAPEUTA');
     expect(screen.getByRole('button', { name: 'Firmar y publicar reporte' })).toBeDisabled();
-    expect(screen.getByRole('note', { name: 'Qué falta para firmar' })).toHaveTextContent('Elige el nivel de autosuficiencia');
+    expect(screen.getByRole('note', { name: 'Qué falta para firmar' })).toHaveTextContent('Elige el nivel de apoyo (1–5)');
     view.unmount();
 
     // Con la sesión aún en curso no se puede firmar, aunque el reporte esté completo.
@@ -166,7 +179,7 @@ describe('familia: reporte, errores y estados', () => {
     const notice = await screen.findByTestId('family-session-notice');
     await waitFor(() => expect(notice).toHaveTextContent('Graba la palabra «carro»'));
     expect(notice).toHaveTextContent('Grabar ahora');
-    expect(within(notice).getByRole('link', { name: /Entrar a la reunión/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    expect(screen.getByRole('link', { name: /Entrar a la reunión/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
     expect(screen.queryByText(/Error HTTP 404/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Un terapeuta puede iniciar un plan/)).not.toBeInTheDocument();
   });
@@ -218,7 +231,7 @@ describe('avisos a la familia', () => {
     expect(within(banner).getByRole('button', { name: /Grabar ahora/ })).toBeInTheDocument();
     expect(within(banner).getByRole('link', { name: /Entrar a la reunión/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
     expect(within(banner).queryByText('Sesión anterior')).not.toBeInTheDocument();
-    expect(paths.some((path) => /\/(citas|sesiones|tratamientos)/.test(path))).toBe(false);
+    expect(paths.some((path) => /\/(sesiones|tratamientos)/.test(path))).toBe(false); // /citas sí se consulta a propósito (FAM-03)
   });
 
   it('las notificaciones críticas llevan a la cita con la acción concreta', async () => {

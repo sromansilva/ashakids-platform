@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, MessageCircle, Repeat2, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { voiceKey } from '../gameNarrator';
 import { fluencyVoiceFiles } from './fluencyVoiceIndex';
 import { useFluencySpeech } from './useFluencySpeech';
@@ -55,12 +56,12 @@ export function EchoTutorial({ speech, onBack, onStart }: { speech: ReturnType<t
   }, [stop]);
   useEffect(() => { play(0, true); const hide = () => { if (document.hidden) stop(); }; document.addEventListener('visibilitychange', hide); return () => { stop(); document.removeEventListener('visibilitychange', hide); }; }, [play, stop]);
   return <main className="beat-tutorial turns-tutorial echo-tutorial" aria-label="Tutorial de Eco de palabras">
-    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" onClick={() => { stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div><button type="button" onClick={() => player.current ? stop() : play(0, true)}><Volume2/> Escuchar a ASHA</button></nav>
+    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" onClick={() => { stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div><SoundToggle/><button type="button" onClick={() => player.current ? stop() : play(0, true)}><Volume2/> Escuchar instrucción</button></nav>
     <header className="beat-hero turns-hero echo-hero"><span className="turns-hero-bubbles" aria-hidden="true"><i>•••</i><i>•••</i></span><div><h1>Eco de palabras<span className="turns-title-rays" aria-hidden="true"><i/><i/><i/></span></h1><p>Una frase salta de burbuja en burbuja.</p></div><img className="beat-hero-puppy" src="/illustrations/fluency-menu/puppy-turns-header.png" alt="Perrito explorador saludando"/></header>
-    <section className="beat-panel turns-panel echo-panel" aria-labelledby="echo-heading"><header className="turns-panel-top"><div className="beat-panel-heading"><span>Antes de empezar</span><h2 id="echo-heading">Así se juega: Eco de palabras</h2></div><button type="button" className="beat-listen" onClick={() => play(0, true)}><Volume2/> Escuchar instrucciones</button></header>
+    <section className="beat-panel turns-panel echo-panel" aria-labelledby="echo-heading"><header className="turns-panel-top"><div className="beat-panel-heading"><span>Antes de empezar</span><h2 id="echo-heading">Así se juega: Eco de palabras</h2></div><button type="button" className="beat-listen" onClick={() => play(0, true)}><Volume2/> Escuchar instrucción</button></header>
       <div className="turns-content echo-content"><div className="turns-scene echo-scene"><div className="echo-illustration"><img src="/illustrations/fluency-menu/puppy-turns-header.png" alt="Perrito explorador siguiendo una frase"/><div className="echo-trail" aria-hidden="true"/>{words.map((word, index) => <span key={word} className={`echo-bubble echo-bubble-${index} ${bubble === index || bubble === 3 ? 'is-lit' : ''}`}>{word}</span>)}</div><p>Sigue las burbujas y repite la frase completa.</p></div>
         <div className="beat-guide turns-guide echo-guide"><h3>{intro}</h3><ol>{steps.map((text, index) => { const Icon = icons[index]; return <li key={text}><button type="button" className={`beat-step beat-step-${index + 1} ${step === index ? 'is-speaking' : ''}`} aria-pressed={step === index} onClick={() => play(index, false)}><span className="beat-number">{index + 1}</span><span className="beat-icon" aria-hidden="true"><Icon/></span><span>{text}</span></button></li>; })}</ol></div></div>
-      {notice && <p className="turns-audio-notice" role="status">Pulsa «Escuchar a ASHA» para escuchar las instrucciones.</p>}
+      {notice && <p className="turns-audio-notice" role="status">Pulsa «Escuchar instrucción» para escuchar las instrucciones.</p>}
       <footer className="turns-footer echo-footer"><button type="button" className="beat-listen" disabled={step === 0} onClick={() => play(step - 1, false)}>Atrás</button><button type="button" className="beat-listen" disabled={step === 2} onClick={() => play(step + 1, false)}>Siguiente paso <ArrowRight/></button><button type="button" className="beat-start" onClick={() => { stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></footer>
     </section>
   </main>;

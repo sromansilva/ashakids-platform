@@ -9,7 +9,7 @@
 }
 
 .sound-forest-map {
-  --forest-ink: #29104c;
+  --forest-ink: var(--color-ink);
   position: relative;
   isolation: isolate;
   flex: 1;
@@ -19,7 +19,7 @@
   margin-inline: 0;
   overflow: hidden;
   color: var(--forest-ink);
-  font-family: 'Nunito', system-ui, sans-serif;
+  font-family: var(--font-family, 'Nunito', system-ui, sans-serif);
   background: #71d7ef;
 }
 
@@ -42,8 +42,8 @@
 }
 
 .sound-forest-map button:focus-visible {
-  outline: 4px solid #ffe03f;
-  outline-offset: 5px;
+  outline: 3px solid var(--color-orange-400);
+  outline-offset: 4px;
 }
 
 .sound-forest-back,
@@ -57,24 +57,27 @@
   gap: 10px;
   min-height: 48px;
   padding: 8px 18px;
-  border: 2px solid #ded0f4;
-  border-bottom: 5px solid #bdace1;
+  border: 2px solid var(--color-line-strong);
   border-radius: 999px;
-  background: linear-gradient(#fff, #f4edff);
-  box-shadow: inset 0 2px 0 #fff, 0 5px 12px #331c5230;
-  color: #32124e;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  color: var(--color-ink);
   font-size: clamp(14px, 1vw, 17px);
-  font-weight: 950;
+  font-weight: 700;
   cursor: pointer;
-  transition: transform .18s, box-shadow .18s;
+  transition: transform 80ms ease, box-shadow 80ms ease;
 }
 
 .sound-forest-back { left: 1.8%; }
 .sound-forest-mute { right: 1.8%; min-width: 54px; padding-inline: 16px; }
 .sound-forest-back:hover,
 .sound-forest-mute:hover {
-  transform: translateY(-3px);
-  box-shadow: inset 0 2px 0 #fff, 0 8px 14px #331c5235;
+  transform: translateY(-2px);
+}
+.sound-forest-back:active,
+.sound-forest-mute:active {
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: 0 1px 0 var(--color-line-strong);
 }
 
 .sound-forest-heading {
@@ -90,22 +93,23 @@
 
 .sound-forest-heading h1 {
   margin: 0;
-  color: #6418ca;
+  color: var(--color-violet-700);
+  font-family: var(--font-display);
   font-size: clamp(40px, 3.25vw, 60px);
-  font-weight: 1000;
-  line-height: .92;
-  letter-spacing: -.045em;
-  text-shadow: 0 5px 0 #fff, 0 -2px 0 #fff, 3px 0 #fff, -3px 0 #fff, 0 9px 0 #c6a8ef, 0 13px 8px #24133c52;
-  -webkit-text-stroke: 1px #fff;
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: -.02em;
+  text-shadow: 0 4px 0 var(--color-surface), 0 -2px 0 var(--color-surface), 2px 0 var(--color-surface), -2px 0 var(--color-surface), 0 8px 0 var(--color-violet-200);
+  -webkit-text-stroke: 1px var(--color-surface);
 }
 
 .sound-forest-heading h1 span,
 .sound-forest-heading h1 strong { display: block; }
 
 .sound-forest-heading h1 strong {
-  color: #ffcf19;
+  color: var(--color-orange-500);
   font-size: 1.1em;
-  text-shadow: 0 4px 0 #fff, 0 -2px 0 #fff, 2px 0 #fff, -2px 0 #fff, 0 8px 0 #d5a500, 0 11px 8px #32174755;
+  text-shadow: 0 4px 0 var(--color-surface), 0 -2px 0 var(--color-surface), 2px 0 var(--color-surface), -2px 0 var(--color-surface), 0 8px 0 var(--color-orange-200);
 }
 
 .sound-forest-tagline {
@@ -116,18 +120,18 @@
   width: fit-content;
   max-width: 100%;
   margin: 8px auto 0;
-  padding: 5px 17px;
-  border: 2px solid #fff;
+  padding: 6px 17px;
+  border: 2px solid var(--color-line);
   border-radius: 999px;
-  background: linear-gradient(180deg, #fffef1f2, #effaffed);
-  box-shadow: 0 4px 10px #1e3e4a24;
-  color: #32124e;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+  color: var(--color-ink);
   font-size: clamp(13px, 1.1vw, 18px);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.2;
 }
 
-.sound-forest-tagline svg { flex: 0 0 auto; color: #f2bc20; }
+.sound-forest-tagline svg { flex: 0 0 auto; color: var(--color-orange-400); }
 
 .sound-forest-ashi-wrap {
   position: absolute;
@@ -177,14 +181,14 @@
   min-height: 88px;
   margin: 0;
   padding: 12px 16px 15px;
-  border: 3px solid #e5d7ff;
+  border: 2px solid var(--color-line);
   border-radius: 44% 44% 40% 40% / 38% 38% 48% 48%;
-  background: #fffdfd;
-  box-shadow: 0 7px 14px #4b306533;
-  color: #30114f;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+  color: var(--color-ink);
   text-align: center;
   font-size: clamp(13px, .95vw, 16px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
 }
 
@@ -192,21 +196,22 @@
   content: '';
   position: absolute;
   left: 15%;
-  bottom: -13px;
+  bottom: -12px;
   width: 20px;
   height: 20px;
   transform: rotate(45deg);
-  border-right: 3px solid #e5d7ff;
-  border-bottom: 3px solid #e5d7ff;
+  border-right: 2px solid var(--color-line);
+  border-bottom: 2px solid var(--color-line);
   border-radius: 0 0 7px;
-  background: #fffdfd;
+  background: var(--color-surface);
 }
 
 .sound-forest-speech strong {
   display: block;
   margin-bottom: 3px;
+  font-family: var(--font-display);
   font-size: 1.4em;
-  font-weight: 1000;
+  font-weight: 600;
 }
 
 .sound-forest-recommendation {
@@ -223,27 +228,31 @@
   max-width: 30%;
   padding: 8px 10px 8px 16px;
   transform: translateX(-50%);
-  border: 2px solid #fff;
+  border: 2px solid var(--color-line);
   border-radius: 999px;
-  background: #fffdf4ed;
-  box-shadow: 0 5px 12px #32124e30;
-  color: #32124e;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+  color: var(--color-ink);
   font-size: clamp(13px, 1vw, 16px);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .sound-forest-recommendation button {
-  min-height: 38px;
-  padding: 6px 12px;
-  border: 0;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--color-violet-700);
   border-radius: 999px;
-  background: #6b46fe;
-  color: white;
+  background: var(--color-violet-600);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-violet-800);
+  color: var(--color-surface);
+  font-family: var(--font-display);
   font-size: inherit;
-  font-weight: 900;
+  font-weight: 600;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
 }
 
-.sound-forest-recommendation button:hover { background: #5833ea; }
+.sound-forest-recommendation button:hover { background: var(--color-violet-700); }
+.sound-forest-recommendation button:active { transform: translateY(calc(var(--press) - 2px)); box-shadow: 0 1px 0 var(--color-violet-800); }
 
 .sound-forest-zone {
   position: absolute;
@@ -282,15 +291,14 @@
   justify-content: center;
   overflow: hidden;
   padding: 2%;
-  color: #35144f;
-  font-family: 'Nunito', system-ui, sans-serif;
+  color: var(--color-ink);
+  font-family: var(--font-display);
   font-size: clamp(15px, 1.55vw, 27px);
-  font-weight: 1000;
-  line-height: 1.02;
-  letter-spacing: -.035em;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -.02em;
   text-align: center;
   text-wrap: balance;
-  text-shadow: 0 1px 1px #32124e24;
 }
 
 .sound-forest-zone-sign > span { display: block; max-width: 100%; }
@@ -308,18 +316,18 @@
   width: clamp(128px, 10.625vw, 212px);
   height: clamp(44px, 3.57vw, 66px);
   transform: translateX(-50%);
-  border: 3px solid #ffd431;
+  border: 2px solid var(--color-violet-700);
   border-radius: 999px;
-  background: linear-gradient(165deg, #a85cff 0%, #812ced 58%, #5916bd 100%);
-  box-shadow: inset 0 4px 0 #ffffff75, 0 6px 0 #948457, 0 12px 16px #2612364d;
-  color: #fff;
-  text-shadow: 0 2px 1px #3b1678;
+  background: var(--color-violet-600);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+  color: var(--color-surface);
+  font-family: var(--font-display);
   font-size: clamp(15px, 1.3vw, 22px);
-  font-weight: 1000;
-  transition: transform .2s, box-shadow .2s, filter .2s;
+  font-weight: 600;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
 }
 
-.sound-forest-zone-play svg { flex: 0 0 auto; color: #fff; }
+.sound-forest-zone-play svg { flex: 0 0 auto; color: var(--color-surface); }
 .sound-forest-zone--garden .sound-forest-zone-play { left: 48.35%; top: 55%; }
 .sound-forest-zone--station .sound-forest-zone-play { left: 51.25%; top: 65%; }
 .sound-forest-zone--echo .sound-forest-zone-play { left: 70%; top: 98.8%; }
@@ -335,34 +343,33 @@
   height: 22px;
   padding: 2px 7px;
   transform: translateX(-50%);
-  border: 1px solid #fff;
+  border: 2px solid var(--color-line);
   border-radius: 999px;
-  background: #fffdf4ed;
-  box-shadow: 0 3px 7px #29104c2c;
-  color: #32124e;
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-line);
+  color: var(--color-ink);
   font-size: 11px;
-  font-weight: 1000;
+  font-weight: 700;
   line-height: 1;
   pointer-events: none;
 }
 
 .sound-forest-zone-progress-dots { display: inline-flex; align-items: center; gap: 3px; }
-.sound-forest-zone-progress-dots > span { width: 5px; height: 5px; border: 1px solid #a997c8; border-radius: 50%; background: #eee9f6; }
-.sound-forest-zone-progress-dots > span.is-complete { border-color: #4abcae; background: #4abcae; box-shadow: 0 0 0 1px #4abcae38; }
+.sound-forest-zone-progress-dots > span { width: 5px; height: 5px; border: 1px solid var(--color-line-strong); border-radius: 50%; background: var(--color-violet-50); }
+.sound-forest-zone-progress-dots > span.is-complete { border-color: var(--color-teal-600); background: var(--color-teal-500); }
 .sound-forest-zone--garden .sound-forest-zone-progress { left: 38%; top: 73%; }
 .sound-forest-zone--station .sound-forest-zone-progress { left: 51.25%; top: 88%; }
 .sound-forest-zone--echo .sound-forest-zone-progress { left: 70%; top: 140%; }
 
 .sound-forest-zone:hover .sound-forest-zone-play,
 .sound-forest-zone:focus-visible .sound-forest-zone-play {
-  transform: translate(-50%, -4px);
-  filter: brightness(1.12);
-  box-shadow: inset 0 4px 0 #ffffff80, 0 10px 0 #948457, 0 17px 20px #2612365c, 0 0 18px #fff7a9a8;
+  transform: translate(-50%, -2px);
+  background: var(--color-violet-700);
 }
 
 .sound-forest-zone:focus-visible { outline: none; }
-.sound-forest-zone:focus-visible .sound-forest-zone-play { outline: 4px solid #fff; outline-offset: 4px; }
-.sound-forest-zone:active .sound-forest-zone-play { transform: translate(-50%, 3px) scale(.98); }
+.sound-forest-zone:focus-visible .sound-forest-zone-play { outline: 3px solid var(--color-orange-400); outline-offset: 4px; }
+.sound-forest-zone:active .sound-forest-zone-play { transform: translate(-50%, calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
 
 .sound-forest-progress {
   position: absolute;
@@ -371,10 +378,10 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  border: 4px solid #fff;
-  border-radius: 54px;
-  color: #32124e;
-  box-shadow: 0 8px 0 #c49b62, 0 12px 18px #412c3f38;
+  border: 2px solid var(--color-line);
+  border-radius: 1.5rem;
+  color: var(--color-ink);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 
 .sound-forest-progress {
@@ -382,35 +389,32 @@
   width: clamp(240px, 21vw, 370px);
   min-height: 80px;
   padding: 9px 16px;
-  border-bottom: 7px solid #d9bb77;
-  background: linear-gradient(165deg, #fff, #f7f0ff);
+  background: var(--color-surface);
 }
 
 .sound-forest-progress-star {
   flex: 0 0 auto;
-  color: #ffd431;
-  filter: drop-shadow(0 2px 0 #d59b15);
+  color: var(--color-orange-400);
 }
 
 .sound-forest-progress-copy { flex: 1 1 auto; min-width: 0; line-height: 1.1; }
-.sound-forest-progress-copy > strong { display: block; font-size: clamp(17px, 1.25vw, 21px); font-weight: 1000; }
-.sound-forest-progress-copy > span { display: block; margin-top: 2px; color: #756887; font-size: clamp(13px, .95vw, 16px); font-weight: 800; }
+.sound-forest-progress-copy > strong { display: block; font-size: clamp(17px, 1.25vw, 21px); font-weight: 700; }
+.sound-forest-progress-copy > span { display: block; margin-top: 2px; color: var(--color-ink-2); font-size: clamp(13px, .95vw, 16px); font-weight: 600; }
 
 .sound-forest-progress-track {
   height: 12px;
   margin-top: 6px;
   overflow: hidden;
-  border: 2px solid #d4c5ed;
+  border: 2px solid var(--color-line);
   border-radius: 999px;
-  background: #ede8f8;
-  box-shadow: inset 0 2px 3px #38234a19;
+  background: var(--color-violet-100);
 }
 
 .sound-forest-progress-track > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #9e5dff, #6b35d7);
+  background: var(--color-orange-500);
   transition: width .35s ease;
 }
 

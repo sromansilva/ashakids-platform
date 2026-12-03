@@ -9,7 +9,7 @@ it('narra y destaca los pasos sin iniciar una actividad de prueba', () => {
   render(<RhymeTutorial speech={speech} muted={false} volume={0.7} onVolume={() => {}} onMute={() => {}} onBack={() => {}} onStart={onStart}/>);
   expect(screen.getByText('¿Cómo se juega?')).toBeInTheDocument();
   expect(screen.queryByText(/puntuación|aciertos|nivel/i)).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Escuchar cómo jugar/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Escuchar instrucción/i }));
   expect(speech.speak).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Escucha con atención.').closest('article')).toHaveClass('is-active');
   const progress = vi.mocked(speech.speak).mock.calls[0][2]!;

@@ -116,13 +116,13 @@ export function SoundStationScreen({
           aria-hidden="true"
         />
 
-        <button type="button" className="sound-station-back" onClick={onBack}>
-          <ArrowLeft size={20} aria-hidden="true" /> Volver al mapa
+        <button type="button" className="sound-station-back" onClick={onBack} aria-label="Volver al mapa del taller">
+          <ArrowLeft size={20} aria-hidden="true" /> <span>Volver al mapa del taller</span>
         </button>
         <div className="sound-station-audio-control">
-          <button type="button" aria-pressed={!muted} aria-label={muted ? 'Activar sonido' : 'Silenciar'} onClick={onToggleMuted}>
+          <button type="button" aria-pressed={!muted} aria-label={muted ? 'Sonido desactivado' : 'Sonido activado'} onClick={onToggleMuted}>
             {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-            <span>Sonido: {muted ? 'Silenciado' : 'Activado'}</span>
+            <span>Sonido {muted ? 'desactivado' : 'activado'}</span>
           </button>
           <label>Volumen <input aria-label="Volumen general" type="range" min="0" max="100" step="5" value={Math.round(volume * 100)} onChange={(event) => onVolumeChange(Number(event.target.value) / 100)} /> <span>{Math.round(volume * 100)}%</span></label>
         </div>
@@ -177,7 +177,7 @@ export function SoundStationScreen({
         </footer>
 
         {practiceState !== 'idle' && <p className={`sound-station-save sound-station-save--${practiceState}`} role={practiceState === 'error' ? 'alert' : 'status'}>
-          {practiceState === 'saving' ? 'Guardando tu participación…' : practiceState === 'saved' ? 'Tu participación quedó guardada.' : 'No se pudo guardar el progreso.'}
+          {practiceState === 'saving' ? 'Guardando…' : practiceState === 'saved' ? 'Participación registrada.' : 'No se pudo guardar el progreso.'}
           {practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}
         </p>}
         {muted && <span className="sound-station-sr" role="status">El sonido está silenciado.</span>}

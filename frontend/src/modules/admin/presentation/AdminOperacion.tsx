@@ -10,7 +10,6 @@ import {
   Inbox,
   Send,
   History,
-  ShieldCheck,
 } from 'lucide-react';
 import { View } from '@/shared/domain/types/navigation';
 import { incidenciasService, Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
@@ -18,6 +17,11 @@ import { IncidentForm } from '@/shared/presentation/components/common/IncidentFo
 import { IncidentsTable } from '@/shared/presentation/components/common/IncidentsTable';
 import { IncidentDateRangeFilter } from '@/shared/presentation/components/common/IncidentDateRangeFilter';
 import { AdminOperacionTable } from './AdminOperacionTable';
+import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Crd } from '@/shared/presentation/components/common/Crd';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
+import { StateView } from '@/shared/presentation/components/common/StateView';
 
 type FilterEstado = 'TODAS' | 'RECIBIDA' | 'EN ATENCIÓN' | 'RESUELTA';
 type FilterRol = 'TODOS' | 'PADRE' | 'TERAPEUTA';
@@ -27,6 +31,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
   const [items, setItems] = useState<any[]>([]);
   const [enviadas, setEnviadas] = useState<Incidencia[]>([]);
   const [loadingEnviadas, setLoadingEnviadas] = useState(false);
+  const [errorEnviadas, setErrorEnviadas] = useState(false);
 
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -86,6 +91,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
   // Cargar solicitudes que admin envió a Soporte Técnico
   const loadEnviadas = () => {
     setLoadingEnviadas(true);
+    setErrorEnviadas(false);
     incidenciasService
       .misIncidencias()
       .then((res) => {
@@ -94,6 +100,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       .catch((err) => {
         console.warn('[AdminOperacion] Error cargando enviadas:', err);
         setEnviadas([]);
+        setErrorEnviadas(true);
       })
       .finally(() => setLoadingEnviadas(false));
   };
@@ -184,6 +191,8 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
     ['RESUELTA', 'SOLUCIONADA', 'ATENDIDA'].includes(i.estado)
   ).length;
 
+  const kpiReady = !loading && !error;
+
   const filteredItems = items.filter((i) => {
     if (filterEstado === 'RECIBIDA') {
       // Únicamente incidencias reportadas al área de administración
@@ -229,47 +238,33 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
   });
 
   return (
-    <section className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-[#1C1135]" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      {/* Hero Welcome Banner */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E5F4] shadow-xs mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="max-w-xl z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-100 text-[#6B46FE] text-xs font-black mb-2">
-            <ShieldCheck size={14} /> Panel Administrativo
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1C1135] tracking-tight">Incidencias y Soporte</h1>
-          <p className="text-sm sm:text-base text-[#615274] mt-2 font-medium">
-            Gestión de solicitudes administrativas recibidas de familias y terapeutas, y reporte directo a Soporte Técnico.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4 z-10">
-          <button
+    <PageShell>
+      <PageHeader
+        eyebrow="Administración"
+        title="Incidencias y soporte"
+        description="Atiende las incidencias que envían familias y terapeutas, y reporta problemas técnicos al equipo de Soporte Técnico. No es la agenda de citas ni de sesiones."
+        actions={
+          <Btn
+            variant="primary"
+            size="md"
             onClick={() => setReload((v) => v + 1)}
             disabled={loading || saving !== null}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-bold text-sm shadow-md shadow-violet-200 transition-all active:scale-[.98] cursor-pointer"
           >
             <RotateCw size={16} className={loading ? 'animate-spin' : ''} />
             Actualizar
-          </button>
-          <div className="hidden md:block w-48 shrink-0">
-            <img
-              src="/illustrations/ashi-hero-v1.png"
-              alt="Robot soporte"
-              className="w-full h-auto object-contain max-h-36 drop-shadow-md select-none"
-            />
-          </div>
-        </div>
-      </div>
+          </Btn>
+        }
+      />
 
       {/* Navegación de 3 Pestañas de Administración */}
-      <div className="flex items-center gap-2 mb-6 bg-white p-1.5 rounded-2xl border border-[#E8E5F4] shadow-2xs w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-line w-fit max-w-full">
         <button
           type="button"
           onClick={() => setAdminTab('RECIBIDAS')}
-          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             adminTab === 'RECIBIDAS'
-              ? 'bg-[#6B46FE] text-white shadow-xs'
-              : 'text-[#615274] hover:bg-[#F0EEF8]'
+              ? 'bg-violet-600 text-white asha-press asha-press-violet'
+              : 'text-ink-2 hover:bg-violet-50'
           }`}
         >
           <Inbox size={15} /> Incidencias recibidas ({items.length})
@@ -277,24 +272,24 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
         <button
           type="button"
           onClick={() => setAdminTab('ENVIAR')}
-          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             adminTab === 'ENVIAR'
-              ? 'bg-[#6B46FE] text-white shadow-xs'
-              : 'text-[#615274] hover:bg-[#F0EEF8]'
+              ? 'bg-violet-600 text-white asha-press asha-press-violet'
+              : 'text-ink-2 hover:bg-violet-50'
           }`}
         >
-          <Send size={15} /> Enviar incidencia a Soporte Técnico
+          <Send size={15} /> Reportar a Soporte Técnico
         </button>
         <button
           type="button"
           onClick={() => setAdminTab('HISTORIAL')}
-          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-black transition-all ${
+          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             adminTab === 'HISTORIAL'
-              ? 'bg-[#6B46FE] text-white shadow-xs'
-              : 'text-[#615274] hover:bg-[#F0EEF8]'
+              ? 'bg-violet-600 text-white asha-press asha-press-violet'
+              : 'text-ink-2 hover:bg-violet-50'
           }`}
         >
-          <History size={15} /> Mis solicitudes enviadas {enviadas.length > 0 ? `(${enviadas.length})` : ''}
+          <History size={15} /> Reportes que envié a Soporte {enviadas.length > 0 ? `(${enviadas.length})` : ''}
         </button>
       </div>
 
@@ -302,42 +297,45 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       {adminTab === 'RECIBIDAS' && (
         <>
           {/* KPI Cards Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <div className="bg-white rounded-2xl p-5 border border-[#E8E5F4] shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#F3E8FF] text-[#6B46FE] flex items-center justify-center shrink-0">
-                <FileText size={22} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#615274]">Recibidas (Administración)</p>
-                <p className="text-3xl font-black text-[#1C1135] mt-0.5 tabular-nums">{countRecibidas}</p>
-              </div>
-            </div>
+          <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Crd tone="violet" className="p-3.5 sm:p-4 flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-white/80 text-violet-600 flex items-center justify-center shrink-0">
+                  <FileText size={20} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink-2 truncate">Nuevas para Administración</p>
+                  <p className="font-display text-2xl font-semibold text-violet-800 tabular-nums">{kpiReady ? countRecibidas : '—'}</p>
+                </div>
+              </Crd>
 
-            <div className="bg-white rounded-2xl p-5 border border-[#E8E5F4] shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFF4E5] text-[#FF8A00] flex items-center justify-center shrink-0">
-                <Clock size={22} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#615274]">En atención</p>
-                <p className="text-3xl font-black text-[#1C1135] mt-0.5 tabular-nums">{countEnRevision}</p>
-              </div>
-            </div>
+              <Crd tone="orange" className="p-3.5 sm:p-4 flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-white/80 text-orange-500 flex items-center justify-center shrink-0">
+                  <Clock size={20} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink-2 truncate">En atención (todas las áreas)</p>
+                  <p className="font-display text-2xl font-semibold text-orange-800 tabular-nums">{kpiReady ? countEnRevision : '—'}</p>
+                </div>
+              </Crd>
 
-            <div className="bg-white rounded-2xl p-5 border border-[#E8E5F4] shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#E6FFFA] text-[#00A389] flex items-center justify-center shrink-0">
-                <CheckCircle2 size={22} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#615274]">Resueltas</p>
-                <p className="text-3xl font-black text-[#1C1135] mt-0.5 tabular-nums">{countResueltas}</p>
-              </div>
+              <Crd tone="teal" className="p-3.5 sm:p-4 flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-white/80 text-teal-600 flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={20} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink-2 truncate">Resueltas (todas las áreas)</p>
+                  <p className="font-display text-2xl font-semibold text-teal-800 tabular-nums">{kpiReady ? countResueltas : '—'}</p>
+                </div>
+              </Crd>
             </div>
+            <p className="text-xs font-medium text-ink-3">Estas cifras cuentan las incidencias ya cargadas y no cambian con los filtros de abajo. «Nuevas para Administración» solo incluye las dirigidas a esta área; «En atención» y «Resueltas» incluyen todas las áreas.</p>
           </div>
 
           {/* Filters and Search Bar */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
             {/* Status Filter Pills */}
-            <div className="grid w-4/5 grid-cols-2 sm:flex sm:w-fit rounded-2xl border border-[#E8E5F4] bg-white p-1 gap-1 shadow-sm shrink-0">
+            <div className="grid w-full grid-cols-2 sm:flex sm:w-fit rounded-2xl border-2 border-line bg-white p-1 gap-1 shrink-0">
               {(
                 [
                   { key: 'TODAS', label: 'Todas' },
@@ -349,10 +347,10 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
                 <button
                   key={tab.key}
                   onClick={() => setFilterEstado(tab.key)}
-                  className={`w-full min-w-0 sm:w-auto text-center px-1 sm:px-5 py-2 rounded-xl text-xs sm:text-sm leading-tight font-extrabold transition-all cursor-pointer ${
+                  className={`w-full min-h-11 min-w-0 sm:w-auto text-center px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm leading-tight font-extrabold transition-all cursor-pointer ${
                     filterEstado === tab.key
-                      ? 'bg-[#6B46FE] text-white shadow-md shadow-violet-200'
-                      : 'text-[#615274] hover:bg-violet-50 hover:text-[#6B46FE]'
+                      ? 'bg-violet-600 text-white asha-press asha-press-violet'
+                      : 'text-ink-2 hover:bg-violet-50 hover:text-violet-700'
                   }`}
                 >
                   {tab.label}
@@ -360,16 +358,16 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
               ))}
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl justify-end">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 flex-1 xl:justify-end">
               {/* Search box */}
-              <div className="flex-1 w-full flex items-center gap-2 bg-white border border-[#E8E5F4] rounded-2xl px-4 py-2.5 shadow-2xs">
-                <Search size={17} className="text-[#8C82A8] shrink-0" />
+              <div className="flex-1 min-w-[180px] min-h-11 flex items-center gap-2 bg-white border-2 border-line rounded-2xl px-3.5 py-2 focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-100">
+                <Search size={16} className="text-ink-4 shrink-0" />
                 <input
                   aria-label="Buscar incidencia"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar incidencia..."
-                  className="flex-1 bg-transparent text-sm font-medium text-[#1C1135] placeholder-[#8C82A8] outline-none"
+                  className="flex-1 min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-ink-4 outline-none"
                 />
               </div>
 
@@ -388,7 +386,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
                 aria-label="Filtrar por área"
                 value={filterArea}
                 onChange={(e) => setFilterArea(e.target.value)}
-                className="rounded-2xl border border-[#E8E5F4] bg-white px-4 py-2.5 text-sm font-bold text-[#1C1135] shadow-2xs"
+                className="min-h-11 rounded-2xl border-2 border-line bg-white px-3.5 py-2 text-sm font-bold text-ink focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:border-violet-500"
               >
                 <option value="TODAS">Todas las áreas</option>
                 <option value="ADMINISTRACION">Administración</option>
@@ -401,24 +399,22 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
                   aria-label="Filtrar por rol"
                   value={filterRol}
                   onChange={(e) => setFilterRol(e.target.value as FilterRol)}
-                  className="w-full appearance-none bg-white border border-[#E8E5F4] rounded-2xl px-4 py-2.5 pr-9 text-sm font-bold text-[#1C1135] shadow-2xs cursor-pointer outline-none"
+                  className="w-full min-h-11 appearance-none bg-white border-2 border-line rounded-2xl px-3.5 py-2 pr-9 text-sm font-bold text-ink cursor-pointer outline-none focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:border-violet-500"
                 >
                   <option value="TODOS">Todos los roles</option>
-                  <option value="PADRE">Padre de familia</option>
+                  <option value="PADRE">Familia</option>
                   <option value="TERAPEUTA">Terapeuta</option>
                 </select>
-                <ChevronDown size={16} className="absolute right-3.5 top-3.5 text-[#8C82A8] pointer-events-none" />
+                <ChevronDown size={16} className="absolute right-3 top-3.5 text-ink-4 pointer-events-none" />
               </div>
             </div>
           </div>
 
-          {error && (
-            <div role="alert" className="rounded-2xl bg-red-50 border border-red-200 p-5 mb-6 text-red-900 font-bold">
-              {error} <button type="button" onClick={() => setReload((v) => v + 1)} className="underline">Reintentar</button>
-            </div>
-          )}
-
-          {/* Incidencias Table Subcomponent */}
+          {error ? (
+            <StateView variant="error" message="No pudimos cargar las incidencias. Intenta nuevamente." onRetry={() => setReload((v) => v + 1)} />
+          ) : loading && items.length === 0 ? (
+            <StateView variant="loading" text="Cargando incidencias…" />
+          ) : (
           <AdminOperacionTable
             items={sortedItems}
             allItems={items}
@@ -432,9 +428,10 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
             sortOrder={sortOrder}
             onToggleSort={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
           />
+          )}
 
           {/* Bottom informational callout */}
-          <div className="p-4 rounded-2xl bg-violet-50/70 border border-violet-100 flex items-center gap-3 text-sm text-[#6B46FE] font-bold">
+          <div className="px-4 py-3 rounded-2xl bg-violet-50 border border-violet-200 flex items-center gap-3 text-sm text-violet-700 font-bold">
             <Info size={18} className="shrink-0" />
             <span>Selecciona una incidencia para revisar el detalle y actualizar su estado.</span>
           </div>
@@ -447,8 +444,8 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
           <IncidentForm
             role="ADMIN"
             submitButtonText="Enviar a soporte técnico"
-            title="Enviar reporte a Soporte Técnico"
-            subtitle="Registra anomalías en la infraestructura, fallos de guardado o problemas técnicos de la plataforma."
+            title="Reportar un problema a Soporte Técnico"
+            subtitle="Cuéntanos qué falla en la plataforma, por ejemplo algo que no se guarda o una pantalla que no carga."
             onSuccess={() => {
               loadEnviadas();
             }}
@@ -459,23 +456,27 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       {/* Pestaña 3: HISTORIAL DE SOLICITUDES ENVIADAS POR ADMIN */}
       {adminTab === 'HISTORIAL' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-[#E8E5F4] p-5 shadow-2xs">
-            <h2 className="text-base font-black text-[#1C1135]">Solicitudes enviadas a Soporte Técnico</h2>
-            <p className="text-xs text-[#6B5E8A] font-medium mt-0.5">
-              Historial de incidencias técnicas remitidas por administración hacia el equipo de soporte.
+          <Crd className="p-5">
+            <h2 className="font-display text-base font-semibold text-ink">Reportes enviados a Soporte Técnico</h2>
+            <p className="text-xs text-ink-2 font-medium mt-0.5">
+              Historial de los problemas técnicos que Administración reportó al equipo de soporte.
             </p>
-          </div>
+          </Crd>
 
-          <IncidentsTable
-            items={enviadas}
-            loading={loadingEnviadas}
-            onRefresh={loadEnviadas}
-            canUpdateStatus={false}
-            isReceivedView={false}
-            emptyMessage="Administración no ha emitido solicitudes a Soporte Técnico."
-          />
+          {errorEnviadas ? (
+            <StateView variant="error" message="No se pudo cargar el historial. Intenta nuevamente." onRetry={loadEnviadas} />
+          ) : (
+            <IncidentsTable
+              items={enviadas}
+              loading={loadingEnviadas}
+              onRefresh={loadEnviadas}
+              canUpdateStatus={false}
+              isReceivedView={false}
+              emptyMessage="Aún no has enviado reportes a Soporte Técnico."
+            />
+          )}
         </div>
       )}
-    </section>
+    </PageShell>
   );
 }

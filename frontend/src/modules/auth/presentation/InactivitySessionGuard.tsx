@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Clock, LogOut, ArrowRight, ShieldAlert } from 'lucide-react';
 import { authService } from '@/modules/auth/infrastructure/authService';
 import { useAuth } from '@/modules/auth/application/useAuth';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 
 // Configuración por defecto: 5 minutos de inactividad (al minuto 4 sale el modal de advertencia durante 60s)
 const DEFAULT_TIMEOUT_SEC = 5 * 60;
@@ -169,82 +170,82 @@ export const InactivitySessionGuard: React.FC = () => {
       aria-modal="true"
       aria-labelledby="inactivity-modal-title"
       aria-describedby="inactivity-modal-desc"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm"
     >
-      <div className="relative bg-white w-full max-w-md rounded-3xl shadow-2xl border border-[#E8E5F4] flex flex-col p-6 sm:p-8 text-center animate-in zoom-in-95 duration-200">
+      <div className="asha-card relative w-full max-w-md rounded-3xl flex flex-col p-6 sm:p-8 text-center">
         {/* Ilustración de Ashi e Ícono */}
         <div className="flex flex-col items-center mb-4">
           <div className="relative">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EDE9FE] flex items-center justify-center p-2 shadow-inner">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-violet-100 flex items-center justify-center p-2">
               <img
                 src="/illustrations/ashi-hero-v1.png"
                 alt="Ashi preguntando si sigues ahí"
-                className="w-full h-full object-contain drop-shadow-sm"
+                className="w-full h-full object-contain"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = '/illustrations/family-ashi-wave-v88.png';
                 }}
               />
             </div>
-            <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#6B46FE] text-white flex items-center justify-center shadow-md animate-pulse">
+            <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-violet-600 text-white flex items-center justify-center">
               <Clock size={16} />
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-black uppercase tracking-wider mt-3">
-            <ShieldAlert size={14} className="text-amber-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warn-soft text-warn-ink border border-warn/30 text-xs font-extrabold mt-3">
+            <ShieldAlert size={14} className="text-warn-ink" />
             Inactividad detectada
           </span>
         </div>
 
         {/* Textos Principales */}
-        <h2 id="inactivity-modal-title" className="text-2xl font-black text-[#1C1135] tracking-tight">
+        <h2 id="inactivity-modal-title" className="font-display text-2xl font-semibold text-ink tracking-tight">
           ¿Sigues ahí?
         </h2>
 
-        <p id="inactivity-modal-desc" className="text-sm font-semibold text-[#615274] mt-2 leading-relaxed">
+        <p id="inactivity-modal-desc" className="text-sm font-semibold text-ink-2 mt-2 leading-relaxed">
           Por motivos de seguridad y para proteger la información del paciente, tu sesión se cerrará automáticamente en:
         </p>
 
         {/* Contador y Barra de Progreso */}
-        <div className="my-5 p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
+        <div className="my-5 p-4 rounded-2xl bg-surface-2 border border-line">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <span className="text-3xl font-black text-[#6B46FE] font-mono">
+            <span className="text-3xl font-black text-violet-600 font-display">
               {secondsRemaining}s
             </span>
           </div>
-          <div className="w-full bg-[#E8E5F4] h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-line h-2 rounded-full overflow-hidden">
             <div
               className={`h-full transition-all duration-1000 ${
-                secondsRemaining <= 15 ? 'bg-red-500' : 'bg-[#6B46FE]'
+                secondsRemaining <= 15 ? 'bg-danger' : 'bg-violet-600'
               }`}
               style={{ width: `${progressPercentage}%` }}
             />
           </div>
-          <span className="text-xs font-bold text-[#9E95B7] mt-2 block">
+          <span className="text-xs font-bold text-ink-3 mt-2 block">
             {secondsRemaining <= 15 ? '¡Cierre de sesión inminente!' : 'Haz clic en continuar para seguir trabajando'}
           </span>
         </div>
 
         {/* Botones de Acción */}
         <div className="flex flex-col sm:flex-row gap-2.5 mt-1">
-          <button
+          <Btn
             type="button"
             onClick={handleStayActive}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-bold text-sm shadow-sm hover:shadow-md transition-all cursor-pointer"
+            className="flex-1"
           >
             <span>¡Sigo aquí!</span>
             <ArrowRight size={16} />
-          </button>
+          </Btn>
 
-          <button
+          <Btn
             type="button"
+            variant="danger"
             onClick={handleManualLogout}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#F8F7FC] hover:bg-red-50 text-[#615274] hover:text-red-600 border border-[#E8E5F4] hover:border-red-200 font-bold text-sm transition-colors cursor-pointer"
           >
             <LogOut size={16} />
             <span>Cerrar sesión</span>
-          </button>
+          </Btn>
         </div>
       </div>
     </div>

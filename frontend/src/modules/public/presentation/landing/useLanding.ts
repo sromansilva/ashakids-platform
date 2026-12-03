@@ -51,8 +51,8 @@ const steps = [
     {
       n: "01",
       icon: "📝",
-      title: "Crea tu cuenta",
-      desc: "Regístrate en minutos y recibe tu código ASHA para acceder a la plataforma.",
+      title: "Solicita acceso",
+      desc: "Escríbenos por WhatsApp. Administración revisará tu solicitud y, si la aprueba, creará tu cuenta y te enviará un enlace temporal para activar tu acceso.",
     },
     {
       n: "02",
@@ -63,31 +63,25 @@ const steps = [
     {
       n: "03",
       icon: "🎯",
-      title: "Reserva y conecta",
-      desc: "Agenda sesiones virtuales. Comienza el camino hacia el desarrollo.",
+      title: "Agenda tu cita y conecta",
+      desc: "Agenda citas virtuales y comienza el camino hacia el desarrollo.",
     },
   ];
-const testimonials = [
+const familyJourney = [
     {
-      name: "Valeria M.",
-      child: "Mamá de Lucas, 6 años",
-      text: "Poder agendar las sesiones desde el panel y ver las notas del terapeuta después de cada cita nos ayudó a mantenernos organizados y saber en qué actividades enfocarnos en casa.",
-      av: "VM",
-      color: B.violet,
+      step: "01",
+      title: "Agenda desde tu panel",
+      desc: "Elige al especialista y el horario disponible para programar la cita virtual de tu hijo sin llamadas.",
     },
     {
-      name: "Diego R.",
-      child: "Papá de Emma, 4 años",
-      text: "Las actividades del módulo Mundo ASHA le dan a Emma una rutina de práctica entre sesiones. Nos resulta útil poder comunicarnos con la terapeuta directamente por la plataforma.",
-      av: "DR",
-      color: B.teal,
+      step: "02",
+      title: "Conecta por Google Meet",
+      desc: "Cuando el terapeuta inicia la sesión, el enlace se habilita en tu portal y luego puedes revisar el reporte clínico.",
     },
     {
-      name: "Carolina P.",
-      child: "Mamá de Nico, 8 años",
-      text: "La agenda virtual nos facilita coordinar horarios sin llamadas de ida y vuelta. El historial de sesiones nos ayuda a recordar qué trabajó el terapeuta en cada cita.",
-      av: "CP",
-      color: "#EC4899",
+      step: "03",
+      title: "Practica en Mundo ASHA",
+      desc: "Acompaña a tu hijo entre sesiones con los juegos asignados por su terapeuta según su plan.",
     },
   ];
 const faqs = [
@@ -97,7 +91,7 @@ const faqs = [
     },
     {
       q: "¿Cómo funcionan las sesiones virtuales?",
-      a: "Las sesiones virtuales se realizan vía Google Meet con enlace generado automáticamente. AshaKids registra la cita y los reportes clínicos.",
+      a: "Las sesiones virtuales se realizan por Google Meet. El enlace estará disponible en tu cuenta cuando el terapeuta inicie la sesión. AshaKids registra la cita y los reportes clínicos.",
     },
     {
       q: "¿Cuántas sesiones necesita mi hijo?",
@@ -114,5 +108,5 @@ const faqs = [
   ];
 return { go, faqOpen, setFaqOpen, email, setEmail, newsletterConsent, setNewsletterConsent,
   newsletterSubmitting, newsletterMessage, newsletterError, submitNewsletter,
-  services, steps, testimonials, faqs };
+  services, steps, familyJourney, faqs };
 }

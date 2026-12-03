@@ -91,10 +91,10 @@ export function AudioDecibelMeter({
   };
 
   const getStatusColor = () => {
-    if (!recording) return 'text-[#9E95B7]';
-    if (decibels < VOICE_MIN_DB) return 'text-[#615274]';
-    if (decibels <= 72) return 'text-emerald-700 font-bold';
-    return 'text-amber-700 font-bold';
+    if (!recording) return 'text-ink-3';
+    if (decibels < VOICE_MIN_DB) return 'text-ink-2';
+    if (decibels <= 72) return 'text-ok-ink font-bold';
+    return 'text-warn-ink font-bold';
   };
 
   const barsCount = 10;
@@ -107,21 +107,21 @@ export function AudioDecibelMeter({
       aria-valuenow={decibels}
       aria-valuemin={30}
       aria-valuemax={85}
-      className={`rounded-xl border border-violet-100 bg-[#F8F7FC] p-3 transition-colors ${className}`}
+      className={`rounded-2xl border-2 border-line bg-surface-2 p-3 transition-colors ${className}`}
     >
       <div className="flex items-center justify-between text-xs">
-        <span className="flex items-center gap-1.5 font-bold text-[#1C1135]">
+        <span className="flex items-center gap-1.5 font-bold text-ink">
           {recording ? (
             <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-danger" />
             </span>
           ) : (
-            <Volume2 size={13} className="text-[#9E95B7]" />
+            <Volume2 size={13} className="text-ink-4" />
           )}
           {label}
         </span>
-        <span className="font-mono text-[11px] font-semibold text-[#615274]">
+        <span className="font-mono text-[11px] font-semibold text-ink-2">
           {recording ? `~${decibels} dB` : '-- dB'}
         </span>
       </div>
@@ -129,11 +129,11 @@ export function AudioDecibelMeter({
       <div className="mt-2 flex items-center gap-1">
         {Array.from({ length: barsCount }).map((_, index) => {
           const isActive = recording && index < activeBars;
-          let barBg = 'bg-[#E8E5F4]';
+          let barBg = 'bg-line';
           if (isActive) {
-            if (index < 7) barBg = 'bg-emerald-500';
+            if (index < 7) barBg = 'bg-ok';
             else if (index < 9) barBg = 'bg-violet-600';
-            else barBg = 'bg-amber-500';
+            else barBg = 'bg-warn';
           }
           return (
             <div

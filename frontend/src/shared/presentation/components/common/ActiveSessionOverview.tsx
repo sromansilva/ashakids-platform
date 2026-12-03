@@ -15,17 +15,14 @@ function formatDuration(milliseconds: number) {
 }
 
 /**
- * Tiempo programado restante de una sesión en curso. Si arrancó antes de la hora programada,
- * la duración programada corre desde el inicio real; nunca devuelve más que esa duración.
+ * Tiempo restante hasta el fin reservado, incluso si la sesión comenzó antes.
  */
-export function remainingScheduledTime({ start, end, now, realStart }: { start: number; end: number; now: number; realStart: number }):
+export function remainingScheduledTime({ start, end, now }: { start: number; end: number; now: number; realStart: number }):
   { kind: 'running'; ms: number } | { kind: 'ended' } | { kind: 'unknown' } {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return { kind: 'unknown' };
-  const duration = end - start;
-  const deadline = Number.isFinite(realStart) && realStart < start ? realStart + duration : end;
-  const ms = deadline - now;
+  const ms = end - now;
   if (ms <= 0) return { kind: 'ended' };
-  return ms > duration ? { kind: 'unknown' } : { kind: 'running', ms };
+  return { kind: 'running', ms };
 }
 
 function formatAppointmentTime(value: string, options: Intl.DateTimeFormatOptions) {
@@ -39,16 +36,18 @@ export function ActiveSessionOverview({
   appointment,
   session,
   now,
+  compact = false,
 }: {
   appointment: Appointment;
   session?: Session;
   now: number;
+  compact?: boolean;
 }) {
   const start = Date.parse(appointment.fecha_hora_inicio);
   const end = Date.parse(appointment.fecha_hora_fin);
   const isInProgress = session?.estado_sesion === 'EN_CURSO';
   const isUpcoming = Number.isFinite(start) && now < start;
-  const countdownLabel = isInProgress ? 'Tiempo programado restante' : 'Inicio en';
+  const countdownLabel = isInProgress ? 'Hasta el fin de la cita' : 'Inicio en';
   const countdown = isInProgress ? remainingScheduledTime({ start, end, now, realStart: Date.parse(session?.fecha_hora_inicio_real ?? '') }) : null;
   const upcomingCountdown = isUpcoming ? formatDuration(start - now) : null;
   const statusText = isInProgress
@@ -62,22 +61,25 @@ export function ActiveSessionOverview({
     : appointment.tipo_cita === 'INTRODUCTORIA' ? 'Sesión introductoria' : 'Sesión de terapia';
 
   return (
-    <section className="grid gap-3 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4" aria-label="Información de la sesión">
-      <div className="flex min-w-0 items-center gap-3 rounded-xl bg-[#F8F7FC] p-3">
-        <UserRound size={18} className="shrink-0 text-violet-700" />
-        <div className="min-w-0"><p className="text-[11px] font-bold text-[#615274]">Paciente</p><p className="truncate text-sm font-extrabold text-[#1C1135]">{appointment.paciente_nombre}</p></div>
+    <section
+      className={`asha-card grid min-w-0 gap-2.5 p-3.5 ${compact ? 'grid-cols-1 sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4'}`}
+      aria-label="Información de la sesión"
+    >
+      <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-surface-2 px-3 py-2.5">
+        <UserRound size={16} className="shrink-0 text-violet-700" />
+        <div className="min-w-0"><p className="text-[11px] font-bold text-ink-2">Paciente</p><p className="truncate text-sm font-extrabold text-ink">{appointment.paciente_nombre}</p></div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl bg-[#F8F7FC] p-3">
-        <UserRound size={18} className="shrink-0 text-violet-700" />
-        <div className="min-w-0"><p className="text-[11px] font-bold text-[#615274]">Terapeuta</p><p className="truncate text-sm font-extrabold text-[#1C1135]">{appointment.terapeuta_nombre}</p></div>
+      <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-surface-2 px-3 py-2.5">
+        <UserRound size={16} className="shrink-0 text-violet-700" />
+        <div className="min-w-0"><p className="text-[11px] font-bold text-ink-2">Terapeuta</p><p className="truncate text-sm font-extrabold text-ink">{appointment.terapeuta_nombre}</p></div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl bg-[#F8F7FC] p-3">
-        <CalendarClock size={18} className="shrink-0 text-violet-700" />
-        <div className="min-w-0"><p className="text-[11px] font-bold text-[#615274]">{sessionLabel}</p><p className="truncate text-sm font-extrabold text-[#1C1135]">{formatAppointmentTime(appointment.fecha_hora_inicio, { dateStyle: 'medium', timeStyle: 'short' })}</p></div>
+      <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-surface-2 px-3 py-2.5">
+        <CalendarClock size={16} className="shrink-0 text-violet-700" />
+        <div className="min-w-0"><p className="text-[11px] font-bold text-ink-2">{sessionLabel}</p><p className="truncate text-sm font-extrabold text-ink">{formatAppointmentTime(appointment.fecha_hora_inicio, { dateStyle: 'medium', timeStyle: 'short' })}</p></div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl bg-violet-50 p-3" aria-live="polite">
-        <Clock3 size={18} className="shrink-0 text-violet-700" />
-        <div className="min-w-0"><p className="text-[11px] font-bold text-[#615274]">Estado: {session ? sessionStatusLabel(session.estado_sesion) : reservationStatusLabel(appointment.estado_reserva)}</p><p className="text-sm font-extrabold text-[#1C1135]">{statusText}</p></div>
+      <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-violet-50 px-3 py-2.5" aria-live="polite">
+        <Clock3 size={16} className="shrink-0 text-violet-700" />
+        <div className="min-w-0"><p className="text-[11px] font-bold text-ink-2">Estado: {session ? sessionStatusLabel(session.estado_sesion) : reservationStatusLabel(appointment.estado_reserva)}</p><p className="text-sm font-extrabold text-ink">{statusText}</p></div>
       </div>
     </section>
   );

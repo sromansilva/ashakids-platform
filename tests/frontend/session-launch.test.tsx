@@ -41,9 +41,17 @@ it('explica por que el inicio esta apagado segun el horario', () => {
   expect(startBlockReason({ ...appointment, estado_reserva: 'PENDIENTE' }, START)).toMatch(/confirmada/);
 });
 
+it('en el panel requiere una acción explícita dentro de la ventana y explica el acceso familiar', async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><SessionLaunchControls appointment={{ ...appointment, id_sesion: 9 }} now={START - 5 * 60_000} panelMode /></MemoryRouter></QueryClientProvider>);
+  expect(start).not.toHaveBeenCalled();
+  expect(screen.getByText(/Al iniciarla, la familia podrá entrar/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+  await waitFor(() => expect(start).toHaveBeenCalledWith(9, false));
+});
+
 it('fuera de horario el boton esta apagado, muestra el motivo y no hay modo prueba sin permiso', () => {
   view({}, START - 60 * 60_000);
-  expect(screen.getByRole('button', { name: 'Iniciar reunión' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeDisabled();
   expect(screen.getByText(/Se habilita a las 09:55/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /modo prueba/ })).not.toBeInTheDocument();
 });
@@ -63,7 +71,7 @@ it('el modo prueba redirige a /terapeuta/sesion en la misma pestana, abre Meet, 
 it('el inicio normal redirige a /terapeuta/sesion en la misma pestana y no activa el modo prueba', async () => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
   view({ id_sesion: 9 }, START + 60_000);
-  fireEvent.click(screen.getByRole('button', { name: 'Iniciar reunión' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
   expect(open).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenCalledWith('/terapeuta/sesion/espera/45/meet', '_blank', 'noopener,noreferrer');
   await waitFor(() => expect(start).toHaveBeenCalledWith(9, false));

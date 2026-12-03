@@ -11,15 +11,15 @@ export function PlanStepper({ step, onBack }: { step: number; onBack: (index: nu
             disabled={index > step}
             aria-current={index === step ? 'step' : undefined}
             onClick={() => { if (index < step) onBack(index); }}
-            className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors disabled:cursor-default ${
+            className={`flex w-full min-h-11 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left text-xs font-bold transition-colors disabled:cursor-default ${
               index === step
-                ? 'border-violet-300 bg-violet-50 text-[#5B35E8]'
+                ? 'border-violet-300 bg-violet-50 text-violet-700'
                 : index < step
-                  ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
-                  : 'border-[#E8E5F4] bg-white text-[#8C82A8]'
+                  ? 'border-ok/30 bg-ok-soft text-ok-ink'
+                  : 'border-line bg-surface text-ink-3'
             }`}
           >
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[11px]">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface text-[11px]">
               {index < step ? <Check size={14} /> : index + 1}
             </span>
             <span className="leading-tight">{label}</span>

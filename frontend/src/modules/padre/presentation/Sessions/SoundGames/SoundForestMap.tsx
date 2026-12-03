@@ -1,4 +1,5 @@
-import { ArrowLeft, Bell, Music2, Play, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
+import { Bell, Music2, Play, Sparkles, Star } from 'lucide-react';
+import { WorldHeader, SaveNotice } from '../shared/WorldJourney';
 
 export const SOUND_FOREST_ZONES = [
   {
@@ -33,6 +34,7 @@ export function SoundForestMap({
   focusedPhonemes,
   onBack,
   onToggleMuted,
+  onSpeak,
   onSelectZone,
   onOpenRecommended,
 }: {
@@ -41,6 +43,7 @@ export function SoundForestMap({
   focusedPhonemes: readonly string[];
   onBack: () => void;
   onToggleMuted: () => void;
+  onSpeak: () => void;
   onSelectZone: (zone: SoundForestZoneId) => void;
   onOpenRecommended?: () => void;
 }) {
@@ -54,20 +57,7 @@ export function SoundForestMap({
     <section className="sound-world sound-forest-map" aria-label="Mapa del Bosque Mágico de los Sonidos">
       <div className="sound-forest-map-scene" aria-hidden="true" />
 
-      <button type="button" className="sound-forest-back" onClick={onBack}>
-        <ArrowLeft size={20} aria-hidden="true" />
-        Volver a Mi Mundo
-      </button>
-      <button
-        type="button"
-        className="sound-forest-mute"
-        aria-pressed={muted}
-        onClick={onToggleMuted}
-        aria-label={muted ? 'Activar sonido' : 'Silenciar sonidos'}
-      >
-        {muted ? <VolumeX size={21} aria-hidden="true" /> : <Volume2 size={21} aria-hidden="true" />}
-        <span>{muted ? 'Sonido: Desactivado' : 'Sonido: Activado'}</span>
-      </button>
+      <WorldHeader variant="immersive" title="Taller de los Sonidos" destination="mundos" onBack={onBack} muted={muted} onMute={onToggleMuted} onSpeak={onSpeak}/>
 
       <header className="sound-forest-heading">
         <h1><span>Taller de los</span><strong>Sonidos</strong></h1>
@@ -131,6 +121,7 @@ export function SoundForestMap({
         <div className="sound-forest-progress-copy">
           <strong>Mi progreso</strong>
           <span>{progress} de 9 aventuras</span>
+          <SaveNotice state="idle"/>
           <div
             className="sound-forest-progress-track"
             role="progressbar"

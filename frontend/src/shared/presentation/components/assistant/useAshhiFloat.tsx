@@ -2,33 +2,41 @@ import { useState, useRef, useEffect } from "react";
 import { PublicIllustration } from "@/shared/presentation/components/illustrations/PublicIllustration";
 import { Role } from "@/shared/domain/types/navigation";
 import { useAuth } from '@/modules/auth/application/useAuth';
+import { HelpCircle, Gamepad2, CalendarDays, BarChart3, Stethoscope, MessageSquare, FileText, Target, TrendingUp, type LucideIcon } from "lucide-react";
 
 
 export function useAshhiFloat({ role }: { role: Role }) {
 const { user } = useAuth();
 const ashiCSS = `
-    @keyframes ashi-breathe{0%,100%{box-shadow:0 0 18px rgba(13,148,136,.35)}50%{box-shadow:0 0 34px rgba(13,148,136,.6)}}
+    @keyframes ashi-breathe{0%,100%{box-shadow:0 0 0 0 var(--color-teal-200)}50%{box-shadow:0 0 0 6px var(--color-teal-100)}}
     @keyframes ashi-dot{0%,80%,100%{transform:scale(0);opacity:.3}40%{transform:scale(1);opacity:1}}
     @keyframes ashi-up{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
-    @keyframes ashi-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
     .ashi-breathe{animation:ashi-breathe 3s ease-in-out infinite}
     .ashi-up{animation:ashi-up .28s ease-out forwards}
-    .ashi-float{animation:ashi-float 4s ease-in-out infinite}
     .ashi-dot1{animation:ashi-dot 1.4s .0s infinite}
     .ashi-dot2{animation:ashi-dot 1.4s .2s infinite}
     .ashi-dot3{animation:ashi-dot 1.4s .4s infinite}
     .landing-assistant-dock{position:fixed;right:24px;bottom:28px;z-index:50;display:flex;flex-direction:column;gap:10px;user-select:none;}
-    .landing-dock-control{display:flex;flex-direction:column;align-items:center;text-decoration:none;gap:0;background:none;border:none;padding:0;cursor:pointer;outline:none;transition:transform .2s ease;}
-    .landing-dock-control:hover{transform:scale(1.06) translateY(-2px);}
-    .landing-dock-control:focus-visible{outline:2px solid #8728ee;outline-offset:3px;border-radius:9999px;}
-    .landing-dock-ashi,.landing-dock-whatsapp{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 18px #5b21b630,inset 0 2px 4px #ffffff80;}
-    .landing-dock-ashi{background:linear-gradient(150deg,#b669ff,#7e20f4);}
+    .assistant-safe-content.assistant-safe-content{--float-safe-area:calc(200px + env(safe-area-inset-bottom));padding-bottom:var(--float-safe-area);}
+    .landing-dock-control{display:flex;flex-direction:column;align-items:center;text-decoration:none;gap:0;background:none;border:none;padding:0;cursor:pointer;outline:none;}
+    .landing-dock-control:focus-visible{outline:2px solid var(--color-violet-600);outline-offset:3px;border-radius:9999px;}
+    .landing-dock-ashi,.landing-dock-whatsapp{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;}
+    .landing-dock-ashi{background:var(--color-violet-600);}
     .landing-dock-ashi img{width:44px;height:44px;object-fit:contain;}
-    .landing-dock-whatsapp{color:white;background:linear-gradient(140deg,#40e579,#07b952);box-shadow:0 6px 18px #07b95230,inset 0 2px 4px #ffffff80;}
+    .landing-dock-whatsapp{color:white;background:#25D366;--edge:#128C4C;}
     .landing-dock-whatsapp svg{width:32px;height:32px;}
-    .landing-dock-label{padding:2px 8px;background:#ffffffe8;border-radius:12px;box-shadow:0 4px 10px #29164c12;font-size:11px;font-weight:800;color:var(--asha-ink,#1C1135);margin-top:2px;}
-    @media (max-width:1023px){.landing-assistant-dock{right:12px;bottom:16px;gap:10px;}.landing-dock-ashi,.landing-dock-whatsapp{width:50px;height:50px;}.landing-dock-ashi img,.landing-dock-whatsapp svg{width:34px;height:34px;}}
-    @media (prefers-reduced-motion: reduce){.ashi-breathe,.ashi-up,.ashi-float,.ashi-dot1,.ashi-dot2,.ashi-dot3{animation:none!important}}
+    .landing-dock-label{padding:2px 8px;background:var(--color-surface);border:1.5px solid var(--color-line);border-radius:12px;box-shadow:0 2px 0 var(--color-line);font-size:11px;font-weight:800;color:var(--color-ink);margin-top:4px;}
+    @media (max-width:1023px){.landing-assistant-dock{right:12px;bottom:16px;}.landing-dock-ashi img,.landing-dock-whatsapp svg{width:34px;height:34px;}}
+    @media (max-width:639px){.assistant-safe-content.assistant-safe-content{--float-safe-area:calc(128px + env(safe-area-inset-bottom));}.landing-assistant-dock{gap:8px;}.landing-dock-ashi,.landing-dock-whatsapp{width:48px;height:48px;}.landing-dock-label{display:none;}}
+    @media (min-width:1024px){
+      [data-portal="pro"] .assistant-safe-content.assistant-safe-content{--float-safe-area:0px;}
+      [data-portal="pro"] .landing-assistant-dock{left:20px;right:auto;bottom:16px !important;gap:8px;}
+      [data-portal="pro"] .landing-dock-ashi,[data-portal="pro"] .landing-dock-whatsapp{width:48px;height:48px;}
+      [data-portal="pro"] .landing-dock-ashi img,[data-portal="pro"] .landing-dock-whatsapp svg{width:34px;height:34px;}
+      [data-portal="pro"] .landing-dock-label{display:none;}
+      [data-portal="pro"]:has(.landing-assistant-dock) aside > nav{margin-bottom:128px;}
+    }
+    @media (prefers-reduced-motion: reduce){.ashi-breathe,.ashi-up,.ashi-dot1,.ashi-dot2,.ashi-dot3{animation:none!important}}
   `;
 type Msg = {
     from: "ashi" | "user";
@@ -36,7 +44,8 @@ type Msg = {
     time: string;
     draft?: { id: string; type: "reporte" | "objetivo" };
   };
-type DraftState = { content: string; status: "pendiente" | "aprobado"; editing: boolean };
+type DraftState = { content: string; status: "pendiente" | "revisado"; editing: boolean };
+type Chip = { label: string; prompt: string };
 const [open, setOpen] = useState(false);
 const ashiTriggerRef = useRef<HTMLButtonElement>(null);
 const closeAshi = () => { setOpen(false); requestAnimationFrame(() => ashiTriggerRef.current?.focus()); };
@@ -94,11 +103,11 @@ const onBtnClick = () => {
 const [msgs, setMsgs] = useState<Msg[]>([
     {
       from: "ashi",
-      text: "¡Hola! Soy ASHI, tu asistente inteligente en ASHAKids. Estoy aquí para ayudarte en cada paso. ¿En qué te puedo ayudar hoy?",
+      text: "¡Hola! Soy ASHI, tu asistente de orientación en AshaKids. Estoy aquí para ayudarte en cada paso. ¿En qué te puedo ayudar hoy?",
       time: "Ahora",
     },
   ]);
-const roleCtx = {
+const roleCtx: Record<"padre" | "terapeuta" | "admin", { name: string; greeting: string; proactive: string[]; actions: { icon: LucideIcon; label: string; prompt: string }[]; chips: Chip[] }> = {
     padre: {
       name: "Laura",
       greeting: "¡Hola, Laura! ¿Cómo puedo ayudarte hoy?",
@@ -109,44 +118,44 @@ const roleCtx = {
       ],
       actions: [
         {
-          icon: "❓",
+          icon: HelpCircle,
           label: "Preguntas para el terapeuta",
           prompt:
             "¿Qué preguntas puedo hacer al terapeuta sobre el avance de Mateo?",
         },
         {
-          icon: "🎮",
+          icon: Gamepad2,
           label: "Actividades",
           prompt:
             "¿Qué actividades puedo hacer con Mateo esta semana?",
         },
         {
-          icon: "📅",
+          icon: CalendarDays,
           label: "Organizar agenda",
           prompt: "Muéstrame la agenda de la próxima semana",
         },
         {
-          icon: "📊",
+          icon: BarChart3,
           label: "Ver progreso",
           prompt: "¿Cómo va evolucionando Mateo?",
         },
         {
-          icon: "👩‍⚕️",
+          icon: Stethoscope,
           label: "Buscar terapeuta",
           prompt: "Ayúdame a encontrar un especialista",
         },
         {
-          icon: "💬",
+          icon: MessageSquare,
           label: "Enviar mensaje",
           prompt: "¿Cómo me comunico con el terapeuta?",
         },
       ],
       chips: [
-        "Preguntas para el terapeuta",
-        "Próxima sesión",
-        "Actividades para hoy",
-        "Progreso de Mateo",
-      ],
+        { label: "Preguntas para el terapeuta", prompt: "¿Qué preguntas puedo hacer al terapeuta sobre el avance de Mateo?" },
+        { label: "Próxima sesión", prompt: "Muéstrame la agenda de la próxima semana" },
+        { label: "Actividades para hoy", prompt: "¿Qué actividades puedo hacer con Mateo esta semana?" },
+        { label: "Progreso de Mateo", prompt: "¿Cómo va evolucionando Mateo?" },
+      ] as Chip[],
     },
     terapeuta: {
       name: "Dra. Ana",
@@ -158,48 +167,22 @@ const roleCtx = {
       ],
       actions: [
         {
-          icon: "📝",
+          icon: FileText,
           label: "Crear borrador con ASHI",
           prompt:
             "Ayúdame a crear un borrador para el reporte de la sesión de hoy",
         },
         {
-          icon: "🎯",
+          icon: Target,
           label: "Crear borrador de objetivos",
           prompt:
             "Ayúdame a crear un borrador de objetivos terapéuticos",
         },
-        {
-          icon: "🔍",
-          label: "Buscar actividades",
-          prompt:
-            "Busca actividades para terapia de lenguaje, nivel 2",
-        },
-        {
-          icon: "📊",
-          label: "Comparar avances",
-          prompt:
-            "Compara el progreso de mis pacientes del último mes",
-        },
-        {
-          icon: "📅",
-          label: "Preparar sesión",
-          prompt:
-            "Ayúdame a preparar la próxima sesión con Mateo",
-        },
-        {
-          icon: "✏️",
-          label: "Mejorar redacción",
-          prompt:
-            "Corrige y mejora la redacción de este texto clínico",
-        },
       ],
       chips: [
-        "Crear borrador de reporte",
-        "Crear borrador de objetivos",
-        "Buscar actividades",
-        "Próxima sesión",
-      ],
+        { label: "Crear borrador de reporte", prompt: "Crear borrador de reporte" },
+        { label: "Crear borrador de objetivos", prompt: "Crear borrador de objetivos" },
+      ] as Chip[],
     },
     admin: {
       name: "Admin",
@@ -212,45 +195,15 @@ const roleCtx = {
       ],
       actions: [
         {
-          icon: "📈",
+          icon: TrendingUp,
           label: "Detectar tendencias",
           prompt:
             "¿Qué tendencias detectas en la plataforma este mes?",
         },
-        {
-          icon: "📄",
-          label: "Resumen operativo",
-          prompt: "Genera un resumen de métricas operativas de julio 2026",
-        },
-        {
-          icon: "🔮",
-          label: "Predecir demanda",
-          prompt: "¿Cuántas sesiones estimamos para agosto?",
-        },
-        {
-          icon: "⚠️",
-          label: "Detectar problemas",
-          prompt:
-            "¿Hay algún problema operativo que deba atender?",
-        },
-        {
-          icon: "📊",
-          label: "Resumir estadísticas",
-          prompt: "Resume las métricas clave de esta semana",
-        },
-        {
-          icon: "💡",
-          label: "Sugerir mejoras",
-          prompt:
-            "¿Qué mejoras recomiendas para la plataforma?",
-        },
       ],
       chips: [
-        "Resumen ejecutivo",
-        "Detectar tendencias",
-        "Predecir demanda",
-        "Problemas operativos",
-      ],
+        { label: "Detectar tendencias", prompt: "¿Qué tendencias detectas en la plataforma este mes?" },
+      ] as Chip[],
     },
   };
 const exampleCtx =
@@ -273,9 +226,9 @@ const send = (text: string) => {
     setThinking(true);
 
     const DRAFT_REPORT_CONTENT =
-      "Sesión del [fecha]. Área: Articulación y Fonología.\n\nObjetivos trabajados:\n• Producción del sonido /r/ en posición inicial de palabra\n• Discriminación auditiva de pares mínimos\n\nActividades realizadas:\n• Lectura guiada con apoyo visual\n• Imitación fonética con espejo\n• Juego de rimas (nivel 2)\n\nObservaciones: [completar con datos de la sesión]\n\nPróximos pasos: [completar]\n\n⚠️ Contenido de demostración. Completar con datos reales antes de aprobar.";
+      "Sesión del [fecha]. Área: Articulación y Fonología.\n\nObjetivos trabajados:\n• Producción del sonido /r/ en posición inicial de palabra\n• Discriminación auditiva de pares mínimos\n\nActividades realizadas:\n• Lectura guiada con apoyo visual\n• Imitación fonética con espejo\n• Juego de rimas (nivel 2)\n\nObservaciones: [completar con datos de la sesión]\n\nPróximos pasos: [completar]\n\nContenido de demostración. No se guarda en el expediente.";
     const DRAFT_OBJ_CONTENT =
-      "Objetivo 1: El/la paciente producirá el sonido /r/ en posición inicial de palabra con ≥80% de precisión en 3 intentos consecutivos.\n\nObjetivo 2: El/la paciente completará secuencias narrativas de 3 pasos con apoyo visual.\n\nObjetivo 3: [Agregar objetivo específico]\n\n⚠️ Contenido de demostración. Revisar y adaptar al perfil del paciente antes de aprobar.";
+      "Objetivo 1: El/la paciente producirá el sonido /r/ en posición inicial de palabra con ≥80% de precisión en 3 intentos consecutivos.\n\nObjetivo 2: El/la paciente completará secuencias narrativas de 3 pasos con apoyo visual.\n\nObjetivo 3: [Agregar objetivo específico]\n\nContenido de demostración. No se guarda en el expediente.";
 
     const draftTriggers: Record<string, { type: "reporte" | "objetivo"; content: string }> = {
       "Ayúdame a crear un borrador para el reporte de la sesión de hoy": { type: "reporte", content: DRAFT_REPORT_CONTENT },
@@ -290,11 +243,11 @@ const send = (text: string) => {
       "¿Qué actividades puedo hacer con Mateo esta semana?":
         "Sugerencia de navegación de ASHI: Encontrarás las actividades asignadas por el terapeuta en Mundo ASHA → Actividades de Mateo. Si tienes dudas sobre cuáles hacer o cómo realizarlas, puedes preguntarle al terapeuta en tu próxima sesión.",
       "Muéstrame la agenda de la próxima semana":
-        "Sugerencia de navegación de ASHI: En la sección Agenda de tu panel familiar encontrarás las sesiones agendadas y podrás reservar nuevas citas con tus especialistas.",
+        "Sugerencia de navegación de ASHI: En la sección Agenda de tu panel familiar encontrarás las citas agendadas y podrás agendar nuevas citas con tus especialistas.",
       "¿Cómo va evolucionando Mateo?":
         "Sugerencia de navegación de ASHI: Para revisar el avance de Mateo, consulta los reportes de sesión disponibles en tu panel. El análisis del progreso clínico corresponde únicamente al terapeuta. Si tienes preguntas, puedo ayudarte a prepararlas para tu próxima sesión.",
       "Ayúdame a encontrar un especialista":
-        "Sugerencia de navegación de ASHI: Puedes revisar el directorio de especialistas y su disponibilidad desde la sección de Terapeutas en tu panel familiar para reservar tu próxima sesión.",
+        "Sugerencia de navegación de ASHI: Puedes revisar el directorio de especialistas y su disponibilidad desde la sección de Terapeutas en tu panel familiar para agendar tu próxima cita.",
       "¿Cómo me comunico con el terapeuta?":
         "Sugerencia de navegación de ASHI: Puedes comunicarte directamente con tu especialista desde el Centro de Mensajes para coordinar dudas sobre las sesiones o actividades de apoyo.",
       "¿Qué tendencias detectas en la plataforma este mes?":
@@ -331,7 +284,7 @@ const send = (text: string) => {
           } else if (isPaymentQuery) {
             reply = "AshaKids es una plataforma de telerehabilitación e intervención clínica y educativa del habla y lenguaje. En este sistema no se gestionan pagos, cobros ni planes de pago.";
           } else {
-            reply = "Entendido. Estoy procesando tu solicitud y preparando la mejor respuesta. Dame un momento más mientras analizo el contexto completo de tu pregunta.";
+            reply = "Esta demostración solo responde algunas preguntas. Prueba una de las opciones disponibles en la pestaña Inicio.";
           }
         }
         setMsgs((m) => [

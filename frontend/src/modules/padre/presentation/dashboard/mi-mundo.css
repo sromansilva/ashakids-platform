@@ -1,114 +1,114 @@
 .family-center-layout .family-content>.family-center.family-center--world-list{width:100%;max-width:none;min-height:calc(100vh - 68px);margin:0;padding:10px clamp(18px,3vw,48px) 34px;isolation:isolate}
-.family-center--world-list::before{inset:0;background:linear-gradient(180deg,#ffffff05 0%,#c7e78d13 36%,#91d14a22 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 32%/cover no-repeat}
+.family-center--world-list::before{inset:0;background:url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 32%/cover no-repeat}
 .mw-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .family-center--world-list .fc-welcome--small{max-width:1540px;min-height:118px;margin:0 auto 5px;gap:18px}
 .family-center--world-list .fc-welcome--small::after{display:none}
-.family-center--world-list .fc-welcome--small .fc-ashi{width:116px;height:116px;filter:drop-shadow(0 6px 5px #35205e30)}
-.family-center-layout .family-content>.family-center.family-center--world-list .fc-welcome--small h1{color:#271054;font-size:clamp(36px,3.2vw,52px);line-height:1.05;text-transform:capitalize;text-shadow:0 2px 0 #fff9}
-.family-center--world-list .fc-welcome--small p{max-width:520px;margin-top:7px;color:#483669;font-size:clamp(15px,1.15vw,18px);font-weight:700;text-shadow:0 1px 0 #fff8}
+.family-center--world-list .fc-welcome--small .fc-ashi{width:116px;height:116px}
+.family-center-layout .family-content>.family-center.family-center--world-list .fc-welcome--small h1{font-family:var(--font-display);color:var(--color-ink);font-size:clamp(36px,3.2vw,52px);line-height:1.05}
+.family-center--world-list .fc-welcome--small p{max-width:520px;margin-top:7px;color:var(--color-ink-2);font-size:clamp(15px,1.15vw,18px);font-weight:700}
 .mw-catalog{width:min(100%,1540px);margin:0 auto}
 .mw-filters{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:0 auto 18px;padding:5px 0}
-.mw-filter{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 15px;border:1px solid #dfd7f2;border-radius:999px;background:#fffefb;color:#29164d;box-shadow:0 3px 8px #37225420,inset 0 1px 0 #fff;font-size:13px;font-weight:900;white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
-.mw-filter svg{flex:none;color:#7e5af6}
-.mw-filter:hover{transform:translateY(-2px);box-shadow:0 6px 14px #37225429}
-.mw-filter.is-active{border-color:#6b46fe;background:linear-gradient(135deg,#8255ff,#6336ec);color:#fff;box-shadow:0 4px 0 #4e2ac7,0 9px 17px #5422c33d}
-.mw-filter.is-active svg{color:#fff}
-.mw-filter.is-featured{outline:2px solid #ffc72e;outline-offset:2px}
-.mw-filter-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#fff;color:#5732ce;font-size:11px}
+.mw-filter{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 15px;border:2px solid var(--color-line-strong);border-radius:999px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);font-size:13px;font-weight:800;white-space:nowrap;transition:transform 80ms ease,box-shadow 80ms ease,background-color 80ms ease}
+.mw-filter svg{flex:none;color:var(--color-violet-600)}
+.mw-filter:hover{background:var(--color-violet-50)}
+.mw-filter:active{transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.mw-filter.is-active{border-color:var(--color-violet-700);background:var(--color-violet-600);color:var(--color-surface);box-shadow:0 var(--press) 0 var(--color-violet-800)}
+.mw-filter.is-active:active{transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
+.mw-filter.is-active svg{color:var(--color-surface)}
+.mw-filter.is-featured{outline:2px solid var(--color-warn);outline-offset:2px}
+.mw-filter-count{display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:var(--color-surface);color:var(--color-violet-800);font-size:11px}
 .mw-activity-rows{display:grid;gap:12px}
 .mw-activity-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .mw-activity-row--six{grid-template-columns:repeat(6,minmax(0,1fr))}
 .mw-activity-row--filtered{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));max-width:1320px;margin:0 auto}
-.mw-card{--mw-card-tint:#fff0c6;position:relative;display:flex;min-width:0;min-height:190px;flex-direction:column;overflow:hidden;padding:5px;border:2px solid #fff;border-radius:25px;background:#fffc;box-shadow:0 5px 0 #c4b6e4,0 10px 18px #2b18541f,inset 0 0 0 1px #ded2fa;transition:transform .2s cubic-bezier(.2,.75,.3,1),box-shadow .2s ease,border-color .2s ease}
-.mw-card--isla-palabras,.mw-card--trazos-magicos,.mw-card--mis-emociones{--mw-card-tint:#eee5ff}
-.mw-card--ritmo-palabras,.mw-card--aventuras-voces,.mw-card--encuentra-palabra{--mw-card-tint:#dff5ff}
-.mw-card--estudio-voz,.mw-card--dibuja-y-completa,.mw-card--cuenta-historias{--mw-card-tint:#ffe5ef}
-.mw-card--laboratorio-gestos,.mw-card--asocia-nombra,.mw-card--moverse-hablar{--mw-card-tint:#e5f8e2}
-.mw-card--construye-oraciones,.mw-card--memoria-imagenes{--mw-card-tint:#fff0cb}
-.mw-card.is-recommended{border-color:#f7c844;box-shadow:0 5px 0 #dbab38,0 11px 20px #5e3b2025,inset 0 0 0 1px #fff9d7}
-.mw-card-art{position:relative;display:grid;place-items:center;height:108px;min-height:108px;overflow:hidden;border-radius:19px 19px 14px 14px;background:radial-gradient(ellipse at 50% 4%,#fff 0%,#ffffffa8 42%,transparent 70%),linear-gradient(140deg,#fff8,var(--mw-card-tint));isolation:isolate}
-.mw-card-art::after{position:absolute;z-index:-1;right:-26px;bottom:-55px;width:145px;height:96px;border-radius:50%;background:#fff9;box-shadow:-72px -10px 0 #fff5;content:''}
-.mw-card-image{display:block;width:100%;height:108px;object-fit:contain;padding:2px 7px;filter:drop-shadow(0 7px 4px #35205e21);transition:transform .2s cubic-bezier(.2,.75,.3,1)}
+.mw-card{--mw-card-tint:var(--color-violet-50);--mw-card-depth:var(--color-line);position:relative;display:flex;min-width:0;min-height:190px;flex-direction:column;overflow:hidden;padding:5px;border:2px solid var(--color-line);border-radius:2rem;background:var(--color-surface);box-shadow:0 var(--press) 0 var(--mw-card-depth);transition:transform 120ms ease,box-shadow 120ms ease,border-color 120ms ease}
+.mw-card--taller-sonidos{--mw-card-tint:var(--color-orange-50);--mw-card-depth:var(--color-orange-200)}
+.mw-card--isla-palabras,.mw-card--trazos-magicos,.mw-card--mis-emociones{--mw-card-tint:var(--color-violet-50);--mw-card-depth:var(--color-violet-200)}
+.mw-card--ritmo-palabras,.mw-card--aventuras-voces,.mw-card--encuentra-palabra{--mw-card-tint:var(--color-ok-soft);--mw-card-depth:var(--color-ok-soft)}
+.mw-card--estudio-voz,.mw-card--dibuja-y-completa,.mw-card--cuenta-historias{--mw-card-tint:var(--color-teal-50);--mw-card-depth:var(--color-teal-200)}
+.mw-card--laboratorio-gestos,.mw-card--asocia-nombra,.mw-card--moverse-hablar{--mw-card-tint:var(--color-pink-world-soft);--mw-card-depth:var(--color-pink-world-soft)}
+.mw-card--construye-oraciones,.mw-card--memoria-imagenes,.mw-card--sigue-los-trazos{--mw-card-tint:var(--color-violet-50);--mw-card-depth:var(--color-violet-200)}
+.mw-card.is-recommended{border-color:var(--color-warn);box-shadow:0 var(--press) 0 var(--color-warn)}
+.mw-card-art{position:relative;display:grid;place-items:center;height:108px;min-height:108px;overflow:hidden;border-radius:1.5rem;background:var(--mw-card-tint);isolation:isolate}
+.mw-card-art::after{display:none}
+.mw-card-image{display:block;width:100%;height:108px;object-fit:contain;padding:2px 7px;transition:transform 180ms ease}
 
-.mw-recommended{position:absolute;top:6px;left:6px;display:flex;align-items:center;gap:3px;min-height:23px;padding:3px 7px;border:1px solid #ffe8a0;border-radius:999px;background:#fff6cf;color:#745010;font-size:9px;font-weight:950;box-shadow:0 2px 6px #43204e1c}
+.mw-recommended{position:absolute;top:6px;left:6px;display:flex;align-items:center;gap:3px;min-height:23px;padding:3px 7px;border:1px solid var(--color-warn);border-radius:999px;background:var(--color-warn-soft);color:var(--color-warn-ink);font-size:10px;font-weight:800;box-shadow:none}
 .mw-card-body{display:grid;grid-template-rows:auto minmax(38px,1fr) auto;flex:1;gap:3px;min-height:75px;padding:5px 9px 4px}
-.mw-card-category{color:#775ac1;font-size:9px;font-weight:950;letter-spacing:.055em;text-transform:uppercase}
-.mw-card-body h2{max-width:100%;margin:0;padding-right:2px;color:#251049;font-size:clamp(14px,1.05vw,18px);font-weight:950;line-height:1.12;text-wrap:balance}
-.mw-card-status{align-self:end;overflow:hidden;color:#7d7192;font-size:9px;font-weight:800;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
-.mw-card-status.is-recommended{color:#8a6410}
-.mw-play-button{position:absolute;right:10px;bottom:10px;display:grid;width:35px;height:35px;place-items:center;border:1px solid #ffffff83;border-radius:999px;background:linear-gradient(140deg,#c543f2,#7a32f5);box-shadow:0 3px 0 #6524cd;color:#fff;transition:transform .17s ease,box-shadow .17s ease}
-.mw-play-button:hover:not(:disabled){transform:translateY(-2px) scale(1.04);box-shadow:0 5px 0 #6524cd}
-.mw-play-button:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #6524cd}
-.mw-play-button:disabled{background:#d6d0e2;box-shadow:0 3px 0 #aca3bc;color:#fff;opacity:.9}
+.mw-card-category{color:var(--color-violet-700);font-size:10px;font-weight:800;letter-spacing:.02em}
+.mw-card-body h2{font-family:var(--font-display);max-width:100%;margin:0;padding-right:2px;color:var(--color-ink);font-size:clamp(14px,1.05vw,18px);font-weight:700;line-height:1.12;text-wrap:balance}
+.mw-card-status{align-self:end;overflow:hidden;color:var(--color-ink-3);font-size:10px;font-weight:700;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.mw-card-status.is-recommended{color:var(--color-warn-ink)}
+.mw-play-button{position:absolute;right:10px;bottom:10px;display:grid;width:35px;height:35px;place-items:center;border:2px solid var(--color-violet-700);border-radius:999px;background:var(--color-violet-600);box-shadow:0 var(--press) 0 var(--color-violet-800);color:var(--color-surface);transition:transform 80ms ease,box-shadow 80ms ease,background-color 80ms ease}
+.mw-play-button:hover:not(:disabled){background:var(--color-violet-700)}
+.mw-play-button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
+.mw-play-button:disabled{border-color:var(--color-line-strong);background:var(--color-surface-2);box-shadow:0 var(--press) 0 var(--color-line);color:var(--color-ink-4);opacity:1}
 .mw-play-button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .mw-card-body{padding-right:49px}
-.mw-card :is(button):focus-visible,.mw-filter:focus-visible,.mw-back-button:focus-visible{outline:3px solid #352071;outline-offset:3px;z-index:2}
-@media(hover:hover){.mw-card:hover{z-index:1;transform:translateY(-4px) scale(1.012);border-color:#d9ceff;box-shadow:0 7px 0 #b5a5e3,0 17px 24px #28144428,inset 0 0 0 1px #fff}.mw-card.is-recommended:hover{border-color:#f4c63d}.mw-card:hover .mw-card-image{transform:scale(1.06) rotate(-1deg)}}
-.mw-notice{margin:8px auto 14px;padding:12px 16px;border:1px solid #f0d692;border-radius:16px;background:#fff8dc;color:#5e4510;font-size:14px;font-weight:800;line-height:1.45}
-.mw-plan-note{display:flex;align-items:center;gap:12px;width:min(100%,840px);margin:18px auto 0;padding:11px 16px;border:1px solid #e5dafb;border-radius:19px;background:#fffe;box-shadow:0 6px 16px #30124c16;color:#321e57}
+.mw-card :is(button):focus-visible,.mw-filter:focus-visible,.mw-back-button:focus-visible{outline:3px solid var(--color-violet-800);outline-offset:3px;z-index:2}
+@media(hover:hover){.mw-card:hover{z-index:1;transform:translateY(-2px);border-color:var(--color-line-strong);box-shadow:0 calc(var(--press) + 2px) 0 var(--mw-card-depth)}.mw-card.is-recommended:hover{border-color:var(--color-warn)}.mw-card:hover .mw-card-image{transform:scale(1.04) rotate(-1deg)}}
+.mw-notice{margin:8px auto 14px;padding:12px 16px;border:2px solid var(--color-warn);border-radius:1.5rem;background:var(--color-warn-soft);color:var(--color-warn-ink);font-size:14px;font-weight:800;line-height:1.45}
+.mw-plan-note{display:flex;align-items:center;gap:12px;width:min(100%,840px);margin:18px auto 0;padding:11px 16px;border:2px solid var(--color-line);border-radius:1.5rem;background:var(--color-surface);box-shadow:0 4px 0 var(--color-line);color:var(--color-ink)}
 .mw-plan-note img{width:58px;height:54px;object-fit:contain}
 .mw-plan-note div{display:grid;gap:2px;flex:1}
-.mw-plan-note h2{margin:0;color:#321e57;font-size:13px;font-weight:950}
-.mw-plan-note span{color:#655878;font-size:11px;font-weight:700;line-height:1.35}
-.mw-plan-note button,.mw-back-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 14px;border:1px solid #d8cdf2;border-radius:13px;background:#fff;color:#633ae0;font-size:12px;font-weight:900}
-.mw-empty{display:grid;place-items:center;gap:10px;min-height:250px;border:2px dashed #d8cafa;border-radius:24px;background:#fff9;color:#5d3bd0;font-weight:900}
+.mw-plan-note h2{font-family:var(--font-display);margin:0;color:var(--color-ink);font-size:14px;font-weight:700}
+.mw-plan-note span{color:var(--color-ink-2);font-size:12px;font-weight:700;line-height:1.35}
+.mw-plan-note button,.mw-back-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 14px;border:2px solid var(--color-line-strong);border-radius:1rem;background:var(--color-surface);color:var(--color-violet-800);box-shadow:0 var(--press) 0 var(--color-line-strong);font-size:13px;font-weight:800;transition:transform 80ms ease,box-shadow 80ms ease,background-color 80ms ease}
+.mw-empty{display:grid;place-items:center;gap:10px;min-height:250px;border:2px dashed var(--color-line-strong);border-radius:1.5rem;background:var(--color-surface);color:var(--color-violet-800);font-weight:800}
 .mw-world-screen{width:min(100%,1540px);margin:0 auto}
 .mw-world-screen>.mw-back-button{margin:2px 0 14px}
-.mw-back-button:hover,.mw-plan-note button:hover{background:#f3efff}
+.mw-back-button:hover,.mw-plan-note button:hover{background:var(--color-violet-50)}
+.mw-back-button:active,.mw-plan-note button:active{transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
 @media(max-width:1200px){.mw-activity-row{grid-template-columns:repeat(3,minmax(0,1fr))}.mw-activity-row--six{grid-template-columns:repeat(3,minmax(0,1fr))}.mw-activity-row--five>li:nth-child(4){grid-column:2}.mw-card{min-height:190px}.mw-card-art{height:108px}}
-@media(max-width:760px){.family-center-layout .family-content>.family-center.family-center--world-list{padding:12px 14px 26px}.family-center--world-list::before{background:linear-gradient(180deg,#ffffff00 0 280px,#b4e987 390px,#99d75b 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .fc-welcome--small{min-height:92px;margin-bottom:8px}.family-center--world-list .fc-welcome--small .fc-ashi{width:82px;height:88px}.family-center-layout .family-content>.family-center.family-center--world-list .fc-welcome--small h1{font-size:34px}.family-center--world-list .fc-welcome--small p{font-size:14px}.mw-filters{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px 12px;padding:4px 3px 9px;scrollbar-width:thin}.mw-filter{flex:none;min-height:42px;padding:8px 12px;font-size:12px}.mw-activity-rows{gap:10px}.mw-activity-row,.mw-activity-row--six{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mw-activity-row--five>li:nth-child(4){grid-column:auto}.mw-activity-row--five>li:nth-child(5){grid-column:1/-1;width:50%;justify-self:center}.mw-card{min-height:196px;padding:4px;border-radius:21px}.mw-card-art{height:100px;min-height:100px}.mw-card-image{height:100px}.mw-card-body{min-height:86px;padding:5px 7px 6px 8px}.mw-card-body h2{font-size:14px}.mw-card-status{font-size:8px}.mw-play-button{right:8px;bottom:8px;width:33px;height:33px}.mw-card-body{padding-right:43px}.mw-plan-note{align-items:flex-start;padding:10px}.mw-plan-note img{width:42px;height:44px}.mw-plan-note button{min-height:38px;padding:7px 10px;font-size:11px}}
+@media(max-width:760px){.family-center-layout .family-content>.family-center.family-center--world-list{padding:12px 14px 26px}.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .fc-welcome--small{min-height:92px;margin-bottom:8px}.family-center--world-list .fc-welcome--small .fc-ashi{width:82px;height:88px}.family-center-layout .family-content>.family-center.family-center--world-list .fc-welcome--small h1{font-size:34px}.family-center--world-list .fc-welcome--small p{font-size:14px}.mw-filters{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px 12px;padding:4px 3px 9px;scrollbar-width:thin}.mw-filter{flex:none;min-height:44px;padding:8px 12px;font-size:12px}.mw-activity-rows{gap:10px}.mw-activity-row,.mw-activity-row--six{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mw-activity-row--five>li:nth-child(4){grid-column:auto}.mw-activity-row--five>li:nth-child(5){grid-column:1/-1;width:50%;justify-self:center}.mw-card{min-height:196px;padding:4px;border-radius:1.5rem}.mw-card-art{height:100px;min-height:100px}.mw-card-image{height:100px}.mw-card-body{min-height:86px;padding:5px 7px 6px 8px}.mw-card-body h2{font-size:14px}.mw-card-status{font-size:9px}.mw-play-button{right:8px;bottom:8px;width:36px;height:36px}.mw-card-body{padding-right:46px}.mw-plan-note{align-items:flex-start;padding:10px}.mw-plan-note img{width:42px;height:44px}.mw-plan-note button{min-height:40px;padding:7px 10px;font-size:12px}}
 @media(max-width:430px){.family-center--world-list .fc-welcome--small{gap:8px}.family-center--world-list .fc-welcome--small .fc-ashi{width:70px;height:82px}.family-center-layout .family-content>.family-center.family-center--world-list .fc-welcome--small h1{font-size:30px}.mw-card{min-height:183px}.mw-card-art{height:88px;min-height:88px}.mw-card-image{height:88px}.mw-card-body h2{font-size:13px}.mw-plan-note{flex-wrap:wrap}.mw-plan-note div{min-width:calc(100% - 72px)}.mw-plan-note button{margin-left:52px}}
-@media(min-width:761px){.family-center--world-list::before{background:linear-gradient(180deg,#ffffff02 0%,#c7e78d12 36%,#91d14a20 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 80%/auto 118% no-repeat}}
-@media(prefers-reduced-motion:reduce){.mw-card,.mw-filter,.mw-card-image,.mw-play-button{transition:none}}
+@media(min-width:761px){.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 80%/auto 118% no-repeat}}
+@media(prefers-reduced-motion:reduce){.mw-card,.mw-filter,.mw-card-image,.mw-play-button,.mw-back-button,.mw-plan-note button{transition:none}.mw-card:hover,.mw-filter:active,.mw-play-button:active:not(:disabled),.mw-back-button:active,.mw-plan-note button:active{transform:none}}
 
-/* Mi Mundo: composición de aventura y volumen pastel de la referencia. */
+/* Mi Mundo: composición de aventura y bloques de juguete. */
 .family-center-layout .family-content>.family-center.family-center--world-list{padding:8px clamp(18px,2.7vw,44px) 34px;overflow:hidden}
-.family-center--world-list::before{background:linear-gradient(180deg,#ffffff00 0 28%,#c7e78d08 48%,#91d14a14 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 80%/auto 118% no-repeat}
+.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') center 80%/auto 118% no-repeat}
 .family-center--world-list .mw-world-hero{position:relative;display:block;width:min(100%,1440px);height:186px;min-height:186px;margin:0 auto 9px;isolation:isolate}
-.family-center--world-list .mw-world-hero .mw-hero-ashi{position:absolute;z-index:1;left:-52px;top:-14px;width:240px;height:240px;object-fit:contain;filter:drop-shadow(0 8px 6px #29104b45)}
+.family-center--world-list .mw-world-hero .mw-hero-ashi{position:absolute;z-index:1;left:-52px;top:-14px;width:240px;height:240px;object-fit:contain}
 .family-center--world-list .mw-world-hero .mw-hero-copy{position:absolute;z-index:2;left:clamp(149px,9vw,155px);top:14px;width:min(560px,calc(100% - 210px))}
-.family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{position:relative;display:inline-block;width:max-content;max-width:100%;margin:0;color:#6e24d5;font-size:clamp(54px,5vw,72px);font-weight:1000;line-height:.98;letter-spacing:-.045em;text-shadow:0 3px 0 #4d238f,0 6px 0 #fff,0 9px 15px #36116b55;-webkit-text-stroke:4px #fff;paint-order:stroke fill;transform:rotate(-1deg)}
-.family-center--world-list .mw-world-hero h1::after{position:absolute;top:2px;right:-38px;color:#ffcf37;font-size:.62em;line-height:1;text-shadow:0 2px 0 #dc9e18,0 3px 3px #5b2c5b44;-webkit-text-stroke:1px #fff;content:'✦';transform:rotate(16deg)}
-.family-center--world-list .mw-world-hero p{position:relative;display:block;width:min(100%,410px);margin:5px 0 0 44px;padding:14px 30px;border:2px dashed #b69af5;border-radius:22px;background:linear-gradient(135deg,#fffefa,#f9f5ff);box-shadow:0 4px 0 #6b46fe37,inset 0 2px 0 #fff;color:#29144f;font-size:clamp(14px,1.05vw,17px);font-weight:900;line-height:1.2;text-align:center;text-shadow:none;transform:rotate(-1deg)}
-.family-center--world-list .mw-world-hero p::before,.family-center--world-list .mw-world-hero p::after{position:absolute;top:50%;color:#ffca30;font-size:23px;line-height:1;text-shadow:0 2px 0 #df941d;content:'★';transform:translateY(-50%)}
+.family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-family:var(--font-display);position:relative;display:inline-block;width:max-content;max-width:100%;margin:0;color:var(--color-violet-700);font-size:clamp(54px,5vw,72px);font-weight:700;line-height:.98;letter-spacing:-.045em;text-shadow:0 3px 0 var(--color-violet-900),0 6px 0 var(--color-surface);-webkit-text-stroke:4px var(--color-surface);paint-order:stroke fill;transform:rotate(-1deg)}
+.family-center--world-list .mw-world-hero h1::after{position:absolute;top:2px;right:-38px;color:var(--color-warn);font-size:.62em;line-height:1;text-shadow:0 2px 0 var(--color-orange-700);-webkit-text-stroke:1px var(--color-surface);content:'✦';transform:rotate(16deg)}
+.family-center--world-list .mw-world-hero p{position:relative;display:block;width:min(100%,410px);margin:5px 0 0 44px;padding:14px 30px;border:2px dashed var(--color-violet-300);border-radius:1.5rem;background:var(--color-surface);box-shadow:0 4px 0 var(--color-violet-200);color:var(--color-ink);font-size:clamp(14px,1.05vw,17px);font-weight:800;line-height:1.2;text-align:center;text-shadow:none;transform:rotate(-1deg)}
+.family-center--world-list .mw-world-hero p::before,.family-center--world-list .mw-world-hero p::after{position:absolute;top:50%;color:var(--color-warn);font-size:23px;line-height:1;text-shadow:0 2px 0 var(--color-orange-700);content:'★';transform:translateY(-50%)}
 .family-center--world-list .mw-world-hero p::before{left:8px}.family-center--world-list .mw-world-hero p::after{right:8px}
-.family-center--world-list>.mw-world-hero~[role=status]{position:absolute;z-index:4;top:143px;left:clamp(225px,18vw,310px);width:max-content;max-width:calc(100% - 250px);margin:0;padding:5px 12px;border:1px solid #e8def7;border-radius:999px;background:#fffef4eF;box-shadow:0 3px 8px #32165020;color:#77678f;font-size:12px}
+.family-center--world-list>.mw-world-hero~[role=status]{position:absolute;z-index:4;top:143px;left:clamp(225px,18vw,310px);width:max-content;max-width:calc(100% - 250px);margin:0;padding:5px 12px;border:2px solid var(--color-line);border-radius:999px;background:var(--color-surface);box-shadow:0 3px 0 var(--color-line);color:var(--color-ink-3);font-size:12px}
 .mw-catalog{position:relative;width:min(100%,1440px)}
-.mw-catalog>[role=status]{position:absolute;z-index:4;top:-42px;left:clamp(180px,17vw,290px);width:max-content;max-width:calc(100% - 200px);margin:0;padding:5px 12px;border:1px solid #e8def7;border-radius:999px;background:#fffef4ef;box-shadow:0 3px 8px #32165020;color:#77678f;font-size:12px}
+.mw-catalog>[role=status]{position:absolute;z-index:4;top:-42px;left:clamp(180px,17vw,290px);width:max-content;max-width:calc(100% - 200px);margin:0;padding:5px 12px;border:2px solid var(--color-line);border-radius:999px;background:var(--color-surface);box-shadow:0 3px 0 var(--color-line);color:var(--color-ink-3);font-size:12px}
 .mw-filters{position:relative;z-index:3;gap:9px;margin-bottom:20px;padding-block:2px}
-.mw-filter{min-height:48px;padding:9px 20px;font-size:15px;font-weight:950;box-shadow:0 4px 0 #d6cee8,0 6px 12px #37225420,inset 0 1px 0 #fff}
+.mw-filter{min-height:48px;padding:9px 20px;font-size:15px;font-weight:800;box-shadow:0 var(--press) 0 var(--color-line-strong)}
 .mw-filter:first-child{padding-inline:15px}.mw-filter svg{width:22px;height:22px}
-.mw-filter:nth-child(1) svg{color:#ffdc45}.mw-filter:nth-child(2) svg{color:#ad5bf5}.mw-filter:nth-child(3) svg{color:#299fe6}.mw-filter:nth-child(4) svg{color:#ed6397}.mw-filter:nth-child(5) svg{color:#f4a52d}.mw-filter:nth-child(6) svg{color:#a066e6}.mw-filter:nth-child(7) svg{color:#f6a438}.mw-filter:nth-child(8) svg{color:#9a4bea}
-.mw-filter.is-active{box-shadow:0 4px 0 #4e2ac7,0 8px 15px #5422c33d}.mw-filter.is-active:nth-child(1) svg{color:#ffdc45}
-.mw-filter.is-featured:not(.is-active){border-color:#f5bd21;outline:3px solid #ffc932;outline-offset:1px;box-shadow:0 4px 0 #dbc57a,0 0 13px #ffd13c96,inset 0 1px 0 #fff}
+.mw-filter.is-active{box-shadow:0 var(--press) 0 var(--color-violet-800)}.mw-filter.is-active:nth-child(1) svg{color:var(--color-warn)}
+.mw-filter.is-featured:not(.is-active){border-color:var(--color-warn);outline:3px solid var(--color-warn);outline-offset:1px;box-shadow:0 var(--press) 0 var(--color-warn-soft)}
 .mw-activity-rows{gap:10px}
 .mw-activity-row{gap:10px}.mw-activity-row--filtered{gap:12px}
-.mw-card{min-height:176px;border:3px solid #fff;border-radius:27px;background:linear-gradient(165deg,#fff 0%,var(--mw-card-tint) 100%);box-shadow:0 6px 0 #b7a5dd,0 10px 18px #2b185421,inset 0 0 0 1px #fff;padding:4px}
-.mw-card--taller-sonidos{--mw-card-tint:#fff0c5}.mw-card--isla-palabras{--mw-card-tint:#ebdfff}.mw-card--ritmo-palabras{--mw-card-tint:#dff5ff}.mw-card--estudio-voz{--mw-card-tint:#ffe2ed}.mw-card--laboratorio-gestos{--mw-card-tint:#e0f6dc}
-.mw-card--aventuras-voces{--mw-card-tint:#dff2ff}.mw-card--construye-oraciones{--mw-card-tint:#fff0c7}.mw-card--trazos-magicos{--mw-card-tint:#e8d7ff}.mw-card--sigue-los-trazos{--mw-card-tint:#ece8ff}.mw-card--dibuja-y-completa{--mw-card-tint:#ffe4ed}
-.mw-card--asocia-nombra{--mw-card-tint:#d8f7f0}.mw-card--memoria-imagenes{--mw-card-tint:#eadfff}.mw-card--encuentra-palabra{--mw-card-tint:#ddf4ff}.mw-card--cuenta-historias{--mw-card-tint:#fff0c9}.mw-card--moverse-hablar{--mw-card-tint:#ffe3ec}.mw-card--mis-emociones{--mw-card-tint:#e9ddff}
-.mw-card.is-recommended{border-color:#f7c844;background:linear-gradient(165deg,#fff 0%,#fff6d8 100%);box-shadow:0 6px 0 #dbab38,0 11px 20px #5e3b2025,inset 0 0 0 1px #fff9d7}
-.mw-card-art{height:98px;min-height:98px;border-radius:20px 20px 15px 15px;background:linear-gradient(140deg,#fff 0%,var(--mw-card-tint) 100%)}
-.mw-card-image{height:98px;padding:0;transform:scale(1.3);filter:drop-shadow(0 8px 5px #35205e2e)}
+.mw-card{min-height:176px;border:2px solid var(--color-line);border-radius:2rem;background:var(--color-surface);box-shadow:0 var(--press) 0 var(--mw-card-depth);padding:4px}
+.mw-card.is-recommended{border-color:var(--color-warn);background:var(--color-surface);box-shadow:0 var(--press) 0 var(--color-warn)}
+.mw-card-art{height:98px;min-height:98px;border-radius:1.5rem;background:var(--mw-card-tint)}
+.mw-card-image{height:98px;padding:0;transform:scale(1.3)}
 
 .mw-card-body{grid-template-rows:auto minmax(34px,1fr) auto;min-height:64px;gap:2px;padding:4px 7px}
-.mw-card-body h2{font-size:clamp(16px,1.02vw,18px);font-weight:1000;line-height:1.05}
+.mw-card-body h2{font-family:var(--font-display);font-size:clamp(16px,1.02vw,18px);font-weight:700;line-height:1.05}
 .mw-card-body{padding-right:50px}
-.mw-card-status{font-size:8px}
+.mw-card-status{font-size:9px}
 .mw-activity-row--five:first-child .mw-card-body h2{max-width:145px}.mw-activity-row--five:nth-child(2) .mw-card-body h2{max-width:136px}.mw-activity-row--six .mw-card-body h2{max-width:125px}
-.mw-play-button{right:8px;bottom:8px;width:40px;height:40px;background:linear-gradient(145deg,#ce43f3,#7932f5);box-shadow:0 4px 0 #6424ce,0 6px 8px #50248b38}
-.mw-play-button:hover:not(:disabled){transform:translateY(-3px) scale(1.06);box-shadow:0 6px 0 #6424ce,0 9px 12px #50248b38}
-.mw-play-button:disabled{background:#c9bfdc;box-shadow:0 4px 0 #a89bbf,0 5px 8px #35205e21}
-@media(hover:hover){.mw-card:hover{box-shadow:0 8px 0 #a896d2,0 17px 24px #28144428,inset 0 0 0 1px #fff}.mw-card:hover .mw-card-image{transform:scale(1.25) rotate(-1deg)}}
+.mw-play-button{right:8px;bottom:8px;width:40px;height:40px;background:var(--color-violet-600);box-shadow:0 var(--press) 0 var(--color-violet-800)}
+.mw-play-button:hover:not(:disabled){background:var(--color-violet-700)}
+.mw-play-button:disabled{border-color:var(--color-line-strong);background:var(--color-surface-2);box-shadow:0 var(--press) 0 var(--color-line)}
+@media(hover:hover){.mw-card:hover{box-shadow:0 calc(var(--press) + 2px) 0 var(--mw-card-depth)}.mw-card:hover .mw-card-image{transform:scale(1.25) rotate(-1deg)}}
 @media(max-width:1200px){.family-center--world-list .mw-world-hero{width:100%}.family-center--world-list .mw-world-hero .mw-hero-copy{left:clamp(145px,17vw,205px)}.mw-card-art{height:108px;min-height:108px}.mw-card-image{height:108px}}
 @media(max-width:1200px) and (min-width:761px){.family-center--world-list .mw-world-hero .mw-hero-copy{left:158px}.family-center--world-list .mw-world-hero .mw-hero-ashi{left:-30px;width:218px;height:218px}.mw-card{min-height:176px}.mw-card-art{height:98px;min-height:98px}.mw-card-image{height:98px}}
-@media(max-width:760px){.family-center-layout .family-content>.family-center.family-center--world-list{padding:10px 14px 26px}.family-center--world-list::before{background:linear-gradient(180deg,#ffffff00 0 280px,#b4e98716 390px,#99d75b20 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .mw-world-hero{height:132px;min-height:132px;margin-bottom:8px}.family-center--world-list .mw-world-hero .mw-hero-ashi{left:-7px;top:1px;width:112px;height:124px}.family-center--world-list .mw-world-hero .mw-hero-copy{left:96px;top:7px;width:calc(100% - 96px)}.family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-size:clamp(38px,10vw,48px);-webkit-text-stroke:2.5px #fff}.family-center--world-list .mw-world-hero h1::after{right:-24px;font-size:.5em}.family-center--world-list .mw-world-hero p{width:min(100%,300px);margin:4px 0 0;padding:6px 22px;font-size:12px;border-radius:16px}.family-center--world-list .mw-world-hero p::before,.family-center--world-list .mw-world-hero p::after{font-size:16px}.family-center--world-list>.mw-world-hero~[role=status]{top:110px;left:108px;font-size:10px}.mw-filters{gap:8px;margin:0 -2px 14px;padding:4px 3px 9px}.mw-filter{min-height:44px;padding:8px 12px;font-size:12px}.mw-filter svg{width:18px;height:18px}.mw-card{min-height:186px;border-radius:22px}.mw-card-art{height:92px;min-height:92px}.mw-card-image{height:92px;transform:scale(1.22)}.mw-card-body{grid-template-rows:auto minmax(34px,1fr) auto;min-height:70px;padding:4px 6px}.mw-card-body h2{max-width:none;font-size:clamp(15px,3.7vw,17px)}.mw-play-button{width:36px;height:36px;right:6px;bottom:7px}.mw-card-body{padding-right:43px}.mw-card-status{font-size:8px}.mw-catalog>[role=status]{top:-36px;left:105px;font-size:10px}}
+@media(max-width:760px){.family-center-layout .family-content>.family-center.family-center--world-list{padding:10px 14px 26px}.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .mw-world-hero{height:132px;min-height:132px;margin-bottom:8px}.family-center--world-list .mw-world-hero .mw-hero-ashi{left:-7px;top:1px;width:112px;height:124px}.family-center--world-list .mw-world-hero .mw-hero-copy{left:96px;top:7px;width:calc(100% - 96px)}.family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-size:clamp(38px,10vw,48px);-webkit-text-stroke:2.5px var(--color-surface)}.family-center--world-list .mw-world-hero h1::after{right:-24px;font-size:.5em}.family-center--world-list .mw-world-hero p{width:min(100%,300px);margin:4px 0 0;padding:6px 22px;font-size:12px;border-radius:1rem}.family-center--world-list .mw-world-hero p::before,.family-center--world-list .mw-world-hero p::after{font-size:16px}.family-center--world-list>.mw-world-hero~[role=status]{top:110px;left:108px;font-size:10px}.mw-filters{gap:8px;margin:0 -2px 14px;padding:4px 3px 9px}.mw-filter{min-height:44px;padding:8px 12px;font-size:12px}.mw-filter svg{width:18px;height:18px}.mw-card{min-height:186px;border-radius:1.5rem}.mw-card-art{height:92px;min-height:92px}.mw-card-image{height:92px;transform:scale(1.22)}.mw-card-body{grid-template-rows:auto minmax(34px,1fr) auto;min-height:70px;padding:4px 6px}.mw-card-body h2{max-width:none;font-size:clamp(15px,3.7vw,17px)}.mw-play-button{width:36px;height:36px;right:6px;bottom:7px}.mw-card-body{padding-right:43px}.mw-card-status{font-size:9px}.mw-catalog>[role=status]{top:-36px;left:105px;font-size:10px}}
 @media(max-width:430px){.family-center--world-list .mw-world-hero{height:128px;min-height:128px}.family-center--world-list .mw-world-hero .mw-hero-ashi{width:100px;height:116px}.family-center--world-list .mw-world-hero .mw-hero-copy{left:86px;width:calc(100% - 86px)}.family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-size:38px}.family-center--world-list .mw-world-hero p{padding-inline:19px;font-size:11px}.mw-card{min-height:180px}.mw-card-art{height:84px;min-height:84px}.mw-card-image{height:84px}.mw-card-body h2{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.mw-world-hero h1,.mw-world-hero p{transform:none}}
 @media(min-width:761px){.family-center-layout:has(.family-center--world-list)>.ftn-header{min-height:70px;padding-block:6px}}
 @media(min-width:761px){.mw-card{min-height:170px}.mw-card-art{height:90px;min-height:90px}.mw-card-image{height:90px;transform:scale(1.12)}.mw-card-body{min-height:64px;padding:2px 7px;grid-template-rows:auto minmax(34px,1fr) auto}.mw-activity-row:first-child .mw-card{min-height:188px}.mw-activity-row:first-child .mw-card-art{height:108px;min-height:108px}.mw-activity-row:first-child .mw-card-image{height:108px;transform:scale(1.3)}.mw-card--dibuja-y-completa .mw-card-image{height:90px;transform:scale(1.08)}}
-@media(min-width:761px){.family-center--world-list::before{background:linear-gradient(180deg,#ffffff00 0 28%,#c7e78d08 48%,#91d14a14 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') center 80%/auto 118% no-repeat}.family-center--world-list .mw-world-hero .mw-hero-child{position:absolute;z-index:0;left:calc(50% + 58px);top:-2px;display:block;width:246px;height:214px;object-fit:contain;filter:drop-shadow(0 5px 4px #37225420);pointer-events:none}}
-@media(max-width:760px){.family-center--world-list::before{background:linear-gradient(180deg,#ffffff00 0 280px,#b4e98716 390px,#99d75b20 100%),url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .mw-world-hero .mw-hero-child{display:none}}
+@media(min-width:761px){.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') center 80%/auto 118% no-repeat}.family-center--world-list .mw-world-hero .mw-hero-child{position:absolute;z-index:0;left:calc(50% + 58px);top:-2px;display:block;width:246px;height:214px;object-fit:contain;pointer-events:none}}
+@media(max-width:760px){.family-center--world-list::before{background:url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') left top/auto 375px no-repeat}.family-center--world-list .mw-world-hero .mw-hero-child{display:none}}
 
 .mw-card-body{grid-template-rows:minmax(38px,1fr);align-items:center;padding:3px 50px 3px 8px}
 
@@ -154,7 +154,7 @@
   .mw-filter{min-height:clamp(40px,5vh,46px);padding-block:7px}
   .mw-activity-rows{gap:clamp(4px,.6vh,6px)}
   .mw-activity-row{gap:clamp(4px,.6vh,6px)}
-  .mw-card{min-height:clamp(116px,16.5vh,154px);padding:3px;border-radius:22px}
+  .mw-card{min-height:clamp(116px,16.5vh,154px);padding:3px;border-radius:1.5rem}
   .mw-card-art{height:clamp(64px,9vh,80px);min-height:clamp(64px,9vh,80px)}
   .mw-card-image{height:clamp(64px,9vh,80px)}
   .mw-activity-row:first-child .mw-card{min-height:clamp(132px,17.8vh,168px)}
@@ -172,8 +172,8 @@
 .mw-activity-row--worlds>li{grid-column:span 2}
 .mw-activity-row--worlds>li:nth-child(4){grid-column:2/span 2}
 .mw-activity-row--worlds>li:nth-child(5){grid-column:4/span 2}
-.mw-activity-row--worlds .mw-card{min-height:clamp(230px,28vh,300px);padding:6px;border-radius:30px}
-.mw-activity-row--worlds .mw-card-art{height:clamp(138px,18vh,190px);min-height:clamp(138px,18vh,190px);border-radius:24px 24px 18px 18px}
+.mw-activity-row--worlds .mw-card{min-height:clamp(230px,28vh,300px);padding:6px;border-radius:2rem}
+.mw-activity-row--worlds .mw-card-art{height:clamp(138px,18vh,190px);min-height:clamp(138px,18vh,190px);border-radius:1.5rem}
 .mw-activity-row--worlds .mw-card-image{height:clamp(138px,18vh,190px);max-width:100%;transform:scaleX(var(--mw-art-width,1.12))}
 .mw-activity-row--worlds .mw-card-body{grid-template-rows:minmax(48px,1fr);align-items:center;min-height:72px;padding:8px 62px 8px 12px}
 .mw-activity-row--worlds .mw-card-body h2{max-width:none;font-size:clamp(18px,1.35vw,25px);line-height:1.08}
@@ -183,12 +183,12 @@
   .mw-activity-row--worlds{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .mw-activity-row--worlds>li{grid-column:auto}
   .mw-activity-row--worlds>li:nth-child(4){grid-column:auto}
-  .mw-activity-row--worlds .mw-card{min-height:224px;padding:5px;border-radius:24px}
-  .mw-activity-row--worlds .mw-card-art{height:clamp(126px,24vw,166px);min-height:clamp(126px,24vw,166px);border-radius:20px 20px 15px 15px}
+  .mw-activity-row--worlds .mw-card{min-height:224px;padding:5px;border-radius:1.5rem}
+  .mw-activity-row--worlds .mw-card-art{height:clamp(126px,24vw,166px);min-height:clamp(126px,24vw,166px);border-radius:1.25rem}
   .mw-activity-row--worlds .mw-card-image{height:clamp(126px,24vw,166px)}
   .mw-activity-row--worlds .mw-card-body{min-height:72px;padding:7px 50px 7px 9px}
   .mw-activity-row--worlds .mw-card-body h2{font-size:clamp(16px,2.7vw,20px)}
-  .mw-activity-row--worlds .mw-play-button{right:8px;bottom:9px;width:42px;height:42px}
+  .mw-activity-row--worlds .mw-play-button{right:8px;bottom:9px;width:44px;height:44px}
   .mw-activity-row--worlds>li:nth-child(5){grid-column:1/-1;width:min(100%,440px);justify-self:center}
 }
 @media(max-width:480px){
@@ -204,15 +204,15 @@
   .family-center--world-list .mw-world-hero{height:clamp(105px,15vh,130px);min-height:clamp(105px,15vh,130px);margin-bottom:clamp(2px,.45vh,4px)}
   .mw-activity-rows{gap:clamp(8px,1.2vh,12px)}
   .mw-activity-row--worlds{gap:clamp(12px,1vw,18px)}
-  .mw-activity-row--worlds .mw-card{min-height:210px;padding:4px;border-radius:25px}
-  .mw-activity-row--worlds .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:21px 21px 16px 16px}
+  .mw-activity-row--worlds .mw-card{min-height:210px;padding:4px;border-radius:1.5rem}
+  .mw-activity-row--worlds .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:1.25rem}
   .mw-activity-row--worlds .mw-card-image{height:clamp(118px,16vh,132px)}
   .mw-activity-row--worlds .mw-card-body{min-height:58px;padding:5px 54px 5px 10px}
   .mw-activity-row--worlds .mw-card-body h2{font-size:clamp(17px,1.3vw,21px)}
   .mw-activity-row--worlds .mw-play-button{right:9px;bottom:9px;width:44px;height:44px}
   .mw-plan-note{margin-top:6px;padding:6px 10px}
   .mw-plan-note img{width:40px;height:38px}
-  .mw-plan-note button{min-height:34px;padding:6px 10px}
+  .mw-plan-note button{min-height:40px;padding:6px 10px}
 }
 @media(min-width:1201px){
   .family-center--world-list .mw-world-hero{height:clamp(195px,22vh,225px);min-height:clamp(195px,22vh,225px);margin-bottom:clamp(6px,1vh,12px)}
@@ -221,10 +221,9 @@
   .family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-size:clamp(60px,5.6vw,100px);line-height:.96}
   .family-center--world-list .mw-world-hero p{width:min(100%,560px);margin:10px auto 0;padding:15px 34px;font-size:clamp(18px,1.3vw,24px)}
   .family-center--world-list .mw-world-hero .mw-hero-child{left:68%;top:-2px;width:clamp(220px,15vw,280px);height:clamp(200px,14vw,260px)}
-  .mw-activity-row--worlds .mw-card{min-height:clamp(250px,28vh,310px);padding:6px;border-width:5px;border-radius:40px;box-shadow:0 9px 0 var(--mw-card-depth,#b7a5dd),0 17px 28px #28144430,inset 0 0 0 1px #fff}
-  .mw-card--taller-sonidos{--mw-card-depth:#e4c16a}.mw-card--isla-palabras{--mw-card-depth:#bda8e2}.mw-card--ritmo-palabras{--mw-card-depth:#79bfdc}.mw-card--estudio-voz{--mw-card-depth:#dfa6c7}.mw-card--laboratorio-gestos{--mw-card-depth:#9dca91}
-  .mw-activity-row--worlds .mw-card.is-recommended{box-shadow:0 9px 0 #dcae37,0 17px 28px #5e3b2030,inset 0 0 0 1px #fff9d7}
-  .mw-activity-row--worlds .mw-card-art{height:clamp(150px,18vh,205px);min-height:clamp(150px,18vh,205px);border-radius:32px 32px 24px 24px}
+  .mw-activity-row--worlds .mw-card{min-height:clamp(250px,28vh,310px);padding:6px;border-width:2px;border-radius:2rem;box-shadow:0 var(--press) 0 var(--mw-card-depth)}
+  .mw-activity-row--worlds .mw-card.is-recommended{box-shadow:0 var(--press) 0 var(--color-warn)}
+  .mw-activity-row--worlds .mw-card-art{height:clamp(150px,18vh,205px);min-height:clamp(150px,18vh,205px);border-radius:1.5rem}
   .mw-activity-row--worlds .mw-card-image{height:clamp(150px,18vh,205px)}
   .mw-activity-row--worlds .mw-card-body{grid-template-rows:minmax(70px,1fr);min-height:88px;padding:11px 78px 11px 18px}
   .mw-activity-row--worlds .mw-card-body h2{font-size:clamp(22px,1.7vw,32px);line-height:1.05}
@@ -242,16 +241,16 @@
   .family-center--world-list .mw-world-hero .mw-hero-copy{top:0}
   .family-center-layout .family-content>.family-center.family-center--world-list .mw-world-hero h1{font-size:clamp(48px,5vw,66px)}
   .family-center--world-list .mw-world-hero p{margin-top:4px;padding-block:8px;font-size:clamp(15px,1.15vw,18px)}
-  .mw-activity-row--worlds .mw-card{min-height:210px;padding:4px;border-width:4px;border-radius:28px}
-  .mw-activity-row--worlds .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:22px 22px 16px 16px}
+  .mw-activity-row--worlds .mw-card{min-height:210px;padding:4px;border-width:2px;border-radius:1.75rem}
+  .mw-activity-row--worlds .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:1.25rem}
   .mw-activity-row--worlds .mw-card-image{height:clamp(118px,16vh,132px)}
   .mw-activity-row--worlds .mw-card-body{grid-template-rows:minmax(58px,1fr);min-height:58px;padding:5px 58px 5px 10px}
   .mw-activity-row--worlds .mw-card-body h2{font-size:clamp(18px,1.45vw,22px)}
   .mw-activity-row--worlds .mw-play-button{right:9px;bottom:9px;width:46px;height:46px}
 }
 @media(min-width:761px){
-  .mw-activity-row--worlds:first-child>li.mw-card{min-height:clamp(230px,28vh,300px);padding:6px;border-width:5px;border-radius:38px}
-  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(138px,18vh,190px);min-height:clamp(138px,18vh,190px);border-radius:31px 31px 23px 23px}
+  .mw-activity-row--worlds:first-child>li.mw-card{min-height:clamp(230px,28vh,300px);padding:6px;border-width:2px;border-radius:2rem}
+  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(138px,18vh,190px);min-height:clamp(138px,18vh,190px);border-radius:1.5rem}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-image{height:clamp(138px,18vh,190px);max-width:100%;transform:scale(1.12)}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body{grid-template-rows:minmax(62px,1fr);min-height:78px;padding:8px 68px 8px 14px}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body h2{font-size:clamp(20px,1.55vw,30px);line-height:1.05}
@@ -259,8 +258,8 @@
 }
 @media(min-width:761px) and (max-width:1200px){
   .mw-activity-row--worlds{row-gap:20px}
-  .mw-activity-row--worlds:first-child>li.mw-card{min-height:clamp(220px,26vh,260px);padding:5px;border-radius:32px}
-  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(132px,18vh,154px);min-height:clamp(132px,18vh,154px);border-radius:26px 26px 19px 19px}
+  .mw-activity-row--worlds:first-child>li.mw-card{min-height:clamp(220px,26vh,260px);padding:5px;border-radius:2rem}
+  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(132px,18vh,154px);min-height:clamp(132px,18vh,154px);border-radius:1.5rem}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-image{height:clamp(132px,18vh,154px)}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body{grid-template-rows:minmax(58px,1fr);min-height:70px;padding:7px 60px 7px 11px}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body h2{font-size:clamp(18px,2.1vw,24px)}
@@ -270,9 +269,9 @@
   .family-center-layout .family-content>.family-center.family-center--world-list{padding-bottom:14px}
   .mw-activity-row--worlds{row-gap:clamp(20px,1.5vw,30px)}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-recommended{top:12px;right:14px;left:auto;min-height:38px;padding:7px 13px;font-size:14px}
-  .mw-activity-row--worlds:first-child>li.mw-card.is-recommended{background:linear-gradient(165deg,#fff 0%,var(--mw-card-tint) 100%)}
+  .mw-activity-row--worlds:first-child>li.mw-card.is-recommended{background:var(--color-surface)}
   .mw-activity-row--worlds:first-child>li.mw-card{min-height:clamp(270px,30vh,320px)}
-  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(160px,18.75vh,195px);min-height:clamp(160px,18.75vh,195px);border-radius:32px 32px 24px 24px}
+  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(160px,18.75vh,195px);min-height:clamp(160px,18.75vh,195px);border-radius:1.5rem}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-image{height:clamp(160px,18.75vh,195px)}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body{grid-template-rows:minmax(72px,1fr);min-height:88px;padding:11px 116px 11px 18px}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body h2{max-width:clamp(300px,23vw,400px);font-size:clamp(28px,2.1vw,38px);text-wrap:wrap}
@@ -288,8 +287,8 @@
   .family-center-layout .family-content>.family-center.family-center--world-list{padding-bottom:14px}
   .mw-activity-row--worlds{row-gap:14px}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-recommended{top:7px;right:9px;min-height:29px;padding:5px 9px;font-size:11px}
-  .mw-activity-row--worlds:first-child>li.mw-card{min-height:210px;padding:4px;border-width:4px;border-radius:28px}
-  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:22px 22px 16px 16px}
+  .mw-activity-row--worlds:first-child>li.mw-card{min-height:210px;padding:4px;border-width:2px;border-radius:1.75rem}
+  .mw-activity-row--worlds:first-child>li.mw-card .mw-card-art{height:clamp(118px,16vh,132px);min-height:clamp(118px,16vh,132px);border-radius:1.25rem}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-image{height:clamp(118px,16vh,132px)}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body{grid-template-rows:minmax(58px,1fr);min-height:58px;padding:5px 58px 5px 10px}
   .mw-activity-row--worlds:first-child>li.mw-card .mw-card-body h2{max-width:clamp(230px,18vw,290px);font-size:clamp(18px,1.45vw,22px)}

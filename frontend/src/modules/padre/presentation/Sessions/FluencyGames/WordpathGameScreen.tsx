@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Footprints, Heart, RotateCcw, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 import { useFluencySpeech } from './useFluencySpeech';
 import { createGameNarrator, voiceKey } from '../gameNarrator';
 import { wordVoiceFiles } from '../WordGames/wordVoiceIndex';
@@ -79,11 +81,11 @@ export function WordpathGameScreen({ patientId, speech, onBack, onFinish }: {
   };
   return <main className="beat-tutorial wordpath-game" aria-label="Juego Camino de palabras">
     <nav className="beat-nav" aria-label="Navegación del mundo">
-      <button type="button" onClick={() => { narrator.stop(); speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
+      <button type="button" className="asha-press asha-press-light" onClick={() => { narrator.stop(); speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div>
-      <button type="button" disabled={recorder.busy} onClick={() => { narrator.stop(); speech.speak(instruction); }}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button type="button" className="asha-press asha-press-light" disabled={recorder.busy} onClick={() => { narrator.stop(); speech.speak(instruction); }}><Volume2/> Escuchar instrucción</button>
     </nav>
-    <header className="beat-hero wordpath-game-hero"><img src="/illustrations/fluency-menu/wordpath.webp" alt=""/><div><h1>Camino de palabras</h1><p>Un paso lleva a otro, a tu manera.</p></div></header>
+    <header className="beat-hero wordpath-game-hero"><img src="/illustrations/fluency-menu/wordpath.webp" alt=""/><div><h1 className="font-display">Camino de palabras</h1><p>Un paso lleva a otro, a tu manera.</p></div></header>
     <section className="wordpath-game-panel" aria-label={`Camino del ${current.animal}`}>
       <div className="wordpath-game-levels" aria-label={`Nivel ${level + 1} de ${levels.length}`}><span>Nivel {level + 1} de {levels.length}</span><div aria-hidden="true">{levels.map((item, i) => <span key={item.animal} className={i <= level ? 'is-active' : ''}/>)}</div></div>
       <div className="wordpath-game-scene">
@@ -100,8 +102,9 @@ export function WordpathGameScreen({ patientId, speech, onBack, onFinish }: {
           recorder.result ? <>Escuché «{recorder.result.transcripcion}». Es una transcripción tentativa. Inténtalo otra vez: «{target}».</> :
           recorder.phase === 'error' ? `${recorder.message.replace(/\s*(Puedes seguir con las imágenes\.|o sigue con las imágenes\.|o jugar con las imágenes\.)/gi, '')} Pide ayuda a un adulto y vuelve a tocar la piedra.` : <>Toca «{target}» para hablar. <button type="button" onClick={() => { if (wordVoiceFiles[voiceKey(target)]) narrator.speak(target); else speakWord(target); }}>Escuchar palabra</button></>}
       </div>}
+      {!completed && <p>Para el adulto: si ya dijo la palabra, puedes continuar sin grabar. <button type="button" disabled={recorder.busy} onClick={() => { recorder.cancel(); narrator.stop(); speech.stop(); setNext(value => value + 1); setAudioNotice('¡Vamos a la siguiente piedra!'); }}>Lo dijo</button></p>}
       <p className="wordpath-game-progress" role="status">{completed ? '¡Completaste la oración!' : `${next} de ${current.words.length} piedras recorridas`}</p>
-      <div className="wordpath-game-actions"><button type="button" className="wordpath-game-reset" onClick={() => { recorder.cancel(); narrator.stop(); speech.stop(); setAudioNotice(''); setNext(0); }}><RotateCcw/> Empezar de nuevo</button><button type="button" className="wordpath-game-finish" disabled={!completed} onClick={advance}>{level === levels.length - 1 ? <>¡Llegué a mi ritmo! <Heart/></> : <>Siguiente camino <ArrowRight/></>}</button></div>
+      <div className="wordpath-game-actions"><button type="button" className="wordpath-game-reset asha-press asha-press-light" onClick={() => { recorder.cancel(); narrator.stop(); speech.stop(); setAudioNotice(''); setNext(0); }}><RotateCcw/> Empezar de nuevo</button><Btn variant="cta" size="lg" disabled={!completed} onClick={advance}>{level === levels.length - 1 ? <>¡Llegué a mi ritmo! <Heart/></> : <>Siguiente camino <ArrowRight/></>}</Btn></div>
       {(audioNotice || speech.notice) && <p role="status">{audioNotice || speech.notice}</p>}
     </section>
   </main>;

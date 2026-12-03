@@ -4,6 +4,7 @@ import { CalendarDays, Sparkles, CheckCircle2, X, ArrowRight } from 'lucide-reac
 import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelectedFamilyPatient';
 import { patientsService } from '@/modules/clinica/infrastructure/clinicalService';
 import { View } from '@/shared/domain/types/navigation';
+import { Btn } from './Btn';
 
 interface Props {
   go?: (v: View) => void;
@@ -78,92 +79,94 @@ export function FirstIntroductorySessionModal({ go }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-intro-modal-title"
         aria-describedby="first-intro-modal-desc"
-        className="relative bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border border-[#E8E5F4] flex flex-col p-6 sm:p-8"
+        className="relative bg-surface w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[32px] border-2 border-line flex flex-col p-6 sm:p-8"
       >
         <button
           type="button"
           onClick={handleClose}
           aria-label="Cerrar aviso de sesión introductoria"
-          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[#F8F7FC] hover:bg-violet-100 text-[#615274] hover:text-[#1C1135] flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-5 right-5 w-11 h-11 rounded-full bg-surface-2 hover:bg-violet-100 text-ink-2 hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
         >
           <X size={18} />
         </button>
 
         <div className="flex flex-col items-center text-center">
           <div className="relative mb-4">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#EDE9FE] flex items-center justify-center p-2 shadow-inner">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-violet-100 flex items-center justify-center p-2">
               <img
                 src="/illustrations/family-ashi-wave-v88.png"
                 alt="Ashi te da la bienvenida"
-                className="w-full h-full object-contain drop-shadow-sm"
+                className="w-full h-full object-contain"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = '/illustrations/ashi-hero-v1.png';
                 }}
               />
             </div>
-            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#6B46FE] text-white flex items-center justify-center shadow-md">
+            <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-violet-600 text-white flex items-center justify-center">
               <Sparkles size={14} />
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-50 text-[#6B46FE] text-xs font-black uppercase tracking-wider mb-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-50 text-violet-600 text-xs font-bold mb-2">
             Primer paso para {targetChild.name}
           </span>
 
-          <h2 id="first-intro-modal-title" className="text-xl sm:text-2xl font-black text-[#1C1135] tracking-tight">
-            Reserva su primera sesión introductoria
+          <h2 id="first-intro-modal-title" className="font-display text-xl sm:text-2xl font-semibold text-ink tracking-tight">
+            Agenda su primera consulta
           </h2>
 
-          <p id="first-intro-modal-desc" className="text-sm font-semibold text-[#615274] mt-2.5 leading-relaxed max-w-md">
-            Para iniciar el recorrido de <strong className="text-[#1C1135]">{targetChild.name}</strong>, el primer paso es agendar una sesión inicial de evaluación. Un especialista revisará sus necesidades de comunicación y creará su plan de trabajo.
+          <p id="first-intro-modal-desc" className="text-sm font-semibold text-ink-2 mt-2.5 leading-relaxed max-w-md">
+            Para iniciar el recorrido de <strong className="text-ink">{targetChild.name}</strong>, el primer paso es agendar una primera consulta: un encuentro para conocer sus necesidades y definir los próximos pasos. Si corresponde, el especialista preparará después un plan de trabajo.
           </p>
 
-          <div className="w-full bg-[#F8F7FC] rounded-2xl p-4 my-5 border border-[#E8E5F4] text-left space-y-2.5">
+          <div className="w-full bg-surface-2 rounded-2xl p-4 my-5 border-2 border-line text-left space-y-2.5">
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-[#6B46FE] mt-0.5 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-[#1C1135]">
-                Evaluación integral de habla, lenguaje y motricidad
+              <CheckCircle2 size={16} className="text-violet-600 mt-0.5 shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-ink">
+                Encuentro para conocer sus necesidades y definir próximos pasos
               </span>
             </div>
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-[#6B46FE] mt-0.5 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-[#1C1135]">
+              <CheckCircle2 size={16} className="text-violet-600 mt-0.5 shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-ink">
                 Modalidad virtual (Meet) o presencial a tu elección
               </span>
             </div>
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-[#6B46FE] mt-0.5 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-[#1C1135]">
+              <CheckCircle2 size={16} className="text-violet-600 mt-0.5 shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-ink">
                 Elige el profesional de tu preferencia y el horario ideal
               </span>
             </div>
           </div>
 
           <div className="w-full flex flex-col sm:flex-row items-center gap-3">
-            <button
-              type="button"
+            <Btn
+              variant="primary"
+              size="lg"
               onClick={handleBookSession}
-              className="w-full sm:flex-1 py-3.5 px-5 rounded-2xl bg-[#6B46FE] hover:bg-[#5833EA] text-white font-extrabold text-sm shadow-md shadow-violet-200 transition-all flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
+              className="w-full sm:flex-1"
             >
               <CalendarDays size={17} />
-              <span>Reservar sesión</span>
+              <span>Agendar cita</span>
               <ArrowRight size={15} />
-            </button>
-            <button
-              type="button"
+            </Btn>
+            <Btn
+              variant="outline"
+              size="lg"
               onClick={handleClose}
-              className="w-full sm:w-auto py-3.5 px-5 rounded-2xl border border-[#E8E5F4] hover:bg-slate-50 text-[#615274] hover:text-[#1C1135] font-extrabold text-sm transition-colors cursor-pointer"
+              className="w-full sm:w-auto"
             >
               En otro momento
-            </button>
+            </Btn>
           </div>
         </div>
       </div>

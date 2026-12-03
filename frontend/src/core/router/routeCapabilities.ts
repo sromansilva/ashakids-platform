@@ -12,11 +12,13 @@ export function capabilityNotice(path: string) {
   if (/^\/(terapeuta|admin)\/sesion\/\d+$/.test(path)) return null;
   if (path === '/terapeuta/config') return 'Tu perfil, disponibilidad y preferencias de notificaciones se consultan en el servidor. La disponibilidad se guarda al publicar.';
   if (persisted.has(path) || path.startsWith("/register") || path === "/onboarding" || path === "/forgot-password" || path === "/padre/consentimiento") return null;
-  if (['/mundo-asha', '/mundo-asha/insignias', '/mundo-asha/perfil'].includes(path)) return 'Actividades básicas de simulación con intentos, experiencia y medallas guardados por niño. No miden progreso clínico.';
-  if (path.startsWith("/mundo-asha") || path === "/padre/recompensas") return "Mundo ASHA está en preparación. Los juegos actuales son prototipos; sus resultados no guardan avance por hijo ni validan pronunciación.";
+  if (['/mundo-asha', '/mundo-asha/insignias', '/mundo-asha/perfil', '/padre/recompensas'].includes(path)) return 'Actividades básicas con intentos, experiencia y medallas guardados por niño. No miden progreso clínico ni validan la pronunciación.';
+  if (path.startsWith("/mundo-asha")) return 'Este juego todavía no está disponible.';
   return 'Próximamente';
 }
 
+// Rutas de juegos sin pantalla disponible. Los alias antiguos (cuentos, canciones, etc.) redirigen a /mundo-asha desde el router.
+const UPCOMING_GAME_PATHS = new Set(['/mundo-asha/retos']);
 export function isUpcomingModule(path: string) {
-  return path.startsWith('/mundo-asha/') && !['/mundo-asha/insignias', '/mundo-asha/perfil'].includes(path);
+  return UPCOMING_GAME_PATHS.has(path);
 }

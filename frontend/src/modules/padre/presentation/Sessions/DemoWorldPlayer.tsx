@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Award, Check, Flag, Play, Volume2 } from 'lucide-react';
 import { Btn } from '@/shared/presentation/components/common/Btn';
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
@@ -10,7 +10,8 @@ import { worldArt } from './worldArt';
 import { SoundWorld } from './SoundGames/SoundWorld';
 import { WordWorld } from './WordGames/WordWorld';
 import { FluencyWorld } from './FluencyGames/FluencyWorld';
-import { CreativeWorld } from './CreativeWorlds/CreativeWorld';
+const CreativeWorld = lazy(() => import('./CreativeWorlds/CreativeWorld').then(m => ({ default: m.CreativeWorld })));
+import { SaveNotice } from './shared/WorldJourney';
 
 function LevelActivity({ level, world, patientId, onSaved, exit, onPending }: {
   level: BasicLevel; world: WorldProgress; patientId: number; onSaved: (progress: GameProgress) => void; exit: () => void; onPending: (pending: boolean) => void;
@@ -35,26 +36,33 @@ function LevelActivity({ level, world, patientId, onSaved, exit, onPending }: {
       const result = await learningGames.attempt(patientId, world.id, request.current);
       if (!live.current) return;
       onSaved(result.resumen); setSolved(result.correcto);
-      setFeedback(result.correcto ? `¡Lo lograste! Intento guardado. +${result.experiencia_otorgada} XP.` : 'Intento guardado. Prueba otra respuesta; puedes usar la pista.');
+      setFeedback(result.correcto ? `¡Lo lograste! Intento guardado. +${result.experiencia_otorgada} puntos de práctica.` : 'Intento guardado. Prueba otra respuesta; puedes usar la pista.');
       request.current = null; started.current = Date.now(); setHelps(0);
     } catch (err) { if (live.current) setError(err instanceof Error ? err.message : 'No se pudo guardar el intento.'); }
     finally { locked.current = false; if (live.current) { setPending(false); onPending(false); } }
   }
   return <section aria-label="Actividad básica" className="asha-level-activity space-y-5">
-    <Btn variant="ghost" onClick={exit} disabled={pending}><ArrowLeft size={16}/> Volver a niveles</Btn>
-    <p className="text-lg text-[#4B4264] leading-relaxed">{level.prompt}</p>
-    <Btn variant="outline" disabled={pending || solved} onClick={() => { setHelps(h => h + 1); speakForChild(level.prompt); }}><Volume2 size={18}/> Escuchar pista</Btn>
-    <p className="font-bold">{level.sequence ? 'Elige las palabras en el orden indicado.' : 'Elige una respuesta.'}</p>
+    {!solved && <Btn variant="ghost" size="lg" onClick={exit} disabled={pending}><ArrowLeft size={18}/> Volver a los niveles</Btn>}
+    <p className="text-lg text-ink-2 leading-relaxed">{level.prompt}</p>
+    <Btn variant="outline" size="lg" disabled={pending || solved} onClick={() => { setHelps(h => h + 1); speakForChild(level.prompt); }}><Volume2 size={18}/> Escuchar pista</Btn>
+    <p className="font-bold text-ink">{level.sequence ? 'Elige las palabras en el orden indicado.' : 'Elige una respuesta.'}</p>
     <div className="asha-game-choices">{level.choices.map(choice => <button key={choice} disabled={pending || solved || (!!level.sequence && choices.includes(choice))} aria-pressed={choices.includes(choice)} className="asha-game-choice" onClick={() => { request.current = null; setError(''); setFeedback(''); setChoices(level.sequence ? [...choices, choice] : [choice]); }}>{choice}</button>)}</div>
-    {level.sequence && <p className="text-base" aria-live="polite">Tu orden: {choices.join(' → ') || 'Elige la primera palabra'}</p>}
-    {feedback && <p role="status" className="font-bold text-[#4B4264]">{feedback}</p>}
-    {error && <p role="alert" className="text-red-800">{error}</p>}
-    <div className="flex gap-3 flex-wrap">{!solved ? <><Btn disabled={pending || choices.length !== (level.sequence ? level.choices.length : 1)} onClick={() => void check()}>{pending ? 'Guardando…' : error ? 'Reintentar guardado' : 'Comprobar y guardar'}</Btn>{level.sequence && <Btn variant="ghost" disabled={pending} onClick={() => { request.current = null; setChoices([]); setFeedback(''); setError(''); }}>Cambiar orden</Btn>}</> : <Btn onClick={exit}>Regresar al listado de niveles</Btn>}</div>
+    {level.sequence && <p className="text-base text-ink-2" aria-live="polite">Tu orden: {choices.join(' → ') || 'Elige la primera palabra'}</p>}
+    {solved && <SaveNotice state="saved" kind="progress"/>}
+    {feedback && <p role="status" className="font-bold text-ink-2">{feedback}</p>}
+    {error && <p role="alert" className="text-danger-ink font-semibold">{error}</p>}
+    <div className="flex gap-3 flex-wrap">{!solved ? <><Btn size="lg" disabled={pending || choices.length !== (level.sequence ? level.choices.length : 1)} onClick={() => void check()}>{pending ? 'Guardando…' : error ? 'Reintentar guardado' : 'Comprobar y guardar'}</Btn>{level.sequence && <Btn variant="ghost" size="lg" disabled={pending} onClick={() => { request.current = null; setChoices([]); setFeedback(''); setError(''); }}>Cambiar orden</Btn>}</> : <Btn size="lg" onClick={exit}>Volver a los niveles</Btn>}</div>
   </section>;
 }
 
 export function DemoWorldPlayer(props: {
-  world: WorldProgress; patientId: number; birthDate?: string; onSaved: (progress: GameProgress) => void; back: () => void; openLabyrinth?: () => void;
+  world: WorldProgress; patientId: number; birthDate?: string; onSaved: (progress: GameProgress) => void; back: () => void;
+}) {
+  return <WorldPlayer {...props}/>;
+}
+
+function WorldPlayer(props: {
+  world: WorldProgress; patientId: number; birthDate?: string; onSaved: (progress: GameProgress) => void; back: () => void;
 }) {
   const [previousActivities, setPreviousActivities] = useState(false);
   if (props.world.id === 'HABLA' && !previousActivities) return <SoundWorld
@@ -82,12 +90,11 @@ export function DemoWorldPlayer(props: {
       focusedWordLevels={focusedWordLevels}
       gameVersion={props.world.version}
       onProgressSaved={props.onSaved}
-      openLabyrinth={props.openLabyrinth}
     />;
   }
   if (props.world.id === 'FLUIDEZ' && !previousActivities) return <FluencyWorld key={`${props.patientId}:${props.birthDate}`} patientId={props.patientId} birthDate={props.birthDate} back={props.back} legacy={() => setPreviousActivities(true)}/>;
-  if ((props.world.id === 'VOZ' || props.world.id === 'OROFACIAL') && !previousActivities) return <CreativeWorld key={`${props.patientId}:${props.world.id}`} world={props.world.id} patientId={props.patientId} back={props.back} legacy={() => setPreviousActivities(true)}/>;
-  return <>{previousActivities && <button type="button" className="asha-map-back" onClick={() => setPreviousActivities(false)}><ArrowLeft size={18}/> Volver a los juegos del mundo</button>}<BasicWorldPlayer {...props}/></>;
+  if ((props.world.id === 'VOZ' || props.world.id === 'OROFACIAL') && !previousActivities) return <Suspense fallback={<p role="status" className="p-8 text-center font-bold text-ink-2">Preparando el mundo…</p>}><CreativeWorld key={`${props.patientId}:${props.world.id}`} world={props.world.id} patientId={props.patientId} back={props.back} legacy={() => setPreviousActivities(true)}/></Suspense>;
+  return <>{previousActivities && <Btn variant="outline" size="lg" className="mb-3" onClick={() => setPreviousActivities(false)}><ArrowLeft size={18}/> Volver a los juegos</Btn>}<BasicWorldPlayer {...props}/></>;
 }
 
 function BasicWorldPlayer({ world, patientId, onSaved, back }: {
@@ -99,8 +106,8 @@ function BasicWorldPlayer({ world, patientId, onSaved, back }: {
   const art = worldArt[world.id];
   const next = world.levels.find(item => !world.completados.includes(item.number))?.number;
   return <section className="asha-world-route" style={{ '--world-color': art.color, '--world-soft': art.soft } as CSSProperties}>
-    <button type="button" className="asha-map-back" onClick={back}><ArrowLeft size={18} aria-hidden="true"/> Volver a mundos</button>
-    <div className="asha-route-header"><div><h2>{world.name}</h2><p>{world.description}</p><p className="asha-route-progress">{world.completados.length} de {world.levels.length} niveles completados · {world.intentos} intentos guardados.</p></div><PublicIllustration src={`/illustrations/world-${art.image}-v54.png`} alt="" width={180} height={120}/></div>
+    <Btn variant="outline" size="lg" onClick={back}><ArrowLeft size={18} aria-hidden="true"/> Volver a Mi mundo</Btn>
+    <div className="asha-route-header"><div><h2 className="font-display text-3xl sm:text-4xl">{world.name}</h2><p>{world.description}</p><p className="asha-route-progress">{world.completados.length} de {world.levels.length} niveles completados · {world.intentos} intentos guardados.</p></div><PublicIllustration src={`/illustrations/world-${art.image}-v54.png`} alt="" width={180} height={120}/></div>
     <div className="asha-level-map">
       <PublicIllustration src={`/illustrations/world-${art.image}-v54.png`} alt="" width={440} height={300} className="asha-route-scenery" sizes="440px"/>
       <ol className="asha-level-path">{world.levels.map(item => {
@@ -112,7 +119,7 @@ function BasicWorldPlayer({ world, patientId, onSaved, back }: {
         </li>;
       })}</ol>
     </div>
-    <div className="asha-route-footer"><Award size={28} aria-hidden="true"/><div>{world.medalla ? <p role="status">Medalla obtenida por completar este mundo.</p> : <p>Completa los {world.levels.length} niveles para obtener la medalla de este mundo.</p>}<p>Puedes visitar cualquier nivel. Saltar a otro nivel no completa los anteriores. Repetir un nivel completado no vuelve a otorgar XP.</p></div></div>
+    <div className="asha-route-footer"><Award size={28} aria-hidden="true"/><div>{world.medalla ? <p role="status">Medalla obtenida por completar este mundo.</p> : <p>Completa los {world.levels.length} niveles para obtener la medalla de este mundo.</p>}<p>Puedes visitar cualquier nivel. Saltar a otro nivel no completa los anteriores. Repetir un nivel completado no vuelve a sumar puntos de práctica.</p></div></div>
     {level && <WorldGameDialog title={`Nivel ${level.number}: ${level.title}`} pending={pending} onClose={() => setLevelNumber(null)}>
       {world.id === 'VOZ' ? (
         <VoiceSpeechGame

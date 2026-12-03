@@ -6,6 +6,10 @@ import { readAllPages } from "@/core/api/readAllPages";
 import { familyDate, familyTime } from "@/modules/padre/application/familyTracking";
 import type { View } from "@/shared/domain/types/navigation";
 import { Btn } from "./Btn";
+import { Crd } from "./Crd";
+import { PageHeader } from "./PageHeader";
+import { PageShell } from "./PageShell";
+import { StateView } from "./StateView";
 import { CalendarDays, ClipboardList, FileText, Users, ArrowRight, RotateCw, Clock } from "lucide-react";
 import { reservationStatusLabel } from '@/shared/domain/statusLabels';
 
@@ -70,82 +74,71 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
   const running = (sessions.data ?? []).filter((s) => s.estado_sesion === "EN_CURSO");
 
   return (
-    <section className={`operational-dashboard ${admin ? "operational-dashboard--admin" : "operational-dashboard--therapist"} p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto text-[#1C1135]`}>
-      {/* Hero Welcome Banner */}
-      <div className="operational-dashboard__hero bg-white rounded-3xl p-6 sm:p-8 border border-[#E8E5F4] shadow-sm mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="max-w-xl z-10">
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1C1135] tracking-tight">
-            {admin
+    <section className={`operational-dashboard ${admin ? "operational-dashboard--admin" : "operational-dashboard--therapist"} text-ink`}>
+      <PageShell>
+        <PageHeader
+          title={
+            admin
               ? "Panel de administración"
-              : `¡Hola, ${user?.nombres ? `${user.nombres} ${user.apellidos || ""}` : "Especialista"}!`}
-          </h1>
-          <p className="text-sm sm:text-base text-[#615274] mt-2.5">
-            {admin
-              ? <>Hola, {user?.nombres ? `${user.nombres} ${user.apellidos || ""}` : "Administrador Sistema"}. Consulta los registros de la plataforma.</>
-              : "Consulta tu agenda y las atenciones registradas."}
-          </p>
-          <button
-            onClick={reload}
-            disabled={queries.some((q) => q.isFetching)}
-            className={`mt-6 inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl text-white font-bold text-sm shadow-md transition-all active:scale-[.98] disabled:opacity-50 cursor-pointer ${
-              admin
-                ? "bg-[#6B46FE] hover:bg-[#5833EA] shadow-violet-200"
-                : "bg-orange-500 hover:bg-orange-600 shadow-orange-200"
-            }`}
-          >
-            <RotateCw size={16} className={queries.some((q) => q.isFetching) ? "animate-spin" : ""} />
-            Actualizar panel
-          </button>
-        </div>
-        <div className="hidden md:block w-64 lg:w-72 shrink-0 z-10">
-          <img
-            src="/illustrations/ashi-hero-v1.png"
-            alt="Robot AshaKids"
-            className="w-full h-auto object-contain max-h-48 drop-shadow-md"
-          />
-        </div>
-      </div>
+              : `¡Hola, ${user?.nombres ? `${user.nombres} ${user.apellidos || ""}` : "Especialista"}!`
+          }
+          description={
+            admin
+              ? `Hola, ${user?.nombres ? `${user.nombres} ${user.apellidos || ""}` : "Administrador Sistema"}. Consulta los registros de la plataforma.`
+              : "Consulta tu agenda y las atenciones registradas."
+          }
+          actions={
+            <Btn
+              onClick={reload}
+              disabled={queries.some((q) => q.isFetching)}
+              variant={admin ? "primary" : "cta"}
+              size="sm"
+            >
+              <RotateCw size={15} className={queries.some((q) => q.isFetching) ? "animate-spin" : ""} />
+              Actualizar panel
+            </Btn>
+          }
+        />
 
       {error ? (
-        <div role="alert" className="rounded-2xl bg-red-50 border border-red-200 p-5 mb-6">
-          <p className="font-bold text-red-900">No pudimos actualizar los registros.</p>
-          <p className="mt-1 text-sm text-red-700">{error.message}</p>
-          <Btn onClick={reload} className="mt-3">
-            Reintentar panel
-          </Btn>
-        </div>
+        <StateView
+          variant="error"
+          message="No pudimos actualizar los registros."
+          onRetry={reload}
+        />
       ) : pending ? (
-        <div className="bg-white rounded-2xl p-8 border border-[#E8E5F4] text-center my-6">
-          <p className="text-sm font-bold text-[#615274]">Cargando registros del panel…</p>
-        </div>
+        <StateView variant="loading" text="Cargando registros del panel…" />
       ) : (
-        <div className="operational-dashboard__body">
+        <div className="operational-dashboard__body space-y-5">
           {/* Row 1: KPI Metrics Cards */}
-          <div aria-label="Resumen de registros" className={`operational-dashboard__metrics grid grid-cols-1 sm:grid-cols-2 ${admin ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-5 mb-6`}>
+          <div aria-label="Resumen de registros" className={`operational-dashboard__metrics grid grid-cols-1 gap-4 sm:grid-cols-2 ${admin ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
             {[
               {
                 label: admin ? "Pacientes activos" : "Pacientes atendidos",
                 count: admin ? (patients.data?.length ?? 0) : attendedPatients.size,
                 icon: Users,
-                bg: "bg-[#F3E8FF]",
-                color: "text-[#6B46FE]",
-                watermark: "purple",
+                tone: "violet" as const,
+                bg: "bg-violet-100",
+                color: "text-violet-600",
+                countColor: "text-violet-800",
               },
               {
                 label: "Citas por comenzar hoy",
                 count: today.length,
                 icon: CalendarDays,
-                bg: "bg-[#CCFBF1]",
-                color: "text-[#0D9488]",
-                watermark: "teal",
+                tone: "teal" as const,
+                bg: "bg-teal-100",
+                color: "text-teal-700",
+                countColor: "text-teal-800",
               },
               {
                 label: "Reportes por registrar",
                 count: pendingReports.length,
                 icon: FileText,
-                bg: "bg-[#FFEDD5]",
-                color: "text-[#EA580C]",
-                watermark: "orange",
+                tone: "orange" as const,
+                bg: "bg-orange-100",
+                color: "text-orange-600",
+                countColor: "text-orange-800",
               },
               ...(admin
                 ? [
@@ -153,62 +146,64 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                       label: "Cuentas activas",
                       count: (accounts.data ?? []).filter((a) => a.activo).length,
                       icon: Users,
-                      bg: "bg-[#E6FFFA]",
-                      color: "text-[#00A389]",
-                      watermark: "teal",
+                      tone: "teal" as const,
+                      bg: "bg-teal-100",
+                      color: "text-teal-700",
+                      countColor: "text-teal-800",
                     },
                   ]
                 : []),
             ].map((stat) => (
-              <div
+              <Crd
                 key={stat.label}
-                className="bg-white rounded-3xl p-6 border border-[#E8E5F4] shadow-sm flex items-center justify-between relative overflow-hidden"
+                tone={stat.tone}
+                className="relative flex items-center justify-between overflow-hidden p-4"
               >
-                <div className="flex items-center gap-4 z-10">
-                  <div className={`w-14 h-14 rounded-full ${stat.bg} ${stat.color} flex items-center justify-center shrink-0`}>
-                    <stat.icon size={26} />
+                <div className="z-10 flex items-center gap-3.5">
+                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${stat.bg} ${stat.color}`}>
+                    <stat.icon size={22} />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#615274]">{stat.label}</p>
-                    <p className="text-3xl font-black text-[#1C1135] mt-1 tabular-nums">{stat.count}</p>
+                    <p className="text-xs font-bold text-ink-2">{stat.label}</p>
+                    <p className={`mt-0.5 font-display text-2xl font-semibold tabular-nums ${stat.countColor}`}>{stat.count}</p>
                   </div>
                 </div>
-                {/* Subtle soft decorative background icon */}
-                <div className="absolute -right-3 -bottom-3 opacity-10 pointer-events-none">
-                  <stat.icon size={90} className={stat.color} />
+                <div className="pointer-events-none absolute -right-2 -bottom-2 opacity-10">
+                  <stat.icon size={72} className={stat.color} />
                 </div>
-              </div>
+              </Crd>
             ))}
           </div>
 
           {/* Row 2: Quick Action Cards */}
           {admin ? (
-            <div className="operational-dashboard__actions grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="operational-dashboard__actions grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: "Registrar familias y cuentas", view: "admin/cuentas" as View, icon: Users, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
-                { label: "Pacientes", view: "admin/pacientes" as View, icon: ClipboardList, bg: "bg-[#E6FFFA]", color: "text-[#00A389]" },
-                { label: "Consultar citas", view: "admin/citas" as View, icon: CalendarDays, bg: "bg-[#FFF4E5]", color: "text-[#FF8A00]" },
-                { label: "Sesiones y reportes", view: "admin/sesiones" as View, icon: FileText, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
+                { label: "Registrar familias y cuentas", view: "admin/cuentas" as View, icon: Users, bg: "bg-violet-50", color: "text-violet-600" },
+                { label: "Pacientes", view: "admin/pacientes" as View, icon: ClipboardList, bg: "bg-teal-50", color: "text-teal-700" },
+                { label: "Consultar citas", view: "admin/citas" as View, icon: CalendarDays, bg: "bg-orange-50", color: "text-orange-600" },
+                { label: "Sesiones y reportes", view: "admin/sesiones" as View, icon: FileText, bg: "bg-violet-50", color: "text-violet-600" },
               ].map((item) => (
-                <button
+                <Btn
                   key={item.view}
+                  variant="outline"
                   onClick={() => go(item.view)}
-                  className="bg-white rounded-2xl p-4 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center justify-between group text-left cursor-pointer"
+                  className="group h-auto w-full justify-between p-3.5 text-left"
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-xl ${item.bg} ${item.color} flex items-center justify-center shrink-0`}>
-                      <item.icon size={20} />
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.bg} ${item.color}`}>
+                      <item.icon size={19} />
                     </div>
-                    <span className="text-sm font-extrabold text-[#1C1135] leading-snug">{item.label}</span>
+                    <span className="text-sm font-extrabold leading-snug text-ink">{item.label}</span>
                   </div>
-                  <div className="w-8 h-8 rounded-full bg-[#F5F3FF] group-hover:bg-[#6B46FE] group-hover:text-white text-[#6B46FE] flex items-center justify-center shrink-0 transition-colors">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 transition-colors group-hover:bg-violet-600 group-hover:text-white">
                     <ArrowRight size={14} />
                   </div>
-                </button>
+                </Btn>
               ))}
             </div>
           ) : (
-            <div className="operational-dashboard__actions grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+            <div className="operational-dashboard__actions grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
                   label: "Ver pacientes",
@@ -229,53 +224,54 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                   icon: FileText,
                 },
               ].map((item) => (
-                <button
+                <Btn
                   key={item.view}
+                  variant="outline"
                   onClick={() => go(item.view)}
-                  className="bg-white rounded-3xl p-5 border border-[#E8E5F4] shadow-sm hover:shadow-md hover:border-violet-300 transition-all flex items-center justify-between group text-left cursor-pointer"
+                  className="group h-auto w-full justify-between p-4 text-left"
                 >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-full bg-[#EDE9FE] text-[#6B46FE] flex items-center justify-center shrink-0">
-                      <item.icon size={22} />
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                      <item.icon size={20} />
                     </div>
-                    <div>
-                      <span className="text-base font-extrabold text-[#1C1135] block">{item.label}</span>
-                      <span className="text-xs text-[#615274] block mt-0.5">{item.desc}</span>
+                    <div className="min-w-0">
+                      <span className="block text-sm font-extrabold text-ink">{item.label}</span>
+                      <span className="mt-0.5 block truncate text-xs font-medium text-ink-2">{item.desc}</span>
                     </div>
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-[#EDE9FE] group-hover:bg-[#6B46FE] group-hover:text-white text-[#6B46FE] flex items-center justify-center shrink-0 transition-colors ml-2">
-                    <ArrowRight size={15} />
+                  <div className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 transition-colors group-hover:bg-violet-600 group-hover:text-white">
+                    <ArrowRight size={14} />
                   </div>
-                </button>
+                </Btn>
               ))}
             </div>
           )}
 
           {/* Row 3: Workspace 2 Columns */}
-          <div className="operational-dashboard__workspace grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="operational-dashboard__workspace grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Sesión en curso */}
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E5F4] shadow-sm flex flex-col justify-between min-h-[300px]">
+            <Crd className="flex flex-col justify-between p-5">
               <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-[#EDE9FE] text-[#6B46FE] flex items-center justify-center">
-                    <Clock size={20} />
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
+                    <Clock size={18} />
                   </div>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#1C1135]">Sesión en curso</h2>
-                    <p className="text-xs text-[#615274]">
+                    <h2 className="font-display text-base font-semibold text-ink">Sesión en curso</h2>
+                    <p className="text-xs text-ink-2">
                       {running.length ? `${running.length} en desarrollo` : "No tienes sesiones en curso."}
                     </p>
                   </div>
                 </div>
                 {running.length > 0 && (
-                  <ul className="space-y-3 mt-4">
+                  <ul className="space-y-2.5">
                     {running.map((s) => (
-                      <li key={s.id_sesion} className="p-4 bg-[#F8F7FC] rounded-2xl border border-[#E8E5F4] flex items-center justify-between">
-                        <div>
-                          <p className="font-extrabold text-sm text-[#1C1135]">{s.cita.paciente_nombre}</p>
-                          <p className="text-xs text-[#615274] mt-0.5">{s.cita.terapeuta_nombre}</p>
+                      <li key={s.id_sesion} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-ink">{s.cita.paciente_nombre}</p>
+                          <p className="truncate text-xs text-ink-2">{s.cita.terapeuta_nombre}</p>
                         </div>
-                        <Btn variant="outline" onClick={() => go(admin ? "admin/sesiones" : "terapeuta/pacientes")}>
+                        <Btn size="sm" variant="outline" onClick={() => go(admin ? "admin/sesiones" : "terapeuta/pacientes")}>
                           Continuar atención
                         </Btn>
                       </li>
@@ -284,45 +280,45 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                 )}
               </div>
               {running.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-6 text-center">
+                <div className="flex flex-col items-center justify-center py-4 text-center">
                   <img
                     src="/illustrations/calendar-in-progress.png"
                     alt="Calendario sin sesión"
-                    className="w-48 h-auto object-contain mb-3 drop-shadow-sm"
+                    className="mb-2 h-auto w-36 select-none object-contain"
                   />
-                  <p className="text-xs text-[#615274] max-w-xs">
+                  <p className="max-w-xs text-xs text-ink-2">
                     Cuando tengas una sesión en curso, aparecerá aquí con los detalles.
                   </p>
                 </div>
               )}
-            </div>
+            </Crd>
 
             {/* Próximas citas */}
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#E8E5F4] shadow-sm flex flex-col justify-between min-h-[300px]">
+            <Crd className="flex flex-col justify-between p-5">
               <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-[#CCFBF1] text-[#0D9488] flex items-center justify-center">
-                    <CalendarDays size={20} />
+                <div className="mb-3 flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-700">
+                    <CalendarDays size={18} />
                   </div>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#1C1135]">Próximas citas</h2>
-                    <p className="text-xs text-[#615274]">
+                    <h2 className="font-display text-base font-semibold text-ink">Próximas citas</h2>
+                    <p className="text-xs text-ink-2">
                       {upcoming.length ? `${upcoming.length} programadas` : "No hay próximas citas registradas."}
                     </p>
                   </div>
                 </div>
                 {upcoming.length > 0 && (
-                  <ul className="space-y-3 mt-4">
+                  <ul className="space-y-2.5">
                     {upcoming.slice(0, 3).map((a) => (
-                      <li key={a.id_reserva} className="p-3.5 bg-[#F8F7FC] rounded-2xl border border-[#E8E5F4] flex items-center justify-between">
-                        <div>
-                          <p className="font-extrabold text-sm text-[#1C1135]">{a.paciente_nombre}</p>
-                          <p className="text-xs text-[#615274] mt-0.5">{a.terapeuta_nombre} · {reservationStatusLabel(a.estado_reserva)}</p>
-                          <p className="text-xs text-[#9E95B7]">
+                      <li key={a.id_reserva} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-ink">{a.paciente_nombre}</p>
+                          <p className="truncate text-xs text-ink-2">{a.terapeuta_nombre} · {reservationStatusLabel(a.estado_reserva)}</p>
+                          <p className="truncate text-xs text-ink-3">
                             {familyDate(a.fecha_hora_inicio)} · {familyTime(a.fecha_hora_inicio)} · {a.modalidad}
                           </p>
                         </div>
-                        <Btn variant="outline" onClick={() => go(admin ? "admin/citas" : "terapeuta/agenda")}>
+                        <Btn size="sm" variant="outline" onClick={() => go(admin ? "admin/citas" : "terapeuta/agenda")}>
                           Ver en agenda
                         </Btn>
                       </li>
@@ -331,21 +327,22 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                 )}
               </div>
               {upcoming.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-6 text-center">
+                <div className="flex flex-col items-center justify-center py-4 text-center">
                   <img
                     src="/illustrations/calendar-upcoming.png"
                     alt="Calendario próximas citas"
-                    className="w-48 h-auto object-contain mb-3 drop-shadow-sm"
+                    className="mb-2 h-auto w-36 select-none object-contain"
                   />
-                  <p className="text-xs text-[#615274] max-w-xs">
+                  <p className="max-w-xs text-xs text-ink-2">
                     Las próximas citas de tu agenda se mostrarán aquí.
                   </p>
                 </div>
               )}
-            </div>
+            </Crd>
           </div>
         </div>
       )}
+      </PageShell>
     </section>
   );
 }

@@ -190,31 +190,31 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
 
   // ── PRE ──
   if (phase === "pre") return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F5F0FF 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="relative overflow-hidden px-4 sm:px-8 pt-8 pb-6" style={{ background: "linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%)" }}>
+    <div className="min-h-screen bg-canvas font-sans">
+      <div className="relative overflow-hidden px-4 sm:px-8 pt-8 pb-6 bg-violet-700">
         <div className="absolute -top-8 -right-8 w-44 h-44 rounded-full bg-white/10" />
-        <button onClick={() => go("mundo-asha")} className="flex items-center gap-1.5 text-sm font-bold text-violet-300 hover:text-white mb-4 transition-colors">
-          <ChevronLeft size={16} /> Mapa del Mundo
+        <button type="button" onClick={() => go("mundo-asha")} className="flex items-center gap-1.5 min-h-11 text-sm font-bold text-violet-100 hover:text-white mb-4 transition-colors">
+          <ChevronLeft size={16} /> Volver a Mi mundo
         </button>
         <div className="flex items-center gap-5 max-w-2xl mx-auto">
           <span className="text-7xl">🌀</span>
           <div>
-            <p className="text-xs font-black text-violet-300 uppercase tracking-widest mb-1">Laberinto de Trabalenguas</p>
-            <h1 className="text-3xl font-black text-white">Trabalenguas nivel 2</h1>
+            <p className="text-xs font-bold text-violet-200 mb-1">Laberinto de Trabalenguas</p>
+            <h1 className="font-display text-3xl font-bold text-white">Trabalenguas nivel 2</h1>
             <div className="flex gap-2 mt-2 flex-wrap">
-              {isCheckingPlan && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>Consultando tu plan…</span>}
-              {isRecommended && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full" style={{ background: "#059669", color: "white" }}>⭐ Recomendada para {targetToStart}</span>}
-              {!isCheckingPlan && !isRecommended && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>Práctica libre · sin registro</span>}
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>⏱ ~5 min</span>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>3 etapas</span>
+              {isCheckingPlan && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/20 text-white">Consultando tu plan…</span>}
+              {isRecommended && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-ok text-white">Recomendada para {targetToStart}</span>}
+              {!isCheckingPlan && !isRecommended && <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/20 text-white">Práctica libre · sin registro</span>}
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white/20 text-white">~5 min</span>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white/20 text-white">3 etapas</span>
             </div>
           </div>
         </div>
       </div>
       <div className="max-w-xl mx-auto px-4 py-8 flex flex-col gap-4">
         <Crd className="p-5">
-          <h2 className="font-extrabold text-[#1C1135] text-lg mb-1">Tu misión en el laberinto</h2>
-          <p className="text-sm text-[#4B4869] font-medium leading-relaxed mb-4">
+          <h2 className="font-display font-bold text-ink text-lg mb-1">Tu misión en el laberinto</h2>
+          <p className="text-sm text-ink-2 font-medium leading-relaxed mb-4">
             Recorre el laberinto de palabras por etapas. Escucha cada fragmento, repítelo y responde la pregunta para avanzar. ¡3 etapas te separan de la salida!
           </p>
           <div className="flex flex-col gap-2 mb-4">
@@ -224,14 +224,14 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
               { icon: "❓", label: "Responde la pregunta para avanzar a la siguiente etapa" },
               { icon: "🔇", label: "No se graba audio · solo interacción con botones" },
             ].map((item, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm text-[#4B4869] font-medium">
+              <div key={i} className="flex items-center gap-2 text-sm text-ink-2 font-medium">
                 <span>{item.icon}</span><span>{item.label}</span>
               </div>
             ))}
           </div>
-          <div className="rounded-xl p-3" style={{ background: "#FFFBEB", border: "1px solid #FDE68A" }}>
-            <p className="text-xs font-bold text-[#92400E] leading-snug">
-              🔒 Privacidad: La síntesis de voz es local. No se graba ni almacena audio.
+          <div className="rounded-xl p-3 bg-warn-soft border border-warn/40">
+            <p className="text-xs font-bold text-warn-ink leading-snug">
+              Privacidad: La síntesis de voz es local. No se graba ni almacena audio.
             </p>
           </div>
           <fieldset className="rounded-xl border border-violet-200 bg-violet-50 p-3">
@@ -256,7 +256,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
           </fieldset>
           {progress.error && <p role="status" className="text-xs text-amber-800">No pudimos verificar tu plan; esta visita no guardará el progreso.</p>}
         </Crd>
-        <button onClick={() => start()} disabled={isCheckingPlan} className="flex items-center justify-center gap-2 py-3.5 rounded-2xl font-extrabold text-sm text-white transition-all disabled:opacity-60" style={{ background: "linear-gradient(135deg, #7C3AED, #4C1D95)" }}>
+        <button type="button" onClick={() => start()} disabled={isCheckingPlan} className="flex items-center justify-center gap-2 min-h-12 py-3.5 rounded-2xl font-display font-bold text-base text-surface bg-violet-600 asha-press asha-press-violet disabled:opacity-60">
           <Play size={16} /> {isCheckingPlan ? 'Consultando…' : 'Entrar al laberinto'}
         </button>
       </div>
@@ -265,22 +265,22 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
 
   // ── DONE ──
   if (phase === "done") return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F5F0FF 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-canvas font-sans">
       {/* Header */}
-      <div className="text-center px-6 pt-8 pb-5" style={{ background: "linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%)" }}>
+      <div className="text-center px-6 pt-8 pb-5 bg-violet-700">
         <div className="text-5xl mb-2">🎉</div>
-        <h2 className="text-xl font-black text-white mb-1">¡Actividad completada!</h2>
-        <p className="text-white/80 text-sm font-medium">Trabalenguas nivel 2 · Laberinto de Trabalenguas</p>
+        <h2 className="font-display text-2xl font-bold text-white mb-1">¡Actividad completada!</h2>
+        <p className="text-white/90 text-sm font-medium">Trabalenguas nivel 2 · Laberinto de Trabalenguas</p>
       </div>
       <div className="max-w-xl mx-auto px-4 py-6 space-y-4">
         <div className="rounded-2xl text-center py-5 border-2 border-violet-200 bg-violet-50">
-          <p className="text-3xl font-black text-violet-800">{correct} de {stages.length} respuestas correctas</p>
+          <p className="font-display text-3xl font-bold text-violet-800">{correct} de {stages.length} respuestas correctas</p>
           <p className="text-xs font-bold text-violet-700 mt-1">{savedAttempts > 0 ? 'Práctica lúdica guardada para seguimiento.' : 'Esta visita no se guarda en el seguimiento.'}</p>
         </div>
 
         {/* Stats */}
         <Crd className="p-5">
-          <p className="text-xs font-extrabold text-[#9E95B7] uppercase tracking-wider mb-3">Tu participación</p>
+          <p className="text-xs font-bold text-ink-3 mb-3">Tu participación</p>
           <div className="grid grid-cols-2 gap-3 mb-4">
             {[
               { icon: "🌀", label: "Etapas completadas", val: `${stages.length} de ${stages.length}` },
@@ -290,15 +290,15 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
               { icon: "🔁", label: "Escuchas totales", val: repeats.reduce((a, b) => a + b, 0).toString() },
               { icon: "🎯", label: "Resultado", val: `${pct} %` },
             ].map(s => (
-              <div key={s.label} className="rounded-xl p-3 text-center" style={{ background: "#F5F3FF" }}>
+              <div key={s.label} className="rounded-xl p-3 text-center bg-violet-50">
                 <p className="text-xl mb-0.5">{s.icon}</p>
-                <p className="font-extrabold text-[#1C1135] text-lg">{s.val}</p>
-                <p className="text-xs text-[#7C6F9A] font-medium">{s.label}</p>
+                <p className="font-extrabold text-ink text-lg">{s.val}</p>
+                <p className="text-xs text-ink-3 font-medium">{s.label}</p>
               </div>
             ))}
           </div>
           {/* Feedback message */}
-          <div className="rounded-xl p-3" style={{ background: "#EDE9FE", border: "1px solid #C4B5FD" }}>
+          <div className="rounded-xl p-3 bg-violet-100 border border-violet-300">
             <p className="text-sm font-bold text-violet-800 leading-relaxed">
               {pct >= 90
                 ? "¡Encontraste la salida del laberinto! Completaste el trabalenguas con gran esfuerzo."
@@ -310,25 +310,25 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
         </Crd>
 
         {/* Disclaimer */}
-        <div className="rounded-xl p-3 bg-amber-50 border border-amber-200">
-          <p className="text-[10px] text-amber-700 text-center">Este resumen refleja tu participación, no un resultado clínico. El análisis del avance corresponde únicamente al terapeuta.</p>
+        <div className="rounded-xl p-3 bg-warn-soft border border-warn/40">
+          <p className="text-xs text-warn-ink text-center">Este resumen refleja tu participación, no un resultado clínico. El análisis del avance corresponde únicamente al terapeuta.</p>
         </div>
 
         {/* Actions */}
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => start(activePhoneme ?? targetToStart)}
-              className="py-3 rounded-2xl font-extrabold text-white text-sm" style={{ background: "#7C3AED" }}>
+            <button type="button" onClick={() => start(activePhoneme ?? targetToStart)}
+              className="min-h-11 py-3 rounded-2xl font-extrabold text-surface text-sm bg-violet-600 asha-press asha-press-violet">
               Volver a jugar
             </button>
-            <button onClick={() => go("mundo-asha")}
-              className="py-3 rounded-2xl font-bold text-sm border-2 border-[#E8E5F4] text-[#7C6F9A] hover:bg-gray-50">
+            <button type="button" onClick={() => go("mundo-asha")}
+              className="min-h-11 py-3 rounded-2xl font-bold text-sm border-2 border-line-strong text-ink-2 bg-surface asha-press asha-press-light">
               Elegir otra
             </button>
           </div>
-          <button onClick={() => go("mundo-asha")}
-            className="w-full py-2.5 rounded-2xl font-bold text-sm border border-[#E8E5F4] text-[#9E95B7] hover:bg-gray-50">
-            Volver al mapa
+          <button type="button" onClick={() => go("mundo-asha")}
+            className="w-full min-h-11 py-2.5 rounded-2xl font-bold text-sm border-2 border-line-strong text-ink bg-surface asha-press asha-press-light">
+            Volver a Mi mundo
           </button>
         </div>
       </div>
@@ -337,22 +337,23 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
 
   // ── PLAYING ──
   return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F5F0FF 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-canvas font-sans">
       {/* Topbar */}
-      <div className="relative px-4 sm:px-8 pt-5 pb-4" style={{ background: "linear-gradient(135deg, #7C3AED 0%, #4C1D95 100%)" }}>
+      <div className="relative px-4 sm:px-8 pt-5 pb-4 bg-violet-700">
         <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <button onClick={() => setPhase("pre")} className="flex items-center gap-1.5 text-sm font-bold text-violet-300 hover:text-white transition-colors">
+          <button type="button" onClick={() => setPhase("pre")} className="flex items-center gap-1.5 min-h-11 text-sm font-bold text-violet-100 hover:text-white transition-colors">
             <ChevronLeft size={16} /> Salir
           </button>
           {/* Stage dots */}
           <div className="flex items-center gap-2">
             {stages.map((_, i) => (
-              <div key={i} className="w-2.5 h-2.5 rounded-full transition-all" style={{ background: i < stage ? "white" : i === stage ? "#C4B5FD" : "rgba(255,255,255,0.3)" }} />
+              <div key={i} className={`w-2.5 h-2.5 rounded-full transition-all ${i < stage ? 'bg-white' : i === stage ? 'bg-violet-300' : 'bg-white/30'}`} />
             ))}
-            <span className="text-xs font-bold text-violet-300 ml-1">Etapa {stage + 1}/{stages.length}</span>
+            <span className="text-xs font-bold text-violet-100 ml-1">Etapa {stage + 1}/{stages.length}</span>
           </div>
-          <button onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
-            className="p-2 rounded-xl text-violet-300 hover:text-white transition-colors">
+          <button type="button" onClick={() => setPhase(phase === "paused" ? "playing" : "paused")}
+            aria-label={phase === "paused" ? "Continuar" : "Pausar"}
+            className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-xl text-violet-100 hover:text-white transition-colors">
             {phase === "paused" ? <Play size={18} /> : <Pause size={18} />}
           </button>
         </div>
@@ -361,13 +362,13 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
       {phase === "paused" ? (
         <div className="max-w-xl mx-auto px-4 py-10 text-center">
           <div className="text-5xl mb-4">⏸</div>
-          <h3 className="font-extrabold text-[#1C1135] text-xl mb-2">Actividad pausada</h3>
-          <p className="text-sm text-[#7C6F9A] mb-5">Continúa cuando estés listo.</p>
+          <h3 className="font-display font-bold text-ink text-xl mb-2">Actividad pausada</h3>
+          <p className="text-sm text-ink-3 mb-5">Continúa cuando estés listo.</p>
           <div className="flex gap-3 justify-center">
-            <button onClick={() => setPhase("playing")} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-white" style={{ background: "#7C3AED" }}>
+            <button type="button" onClick={() => setPhase("playing")} className="flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-surface bg-violet-600 asha-press asha-press-violet">
               <Play size={15} /> Continuar
             </button>
-            <button onClick={() => go("mundo-asha")} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm border border-[#E8E5F4] text-[#1C1135] hover:bg-[#F5F3FF]">
+            <button type="button" onClick={() => go("mundo-asha")} className="flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2 border-line-strong text-ink bg-surface asha-press asha-press-light">
               Salir
             </button>
           </div>
@@ -378,40 +379,41 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
             {/* Fragment display */}
             <div className="text-center mb-6">
               <div className="text-5xl mb-3">{cur.emoji}</div>
-              <p className="text-xs font-extrabold text-violet-500 uppercase tracking-wide mb-2">Etapa {stage + 1} de {stages.length}</p>
-              <div className="rounded-2xl px-5 py-4 mb-3" style={{ background: "#EDE9FE" }}>
-                <p className="text-xl font-extrabold text-[#1C1135] leading-relaxed">{cur.fragment}</p>
+              <p className="text-xs font-extrabold text-violet-700 mb-2">Etapa {stage + 1} de {stages.length}</p>
+              <div className="rounded-2xl px-5 py-4 mb-3 bg-violet-100">
+                <p className="text-xl font-extrabold text-ink leading-relaxed">{cur.fragment}</p>
               </div>
-              <p className="text-xs text-[#9E95B7]">Escuchas de este fragmento: {repeats[stage]}</p>
+              <p className="text-xs text-ink-3">Escuchas de este fragmento: {repeats[stage]}</p>
             </div>
 
             {/* Listen button */}
             <button
+              type="button"
               onClick={() => playFragment(cur.fullText)}
               disabled={simPlaying}
               aria-label="Escuchar fragmento en síntesis de voz"
-              className={`w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-extrabold text-sm border-2 mb-4 transition-all ${simPlaying ? "border-violet-300 bg-violet-100 text-violet-600" : "border-violet-300 bg-white text-violet-700 hover:bg-violet-50"}`}>
+              className={`w-full min-h-11 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl font-extrabold text-sm border-2 mb-4 transition-all ${simPlaying ? "border-violet-300 bg-violet-100 text-violet-700" : "border-violet-300 bg-surface text-violet-700 hover:bg-violet-50"}`}>
               <Volume2 size={16} aria-hidden />
-              {simPlaying ? "Reproduciendo…" : "🎧 Escuchar fragmento"}
-              <span className="ml-auto text-[10px] font-normal text-violet-400">síntesis simulada</span>
+              {simPlaying ? "Reproduciendo…" : "Escuchar fragmento"}
+              <span className="ml-auto text-xs font-normal text-ink-3">síntesis de voz</span>
             </button>
 
             {/* Question */}
-            <p className="text-sm font-extrabold text-[#1C1135] mb-3">{cur.question}</p>
+            <p className="text-sm font-extrabold text-ink mb-3">{cur.question}</p>
             <div className="flex flex-col gap-2 mb-4">
               {cur.options.map(opt => {
                 const isCorrect = opt.key === cur.answer;
                 const isChosen = selected === opt.key;
                 const showFb = selected !== null;
                 return (
-                  <button key={opt.key}
+                  <button type="button" key={opt.key}
                     onClick={() => selected === null && !saving && choose(opt.key)}
                     disabled={selected !== null || saving}
                     aria-label={`Elegir: ${opt.label}`}
-                    className={`w-full py-3 px-4 rounded-2xl font-extrabold text-sm border-2 transition-all text-left ${
+                    className={`w-full min-h-11 py-3 px-4 rounded-2xl font-extrabold text-sm border-2 transition-all text-left ${
                       showFb
-                        ? isCorrect ? "border-green-400 bg-green-50 text-green-800" : isChosen ? "border-red-300 bg-red-50 text-red-700" : "border-transparent bg-[#F5F3FF] text-[#9E95B7] opacity-60"
-                        : "border-[#E8E5F4] bg-[#F5F3FF] text-[#1C1135] hover:border-violet-400 hover:bg-violet-50"
+                        ? isCorrect ? "border-ok bg-ok-soft text-ok-ink" : isChosen ? "border-danger bg-danger-soft text-danger-ink" : "border-transparent bg-violet-50 text-ink-3 opacity-60"
+                        : "border-line bg-violet-50 text-ink hover:border-violet-400 hover:bg-violet-100"
                     }`}>
                     {showFb && isCorrect ? "✅ " : showFb && isChosen ? "❌ " : ""}{opt.label}
                   </button>
@@ -419,13 +421,13 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
               })}
             </div>
             {saving && <p role="status" className="mb-3 text-sm font-bold text-violet-700">Guardando tu práctica…</p>}
-            {saveError && <div role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{saveError}</p><button type="button" className="mt-2 font-extrabold underline" onClick={() => selected !== null && void recordAndAdvance(selected, stage)}>Reintentar guardado</button></div>}
+            {saveError && <div role="alert" className="mb-3 rounded-xl border border-danger/30 bg-danger-soft p-3 text-sm text-danger-ink"><p>{saveError}</p><button type="button" className="mt-2 min-h-11 font-extrabold underline" onClick={() => selected !== null && void recordAndAdvance(selected, stage)}>Reintentar guardado</button></div>}
 
             {/* Hint */}
-            <button onClick={() => speakForChild(cur.hint)}
+            <button type="button" onClick={() => speakForChild(cur.hint)}
               aria-label="Escuchar pista"
-              className="flex items-center gap-1.5 text-xs font-bold text-[#9E95B7] hover:text-violet-700 transition-colors">
-              <HelpCircle size={13} aria-hidden /> Pedir pista
+              className="flex items-center gap-1.5 min-h-11 text-xs font-bold text-ink-3 hover:text-violet-700 transition-colors">
+              <HelpCircle size={14} aria-hidden /> Pedir pista
             </button>
           </Crd>
         </div>

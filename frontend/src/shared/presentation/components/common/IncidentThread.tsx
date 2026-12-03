@@ -1,5 +1,37 @@
 import { useEffect, useState } from 'react';
 import type { IncidentNote } from '@/shared/domain/types/IncidentNote';
+import { Btn } from './Btn';
+
+const STATE_LABELS: Record<string, string> = {
+  RECIBIDA: 'Recibida',
+  'EN ATENCIÓN': 'En atención',
+  'EN ATENCION': 'En atención',
+  RESUELTA: 'Resuelta',
+};
+
+/** Formatea estados internos de incidencias en formato oración. */
+export function formatIncidentState(estado?: string | null): string {
+  if (!estado) return '';
+  const key = estado.trim().toUpperCase();
+  if (STATE_LABELS[key]) return STATE_LABELS[key];
+  const lower = estado.trim().toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/** Formato único de fecha y hora para listas, detalle e hilos de incidencias. */
+export function formatIncidentDate(value?: string | null): string {
+  if (!value) return '-';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '-';
+  return date.toLocaleString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
 
 interface Props {
   id: number;
@@ -27,13 +59,13 @@ export function IncidentThread({ id, load, reply }: Props) {
     return () => controller.abort();
   }, [id, load]);
   return <section className="space-y-4" aria-label="Seguimiento de incidencia">
-    <h2 className="text-lg font-extrabold text-[#1C1135]">Respuestas y seguimiento</h2>
-    {loading ? <p role="status">Cargando respuestas…</p> : !notes.length && <p className="text-sm text-[#615274]">Todavía no hay respuestas.</p>}
-    {notes.map((note) => <article key={note.id_nota} className={`rounded-2xl border border-[#E8E5F4] p-4 ${note.interna ? 'bg-[#EDE9FE]' : 'bg-white'}`}>
-      <p className="text-xs font-bold text-[#615274]">{note.interna ? 'Nota interna · solo soporte' : note.autor} · {new Date(note.fecha_creacion).toLocaleString('es-PE')}</p>
-      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#1C1135]">{note.contenido}</p>
+    <h2 className="font-display text-lg font-semibold text-ink">Respuestas y seguimiento</h2>
+    {loading ? <p role="status">Cargando respuestas…</p> : !notes.length && <p className="text-sm text-ink-2">Todavía no hay respuestas.</p>}
+    {notes.map((note) => <article key={note.id_nota} className={`rounded-2xl border-2 border-line p-4 ${note.interna ? 'bg-violet-100' : 'bg-surface'}`}>
+      <p className="text-xs font-bold text-ink-2">{note.interna ? 'Nota interna · solo soporte' : note.autor} · {formatIncidentDate(note.fecha_creacion)}</p>
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{note.contenido}</p>
     </article>)}
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
     {reply && <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault(); if (busy || !text.trim()) return;
       setBusy(true); setError('');
@@ -41,10 +73,13 @@ export function IncidentThread({ id, load, reply }: Props) {
       catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo guardar.'); }
       finally { setBusy(false); }
     }}>
-      <label className="block text-sm font-bold">Mensaje<textarea required maxLength={4000} value={text} disabled={busy} onChange={(event) => setText(event.target.value)} className="mt-2 block w-full rounded-2xl border border-[#E8E5F4] p-4" rows={4} /></label>
-      <label className="flex gap-2 text-sm"><input type="checkbox" checked={internal} disabled={busy} onChange={(event) => setInternal(event.target.checked)} />Nota interna (no se muestra al solicitante)</label>
-      <p className="text-xs text-[#615274]">Incluye solo información técnica. Evita datos clínicos, contraseñas y datos personales innecesarios.</p>
-      <button disabled={busy || !text.trim()} className="rounded-xl bg-[#6B46FE] px-5 py-3 font-bold text-white hover:bg-[#5833EA] disabled:opacity-50">{busy ? 'Guardando…' : internal ? 'Guardar nota interna' : 'Enviar respuesta'}</button>
+      <div>
+        <label htmlFor="incident-reply-message" className="block text-sm font-bold text-ink">Mensaje</label>
+        <textarea id="incident-reply-message" required maxLength={4000} value={text} disabled={busy} onChange={(event) => setText(event.target.value)} className="mt-2 block w-full rounded-2xl border-2 border-line bg-surface p-3.5 text-sm text-ink focus:border-violet-500 focus:outline-none" rows={3} />
+      </div>
+      <label htmlFor="incident-reply-internal" className="flex min-h-11 items-center gap-2 text-sm text-ink cursor-pointer"><input id="incident-reply-internal" type="checkbox" checked={internal} disabled={busy} onChange={(event) => setInternal(event.target.checked)} className="h-4 w-4 accent-violet-600" />Nota interna (no se muestra al solicitante)</label>
+      <p className="text-xs text-ink-2">Incluye solo información técnica. Evita datos clínicos, contraseñas y datos personales innecesarios.</p>
+      <Btn type="submit" disabled={busy || !text.trim()}>{busy ? 'Guardando…' : internal ? 'Guardar nota interna' : 'Enviar respuesta'}</Btn>
     </form>}
   </section>;
 }

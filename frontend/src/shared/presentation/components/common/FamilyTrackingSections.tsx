@@ -43,13 +43,13 @@ const reportFieldIcons = {
 const milestoneIcons = [User, Sparkles, FileText, Compass, Sprout] as const;
 
 export const dotPatternStyle = {
-  backgroundImage: "radial-gradient(#C4B5FD 1.5px, transparent 1.5px)",
+  backgroundImage: "radial-gradient(var(--color-violet-300) 1.5px, transparent 1.5px)",
   backgroundSize: "12px 12px",
 } as const;
 
 export function ReadError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <div role="alert" className="rounded-2xl bg-red-50 text-red-800 p-4 space-y-3">
+    <div role="alert" className="rounded-2xl bg-danger-soft text-danger-ink p-4 space-y-3">
       <p>
         {error instanceof ApiError && error.status === 0
           ? "No pudimos cargar el seguimiento. Comprueba tu conexión y vuelve a intentarlo."
@@ -72,12 +72,12 @@ export function PlanNarrative({ description }: { description: string }) {
         const value = narrative[key as keyof typeof narrative];
         if (!value.trim()) return null;
         return (
-          <div key={key} className="rounded-2xl border border-[#DDD6FE] bg-[#F3EFFE]/75 px-4 py-3.5">
-            <dt className="flex items-center gap-2 text-sm font-extrabold text-[#1C1135]">
-              <ClipboardList size={15} className="text-[#6B46FE] shrink-0" aria-hidden="true" />
+          <div key={key} className="rounded-2xl border-2 border-violet-200 bg-violet-50 px-4 py-3.5">
+            <dt className="flex items-center gap-2 text-sm font-extrabold text-ink">
+              <ClipboardList size={15} className="text-violet-600 shrink-0" aria-hidden="true" />
               <span>{label}</span>
             </dt>
-            <dd className="mt-1 text-sm text-[#4B4264] font-medium whitespace-pre-wrap break-words leading-relaxed">
+            <dd className="mt-1 text-sm text-ink-2 font-medium whitespace-pre-wrap break-words leading-relaxed">
               {value}
             </dd>
           </div>
@@ -92,13 +92,13 @@ export function Milestones({ summary }: { summary: NonNullable<Tracking["summary
     <section aria-label="Recorrido registrado" className="family-milestones space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mb-1 flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-violet-700">
+          <p className="mb-1 flex items-center gap-2 text-xs font-bold text-violet-700">
             <Sparkles size={14} aria-hidden="true" /> Tu avance
           </p>
-          <h2 className="text-xl font-black text-[#1C1135]">Tu recorrido en ASHAKids</h2>
-          <p className="mt-1 text-sm text-[#615274]">Un resumen de los pasos registrados por tu equipo.</p>
+          <h2 className="font-display text-xl font-semibold text-ink">Tu recorrido en ASHAKids</h2>
+          <p className="mt-1 text-sm text-ink-2">Un resumen de los pasos registrados por tu equipo.</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1.5 text-xs font-black text-ok-ink">
           <CheckCircle2 size={14} aria-hidden="true" /> {summary.milestones.filter((m) => m.done).length} de{" "}
           {summary.milestones.length} completados
         </span>
@@ -109,32 +109,32 @@ export function Milestones({ summary }: { summary: NonNullable<Tracking["summary
           return (
             <li
               key={m.title}
-              className={`family-milestone-card relative rounded-2xl border p-4 transition-all ${
-                m.done ? "border-violet-100 bg-violet-50/70" : "border-dashed border-[#D9D2EA] bg-[#FBFAFF]"
+              className={`family-milestone-card relative rounded-2xl border-2 p-4 transition-all ${
+                m.done ? "border-violet-200 bg-violet-50" : "border-dashed border-line-strong bg-surface-2"
               }`}
             >
               <div className="mb-4 flex items-center justify-between">
                 <span
                   className={`grid h-10 w-10 place-items-center rounded-2xl ${
-                    m.done ? "bg-white text-violet-700 shadow-sm" : "bg-[#F0EDF8] text-[#9E95B7]"
+                    m.done ? "bg-surface text-violet-700 border border-line" : "bg-line text-ink-4"
                   }`}
                   aria-hidden="true"
                 >
                   <Icon size={18} />
                 </span>
-                <span className={`text-xs font-black ${m.done ? "text-emerald-600" : "text-[#9E95B7]"}`}>
+                <span className={`text-xs font-black ${m.done ? "text-ok-ink" : "text-ink-3"}`}>
                   {String(index + 1).padStart(2, "0")}
                 </span>
               </div>
               <div className="flex items-start gap-2">
                 {m.done ? (
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" aria-hidden="true" />
                 ) : (
-                  <Circle size={16} className="mt-0.5 shrink-0 text-[#A9A1BB]" aria-hidden="true" />
+                  <Circle size={16} className="mt-0.5 shrink-0 text-ink-4" aria-hidden="true" />
                 )}
                 <div className="min-w-0">
-                  <p className="font-extrabold leading-tight text-[#1C1135]">{m.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#615274]">
+                  <p className="font-extrabold leading-tight text-ink">{m.title}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-2">
                     {m.done ? m.detail : "Sin registro todavía"}
                   </p>
                 </div>
@@ -155,43 +155,43 @@ export function ReportSummary({ data }: { data: Tracking }) {
   const hasNoReport = !session || is404 || (!report.isPending && !report.data && !report.error);
 
   return (
-    <section className="relative space-y-3.5" aria-label="Último reporte">
+    <section className="relative space-y-3" aria-label="Último reporte">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-2 -right-2 h-16 w-20 opacity-50"
+        className="pointer-events-none absolute -top-2 -right-2 h-14 w-18 opacity-45"
         style={dotPatternStyle}
       />
       <div className="relative">
-        <h2 className="text-xl font-black text-[#5B21B6] tracking-tight">Último reporte de sesión</h2>
+        <h2 className="font-display text-lg font-semibold text-violet-800 tracking-tight">Último reporte de sesión</h2>
         {session && !is404 && report.data && !report.error && (
-          <p className="mt-1 text-sm font-semibold text-[#615274]">
+          <p className="text-xs font-semibold text-ink-2">
             {session.cita.terapeuta_nombre} · {familyDate(session.cita.fecha_hora_inicio)}
           </p>
         )}
       </div>
 
       {hasNoReport && (
-        <div className="rounded-2xl border border-dashed border-[#DDD6FE] bg-[#FBFAFF] p-4 text-sm font-medium text-[#615274]">
+        <div className="rounded-2xl border-2 border-dashed border-violet-200 bg-surface-2 p-3.5 text-sm font-medium text-ink-2">
           Todavía no hay reportes guardados para este hijo.
         </div>
       )}
       {session && !is404 && report.isPending && (
-        <p role="status" className="text-sm font-semibold text-[#615274]">
+        <p role="status" className="text-sm font-semibold text-ink-2">
           Cargando reporte…
         </p>
       )}
       {session && !is404 && report.error && <ReadError error={report.error} retry={() => void report.refetch()} />}
       {session && !is404 && report.data && !report.error && (
-        <dl className="space-y-3">
+        <dl className="grid gap-2.5 sm:grid-cols-2">
           {(Object.entries(labels) as [keyof typeof labels, string][]).map(([key, label]) => {
             const Icon = reportFieldIcons[key];
             return (
-              <div key={key} className="rounded-2xl border border-[#DDD6FE] bg-[#F3EFFE]/75 px-4 py-3.5">
-                <dt className="flex items-center gap-2 text-sm font-extrabold text-[#1C1135]">
-                  <Icon size={16} className="text-[#6B46FE] shrink-0" aria-hidden="true" />
+              <div key={key} className="rounded-2xl border-2 border-violet-200 bg-violet-50 px-3.5 py-2.5">
+                <dt className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
+                  <Icon size={14} className="text-violet-600 shrink-0" aria-hidden="true" />
                   <span>{label}</span>
                 </dt>
-                <dd className="mt-1 text-sm text-[#4B4264] font-medium whitespace-pre-wrap break-words leading-relaxed">
+                <dd className="mt-0.5 text-sm text-ink-2 font-medium whitespace-pre-wrap break-words leading-snug">
                   {report.data[key] || "No registrado"}
                 </dd>
               </div>
@@ -210,87 +210,70 @@ export function History({ data, reportsOnly = false }: { data: Tracking; reports
   return (
     <section className="space-y-4" aria-label={reportsOnly ? "Reportes guardados" : "Historial de sesiones"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-black text-[#5B21B6] tracking-tight">
+        <h2 className="font-display text-xl font-semibold text-violet-800 tracking-tight">
           {reportsOnly ? "Reportes guardados" : "Historial de sesiones"}
         </h2>
         {rows.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3EFFE] border border-[#DDD6FE] px-3 py-1 text-xs font-extrabold text-[#5B21B6]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 border border-violet-200 px-3 py-1 text-xs font-extrabold text-violet-800">
             {rows.length} {rows.length === 1 ? "registro" : "registros"}
           </span>
         )}
       </div>
 
       {!rows.length && (
-        <div className="rounded-2xl border border-dashed border-[#DDD6FE] bg-white p-6 text-sm font-medium text-[#615274]">
+        <div className="rounded-2xl border-2 border-dashed border-violet-200 bg-surface p-6 text-sm font-medium text-ink-2">
           {reportsOnly
             ? "Todavía no hay reportes guardados para este hijo."
             : "Todavía no hay sesiones registradas para este hijo."}
         </div>
       )}
 
-      <div className="space-y-3.5">
+      <div className="space-y-2.5">
         {rows.map((s) => {
           const isOpen = open === s.id_sesion;
           return (
-            <Crd key={s.id_sesion} className="relative overflow-hidden p-5 sm:p-6">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-3 right-3 h-12 w-16 opacity-40"
-                style={dotPatternStyle}
-              />
-              <div className="relative space-y-3">
-                <div className="rounded-2xl border border-[#DDD6FE] bg-[#F3EFFE]/75 px-4 py-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-extrabold text-[#1C1135]">
-                      {reportsOnly ? (
-                        <FileText size={16} className="text-[#6B46FE]" aria-hidden="true" />
-                      ) : (
-                        <CalendarDays size={16} className="text-[#6B46FE]" aria-hidden="true" />
-                      )}
-                      <span>
-                        Sesión #{s.id_sesion} · {familyDate(s.cita.fecha_hora_inicio)} ·{" "}
-                        {familyTime(s.cita.fecha_hora_inicio)}
-                      </span>
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-white border border-[#DDD6FE] px-2.5 py-0.5 text-xs font-extrabold text-[#5B21B6]">
-                        {sessionStatusLabel(s.estado_sesion)}
-                      </span>
-                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
-                        {attendanceLabel(s.asistencia)}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#615274] break-words">
-                    <User size={14} className="text-[#6B46FE] shrink-0" aria-hidden="true" />
-                    <span>{s.cita.terapeuta_nombre}</span>
-                  </p>
+            <Crd key={s.id_sesion} className="overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`family-session-${s.id_sesion}`}
+                onClick={() => setOpen(isOpen ? null : s.id_sesion)}
+                className="flex min-h-16 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 text-left transition-colors hover:bg-surface-2 md:flex-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600" aria-hidden="true">
+                    {reportsOnly ? <FileText size={16} /> : <CalendarDays size={16} />}
+                  </span>
+                  <span className="whitespace-nowrap text-sm font-extrabold text-ink">
+                    Sesión #{s.id_sesion} · {familyDate(s.cita.fecha_hora_inicio)} · {familyTime(s.cita.fecha_hora_inicio)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-2">
+                    {s.cita.terapeuta_nombre}
+                  </span>
                 </div>
-
-                <div>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`family-session-${s.id_sesion}`}
-                    onClick={() => setOpen(isOpen ? null : s.id_sesion)}
-                    className="inline-flex items-center gap-2 rounded-full bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 text-xs sm:text-sm font-extrabold shadow-sm shadow-orange-200 transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-700"
-                  >
-                    <FileText size={14} aria-hidden="true" />
-                    <span>{isOpen ? "Ocultar detalle" : "Ver sesión y reporte"}</span>
+                <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:shrink-0">
+                  <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-extrabold text-violet-800">
+                    {sessionStatusLabel(s.estado_sesion)}
+                  </span>
+                  <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-extrabold text-ok-ink">
+                    {attendanceLabel(s.asistencia)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold text-violet-700">
+                    {isOpen ? "Ocultar detalle" : "Ver sesión y reporte"}
                     <ChevronDown
                       size={15}
                       className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                       aria-hidden="true"
                     />
-                  </button>
+                  </span>
                 </div>
+              </button>
 
-                {isOpen && (
-                  <div id={`family-session-${s.id_sesion}`} className="pt-2 border-t border-[#E8E5F4]">
-                    <SessionActions appointmentId={s.id_reserva} />
-                  </div>
-                )}
-              </div>
+              {isOpen && (
+                <div id={`family-session-${s.id_sesion}`} className="border-t border-line bg-surface-2 p-4">
+                  <SessionActions appointmentId={s.id_reserva} />
+                </div>
+              )}
             </Crd>
           );
         })}

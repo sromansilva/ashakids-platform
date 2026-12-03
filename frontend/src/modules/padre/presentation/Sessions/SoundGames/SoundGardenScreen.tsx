@@ -205,9 +205,9 @@ export function SoundGardenScreen({
       <section className="sound-garden-screen" aria-labelledby="sound-garden-title">
         <div className="sound-garden-landscape" aria-hidden="true" />
 
-        <button type="button" className="sound-garden-back" onClick={onBack}>
+        <button type="button" className="sound-garden-back" onClick={onBack} aria-label="Volver al mapa del taller">
           <ArrowLeft size={20} aria-hidden="true" />
-          Volver al mapa
+          <span>Volver al mapa del taller</span>
         </button>
 
         <div className="sound-garden-audio" aria-label="Controles de sonido">
@@ -215,11 +215,11 @@ export function SoundGardenScreen({
             type="button"
             className="sound-garden-audio-toggle"
             aria-pressed={!muted}
-            aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+            aria-label={muted ? 'Sonido desactivado' : 'Sonido activado'}
             onClick={toggleSound}
           >
             {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-            <span>Sonido: {muted ? 'Desactivado' : 'Activado'}</span>
+            <span>Sonido {muted ? 'desactivado' : 'activado'}</span>
           </button>
           <label className="sound-garden-volume">
             <span>Volumen</span>
@@ -318,7 +318,7 @@ export function SoundGardenScreen({
 
         {celebrating && <p className="sound-garden-complete" role="status"><Sparkles size={18} aria-hidden="true" />¡Completaste las tres aventuras!</p>}
         {practiceState !== 'idle' && <p className={'sound-garden-save sound-garden-save--' + practiceState} role={practiceState === 'error' ? 'alert' : 'status'}>
-          {practiceState === 'saving' ? 'Guardando tu progreso…' : practiceState === 'saved' ? 'Tu participación quedó guardada.' : 'No se pudo guardar el progreso.'}
+          {practiceState === 'saving' ? 'Guardando…' : practiceState === 'saved' ? 'Participación registrada.' : 'No se pudo guardar el progreso.'}
           {practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}
         </p>}
 

@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import {
   Search,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
   FileText,
-  X,
   RefreshCw,
   ChevronRight,
   ArrowUpDown,
 } from 'lucide-react';
-import { incidenciasService, type Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
+import type { Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
 import { incidentStates, type IncidentState } from '@/shared/domain/types/IncidentState';
-import { IncidentThread } from './IncidentThread';
+import { formatIncidentDate, formatIncidentState } from './IncidentThread';
 import { IncidentDateRangeFilter } from './IncidentDateRangeFilter';
+import { IncidentStatusBadge, IncidentPriorityBadge } from './IncidentTableBadges';
+import { IncidentDetailPanel } from './IncidentDetailPanel';
+import { SplitView } from './SplitView';
 
 interface IncidentsTableProps {
   items: Incidencia[];
@@ -43,7 +42,6 @@ export function IncidentsTable({
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState('');
 
-  // Normalizar y filtrar
   const filtered = items.filter((item) => {
     if (filterEstado !== 'TODAS' && item.estado !== filterEstado) return false;
 
@@ -51,6 +49,7 @@ export function IncidentsTable({
       const q = search.toLowerCase();
       const match =
         (item.ticket && item.ticket.toLowerCase().includes(q)) ||
+        (item.titulo && item.titulo.toLowerCase().includes(q)) ||
         (item.tipo && item.tipo.toLowerCase().includes(q)) ||
         (item.descripcion && item.descripcion.toLowerCase().includes(q)) ||
         (item.solicitante && item.solicitante.toLowerCase().includes(q)) ||
@@ -73,63 +72,36 @@ export function IncidentsTable({
     return true;
   });
 
+  const hasActiveFilters = filterEstado !== 'TODAS' || search.trim() !== '' || startDate !== '' || endDate !== '';
+  const clearFilters = () => {
+    setFilterEstado('TODAS');
+    setSearch('');
+    setStartDate('');
+    setEndDate('');
+  };
+
   const sortedItems = [...filtered].sort((a, b) => {
     const timeA = a.fecha_creacion ? new Date(a.fecha_creacion).getTime() : 0;
     const timeB = b.fecha_creacion ? new Date(b.fecha_creacion).getTime() : 0;
     return sortOrder === 'asc' ? timeA - timeB : timeB - timeA;
   });
 
-  const getStatusBadge = (estado: IncidentState | string) => {
-    const st = (estado || '').toUpperCase();
-    const resolved = ['RESUELTA', 'SOLUCIONADA', 'ATENDIDA'].includes(st);
-    const active = ['EN ATENCIÓN', 'EN ATENCION', 'EN PROCESO', 'EN_PROCESO'].includes(st);
-    const read = ['LEIDA', 'LEÍDA'].includes(st);
-    const Icon = resolved ? CheckCircle2 : active ? Clock : read ? FileText : AlertCircle;
-    const color = resolved
-      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-      : active
-      ? 'bg-amber-100 text-amber-800 border-amber-200'
-      : read
-      ? 'bg-blue-100 text-blue-800 border-blue-200'
-      : 'bg-purple-100 text-purple-800 border-purple-200';
-    return (
-      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border ${color}`}>
-        <Icon size={13} />
-        {estado}
-      </span>
-    );
-  };
-
-  const getPriorityBadge = (prioridad?: number, texto?: string) => {
-    const p = prioridad || (texto === 'ALTA' ? 3 : texto === 'BAJA' ? 1 : 2);
-    if (p >= 3) {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-          Alta
-        </span>
-      );
-    }
-    if (p === 1) {
-      return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-          Baja
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-        Media
-      </span>
-    );
-  };
-
   const getAreaLabel = (area?: string, responsable?: string, terapeutaNombre?: string | null) => {
     if (area === 'TERAPEUTA') {
-      return terapeutaNombre ? `Terapeuta: ${terapeutaNombre}` : 'Terapeuta Asignado';
+      return terapeutaNombre ? `Terapeuta: ${terapeutaNombre}` : 'Terapeuta asignado';
     }
-    if (area === 'SOPORTE_TECNICO') return 'Soporte Técnico';
+    if (area === 'SOPORTE_TECNICO') return 'Soporte técnico';
     if (area === 'ADMINISTRACION') return 'Administración';
     return responsable || 'Administración';
+  };
+
+  const getRoleLabel = (rol?: string | null) => {
+    const key = (rol || '').toUpperCase();
+    if (key === 'PADRE' || !key) return 'Familia';
+    if (key === 'TERAPEUTA') return 'Terapeuta';
+    if (key === 'ADMIN') return 'Administración';
+    if (key === 'SOPORTE_TECNICO') return 'Soporte técnico';
+    return rol || 'Familia';
   };
 
   const handleUpdate = async (id: number, newSt: IncidentState) => {
@@ -141,284 +113,185 @@ export function IncidentsTable({
       if (selected && selected.id_incidencia === id) {
         setSelected({ ...selected, estado: newSt });
       }
-    } catch (err: any) {
-      setActionError(err?.message || 'Error al actualizar el estado.');
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Error al actualizar el estado.');
     } finally {
       setUpdatingId(null);
     }
   };
 
+  const listContent = (
+    <div className="asha-card overflow-hidden">
+      {loading ? (
+        <div className="py-12 text-center text-sm font-bold text-ink-3">
+          <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-violet-600" />
+          Cargando solicitudes...
+        </div>
+      ) : sortedItems.length === 0 ? (
+        <div className="py-12 text-center text-ink-2 px-4">
+          <FileText size={36} className="mx-auto mb-3 text-ink-4" />
+          <p className="font-bold text-base text-ink">{hasActiveFilters ? 'No hay resultados para estos filtros.' : emptyMessage}</p>
+          {hasActiveFilters && (
+            <>
+              <p className="text-xs text-ink-3 mt-1">Prueba con otra búsqueda, otro estado u otras fechas.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="min-h-11 mt-3 px-4 text-sm font-extrabold text-violet-700 hover:underline cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <ul className="divide-y divide-line">
+          {sortedItems.map((item) => {
+            const isSelected = selected?.id_incidencia === item.id_incidencia;
+            const ticketCode = item.ticket || `INC-${String(item.id_incidencia).padStart(5, '0')}`;
+            const contextLabel = isReceivedView
+              ? `${item.solicitante || 'Usuario'} · ${getRoleLabel(item.rol_solicitante)}`
+              : getAreaLabel(item.area_destino, item.responsable, item.terapeuta_nombre);
+
+            return (
+              <li key={item.id_incidencia}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(item)}
+                  aria-current={isSelected ? 'true' : undefined}
+                  className={`w-full text-left px-4 py-3 sm:min-h-[60px] flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-violet-50' : 'hover:bg-surface-2'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 sm:w-auto shrink-0">
+                    <span className="font-mono text-xs font-black text-violet-600">{ticketCode}</span>
+                    <div className="flex items-center gap-1.5 sm:hidden">
+                      <IncidentPriorityBadge prioridad={item.prioridad} texto={item.prioridad_texto} />
+                      <IncidentStatusBadge estado={item.estado} />
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
+                    <span className="font-bold text-xs text-ink truncate shrink-0 max-w-full sm:max-w-[200px]">
+                      {item.titulo || item.tipo}
+                    </span>
+                    <span className="text-xs text-ink-2 truncate min-w-0 flex-1">
+                      {item.descripcion}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 text-xs">
+                    <span className="text-ink-3 truncate max-w-[160px] hidden lg:inline">{contextLabel}</span>
+                    <span className="text-ink-3 text-[11px] whitespace-nowrap">
+                      {formatIncidentDate(item.fecha_creacion)}
+                    </span>
+                    <span className="hidden sm:inline-flex">
+                      <IncidentPriorityBadge prioridad={item.prioridad} texto={item.prioridad_texto} />
+                    </span>
+                    <span className="hidden sm:inline-flex">
+                      <IncidentStatusBadge estado={item.estado} />
+                    </span>
+                    <ChevronRight size={15} className="text-violet-600 shrink-0 hidden sm:inline" aria-hidden="true" />
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
-      {/* Search and Filters Bar */}
-      <div className="bg-white rounded-2xl border border-[#E8E5F4] p-4 flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between shadow-2xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por ticket, asunto o texto..."
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F7FC] rounded-xl text-xs font-semibold text-[#1C1135] placeholder:text-[#9E95B7] border border-[#E8E5F4] focus:outline-hidden focus:border-[#6B46FE]"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <IncidentDateRangeFilter
-              startDate={startDate}
-              endDate={endDate}
-              onChange={(s, e) => {
-                setStartDate(s);
-                setEndDate(e);
-              }}
-            />
-
-            <button
-              type="button"
-              onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-              title={sortOrder === 'desc' ? 'Orden: Más recientes primero' : 'Orden: Más antiguas primero'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#615274] hover:text-[#6B46FE] hover:bg-[#F8F7FC] transition shadow-2xs cursor-pointer shrink-0"
-              aria-label="Alternar orden cronológico"
-            >
-              <ArrowUpDown size={14} className="text-[#6B46FE]" />
-              <span className="hidden sm:inline">
-                {sortOrder === 'desc' ? 'Más recientes' : 'Más antiguas'}
-              </span>
-            </button>
-          </div>
+      {/* Barra única de filtros */}
+      <div className="asha-card p-3.5 flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por ticket, asunto o texto..."
+            className="w-full min-h-11 pl-10 pr-4 py-2 bg-surface-2 rounded-2xl text-xs font-semibold text-ink placeholder:text-ink-4 border-2 border-line focus:outline-hidden focus:border-violet-600"
+          />
         </div>
 
-        <div className="flex items-center gap-2 w-full xl:w-auto overflow-x-auto pb-1 xl:pb-0">
-          <span className="text-xs font-bold text-[#6B5E8A] shrink-0">Estado:</span>
+        <IncidentDateRangeFilter
+          startDate={startDate}
+          endDate={endDate}
+          onChange={(s, e) => {
+            setStartDate(s);
+            setEndDate(e);
+          }}
+        />
+
+        <button
+          type="button"
+          onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+          title={sortOrder === 'desc' ? 'Orden: Más recientes primero' : 'Orden: Más antiguas primero'}
+          className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border-2 border-line bg-surface text-xs font-bold text-ink-2 hover:text-violet-600 hover:bg-surface-2 transition cursor-pointer shrink-0"
+          aria-label="Alternar orden cronológico"
+        >
+          <ArrowUpDown size={14} className="text-violet-600" />
+          <span className="hidden sm:inline">
+            {sortOrder === 'desc' ? 'Más recientes' : 'Más antiguas'}
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-xs font-bold text-ink-2 shrink-0">Estado:</span>
           {(['TODAS', ...incidentStates] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setFilterEstado(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all shrink-0 ${
+              className={`min-h-11 px-3 py-1.5 rounded-2xl text-xs font-black transition-all shrink-0 cursor-pointer ${
                 filterEstado === st
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'bg-[#F0EEF8] text-[#615274] hover:bg-[#E8E5F4]'
+                  ? 'bg-violet-600 text-white asha-press asha-press-violet'
+                  : 'bg-surface-2 text-ink-2 hover:bg-line'
               }`}
             >
-              {st === 'TODAS' ? 'Todas' : st}
+              {st === 'TODAS' ? 'Todas' : formatIncidentState(st)}
             </button>
           ))}
-
-          <button
-            type="button"
-            onClick={onRefresh}
-            title="Recargar"
-            className="p-2 rounded-xl border border-[#E8E5F4] text-[#615274] hover:text-[#6B46FE] hover:bg-[#F8F7FC] transition-all ml-auto"
-          >
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-          </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          title="Recargar"
+          aria-label="Recargar"
+          className="min-h-11 min-w-11 flex items-center justify-center p-2 rounded-2xl border-2 border-line text-ink-2 hover:text-violet-600 hover:bg-surface-2 transition-all ml-auto cursor-pointer"
+        >
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+        </button>
       </div>
 
       {actionError && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-bold">
+        <div role="alert" className="p-3 bg-danger-soft border-2 border-danger/25 text-danger-ink text-xs rounded-2xl font-bold">
           {actionError}
         </div>
       )}
 
-      {/* Table / List */}
-      <div className="bg-white rounded-3xl border border-[#E8E5F4] overflow-hidden shadow-xs">
-        {loading ? (
-          <div className="py-16 text-center text-sm font-bold text-[#9E95B7]">
-            <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-[#6B46FE]" />
-            Cargando solicitudes...
-          </div>
-        ) : sortedItems.length === 0 ? (
-          <div className="py-16 text-center text-[#6B5E8A] px-4">
-            <FileText size={36} className="mx-auto mb-3 text-[#C8C2DC]" />
-            <p className="font-bold text-base text-[#1C1135]">{emptyMessage}</p>
-            <p className="text-xs text-[#9E95B7] mt-1">No hay incidencias que coincidan con los filtros aplicados.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#E8E5F4] bg-[#FAF9FD] text-[11px] font-black tracking-wider uppercase text-[#8C82A8]">
-                  <th className="py-3.5 px-4">Ticket</th>
-                  <th className="py-3.5 px-4">Tipo</th>
-                  <th className="py-3.5 px-4">Descripción / Solicitud</th>
-                  {isReceivedView && <th className="py-3.5 px-4">Solicitante</th>}
-                  {!isReceivedView && <th className="py-3.5 px-4">Destinatario / Área</th>}
-                  <th className="py-3.5 px-4">Prioridad</th>
-                  <th
-                    className="py-3.5 px-4 cursor-pointer hover:text-[#6B46FE] transition-colors select-none"
-                    onClick={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-                    title="Clic para ordenar por fecha"
-                  >
-                    <div className="inline-flex items-center gap-1.5">
-                      <span>Fecha</span>
-                      <ArrowUpDown size={12} className={sortOrder === 'desc' ? 'text-[#6B46FE]' : 'text-[#8C82A8]'} />
-                    </div>
-                  </th>
-                  <th className="py-3.5 px-4">Estado</th>
-                  <th className="py-3.5 px-4 text-right">Acción</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F0EEF8] text-xs font-semibold text-[#1C1135]">
-                {sortedItems.map((item) => (
-                  <tr
-                    key={item.id_incidencia}
-                    className="hover:bg-[#F8F7FC] transition-colors cursor-pointer"
-                    onClick={() => setSelected(item)}
-                  >
-                    <td className="py-3.5 px-4 font-mono font-black text-[#6B46FE]">
-                      {item.ticket || `INC-${String(item.id_incidencia).padStart(5, '0')}`}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-[#1C1135] max-w-[140px] truncate">
-                      {item.tipo}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#615274] max-w-xs truncate">
-                      {item.descripcion}
-                    </td>
-                    {isReceivedView && (
-                      <td className="py-3.5 px-4 text-[#1C1135]">
-                        <span className="font-bold">{item.solicitante || 'Usuario'}</span>
-                        <span className="block text-[10px] text-[#9E95B7] uppercase font-bold">
-                          {item.rol_solicitante || 'PADRE'}
-                        </span>
-                      </td>
-                    )}
-                    {!isReceivedView && (
-                      <td className="py-3.5 px-4 font-medium text-[#1C1135]">
-                        {getAreaLabel(item.area_destino, item.responsable, item.terapeuta_nombre)}
-                      </td>
-                    )}
-                    <td className="py-3.5 px-4">
-                      {getPriorityBadge(item.prioridad, item.prioridad_texto)}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#8C82A8] text-[11px] whitespace-nowrap">
-                      {item.fecha_creacion ? new Date(item.fecha_creacion).toLocaleDateString('es-PE', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      }) : '-'}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      {getStatusBadge(item.estado)}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelected(item);
-                        }}
-                        className="inline-flex items-center gap-1 text-[#6B46FE] hover:text-[#5835E5] font-black text-xs hover:underline"
-                      >
-                        Ver <ChevronRight size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Modal de Detalle Completo */}
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-[#E8E5F4] w-full max-w-2xl overflow-hidden shadow-2xl animate-in fade-in scale-95 duration-150">
-            {/* Header Modal */}
-            <div className="px-6 py-5 border-b border-[#E8E5F4] flex items-center justify-between bg-[#FAF9FD]">
-              <div>
-                <span className="font-mono text-xs font-black text-[#6B46FE]">
-                  {selected.ticket || `INC-${String(selected.id_incidencia).padStart(5, '0')}`}
-                </span>
-                <h3 className="text-lg font-black text-[#1C1135] mt-0.5">{selected.tipo}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="w-8 h-8 rounded-full bg-white border border-[#E8E5F4] text-[#615274] hover:text-[#1C1135] flex items-center justify-center transition-all"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Body Modal */}
-            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-              {/* Badges de Estado y Prioridad */}
-              <div className="flex flex-wrap items-center gap-3">
-                {getStatusBadge(selected.estado)}
-                {getPriorityBadge(selected.prioridad, selected.prioridad_texto)}
-                <span className="text-xs font-bold text-[#8C82A8]">
-                  Registrado el {new Date(selected.fecha_creacion).toLocaleString('es-PE')}
-                </span>
-              </div>
-
-              {/* Solicitud / Descripción */}
-              <div className="bg-[#F8F7FC] rounded-2xl p-4 border border-[#E8E5F4]">
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#6B5E8A] mb-1.5">
-                  Descripción del reporte:
-                </h4>
-                <p className="text-sm text-[#1C1135] leading-relaxed whitespace-pre-wrap font-medium">
-                  {selected.descripcion}
-                </p>
-              </div>
-
-              {/* Información de Destinatario y Solicitante */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-2xl border border-[#E8E5F4] bg-white">
-                  <span className="block text-[11px] font-bold text-[#8C82A8] uppercase">Solicitante</span>
-                  <p className="font-black text-[#1C1135] text-sm mt-0.5">{selected.solicitante || 'Usuario'}</p>
-                  <p className="text-[#6B5E8A] font-semibold">{selected.rol_solicitante || 'PADRE'}</p>
-                </div>
-
-                <div className="p-3.5 rounded-2xl border border-[#E8E5F4] bg-white">
-                  <span className="block text-[11px] font-bold text-[#8C82A8] uppercase">Área Responsable</span>
-                  <p className="font-black text-[#1C1135] text-sm mt-0.5">
-                    {getAreaLabel(selected.area_destino, selected.responsable, selected.terapeuta_nombre)}
-                  </p>
-                  <p className="text-[#6B5E8A] font-semibold">
-                    Destino: {selected.area_destino || 'ADMINISTRACION'}
-                  </p>
-                </div>
-              </div>
-
-              <IncidentThread key={selected.id_incidencia} id={selected.id_incidencia} load={incidenciasService.notas} />
-
-              {/* Cambios de Estado para Responsables Autorizados */}
-              {canUpdateStatus && onStatusChange && (
-                <div className="pt-4 border-t border-[#E8E5F4]">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-[#1C1135] mb-2.5">
-                    Actualizar estado de atención:
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    {incidentStates.map((estado) => <button
-                      key={estado}
-                      type="button"
-                      disabled={updatingId !== null || selected.estado === estado}
-                      onClick={() => handleUpdate(selected.id_incidencia, estado)}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-[#E8E5F4] bg-[#EDE9FE] text-[#6B46FE] hover:bg-violet-100 disabled:opacity-50"
-                    >{estado}</button>)}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Footer Modal */}
-            <div className="px-6 py-4 border-t border-[#E8E5F4] bg-[#FAF9FD] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="px-5 py-2.5 rounded-xl font-bold text-xs bg-[#E8E5F4] text-[#1C1135] hover:bg-[#DDD8EE] transition-all"
-              >
-                Cerrar detalle
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SplitView
+        list={listContent}
+        detail={
+          selected ? (
+            <IncidentDetailPanel
+              selected={selected}
+              onClose={() => setSelected(null)}
+              canUpdateStatus={canUpdateStatus}
+              hasStatusHandler={Boolean(onStatusChange)}
+              updatingId={updatingId}
+              onUpdateStatus={handleUpdate}
+              getAreaLabel={getAreaLabel}
+              getRoleLabel={getRoleLabel}
+            />
+          ) : undefined
+        }
+        detailLabel="Detalle de incidencia"
+      />
     </div>
   );
 }
-

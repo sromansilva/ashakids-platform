@@ -12,6 +12,7 @@ import {
 import { NO_VOICE_MESSAGE } from '@/shared/application/audio/voiceSignal';
 import { ApiError } from '@/core/api/client';
 import { AudioDecibelMeter } from '@/shared/presentation/components/common/AudioDecibelMeter';
+import { Btn } from './Btn';
 
 export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño' }: { sessionId: number; patientName?: string }) {
   const queryClient = useQueryClient();
@@ -238,29 +239,38 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
   }, [query.isError]);
 
   return (
-    <section id={`family-capture-${sessionId}`} tabIndex={-1} className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 outline-none" aria-live="polite">
+    <section id={`family-capture-${sessionId}`} tabIndex={-1} className="space-y-3 rounded-3xl border-2 border-ok/25 bg-ok-soft/50 p-4 outline-none" aria-live="polite">
       <div>
-        <h3 className="text-sm font-black text-[#1C1135]">Prueba breve desde el dispositivo familiar</h3>
-        <p className="mt-1 text-xs leading-relaxed text-[#615274]">
+        <h3 className="font-display text-sm font-semibold text-ink">Prueba breve desde el dispositivo familiar</h3>
+        <p className="mt-1 text-xs leading-relaxed text-ink-2">
           Si el terapeuta solicita una palabra, puedes grabar aquí a {patientName}. Se usa el micrófono de este dispositivo, no el audio de Google Meet. El fragmento dura de 2 a 3 segundos, se procesa para obtener una transcripción tentativa y el terapeuta la revisa; el audio no se guarda.
         </p>
       </div>
-      {query.isPending && <p className="text-xs font-semibold text-[#615274]">Buscando una solicitud del terapeuta…</p>}
-      {query.error && <p role="alert" className="text-xs font-semibold text-amber-800">No se pudo consultar la solicitud. La página volverá a intentarlo.</p>}
-      {query.isSuccess && !request && !sent && <p className="text-xs text-[#615274]">No hay una prueba pendiente. El terapeuta puede solicitarla durante la sesión.</p>}
-      {request?.estado === 'SOLICITADA' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-xs font-bold text-[#1C1135]">Palabra solicitada: <span className="text-violet-700">{request.palabra_objetivo}</span> · {request.fonema_objetivo}</p>
-          <button type="button" onClick={() => void startRecording()} disabled={recording} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-            <Mic size={14} /> Iniciar prueba de voz
-          </button>
+      {query.isPending && <p className="text-xs font-semibold text-ink-2">Buscando una solicitud del terapeuta…</p>}
+      {query.error && !(query.error instanceof ApiError && (query.error.status === 403 || query.error.status === 404)) && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-warn-ink">
+          <span>No pudimos consultar si hay una solicitud pendiente.</span>
+          <Btn variant="outline" size="sm" className="min-h-11" onClick={() => void query.refetch()}>
+            Reintentar
+          </Btn>
         </div>
       )}
-      {request?.estado === 'OCUPADA' && <p role="status" className="text-xs font-semibold text-amber-800">La muestra ya está en captura desde otro dispositivo familiar.</p>}
+      {((query.isSuccess && !request) || (query.error instanceof ApiError && (query.error.status === 403 || query.error.status === 404))) && !sent && (
+        <p className="text-xs text-ink-2">Tu terapeuta no ha pedido una muestra hoy.</p>
+      )}
+      {request?.estado === 'SOLICITADA' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-bold text-ink">Palabra solicitada: <span className="text-violet-700">{request.palabra_objetivo}</span> · {request.fonema_objetivo}</p>
+          <Btn variant="primary" onClick={() => void startRecording()} disabled={recording} className="text-xs">
+            <Mic size={14} /> Iniciar prueba de voz
+          </Btn>
+        </div>
+      )}
+      {request?.estado === 'OCUPADA' && <p role="status" className="text-xs font-semibold text-warn-ink">La muestra ya está en captura desde otro dispositivo familiar.</p>}
       {request?.estado === 'EN_CAPTURA' && !recording && (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-xs font-semibold text-violet-800">La prueba está reservada en este dispositivo.</p>
-          <button type="button" onClick={() => void cancelRequest()} className="text-xs font-bold text-[#615274] underline">Cancelar y pedir otra</button>
+          <button type="button" onClick={() => void cancelRequest()} className="min-h-11 px-2 text-xs font-bold text-ink-2 underline cursor-pointer">Cancelar y pedir otra</button>
         </div>
       )}
       {request?.estado === 'PROCESANDO' && <p role="status" className="text-xs font-semibold text-violet-800">La muestra se está procesando temporalmente.</p>}
@@ -274,12 +284,12 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
       )}
 
       {recording && (
-        <button type="button" onClick={stopRecording} className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-white px-4 py-2 text-xs font-bold text-violet-800">
+        <Btn variant="outline" onClick={stopRecording} className="text-xs text-violet-800">
           <Square size={14} /> Detener muestra · {seconds}/3 s
-        </button>
+        </Btn>
       )}
-      {sent && <p role="status" className="text-xs font-bold text-emerald-800">Muestra enviada. El terapeuta revisará la transcripción durante la sesión.</p>}
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800"><AlertCircle size={15} />{error}</p>}
+      {sent && <p role="status" className="text-xs font-bold text-ok-ink">Muestra enviada. El terapeuta revisará la transcripción durante la sesión.</p>}
+      {error && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-xs font-semibold text-warn-ink"><AlertCircle size={15} />{error}</p>}
     </section>
   );
 }

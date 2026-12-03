@@ -82,13 +82,13 @@ export function SoundTrainGame({ audio, challenge, volume, onVolumeChange, onBac
   if (!round) return <SoundCelebration title="¡Completaste el tren de sonidos!" onComplete={onComplete} next={onBack} repeat={() => { setRoundIndex(0); setChosen([]); }}>¡Escuchaste y ordenaste todos los sonidos!</SoundCelebration>;
   return <section className="train-game" aria-label="Juego: El tren de sonidos">
     <audio ref={trainSound} src="/sounds/games/train-success.wav" preload="auto" />
-    <button className="train-game-back" onClick={onBack}><ArrowLeft size={19}/> Volver a los juegos</button>
-    <div className="train-game-audio"><button onClick={audio.toggleMuted}><Volume2 size={19}/> Sonido: {audio.muted ? 'Desactivado' : 'Activado'}</button><label>Volumen <input type="range" min="0" max="100" value={Math.round(volume * 100)} onChange={e => onVolumeChange(Number(e.target.value) / 100)}/></label></div>
-    <header className="train-game-heading"><img src="/illustrations/sound-garden/title-plaque-v1.png" alt=""/><h1>El tren de sonidos</h1></header>
+    <button className="train-game-back asha-press asha-press-light" onClick={onBack}><ArrowLeft size={19}/> Volver a los juegos</button>
+    <div className="train-game-audio"><button className="asha-press asha-press-light" onClick={audio.toggleMuted}><Volume2 size={19}/> Sonido {audio.muted ? 'desactivado' : 'activado'}</button><label>Volumen <input type="range" min="0" max="100" value={Math.round(volume * 100)} onChange={e => onVolumeChange(Number(e.target.value) / 100)}/></label></div>
+    <header className="train-game-heading"><img src="/illustrations/sound-garden/title-plaque-v1.png" alt=""/><h1 className="font-display">El tren de sonidos</h1></header>
     <div className="train-game-station">La Estación Musical</div>
     <p className="train-game-description">Cada amigo tiene su vagón. Escucha el tren y colócalos en el mismo orden.</p>
     <div className="train-game-progress" role="progressbar" aria-label="Descubrimientos del taller" aria-valuemin={0} aria-valuemax={3} aria-valuenow={roundIndex + Number(solved)}>
-      <strong>Descubrimientos del taller:</strong><span>{[0,1,2].map(i => <Star key={i} fill={i < roundIndex + Number(solved) ? '#ffc42c' : '#fff2d5'}/>)}</span><b>{roundIndex + Number(solved)}/3</b>
+      <strong>Descubrimientos del taller:</strong><span>{[0,1,2].map(i => <Star key={i} className={i < roundIndex + Number(solved) ? 'fill-warn text-warn' : 'fill-warn-soft text-warn-soft'}/>)}</span><b className="font-display">{roundIndex + Number(solved)}/3</b>
     </div>
     <main className="train-game-board">
       <img className="train-game-owl" src="/illustrations/sound-garden/owl-train-happy.png" alt=""/>

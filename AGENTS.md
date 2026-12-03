@@ -63,13 +63,19 @@ Cualquier cambio propuesto o realizado en el código debe respetar estas reglas:
 - **Base de Datos y PostgreSQL**:
   - Respetar la integridad referencial. Si se prueba la reserva de citas para un paciente (ej. `id_paciente: 3`), verificar que existan su `expediente` y su `tratamiento` activo para evitar violaciones de clave foránea (`fk_reservas_paciente`, `fk_reservas_tratamiento`).
 
-### Regla 2: Fidelidad de Diseño UI (Sistema ASHA)
-- Seguir la paleta y componentes de diseño oficiales:
-  - **Color Primario / Acento**: Violeta `#6B46FE` (hover: `#5833EA`, fondos suaves: `#EDE9FE` / `#F8F7FC`).
-  - **Texto Principal**: `#1C1135`.
-  - **Texto Secundario**: `#615274` o `#9E95B7`.
-  - **Bordes**: `#E8E5F4`.
-  - **Contenedores**: Esquinas redondeadas `rounded-3xl` o `rounded-2xl` con sombras suaves `shadow-sm`.
+### Regla 2: Fidelidad de Diseño UI (Sistema ASHA · «Bloques de juguete»)
+- **Fuente de verdad**: `docs/rediseno-v2/sistema.md`. Leerlo completo antes de tocar estilos; manda sobre cualquier estilo anterior. Los tokens viven en `frontend/src/shared/presentation/theme/theme.css`.
+- **Usar tokens, no hex fijos**. Los colores de interfaz salen de los tokens (`text-ink`, `bg-surface`, `border-line`, escalas `violet`/`orange`/`teal` redefinidas). Solo el arte (SVG ilustrativos, escenas de juego) puede llevar hex propios.
+  - **Primario**: violeta `#6B46FE` (`violet-600`; hover `violet-700` `#5833EA`; fondos suaves `violet-50` `#F5F2FF` / `violet-100` `#EDE9FE`).
+  - **Acentos**: naranja `#FF8A1F` (`orange-500`, botón `cta`) y turquesa `#1FC7B6` (`teal-500`).
+  - **Texto**: principal `ink` `#1C1135`; secundario `ink-2` `#615274`; terciario `ink-3` `#6F6389`. `ink-4` `#9E95B7` solo para iconos decorativos y placeholders, nunca para texto que haya que leer.
+  - **Bordes**: `line` `#E8E5F4`; `line-strong` `#D9D1FF` para botones claros y bases de tarjeta.
+  - **Estados**: `ok`, `warn` y `danger` (con sus variantes `-soft` e `-ink`).
+- **Tipografía**: Fredoka (`font-display`) para títulos, cifras y botones grandes; Nunito (`font-sans`) para el resto. Sin mayúsculas sostenidas en etiquetas.
+- **Relieve (firma del sistema)**: botones que se hunden al pulsarlos, con base sólida de color más oscuro (`box-shadow: 0 var(--press) 0 <edge>`). Tarjetas con base sólida `0 4px 0 var(--line)` en lugar de sombra gris. `--press` vale 5 px en el portal familiar y 3 px en los portales profesionales (`data-portal="pro"`). Prohibidas las sombras grises difusas (`shadow-sm`, `rgba(0,0,0,.1)`) y los degradados decorativos.
+- **Componentes base**: `Btn`, `Crd`, `Bdg`, `Inp` y, para carga/error/vacío, `StateView` (`shared/presentation/components/common/`). No recrear botones ni tarjetas a mano.
+- **Radios**: chips `rounded-full`; botones e inputs `rounded-2xl`; tarjetas `rounded-3xl`; tarjetas héroe y mundos `rounded-[32px]`. Objetivo táctil mínimo 44 px.
+- **Movimiento**: un solo momento animado por página; respetar `prefers-reduced-motion`.
 - **Diseño Responsivo**: Todas las vistas deben funcionar de forma fluida en Mobile (<640px), Tablet (640px-1024px) y Desktop (>1024px).
 - **Consistencia de Ilustraciones 3D**: Usar las ilustraciones de Ashi ubicadas en `frontend/public/illustrations/` (`ashi-hero-v1.png`, `ashi-folder.png`, `ashi-tablet.png`, etc.).
 

@@ -75,7 +75,7 @@ it.each([false, true])('compara sonidos %s, bloquea respuestas antes del audio y
     click('Dame una pista'); expect(screen.getByRole('note')).toHaveTextContent('mismo amigo');
     click('Suenan iguales'); click(i === 2 ? 'Terminar juego' : 'Continuar');
   }
-  expect(screen.getByRole('region', { name: 'Actividad completada' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Juego completado' })).toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -88,7 +88,7 @@ it.each([false, true])('tren %s: orden incorrecto no completa, puede quitar y or
     click('Vaca'); click('Gato'); if (challenge) { click('Perro'); click('Quitar último vagón'); click('Perro'); }
     click('Comprobar mi tren'); click(i === 2 ? 'Terminar juego' : 'Continuar');
   }
-  expect(screen.getByRole('region', { name: 'Actividad completada' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Juego completado' })).toBeInTheDocument();
 });
 
 it.each([false, true])('cuenta %s sin premiar cantidad incorrecta', async challenge => {
@@ -98,7 +98,7 @@ it.each([false, true])('cuenta %s sin premiar cantidad incorrecta', async challe
     click(amount === 1 ? '2 sonidos' : '1 sonido'); expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
     click(`${amount} ${amount === 1 ? 'sonido' : 'sonidos'}`); click(i === 2 ? 'Terminar juego' : 'Continuar');
   }
-  expect(screen.getByRole('region', { name: 'Actividad completada' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Juego completado' })).toBeInTheDocument();
 });
 
 it.each([false, true])('sonido ausente %s, primero/último e intruso tienen respuestas verificables', challenge => {
@@ -127,7 +127,7 @@ it.each([
     click(answer === 'Vaca' ? 'Gato' : 'Vaca'); expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
     click(answer); click(i === 2 ? 'Terminar juego' : 'Continuar');
   }
-  expect(screen.getByRole('region', { name: 'Actividad completada' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Juego completado' })).toBeInTheDocument();
 });
 
 it('cancelar entre clips, silenciar y salir nunca reanudan una secuencia', async () => {

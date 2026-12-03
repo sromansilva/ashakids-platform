@@ -23,7 +23,7 @@ export function AshaKidsLogo({
         style={{ objectFit: "contain", display: "block", flexShrink: 0 }}
       />
       {showText && (
-        <span className={LOGO_TEXT[variant]} style={{ color: textColor ?? "#1C1135" }}>
+        <span className={LOGO_TEXT[variant]} style={{ color: textColor ?? "var(--color-ink)" }}>
           AshaKids
         </span>
       )}

@@ -9,6 +9,10 @@ import { getAppointmentLocalParts } from '../../core/appointment-time.js';
 import { isGoogleMeetUrl as isMeetingUrl } from '../../core/security/google-meet-url.js';
 import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js';
 import { emitNotificationEvent, type NotificationPreferenceKey, type NotificationType } from '../notificaciones/notification-events.js';
+
+export function puntuacionFinalFecha(label: string): string {
+  return label.endsWith('.') ? label : `${label}.`;
+}
 import {
   appendReservationScope,
   assertPatientOwner,
@@ -162,6 +166,10 @@ export class CitasService {
 
   async crear(data: any, user: AuthenticatedUser): Promise<CitaRow> {
     try {
+      const esModoPrueba = data.modo_prueba === true || data.es_inmediata_debug === true;
+      if (esModoPrueba && settings.SESSION_TEST_MODE_ENABLED !== true) {
+        throw Object.assign(new Error('El modo prueba no está habilitado en este entorno.'), { status: 403 });
+      }
       if (!['PADRE', 'ADMIN'].includes(user.rol)) {
         throw Object.assign(new Error('Solo el padre del paciente o administración pueden crear una cita.'), { status: 403 });
       }
@@ -191,7 +199,6 @@ export class CitasService {
         );
         if (!plan.rows.length) throw Object.assign(new Error('El plan no pertenece al paciente o no está activo.'), { status: 400 });
       }
-      const esModoPrueba = data.modo_prueba === true || data.es_inmediata_debug === true;
       let fechaInicio = data.fecha_hora_inicio;
       let fechaFin = data.fecha_hora_fin;
 
@@ -265,7 +272,7 @@ export class CitasService {
             preference: 'nueva_cita',
             type: 'NUEVA_CITA',
             title: 'Cita confirmada',
-            text: `La cita quedó confirmada para el ${startLabel}.`,
+            text: `La cita quedó confirmada para el ${puntuacionFinalFecha(startLabel)}`,
             reservationId: Number(row.id_reserva),
             eventKey: `nueva_cita:${row.id_reserva}`,
           });
@@ -274,7 +281,7 @@ export class CitasService {
             preference: 'nueva_cita',
             type: 'NUEVA_CITA',
             title: 'Nueva cita confirmada',
-            text: `Se confirmó una cita en tu agenda para el ${startLabel}.`,
+            text: `Se confirmó una cita en tu agenda para el ${puntuacionFinalFecha(startLabel)}`,
             reservationId: Number(row.id_reserva),
             eventKey: `nueva_cita:${row.id_reserva}`,
           });

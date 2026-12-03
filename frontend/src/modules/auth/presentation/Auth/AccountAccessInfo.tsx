@@ -17,28 +17,28 @@ export function AccountAccessInfo({ go, mode = "registration", audience }: {
     : verification
       ? "Hola AshaKids, no recibí el enlace de activación de mi cuenta."
       : "Hola AshaKids, quisiera solicitar información sobre una cuenta.");
-  const title = recovery ? "¿Olvidaste tu contraseña?" : verification ? "Verificación de correo" : "Acceso a ASHAKids";
-  return <AuthShell><section className="w-full max-w-md text-[#1C1135]" aria-labelledby="access-title">
-    <button className="flex items-center gap-2 mb-8 font-black focus-visible:outline-violet-700" onClick={() => go("landing")} aria-label="Volver al inicio de ASHAKids"><Isotipo size={40} /> ASHAKids</button>
+  const title = recovery ? "¿Olvidaste tu contraseña?" : verification ? "Verificación de correo" : "Acceso a AshaKids";
+  return <AuthShell><section className="w-full max-w-md text-ink" aria-labelledby="access-title">
+    <button className="flex items-center gap-2 mb-8 font-display font-bold focus-visible:outline-violet-700 cursor-pointer" onClick={() => go("landing")} aria-label="Volver al inicio de AshaKids"><Isotipo size={40} /> AshaKids</button>
     {recovery ? <KeyRound className="text-violet-700 mb-4" size={36} /> : <UserRound className="text-violet-700 mb-4" size={36} />}
-    <h1 id="access-title" className="text-2xl font-black mb-4">{title}</h1>
-    <p className="text-base text-[#4B4264] leading-relaxed mb-5">{recovery
+    <h1 id="access-title" className="font-display text-2xl font-semibold mb-4">{title}</h1>
+    <p className="text-base text-ink-2 leading-relaxed mb-5">{recovery
       ? "La recuperación por correo todavía no está disponible. Contacta al equipo de AshaKids por WhatsApp para recuperar el acceso."
       : verification
         ? "Revisa tu correo y pulsa Crear mi contraseña. El enlace vence en dos horas. Si no llegó, solicita otro enlace en la página de creación de contraseña."
         : `Las cuentas${audience ? ` de ${audience}` : " de familias y terapeutas"} las crea el personal autorizado. Solicita la tuya por WhatsApp y recibirás un enlace seguro para activarla.`}</p>
-    <div className="rounded-2xl bg-violet-50 p-5 mb-6 text-base leading-relaxed">
-      <h2 className="font-extrabold mb-2">Cómo continuar</h2>
-      <ol className="list-decimal pl-5 space-y-2">
+    <div className="rounded-3xl bg-violet-50 border-2 border-violet-100 p-5 mb-6 text-base leading-relaxed">
+      <h2 className="font-display font-semibold mb-2">Cómo continuar</h2>
+      <ol className="list-decimal pl-5 space-y-2 text-ink-2">
         <li>{recovery ? "Escríbenos por WhatsApp para recuperar el acceso." : verification ? "Abre el enlace de un solo uso que recibiste en tu correo." : "Escríbenos por WhatsApp para solicitar una cuenta."}</li>
         <li>{recovery ? "Solicita el restablecimiento por el canal acordado con el equipo." : verification ? "Crea tu contraseña; el enlace vence en dos horas." : "El personal autorizado crea tu cuenta y envía un enlace seguro de activación."}</li>
         <li>{verification ? "Si no recibiste el correo, pide ayuda por WhatsApp." : "Inicia sesión con tu código de usuario y contraseña."}</li>
       </ol>
     </div>
-    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3 font-bold text-white mb-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2">
-      <MessageCircle size={18} /> {verification ? "Pedir ayuda por WhatsApp" : "Contactar por WhatsApp"}
+    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-2xl bg-ok hover:bg-ok-ink px-5 py-3 font-extrabold text-white mb-3 asha-press [--edge:var(--color-ok-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 focus-visible:ring-offset-2">
+      <MessageCircle size={18} /> {verification ? "Pedir ayuda por WhatsApp" : recovery ? "Contactar por WhatsApp" : "Solicitar acceso por WhatsApp"}
     </a>
-    <Btn className="w-full mb-3" onClick={() => go("login")}>Ir al inicio de sesión</Btn>
+    <Btn className="w-full mb-3" size="lg" onClick={() => go("login")}>Ir al inicio de sesión</Btn>
     <Btn variant="ghost" className="w-full" onClick={() => go("landing")}><ArrowLeft size={16} /> Volver al inicio</Btn>
   </section></AuthShell>;
 }

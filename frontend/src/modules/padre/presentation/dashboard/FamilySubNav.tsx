@@ -2,7 +2,7 @@ import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Users,
   CalendarDays,
-  MessageCircle,
+  MessageSquare,
   HeartHandshake,
   FileText,
   Settings,
@@ -22,7 +22,7 @@ export interface FamilySubNavItem {
 export const FAMILY_SUBNAV_ITEMS: FamilySubNavItem[] = [
   { id: 'family', label: 'Para mi familia', path: '/padre?section=family', icon: Users },
   { id: 'agenda', label: 'Agenda y sesiones', path: '/padre/agenda', view: 'padre/agenda', icon: CalendarDays },
-  { id: 'mensajes', label: 'Mensajes', path: '/padre/mensajes', view: 'padre/mensajes', icon: MessageCircle },
+  { id: 'mensajes', label: 'Mensajes', path: '/padre/mensajes', view: 'padre/mensajes', icon: MessageSquare },
   { id: 'psicologos', label: 'Terapeutas', path: '/padre/psicologos', view: 'padre/psicologos', icon: HeartHandshake },
   { id: 'reportes', label: 'Reportes', path: '/padre/reportes', view: 'padre/reportes', icon: FileText },
   { id: 'config', label: 'Gestionar familia', path: '/padre/config', view: 'padre/config', icon: Settings },

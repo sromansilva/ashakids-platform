@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, Lightbulb, Mic, RotateCcw, Volume2 } from 'lucide-react';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 import { gameIllustration, words, type WordId } from './wordContent';
 import { createWordNarrator } from './wordNarrator';
 
@@ -19,7 +20,7 @@ export function useWordSpeech() {
 export type WordSpeech=ReturnType<typeof useWordSpeech>;
 export function Listen({ text, speech,label='Escuchar',disabled=false }: {text:string;speech:WordSpeech;label?:string;disabled?:boolean}) {return <button type="button" disabled={disabled} className="word-button is-light" onClick={()=>speech.speak(text)}><Volume2 size={20}/> {label}</button>;}
 export function WordProgress({ value,total,label='Tu aventura' }: {value:number;total:number;label?:string}) {
-  return <div className="word-progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}><span>{label}</span><div aria-hidden="true">{Array.from({length:total},(_,i)=><span key={i} className={i<value?'is-done':''}>{i<value?<Check size={14}/>:i+1}</span>)}</div><span>{value}/{total}</span></div>;
+  return <div className="word-progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}><span>{label}</span><div aria-hidden="true">{Array.from({length:total},(_,i)=><span key={i} className={i<value?'is-done':''}>{i<value?<Check size={14}/>:i+1}</span>)}</div><span className="font-display font-semibold">{value}/{total}</span></div>;
 }
 export function useRounds(finish:()=>void,total=3) {
   const [round,setRound]=useState(0),[solved,setSolved]=useState(false),[message,setMessage]=useState('');
@@ -33,7 +34,7 @@ export function useRounds(finish:()=>void,total=3) {
   return {round,total,solved,message,check,advance,setMessage,hint:hint||misses>=2,showHint:()=>setHint(true)};
 }
 export function RoundFooter({ state,total=state.total }: {state:ReturnType<typeof useRounds>;total?:number}) {
-  return <><p className={`word-feedback ${state.solved?'is-good':''}`} role="status">{state.solved&&<Check size={24} aria-hidden="true"/>} {state.message}</p>{state.solved&&<button type="button" className="word-button word-next" onClick={state.advance}>{state.round===total-1?'Terminar juego':'Continuar'}</button>}</>;
+  return <><p className={`word-feedback ${state.solved?'is-good':''}`} role="status">{state.solved&&<Check size={24} aria-hidden="true"/>} {state.message}</p>{state.solved&&<Btn variant="cta" size="lg" onClick={state.advance}>{state.round===total-1?'Terminar juego':'Continuar'}</Btn>}</>;
 }
 export function Hint({text,speech,visible,reveal}:{text:string;speech:WordSpeech;visible:boolean;reveal:()=>void}) {
   return <aside className="word-help"><button type="button" className="word-back" onClick={()=>{reveal();speech.speak(text);}}><Lightbulb size={20}/> Dame una pista</button>{visible&&<p role="note">{text}</p>}</aside>;

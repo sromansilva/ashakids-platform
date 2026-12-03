@@ -1,8 +1,11 @@
 import { FamilyAppointmentDetail } from "@/shared/presentation/components/common/FamilyAppointmentDetail";
 import type { usePadreAgenda } from "@/modules/padre/presentation/Padre/usePadreAgenda";
-import { ChevronLeft, ChevronRight, Plus, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, CalendarDays, Video } from "lucide-react";
+import { isMeetingUrl } from "@/shared/presentation/components/common/VirtualMeeting";
 import { B } from "@/shared/presentation/theme/brand/B";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Av } from "@/shared/presentation/components/common/Av";
 import { Toast } from "@/modules/padre/presentation/Padre/Toast";
 import { ConfirmModal } from "@/modules/padre/presentation/Padre/ConfirmModal";
@@ -33,6 +36,11 @@ type Props = Pick<
   | "confirmedApts"
   | "expandedReservationIds"
   | "setExpandedReservationIds"
+  | "showAllFamily"
+  | "setShowAllFamily"
+  | "hasMultipleChildren"
+  | "childFirstName"
+  | "liveSessionById"
 >;
 
 export function PadreAgendaMiAgenda({
@@ -58,6 +66,11 @@ export function PadreAgendaMiAgenda({
   confirmedApts,
   expandedReservationIds,
   setExpandedReservationIds,
+  showAllFamily: _showAllFamily,
+  setShowAllFamily: _setShowAllFamily,
+  hasMultipleChildren: _hasMultipleChildren,
+  childFirstName: _childFirstName,
+  liveSessionById,
 }: Props) {
   const currentDay = selDay ?? today.getDate();
 
@@ -73,21 +86,21 @@ export function PadreAgendaMiAgenda({
         />
       )}
 
-      {/* Main Grid: Calendar & Day Appointments */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+      {/* Main Grid: Calendar (left) & Day Appointments (right) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] gap-6 items-start">
         {/* Left: Calendar Card */}
-        <div className="bg-white rounded-3xl border border-[#E8E5F4] p-5 shadow-xs flex flex-col justify-between">
+        <Crd tone="plain" className="p-4 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-black text-[#1C1135]">
-                {MONTHS[month]} {year}
-              </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-lg font-bold text-ink">
+                {MONTHS[month].toLowerCase()} {year}
+              </h2>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={prevMonth}
                   aria-label="Mes anterior"
-                  className="p-2 hover:bg-violet-50 text-[#7C6F9A] hover:text-[#6B46FE] rounded-xl transition-colors"
+                  className="min-h-11 min-w-11 grid place-items-center hover:bg-violet-50 text-ink-3 hover:text-violet-600 rounded-2xl transition-colors"
                 >
                   <ChevronLeft size={18} />
                 </button>
@@ -95,7 +108,7 @@ export function PadreAgendaMiAgenda({
                   type="button"
                   onClick={nextMonth}
                   aria-label="Mes siguiente"
-                  className="p-2 hover:bg-violet-50 text-[#7C6F9A] hover:text-[#6B46FE] rounded-xl transition-colors"
+                  className="min-h-11 min-w-11 grid place-items-center hover:bg-violet-50 text-ink-3 hover:text-violet-600 rounded-2xl transition-colors"
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -103,7 +116,7 @@ export function PadreAgendaMiAgenda({
             </div>
 
             {/* Days header: L M X J V S D */}
-            <div className="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-black text-[#8C82A8]">
+            <div className="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-black text-ink-3">
               {DAYS_LABEL.map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -129,12 +142,12 @@ export function PadreAgendaMiAgenda({
                     key={day}
                     type="button"
                     onClick={() => setSelDay(day)}
-                    className={`aspect-square flex flex-col items-center justify-center text-sm font-extrabold rounded-2xl transition-all relative ${
+                    className={`aspect-square flex flex-col items-center justify-center text-sm font-extrabold rounded-2xl transition-colors relative ${
                       isSelected
-                        ? "bg-[#6B46FE] text-white shadow-md shadow-[#6B46FE]/30"
+                        ? "bg-violet-600 text-white asha-press asha-press-violet"
                         : isToday
-                        ? "bg-violet-100 text-[#6B46FE]"
-                        : "hover:bg-violet-50 text-[#1C1135]"
+                        ? "bg-violet-100 text-violet-700"
+                        : "hover:bg-violet-50 text-ink"
                     }`}
                   >
                     <span>{day}</span>
@@ -152,44 +165,34 @@ export function PadreAgendaMiAgenda({
           </div>
 
           {/* Calendar Legend */}
-          <div className="mt-6 pt-4 border-t border-[#F0EEF8] flex items-center justify-between text-xs font-bold text-[#8C82A8]">
+          <div className="mt-6 pt-4 border-t border-line flex items-center justify-between text-xs font-bold text-ink-3">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
               <span>Cita agendada</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#6B46FE]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-violet-600" />
               <span>Hoy</span>
             </div>
           </div>
-        </div>
+        </Crd>
 
         {/* Right: Selected Day Appointments Card */}
-        <div className="bg-white rounded-3xl border border-[#E8E5F4] p-5 shadow-xs flex flex-col justify-between min-h-[320px]">
+        <Crd tone="plain" className="p-4 sm:p-5 flex flex-col justify-between min-h-[320px]">
           <div>
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#F0EEF8]">
-              <h3 className="text-lg font-black text-[#1C1135]">
-                Citas del {currentDay} de {MONTHS[month]} ({selectedApts.length})
-              </h3>
-              <div className="flex items-center gap-2">
-                {selDay && (
-                  <button
-                    type="button"
-                    onClick={() => setSelDay(null)}
-                    className="text-xs font-extrabold text-[#6B46FE] hover:underline"
-                  >
-                    Ver todas
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowNew(true)}
-                  className="flex items-center gap-1.5 bg-[#6B46FE] hover:bg-[#5835E5] text-white px-3.5 py-1.5 rounded-xl font-bold text-xs shadow-sm shadow-[#6B46FE]/20 transition-all active:scale-[.98]"
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-4 pb-3 border-b border-line">
+              <h2 className="font-display text-lg font-bold text-ink">
+                Citas del {currentDay} de {MONTHS[month].toLowerCase()} ({selectedApts.length})
+              </h2>
+              {selDay && (
+                <Btn
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelDay(null)}
                 >
-                  <Plus size={14} />
-                  <span>Reservar cita</span>
-                </button>
-              </div>
+                  Ver todas
+                </Btn>
+              )}
             </div>
 
             {/* List or Empty State */}
@@ -197,42 +200,43 @@ export function PadreAgendaMiAgenda({
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 {/* 3D Calendar illustration */}
                 <div className="relative mb-4 flex items-center justify-center">
-                  <div className="w-24 h-24 rounded-3xl bg-gradient-to-tr from-[#FFF3E8] to-[#F1EDFE] flex items-center justify-center">
-                    <CalendarDays size={44} className="text-[#6B46FE]" />
+                  <div className="w-24 h-24 rounded-3xl bg-violet-50 border-2 border-violet-100 flex items-center justify-center">
+                    <CalendarDays size={44} className="text-violet-600" />
                   </div>
                 </div>
-                <h4 className="text-xl font-black text-[#1C1135] mb-1">Sin citas</h4>
-                <p className="text-sm text-[#8C82A8] font-medium max-w-xs">
+                <h4 className="font-display text-xl font-bold text-ink mb-1">Sin citas</h4>
+                <p className="text-sm text-ink-3 font-medium max-w-xs">
                   No hay citas para este período. ¿Quieres agendar una?
                 </p>
-                <button
-                  type="button"
+                <Btn
+                  variant="primary"
+                  size="lg"
                   onClick={() => setShowNew(true)}
-                  className="mt-5 flex items-center gap-2 bg-[#6B46FE] hover:bg-[#5835E5] text-white px-6 py-2.5 rounded-2xl font-bold text-sm shadow-md shadow-[#6B46FE]/20 transition-all active:scale-[.98]"
+                  className="mt-5"
                 >
                   <Plus size={16} />
-                  <span>Reservar cita</span>
-                </button>
+                  <span>Agendar cita</span>
+                </Btn>
               </div>
             ) : (
               <div className="space-y-3 pr-1 lg:max-h-[min(78vh,760px)] lg:overflow-y-auto">
                 {waitingApts.map((apt) => (
                   <div
                     key={apt.id}
-                    className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4"
+                    className="rounded-3xl border-2 border-warn/30 bg-warn-soft/60 p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-extrabold text-sm text-[#1C1135]">
+                        <p className="font-extrabold text-sm text-ink">
                           {apt.date} · {apt.time}
                         </p>
-                        <p className="text-xs text-[#6B5E8A] mt-0.5 font-medium">
+                        <p className="text-xs text-ink-2 mt-0.5 font-medium">
                           {apt.therapist} · {apt.child} · {apt.type === "presencial" ? "Presencial" : "Virtual"}
                         </p>
                       </div>
                       <Bdg color="orange">Por confirmar</Bdg>
                     </div>
-                    <p className="mt-3 text-xs font-medium text-orange-800">
+                    <p className="mt-3 text-xs font-medium text-warn-ink">
                       La confirmación corresponde al terapeuta asignado. El estado se actualizará desde el servidor.
                     </p>
                   </div>
@@ -241,67 +245,87 @@ export function PadreAgendaMiAgenda({
                 {confirmedApts.map((apt) => {
                   const isExpanded = expandedReservationIds.includes(apt.id);
                   const detailsId = `reservation-details-${apt.id}`;
+                  const liveInfo = liveSessionById.get(apt.id);
+                  const isLive = liveInfo?.estado_sesion === "EN_CURSO";
+                  const meetUrl = isLive && isMeetingUrl(liveInfo?.meet_url) ? liveInfo.meet_url : null;
                   return (
                     <div
                       key={apt.id}
-                      className="rounded-2xl border border-[#E8E5F4] bg-white overflow-hidden transition-all hover:border-violet-300 shadow-xs"
+                      className="rounded-3xl border-2 border-line bg-surface overflow-hidden transition-colors hover:border-violet-300"
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedReservationIds((cur) =>
-                            cur.includes(apt.id)
-                              ? cur.filter((id) => id !== apt.id)
-                              : [...cur, apt.id]
-                          )
-                        }
-                        aria-expanded={isExpanded}
-                        aria-controls={detailsId}
-                        className="w-full p-4 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors"
-                      >
-                        <Av
-                          initials={apt.therapist
-                            .split(" ")
-                            .map((w) => w[0])
-                            .join("")
-                            .slice(0, 2)}
-                          color={B.violet}
-                          size="sm"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-extrabold text-sm text-[#1C1135] break-words sm:truncate">
-                            {apt.date} · {apt.time}
-                          </p>
-                          <p className="text-xs text-[#8C82A8] font-medium break-words sm:truncate mt-0.5">
-                            {apt.therapist} · {apt.child} · {apt.type === "presencial" ? "Presencial" : "Virtual"}
-                          </p>
-                        </div>
-                        <Bdg
-                          color={
-                            apt.status === "confirmada"
-                              ? "green"
-                              : apt.status === "completada"
-                              ? "teal"
-                              : "orange"
+                      <div className="flex items-center gap-2 pr-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedReservationIds((cur) =>
+                              cur.includes(apt.id)
+                                ? cur.filter((id) => id !== apt.id)
+                                : [...cur, apt.id]
+                            )
                           }
+                          aria-expanded={isExpanded}
+                          aria-controls={detailsId}
+                          className="min-w-0 flex-1 p-4 flex items-center gap-3 text-left hover:bg-surface-2 transition-colors"
                         >
-                          {apt.status === "confirmada"
-                            ? "Confirmada"
-                            : apt.status === "completada"
-                            ? "Completada"
-                            : "Cancelada"}
-                        </Bdg>
-                        <ChevronRight
-                          size={16}
-                          className={`text-[#8C82A8] transition-transform ${
-                            isExpanded ? "rotate-90" : ""
-                          }`}
-                        />
-                      </button>
+                          <Av
+                            initials={apt.therapist
+                              .split(" ")
+                              .map((w) => w[0])
+                              .join("")
+                              .slice(0, 2)}
+                            color={B.violet}
+                            size="sm"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-extrabold text-sm text-ink break-words sm:truncate">
+                              {apt.date} · {apt.time}
+                            </p>
+                            <p className="text-xs text-ink-3 font-medium break-words sm:truncate mt-0.5">
+                              {apt.therapist} · {apt.child} · {apt.type === "presencial" ? "Presencial" : "Virtual"}
+                            </p>
+                          </div>
+                          <Bdg
+                            color={
+                              isLive
+                                ? "violet"
+                                : apt.status === "confirmada"
+                                ? "green"
+                                : apt.status === "completada"
+                                ? "teal"
+                                : "orange"
+                            }
+                          >
+                            {isLive
+                              ? "En curso"
+                              : apt.status === "confirmada"
+                              ? "Confirmada"
+                              : apt.status === "completada"
+                              ? "Finalizada"
+                              : "Cancelada"}
+                          </Bdg>
+                          <ChevronRight
+                            size={16}
+                            className={`text-ink-3 transition-transform shrink-0 ${
+                              isExpanded ? "rotate-90" : ""
+                            }`}
+                          />
+                        </button>
+                        {meetUrl && (
+                          <a
+                            href={meetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-violet-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-violet-700 asha-press asha-press-violet"
+                          >
+                            <Video size={14} aria-hidden="true" />
+                            <span>Entrar</span>
+                          </a>
+                        )}
+                      </div>
                       {isExpanded && (
                         <div
                           id={detailsId}
-                          className="border-t border-[#F0EEF8] p-4 bg-[#FBFBFE]"
+                          className="border-t border-line p-4 bg-surface-2"
                         >
                           <FamilyAppointmentDetail
                             id={apt.id}
@@ -315,7 +339,7 @@ export function PadreAgendaMiAgenda({
               </div>
             )}
           </div>
-        </div>
+        </Crd>
       </div>
 
     </div>

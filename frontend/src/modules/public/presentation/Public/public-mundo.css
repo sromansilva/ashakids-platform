@@ -1,17 +1,17 @@
 .landing-worlds .mundo-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 22px; }
-.asha-ui .landing-worlds .mundo-card { grid-column: span 4; padding: 0; overflow: hidden; border: 1px solid white; border-radius: 22px; box-shadow: 0 8px 24px #62448e0c; display: flex; flex-direction: column; }
+.asha-ui .landing-worlds .mundo-card { grid-column: span 4; padding: 0; overflow: hidden; border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line); display: flex; flex-direction: column; }
 .landing-worlds .mundo-card:nth-child(4):nth-last-child(2) { grid-column: 3/span 4; }
-.landing-worlds .mundo-card-art { height: 170px; background: linear-gradient(140deg,#f1eaff,#e6dcfa); display: grid; place-items: center; }
-.landing-worlds .mundo-card-lenguaje .mundo-card-art { background: linear-gradient(140deg,#eafaf6,#d9f3ed); }
-.landing-worlds .mundo-card-fluidez .mundo-card-art { background: linear-gradient(140deg,#fff4e7,#ffe9d0); }
-.landing-worlds .mundo-card-voz .mundo-card-art { background: linear-gradient(140deg,#eaf9ff,#dbeef8); }
-.landing-worlds .mundo-card-orofacial .mundo-card-art { background: linear-gradient(140deg,#fff6e5,#f8ecd2); }
+.landing-worlds .mundo-card-art { height: 170px; background: var(--color-violet-50); display: grid; place-items: center; }
+.landing-worlds .mundo-card-lenguaje .mundo-card-art { background: var(--color-teal-50); }
+.landing-worlds .mundo-card-fluidez .mundo-card-art { background: var(--color-orange-50); }
+.landing-worlds .mundo-card-voz .mundo-card-art { background: var(--color-teal-100); }
+.landing-worlds .mundo-card-orofacial .mundo-card-art { background: var(--color-pink-world-soft); }
 .landing-worlds .mundo-card-art img { width: 190px; height: 155px; object-fit: contain; }
 .landing-worlds .mundo-card-copy { padding: 22px; display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
-.landing-worlds .mundo-card h3 { font-size: 20px; font-weight: 900; letter-spacing: -.03em; line-height: 1.25; }
-.landing-worlds .mundo-levels { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: #f0e8fc; color: var(--asha-primary-dark); font-size: 12px; font-weight: 800; }
-.landing-worlds .mundo-card p { font-size: 14px; line-height: 1.55; color: var(--asha-muted); margin: 12px 0 18px; flex: 1; }
-.asha-ui .landing-worlds .mundo-card .asha-btn { width: 100%; min-height: 44px; font-size: 15px; border-radius: 12px; }
+.landing-worlds .mundo-card h3 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.landing-worlds .mundo-levels { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--color-violet-100); color: var(--color-violet-800); font-size: 12px; font-weight: 800; }
+.landing-worlds .mundo-card p { font-size: 14px; line-height: 1.55; color: var(--color-ink-2); margin: 12px 0 18px; flex: 1; }
+.asha-ui .landing-worlds .mundo-card .asha-btn { width: 100%; min-height: 44px; font-size: 15px; border-radius: 16px; }
 
 @media (max-width: 1023px) {
   .landing-worlds .mundo-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }

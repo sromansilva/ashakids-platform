@@ -1,20 +1,34 @@
-.islands-tutorial{background:#28cdd5 url('/illustrations/word-island/tropical-island.png') center/cover no-repeat}
-.islands-hero{position:relative;min-height:16vh;margin:0 4%;display:flex;align-items:center;justify-content:center;gap:2%;padding:12px 4%;border:4px solid white;border-radius:90px;background:linear-gradient(110deg,#f6efff,#e9d9fa);box-shadow:0 6px 0 #a36edb;color:#310779}
-.islands-hero>img{width:clamp(110px,18%,280px);height:clamp(90px,13vh,150px);object-fit:contain}
-.islands-hero h1{margin:0;font-size:clamp(30px,3.5vw,64px);line-height:1.08;font-weight:1000}
-.islands-hero p{margin:.35em 0 0;font-size:clamp(17px,1.55vw,27px);font-weight:900}
-.islands-panel{padding:1.7vh 3vw 2vh}
-.islands-content{flex:1;min-height:0;display:grid;grid-template-columns:45% minmax(0,55%);align-items:center;gap:0}
-.islands-art{height:100%;min-height:230px;position:relative}
-.islands-scene{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 4px #51217c20)}
-.islands-landscape{position:absolute;right:0;bottom:1%;width:75%;height:82%;object-fit:contain;object-position:right bottom}
-.islands-puppy{position:absolute;left:0;bottom:0;width:48%;height:98%;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 5px 3px #51217c33)}
-.islands-guide{padding:0 0 0 2%}
-.islands-guide h3{text-align:left}
-.islands-guide .beat-icon img{width:95%;max-height:85px;object-fit:contain}
-.islands-bubbles{position:relative;display:block;width:100%;height:64px}
-.islands-bubbles i{position:absolute;display:grid;place-items:center;width:62%;height:65%;border:2px solid #a366d9;border-radius:50%;background:linear-gradient(#f0c6ff,#bd70e8);box-shadow:inset 0 3px 2px #fff9,0 4px 0 #9952c6;color:white;font-style:normal;letter-spacing:1px;line-height:1}
-.islands-bubbles i:first-child{left:1%;top:0}.islands-bubbles i:last-child{right:0;bottom:0;border-color:#38a9d2;background:linear-gradient(#b2f2ff,#45bce4);box-shadow:inset 0 3px 2px #fff9,0 4px 0 #298db8}
-.islands-audio-notice{margin:5px 0 0;text-align:center;font-size:14px;font-weight:800}
-@media(max-width:900px){.islands-hero{margin:0;min-height:120px;border-radius:40px;padding:12px}.islands-hero>img{width:22%;height:90px}.islands-hero h1{font-size:clamp(25px,5vw,40px)}.islands-hero p{font-size:15px}.islands-content{grid-template-columns:1fr}.islands-art{height:270px}.islands-guide{padding:0}.islands-guide h3{text-align:center}}
-@media(max-width:520px){.islands-hero>img{width:26%;height:75px}.islands-art{height:220px;min-height:220px}.islands-footer p{width:100%}}
+.islands-tutorial { background: #28cdd5 url('/illustrations/sound-garden/garden-background-v1.png') center/cover no-repeat; }
+.islands-hero { position: relative; min-height: 16vh; margin: 0 4%; display: flex; align-items: center; justify-content: center; gap: 2%; padding: 12px 4%; border: 2px solid var(--color-line); border-radius: 32px; background: var(--color-surface); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line-strong); color: var(--color-ink); }
+.islands-hero>img { width: clamp(110px,18%,280px); height: clamp(90px,13vh,150px); object-fit: contain; }
+.islands-hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(30px,3.5vw,56px); line-height: 1.08; font-weight: 700; color: var(--color-violet-800); }
+.islands-hero p { margin: .35em 0 0; font-size: clamp(17px,1.55vw,24px); font-weight: 800; color: var(--color-ink-2); }
+.islands-panel { padding: 1.7vh 3vw 2vh; }
+.islands-content { flex: 1; min-height: 0; display: grid; grid-template-columns: 45% minmax(0,55%); align-items: center; gap: 0; }
+.islands-art { height: 100%; min-height: 230px; position: relative; }
+.islands-scene { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 5px 4px #51217c20); }
+.islands-landscape { position: absolute; right: 0; bottom: 1%; width: 75%; height: 82%; object-fit: contain; object-position: right bottom; }
+.islands-puppy { position: absolute; left: 0; bottom: 0; width: 48%; height: 98%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 5px 3px #51217c33); }
+.islands-guide { padding: 0 0 0 2%; }
+.islands-guide h3 { text-align: left; }
+.islands-guide .beat-icon img { width: 95%; max-height: 85px; object-fit: contain; }
+.islands-bubbles { position: relative; display: block; width: 100%; height: 64px; }
+.islands-bubbles i { position: absolute; display: grid; place-items: center; width: 62%; height: 65%; border: 2px solid var(--color-violet-700); border-radius: 50%; background: var(--color-violet-500); box-shadow: 0 3px 0 var(--color-violet-800); color: var(--color-surface); font-style: normal; letter-spacing: 1px; line-height: 1; }
+.islands-bubbles i:first-child { left: 1%; top: 0; }
+.islands-bubbles i:last-child { right: 0; bottom: 0; border-color: var(--color-teal-600); background: var(--color-teal-500); box-shadow: 0 3px 0 var(--color-teal-700); }
+.islands-audio-notice { margin: 5px 0 0; text-align: center; font-size: 14px; font-weight: 800; color: var(--color-ink-2); }
+@media (max-width: 900px) {
+  .islands-hero { margin: 0; min-height: 120px; border-radius: 28px; padding: 12px; }
+  .islands-hero>img { width: 22%; height: 90px; }
+  .islands-hero h1 { font-size: clamp(25px,5vw,40px); }
+  .islands-hero p { font-size: 15px; }
+  .islands-content { grid-template-columns: 1fr; }
+  .islands-art { height: 270px; }
+  .islands-guide { padding: 0; }
+  .islands-guide h3 { text-align: center; }
+}
+@media (max-width: 520px) {
+  .islands-hero>img { width: 26%; height: 75px; }
+  .islands-art { height: 220px; min-height: 220px; }
+  .islands-footer p { width: 100%; }
+}

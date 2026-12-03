@@ -3,43 +3,48 @@
 :root {
   --font-size: 16px;
   --font-family: "Nunito", system-ui, sans-serif;
-  --background: #FAFAF9;
+  --press: 5px;
+  --background: #F5F2FF;
   --foreground: #1C1135;
   --card: #ffffff;
   --card-foreground: #1C1135;
   --popover: #ffffff;
   --popover-foreground: #1C1135;
-  --primary: #7C3AED;
+  --primary: #6B46FE;
   --primary-foreground: #ffffff;
   --secondary: #EDE9FE;
-  --secondary-foreground: #5B21B6;
-  --muted: #F5F3FF;
-  --muted-foreground: #7C6F9A;
-  --accent: #F97316;
+  --secondary-foreground: #4A2BC9;
+  --muted: #F5F2FF;
+  --muted-foreground: #615274;
+  --accent: #FF8A1F;
   --accent-foreground: #ffffff;
-  --destructive: #EF4444;
+  --destructive: #DC2626;
   --destructive-foreground: #ffffff;
   --border: #E8E5F4;
   --input: transparent;
-  --input-background: #F5F3FF;
+  --input-background: #F5F2FF;
   --switch-background: #C4B5FD;
   --font-weight-medium: 600;
   --font-weight-normal: 500;
-  --ring: #7C3AED;
-  --chart-1: #7C3AED;
-  --chart-2: #0D9488;
-  --chart-3: #F97316;
-  --chart-4: #EC4899;
-  --chart-5: #06B6D4;
+  --ring: #6B46FE;
+  --chart-1: #6B46FE;
+  --chart-2: #1FC7B6;
+  --chart-3: #FF8A1F;
+  --chart-4: #F25C8A;
+  --chart-5: #16A34A;
   --radius: 1rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1C1135;
-  --sidebar-primary: #7C3AED;
+  --sidebar-primary: #6B46FE;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #EDE9FE;
-  --sidebar-accent-foreground: #5B21B6;
+  --sidebar-accent-foreground: #4A2BC9;
   --sidebar-border: #E8E5F4;
-  --sidebar-ring: #7C3AED;
+  --sidebar-ring: #6B46FE;
+}
+
+[data-portal="pro"] {
+  --press: 3px;
 }
 
 .dark {
@@ -120,6 +125,146 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+@theme {
+  --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
+
+  --color-violet-50: #F5F2FF;
+  --color-violet-100: #EDE9FE;
+  --color-violet-200: #DDD6FE;
+  --color-violet-300: #C4B5FD;
+  --color-violet-400: #A68BFF;
+  --color-violet-500: #8766FF;
+  --color-violet-600: #6B46FE;
+  --color-violet-700: #5833EA;
+  --color-violet-800: #4A2BC9;
+  --color-violet-900: #351C8F;
+
+  --color-purple-50: #F5F2FF;
+  --color-purple-100: #EDE9FE;
+  --color-purple-200: #DDD6FE;
+  --color-purple-300: #C4B5FD;
+  --color-purple-400: #A68BFF;
+  --color-purple-500: #8766FF;
+  --color-purple-600: #6B46FE;
+  --color-purple-700: #5833EA;
+  --color-purple-800: #4A2BC9;
+  --color-purple-900: #351C8F;
+
+  --color-orange-50: #FFF4E8;
+  --color-orange-100: #FFE6CC;
+  --color-orange-200: #FFD2A6;
+  --color-orange-300: #FFB570;
+  --color-orange-400: #FF9E45;
+  --color-orange-500: #FF8A1F;
+  --color-orange-600: #E8730A;
+  --color-orange-700: #B85A06;
+  --color-orange-800: #8F4505;
+  --color-orange-900: #6B3404;
+
+  --color-teal-50: #E8FBF8;
+  --color-teal-100: #C9F5EF;
+  --color-teal-200: #96EBDF;
+  --color-teal-300: #5CDCCB;
+  --color-teal-400: #33D0BE;
+  --color-teal-500: #1FC7B6;
+  --color-teal-600: #14A898;
+  --color-teal-700: #0E7F73;
+  --color-teal-800: #0B6B61;
+  --color-teal-900: #0A5750;
+
+  --color-ink: #1C1135;
+  --color-ink-2: #615274;
+  --color-ink-3: #6F6389;
+  --color-ink-4: #9E95B7;
+  --color-canvas: #F5F2FF;
+  --color-canvas-pro: #F8F7FC;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F8F7FC;
+  --color-line: #E8E5F4;
+  --color-line-strong: #D9D1FF;
+  --color-ok: #16A34A;
+  --color-ok-soft: #DCFCE7;
+  --color-ok-ink: #15803D;
+  --color-warn: #F59E0B;
+  --color-warn-soft: #FEF3C7;
+  --color-warn-ink: #92400E;
+  --color-danger: #DC2626;
+  --color-danger-soft: #FEE2E2;
+  --color-danger-ink: #B91C1C;
+  --color-pink-world: #F25C8A;
+  --color-pink-world-soft: #FFE4EE;
+}
+
+@utility asha-press {
+  --edge: #4A2BC9;
+  --press-highlight: 0 0 #0000;
+  transform: translateY(0);
+  box-shadow: var(--press-highlight), 0 var(--press) 0 var(--edge);
+  transition: transform 80ms ease, box-shadow 80ms ease;
+
+  &:active {
+    transform: translateY(calc(var(--press) - 1px));
+    box-shadow: var(--press-highlight), 0 1px 0 var(--edge);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: box-shadow 80ms ease;
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+@utility asha-press-violet {
+  --edge: #4A2BC9;
+}
+
+@utility asha-press-orange {
+  --edge: #B85A06;
+}
+
+@utility asha-press-teal {
+  --edge: #0E7F73;
+}
+
+@utility asha-press-light {
+  --edge: #D9D1FF;
+  --press-highlight: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+}
+
+@utility asha-press-danger {
+  --edge: #FECACA;
+}
+
+@utility asha-card {
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-line);
+  border-radius: 1.5rem;
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+}
+
+@utility asha-card-interactive {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+
+  &:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 var(--card-edge, var(--color-line));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: box-shadow 120ms ease;
+    &:hover,
+    &:active {
+      transform: none;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -131,6 +276,11 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  body:has([data-portal="pro"]),
+  body[data-portal="pro"] {
+    background-color: var(--color-canvas-pro);
+  }
+
   /**
   * Default typography styles for HTML elements (h1-h4, p, label, button, input).
   * These are in @layer base, so Tailwind utility classes (like text-sm, text-lg) automatically override them.
@@ -140,22 +290,22 @@
     font-size: var(--font-size);
   }
 
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
   h1 {
     font-size: var(--text-2xl);
-    font-weight: var(--font-weight-medium);
-    line-height: 1.5;
   }
 
   h2 {
     font-size: var(--text-xl);
-    font-weight: var(--font-weight-medium);
-    line-height: 1.5;
   }
 
   h3 {
     font-size: var(--text-lg);
-    font-weight: var(--font-weight-medium);
-    line-height: 1.5;
   }
 
   h4 {

@@ -25,30 +25,29 @@ function FamilyMeeting({ appointment, onRefresh }: { appointment: Appointment; o
   const latestRefresh = useRef(onRefresh);
   latestRefresh.current = onRefresh;
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting && !(live && !joinUrl)) return;
     const timer = window.setInterval(() => latestRefresh.current?.(), FAMILY_MEETING_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [waiting]);
+  }, [waiting, live, joinUrl]);
 
   const time = limaTime(appointment.fecha_hora_inicio);
-  return <section className="space-y-3 text-sm text-[#4B4264]">
-    {finished && <p role="status" className="rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-4 font-bold text-[#615274]">Esta reunión ya terminó.</p>}
-    {waiting && <div role="status" className="rounded-2xl border border-violet-200 bg-[#F8F7FC] p-4 shadow-sm">
-      <p className="text-xs font-black uppercase tracking-wide text-[#6B46FE]">Reunión virtual</p>
-      <p className="mt-1 text-base font-extrabold text-[#1C1135]">Tu terapeuta aún no inicia la reunión.</p>
-      <p className="mt-1">Podrás entrar cuando la inicie{time ? ` (hora programada ${time})` : ''}. Esta pantalla se actualiza sola.</p>
+  return <section className="space-y-2.5 text-sm text-ink-2">
+    {finished && <p role="status" className="font-semibold text-ink-2">Esta reunión ya terminó.</p>}
+    {waiting && <div role="status" className="rounded-3xl border-2 border-violet-200 bg-surface-2 p-4">
+      <p className="text-base font-extrabold text-ink">Tu terapeuta aún no inicia la reunión.</p>
+      <p className="mt-1">Podrás entrar cuando la inicie{time ? ` (hora programada ${time}) · Hora de Lima` : ''}. Esta pantalla se actualiza sola.</p>
     </div>}
     {live && joinUrl && <a
       aria-label="Entrar a la reunión"
-      className="flex w-full items-center justify-center rounded-2xl bg-[#1A73E8] px-6 py-4 text-base font-extrabold text-white shadow-sm transition-colors hover:bg-[#1557B0] sm:w-auto"
+      className="flex w-full min-h-12 items-center justify-center rounded-2xl bg-teal-500 px-6 py-3.5 text-base font-extrabold text-white asha-press asha-press-teal hover:bg-teal-600 sm:w-auto"
       href={joinUrl}
       target="_blank"
       rel="noopener noreferrer"
     >
       Entrar a la reunión
     </a>}
-    {live && !joinUrl && <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 font-bold text-amber-900">
-      La reunión ya comenzó, pero todavía no tiene un enlace. Tu terapeuta te lo compartirá en breve.
+    {live && !joinUrl && <p role="status" className="rounded-2xl border border-warn/30 bg-warn-soft p-4 font-bold text-warn-ink">
+      La reunión ya comenzó, pero aún falta el enlace. Cuando el terapeuta lo agregue, el botón para entrar aparecerá aquí. Si demora, escríbele por Mensajes.
     </p>}
   </section>;
 }
@@ -63,28 +62,24 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   if (!professional) return <FamilyMeeting appointment={appointment} onRefresh={onRefresh} />;
   const canEdit = appointment.puede_editar !== false;
 
-  return <section className="space-y-4 text-sm text-[#4B4264]">
-    <h3 className="font-bold text-[#1C1135]">Reunión virtual (Google Meet)</h3>
+  return <section className="space-y-4 text-sm text-ink-2">
+    <h3 className="font-display font-semibold text-ink">Reunión virtual (Google Meet)</h3>
     {savedUrl ? <>
       <a
         aria-label="Abrir reunión de Google Meet"
-        className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#1A73E8] px-5 py-2.5 text-sm font-bold text-white no-underline shadow-sm transition-colors hover:bg-[#1557B0] hover:no-underline"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-teal-500 px-5 py-2.5 text-sm font-bold text-white no-underline asha-press asha-press-teal hover:bg-teal-600 hover:no-underline"
         href={savedUrl}
         target="_blank"
         rel="noopener noreferrer"
       >
         Abrir reunión (Google Meet)
       </a>
-      <p>{appointment.meet_origen === 'AUTOMATICA' ? 'Reunión creada automáticamente por Google Meet.' : 'Enlace compartido por el profesional.'} Al iniciar la cita se abrirá en paralelo al panel clínico de Ashakids. La familia solo podrá entrar cuando inicies la reunión.</p>
+      <p>{appointment.meet_origen === 'AUTOMATICA' ? 'La reunión de Google Meet está lista.' : 'El enlace de Google Meet está guardado.'}</p>
     </> : <p>
-      {appointment.meet_automatico_configurado === false
-        ? 'Google Meet automático no está configurado en este entorno.'
-        : appointment.meet_automatico_configurado
-          ? 'Google Meet está configurado, pero esta cita aún no tiene un enlace asignado.'
-          : 'No hay un enlace de Google Meet guardado para esta cita.'}
-      {' '}El profesional puede compartir un enlace manualmente.
+      Esta cita aún no tiene enlace de Meet. Crea una reunión en Google Meet y pega aquí su enlace.
     </p>}
-    {canEdit && !editing && <Btn variant="outline" onClick={() => { setUrl(savedUrl); setEditing(true); }}>Compartir enlace de Google Meet</Btn>}
+    <p>La familia verá el botón para entrar cuando inicies la sesión.</p>
+    {canEdit && !editing && <Btn variant={savedUrl && appointment.meet_origen === 'AUTOMATICA' ? 'ghost' : 'outline'} onClick={() => { setUrl(savedUrl); setEditing(true); }}>{savedUrl ? appointment.meet_origen === 'AUTOMATICA' ? 'Usar otro enlace' : 'Cambiar enlace' : 'Agregar enlace de Meet'}</Btn>}
     {editing && canEdit && <form className="space-y-3" onSubmit={event => {
       event.preventDefault();
       const value = url.trim();
@@ -95,11 +90,11 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
       setUrlError(null);
       void save.submit(undefined);
     }}>
-      <label className="block font-bold">Enlace de Google Meet
-        <input type="url" maxLength={2048} placeholder="https://meet.google.com/…" className="block mt-2 w-full p-3 border rounded-xl border-[#E8E5F4]" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
+      <label className="block font-bold text-ink">Enlace de Google Meet
+        <input type="url" maxLength={2048} placeholder="https://meet.google.com/…" className="block mt-2 w-full p-3 border-2 rounded-2xl border-line bg-surface text-ink" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
       </label>
-      <p>El terapeuta puede compartir aquí un enlace de Google Meet para la teleconsulta.</p>
-      {urlError && <p role="alert" className="text-xs font-bold text-red-700">{urlError}</p>}
+      <p className="text-xs text-ink-2">Crea una reunión en Google Meet y pega aquí el enlace (https://meet.google.com/…).</p>
+      {urlError && <p role="alert" className="text-xs font-bold text-danger-ink">{urlError}</p>}
       <RemoteFeedback error={save.error}/>
       <div className="flex gap-3 flex-wrap">
         <Btn type="submit" disabled={save.isPending}>Guardar enlace</Btn>

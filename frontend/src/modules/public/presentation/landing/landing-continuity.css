@@ -1,90 +1,88 @@
 /* The approved hero's materials and scale continue through the public landing. */
 .asha-landing .landing-step-illustration { display: block; width: 130px; height: 115px; object-fit: contain; margin: -16px auto 12px; }
 .asha-landing .landing-service-art img { width: 100%; height: 100%; object-fit: contain; }
-.asha-landing .landing-service-speech { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 5px; padding: 10px; border-radius: 16px 16px 16px 4px; background: #ffffffeb; color: var(--asha-teal); box-shadow: 0 6px 16px #0f766e12; }
+.asha-landing .landing-service-speech { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 5px; padding: 10px; border-radius: 16px 16px 16px 4px; background: var(--color-surface); border: 2px solid var(--color-line); color: var(--color-teal-700); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); }
 .asha-landing .landing-team-heading,.asha-landing .landing-stories-heading { display: flex; align-items: center; gap: 20px; }
 .asha-landing .landing-team-heading > img { width: 130px; height: 120px; object-fit: contain; }
 .asha-landing .landing-stories-heading > img { width: 130px; height: 130px; object-fit: contain; }
-.asha-landing .landing-faq-illustration { position: relative; width: 260px; max-width: 100%; height: 230px; margin-top: 20px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(ellipse,#ede9fe,transparent 70%); }
+.asha-landing .landing-faq-illustration { position: relative; width: 260px; max-width: 100%; height: 230px; margin-top: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--color-violet-100); }
 .asha-landing .landing-faq-illustration img { width: 250px; height: 210px; object-fit: contain; }
-.asha-landing .landing-faq-illustration > span { position: absolute; top: 0; right: 4px; width: 48px; height: 48px; display: grid; place-items: center; background: #fff; border-radius: 16px 16px 16px 4px; color: var(--asha-orange); font-size: 28px; font-weight: 900; box-shadow: 0 8px 24px #7c3aed12; transform: rotate(8deg); }
+.asha-landing .landing-faq-illustration > span { position: absolute; top: 0; right: 4px; width: 48px; height: 48px; display: grid; place-items: center; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: 16px 16px 16px 4px; color: var(--color-orange-500); font-family: var(--font-display); font-size: 28px; font-weight: 700; box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); transform: rotate(8deg); }
 .asha-landing .landing-newsletter-copy { display: flex; align-items: center; gap: 16px; }
 .asha-landing .landing-newsletter-copy > img { width: 120px; height: 130px; object-fit: contain; flex-shrink: 0; transform: rotate(-7deg); }
-.asha-landing .landing-newsletter-controls .landing-newsletter-consent { color: var(--asha-muted); min-height: 40px; align-items: center; font-size: 13px !important; cursor: pointer; }
-.asha-landing .landing-newsletter-consent input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--asha-primary); }
-.asha-landing .landing-newsletter-controls .landing-newsletter-status { color: var(--asha-primary-dark) !important; padding: 10px 14px; border-radius: 12px; background: var(--asha-lavender); font-size: 14px; }
-.asha-landing .landing-newsletter-controls .landing-newsletter-status[role="alert"] { color: #823a0b !important; background: #fff2e4; }
+.asha-landing .landing-newsletter-controls .landing-newsletter-consent { color: var(--color-ink-2); min-height: 40px; align-items: center; font-size: 13px !important; cursor: pointer; }
+.asha-landing .landing-newsletter-consent input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--color-violet-600); }
+.asha-landing .landing-newsletter-controls .landing-newsletter-status { color: var(--color-violet-800) !important; padding: 10px 14px; border-radius: 16px; background: var(--color-violet-100); font-size: 14px; }
+.asha-landing .landing-newsletter-controls .landing-newsletter-status[role="alert"] { color: var(--color-warn-ink) !important; background: var(--color-warn-soft); }
 .asha-landing .landing-newsletter-controls button:disabled { opacity: .65; cursor: wait; transform: none; }
 
 @media (min-width: 1024px) {
   .asha-landing .landing-section .landing-container { width: min(1200px,calc(100% - 64px)); margin-inline: auto; margin-left: auto; margin-right: auto; }
   .asha-landing .landing-section { padding-block: 54px; }
-  .asha-landing .landing-section h2 { font-size: clamp(28px,2.2vw,36px); line-height: 1.15; letter-spacing: -.025em; }
-  .asha-landing .landing-section h3 { font-size: 20px; font-weight: 800; letter-spacing: -.025em; }
+  .asha-landing .landing-section h2 { font-family: var(--font-display); font-size: clamp(28px,2.2vw,36px); line-height: 1.15; letter-spacing: -.02em; }
+  .asha-landing .landing-section h3 { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
   .asha-landing .landing-section p { font-size: 15px; line-height: 1.6; }
-  .asha-landing.asha-ui .landing-section .asha-btn { min-height: 44px; padding-inline: 22px; font-size: 15px; border-radius: 12px; }
-  .asha-landing .landing-steps { background: linear-gradient(180deg,#faf9ff,#f6f2ff); border-radius: 0; padding-top: 36px; }
+  .asha-landing.asha-ui .landing-section .asha-btn { min-height: 44px; padding-inline: 22px; font-size: 15px; border-radius: 16px; }
+  .asha-landing .landing-steps { background: var(--color-violet-50); border-radius: 0; padding-top: 36px; }
   .asha-landing .landing-steps h2 br { display: none; }
   .asha-landing .landing-steps h2 span::before { content: ' '; }
   .asha-landing .landing-step-list { margin-top: 32px; gap: 24px; }
-  .asha-landing .landing-step-list li { position: relative; padding: 22px 24px 26px; background: #ffffffdb; border: 1px solid white; border-radius: 22px; box-shadow: inset 0 2px 0 white,0 8px 24px #7056b80a; text-align: center; }
-  .asha-landing .landing-step-list li:not(:last-child)::after { content: ''; position: absolute; top: 48%; right: -18px; width: 10px; height: 10px; border-top: 2.5px solid #bda1e8; border-right: 2.5px solid #bda1e8; transform: rotate(45deg); z-index: 1; }
+  .asha-landing .landing-step-list li { position: relative; padding: 22px 24px 26px; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: 24px; box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); text-align: center; }
+  .asha-landing .landing-step-list li:not(:last-child)::after { content: ''; position: absolute; top: 48%; right: -18px; width: 10px; height: 10px; border-top: 2.5px solid var(--color-violet-300); border-right: 2.5px solid var(--color-violet-300); transform: rotate(45deg); z-index: 1; }
   .asha-landing .landing-step-marker { margin-bottom: 0; align-items: flex-start; }
   .asha-landing .landing-step-marker > svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; }
-  .asha-landing .landing-step-marker > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #f1ebfc; color: var(--asha-primary-dark); font-size: 14px; font-weight: 800; }
+  .asha-landing .landing-step-marker > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--color-violet-100); color: var(--color-violet-800); font-size: 14px; font-weight: 800; }
   .asha-landing .landing-step-list p { margin-top: 10px; font-size: 14px; max-width: 32ch; margin-inline: auto; }
-  .asha-landing .landing-services { background: #fffefd; border-radius: 0; }
+  .asha-landing .landing-services { background: var(--color-surface); border-radius: 0; }
   .asha-landing .landing-service-layout { grid-template-columns: .85fr 1.15fr; gap: 40px; }
   .asha-landing .landing-services .landing-section-heading { position: relative; padding-left: 18px; }
-  .asha-landing .landing-services .landing-section-heading::before { content: ''; position: absolute; width: 6px; height: 36px; left: 0; top: 4px; border-radius: 6px; background: var(--asha-orange); transform: rotate(-14deg); }
-  .asha-landing.asha-ui .landing-service-card { grid-template-columns: 140px 1fr; gap: 22px; padding: 24px; border: 1px solid #ffffffeb; border-radius: 24px; background: linear-gradient(130deg,#f7f2ff,#edfbf9); box-shadow: inset 0 2px 0 white,0 10px 30px #62508310; }
+  .asha-landing .landing-services .landing-section-heading::before { content: ''; position: absolute; width: 6px; height: 36px; left: 0; top: 4px; border-radius: 6px; background: var(--color-orange-500); transform: rotate(-14deg); }
+  .asha-landing.asha-ui .landing-service-card { grid-template-columns: 140px 1fr; gap: 22px; padding: 24px; border: 2px solid var(--color-line); border-radius: 24px; background: var(--color-violet-50); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); }
   .asha-landing .landing-service-art { width: 140px; height: 180px; background: transparent; border-radius: 0; }
   .asha-landing .landing-service-copy p { font-size: 14px; margin: 10px 0 20px; }
-  .asha-landing .landing-team { background: linear-gradient(180deg,#f9f7ff,#faf9ff); border-radius: 50% 50% 0 0 / 28px 28px 0 0; }
+  .asha-landing .landing-team { background: var(--color-canvas); border-radius: 32px 32px 0 0; }
   .asha-landing .landing-heading-row { margin-bottom: 28px; }
   .asha-landing .landing-team-grid { gap: 22px; }
-  .asha-landing.asha-ui .landing-therapist { border: 1px solid white; border-radius: 22px; box-shadow: 0 8px 24px #62448e0c; }
-  .asha-landing .landing-therapist-portrait { height: 140px; background: linear-gradient(145deg,#f0e8ff,#e6dcfa); }
-  .asha-landing .landing-therapist-1 .landing-therapist-portrait { background: linear-gradient(145deg,#e6f8f5,#d3f0ea); }
-  .asha-landing .landing-therapist-2 .landing-therapist-portrait { background: linear-gradient(145deg,#fff3e4,#ffe5cb); }
-  .asha-landing .landing-therapist-portrait::before,.asha-landing .landing-therapist-portrait::after { content: ''; position: absolute; width: 14px; height: 28px; border-radius: 70%; background: #ffffff80; top: 18px; left: 15%; transform: rotate(-35deg); }
-  .asha-landing .landing-therapist-portrait::after { width: 10px; height: 20px; left: auto; right: 16%; top: auto; bottom: 24px; transform: rotate(35deg); }
-  .asha-landing .landing-therapist-portrait > span { width: 84px; height: 84px; font-size: 28px; border: 4px solid #ffffffab; background: #ffffffe6; box-shadow: 0 6px 18px #62448e12; }
+  .asha-landing.asha-ui .landing-therapist { border: 2px solid var(--color-line); border-radius: 24px; box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); }
+  .asha-landing .landing-therapist-portrait { height: 140px; background: var(--color-violet-100); }
+  .asha-landing .landing-therapist-1 .landing-therapist-portrait { background: var(--color-teal-50); }
+  .asha-landing .landing-therapist-2 .landing-therapist-portrait { background: var(--color-orange-50); }
+  .asha-landing .landing-therapist-portrait > span { width: 84px; height: 84px; font-size: 28px; border: 4px solid var(--color-surface); background: var(--color-surface); }
   .asha-landing .landing-portrait-orbit { width: 210px; height: 210px; }
   .asha-landing .landing-therapist-info { padding: 22px; }
   .asha-landing .landing-therapist-info > p { font-size: 14px; }
   .asha-landing .landing-tags { gap: 6px; min-height: 28px; margin-block: 12px 18px; }
   .asha-landing .landing-tags li { font-size: 12px; padding: 4px 10px; }
   .asha-landing .landing-therapist-info .asha-btn { width: 100%; }
-  .asha-landing .landing-stories { background: linear-gradient(180deg,#fffefd,#fff8f0); }
+  .asha-landing .landing-stories { background: var(--color-orange-50); }
   .asha-landing .landing-stories-heading { justify-content: center; margin-bottom: 28px; }
-  .asha-landing .landing-stories .landing-section-heading p { font-size: 14px; padding: 6px 14px; border-radius: 14px; background: #fff1e4; color: #794821; margin-top: 14px; }
+  .asha-landing .landing-stories .landing-section-heading p { font-size: 14px; padding: 6px 14px; border-radius: 16px; background: var(--color-orange-100); color: var(--color-orange-800); margin-top: 14px; }
   .asha-landing .landing-story-grid { gap: 22px; margin-top: 0; }
-  .asha-landing .landing-story { display: flex; flex-direction: column; padding: 22px; border-radius: 22px; border: 1px solid white; box-shadow: 0 8px 24px #9b6b400a; background: #ffffffd9; }
+  .asha-landing .landing-story { display: flex; flex-direction: column; padding: 22px; border-radius: 24px; border: 2px solid var(--color-line); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); background: var(--color-surface); }
   .asha-landing .landing-story > svg { width: 32px; height: 32px; }
   .asha-landing .landing-story blockquote { font-size: 14px; line-height: 1.6; margin: 14px 0 20px; flex: 1; }
-  .asha-landing .landing-story figcaption { border-top: 1px solid #ede4f4; padding-top: 14px; gap: 10px; }
-  .asha-landing .landing-story-avatar { width: 42px; height: 42px; font-size: 14px; box-shadow: inset 0 -2px 0 #00000012; }
+  .asha-landing .landing-story figcaption { border-top: 2px solid var(--color-line); padding-top: 14px; gap: 10px; }
+  .asha-landing .landing-story-avatar { width: 42px; height: 42px; font-size: 14px; }
   .asha-landing .landing-story figcaption strong { font-size: 15px; }
   .asha-landing .landing-story figcaption > span > span { font-size: 13px; }
-  .asha-landing .landing-faq { background: #fffefd; }
+  .asha-landing .landing-faq { background: var(--color-surface); }
   .asha-landing .landing-faq-layout { grid-template-columns: .65fr 1.35fr; align-items: start; gap: 48px; }
   .asha-landing .landing-faq .landing-section-heading { padding-left: 20px; }
-  .asha-landing .landing-faq-list { gap: 10px; padding: 18px; border-radius: 22px; border: 1px solid white; background: linear-gradient(140deg,#f7f1ff,#eefaf7); box-shadow: 0 8px 24px #62448e09; }
-  .asha-landing .landing-faq-item { border-radius: 16px; border-color: #e9dff7; box-shadow: 0 4px 12px #63448006; }
+  .asha-landing .landing-faq-list { gap: 10px; padding: 18px; border-radius: 24px; border: 2px solid var(--color-line); background: var(--color-violet-50); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); }
+  .asha-landing .landing-faq-item { border-radius: 16px; border: 2px solid var(--color-line); }
   .asha-landing .landing-faq-item button { font-size: 15px; padding: 16px 20px; min-height: 54px; }
-  .asha-landing .landing-faq-item button > svg { width: 24px; height: 24px; background: #f0e8fc; border-radius: 50%; padding: 4px; }
-  .asha-landing .landing-faq-item.is-open { background: #ffffffed; box-shadow: 0 6px 18px #7c3aed0c; }
+  .asha-landing .landing-faq-item button > svg { width: 24px; height: 24px; background: var(--color-violet-100); border-radius: 50%; padding: 4px; }
+  .asha-landing .landing-faq-item.is-open { background: var(--color-surface); border-color: var(--color-violet-600); }
   .asha-landing .landing-faq-answer { padding: 0 20px 18px; font-size: 14px; line-height: 1.6; }
-  .asha-landing .landing-newsletter { background: #fffefd; padding-top: 10px; padding-bottom: 54px; }
-  .asha-landing .landing-newsletter-panel { grid-template-columns: 1.2fr 1fr; gap: 36px; padding: 32px 36px; background: linear-gradient(125deg,#f0e7ff,#f7f2ff 65%,#e8faf7); border: 2px solid white; border-radius: 26px; box-shadow: 0 12px 36px #654b9b10,inset 0 2px 0 #fff; }
-  .asha-landing .landing-newsletter-panel h2 { font-size: 25px; color: var(--asha-primary-dark); }
+  .asha-landing .landing-newsletter { background: var(--color-surface); padding-top: 10px; padding-bottom: 54px; }
+  .asha-landing .landing-newsletter-panel { grid-template-columns: 1.2fr 1fr; gap: 36px; padding: 32px 36px; background: var(--color-violet-100); border: 2px solid var(--color-line-strong); border-radius: 32px; box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line-strong); }
+  .asha-landing .landing-newsletter-panel h2 { font-size: 25px; color: var(--color-violet-800); }
   .asha-landing .landing-newsletter-panel p { font-size: 14px; margin-top: 10px; }
-  .asha-landing .landing-newsletter-controls { padding: 20px; border: 1px solid white; border-radius: 20px; background: #ffffffc9; box-shadow: 0 6px 18px #62448e08; }
+  .asha-landing .landing-newsletter-controls { padding: 20px; border: 2px solid var(--color-line); border-radius: 24px; background: var(--color-surface); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); }
   .asha-landing .landing-newsletter-controls label { font-size: 14px; margin-bottom: 10px; }
   .asha-landing .landing-email-row { min-height: 44px; }
   .asha-landing .landing-newsletter-controls > p { font-size: 13px; margin-top: 10px; }
-  .asha-landing > footer { position: relative; border-radius: 36px 36px 0 0; background-image: radial-gradient(ellipse at 5% 0,#6d35b0,transparent 60%); }
+  .asha-landing > footer { position: relative; border-radius: 32px 32px 0 0; }
   .asha-landing > footer > div:first-child { max-width: 1240px; padding: 48px 24px 36px; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; }
   .asha-landing > footer > div:first-child > div:first-child > div { gap: 10px; }
   .asha-landing > footer > div:first-child > div:first-child > div > span { font-size: 26px; font-weight: 900; letter-spacing: -1px; }

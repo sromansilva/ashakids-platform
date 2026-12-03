@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Heart, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { useFluencySpeech } from './useFluencySpeech';
 import { fluencyVoiceFiles } from './fluencyVoiceIndex';
 import { voiceKey } from '../gameNarrator';
@@ -69,7 +70,7 @@ export function IslandsTutorial({ speech, onBack, onStart }: {
     <nav className="beat-nav" aria-label="Navegación del mundo">
       <button type="button" onClick={() => { stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div>
-      <button type="button" onClick={() => narrate(true)}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button type="button" onClick={() => narrate(true)}><Volume2/> Escuchar instrucción</button>
     </nav>
     <header className="islands-hero">
       <img src={artwork + 'islands.webp'} alt="" />
@@ -94,10 +95,10 @@ export function IslandsTutorial({ speech, onBack, onStart }: {
       </div>
       <footer className="beat-footer islands-footer">
         <p><Heart fill="currentColor"/> Escucha y disfruta. Puedes hacerlo a tu propio ritmo.</p>
-        <div><button type="button" className="beat-listen" onClick={() => narrate(false)}><Volume2/> Escuchar cómo jugar</button>
+        <div><button type="button" className="beat-listen" onClick={() => narrate(false)}><Volume2/> Escuchar instrucción</button>
           <button type="button" className="beat-start" onClick={() => { stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></div>
       </footer>
-      {audioUnavailable && <p className="islands-audio-notice" role="status">Pulsa «Escuchar a ASHA» para escuchar la bienvenida.</p>}
+      {audioUnavailable && <p className="islands-audio-notice" role="status">Pulsa «Escuchar instrucción» para escuchar la bienvenida.</p>}
     </section>
   </main>;
 }

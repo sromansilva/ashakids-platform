@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, LockKeyhole, Mic, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { WordPicture } from '../WordGames/WordParts';
 import { useWordRecorder } from '../WordGames/useWordRecorder';
 import { fluencyBeatWords } from './fluencyContent';
+import { speakForChild } from '../speakForChild';
 import { useFluencySpeech } from './useFluencySpeech';
 import './beat-game-screen.css';
 
@@ -25,7 +27,12 @@ function BeatRound({ word, patientId, speech, onNext, isLast, onBusy }: {
 
   function playSyllable() {
     if (recorder.busy) return;
-    if (supported) speech.speak(`Escucha: ${active}. Si quieres, repítela: ${active}.`);
+    const text = `Escucha: ${active}. Si quieres, repítela: ${active}.`;
+    if (supported) speech.speak(text);
+    else {
+      speech.stop();
+      speakForChild(text);
+    }
   }
   function next() {
     recorder.cancel();
@@ -60,11 +67,10 @@ function BeatRound({ word, patientId, speech, onNext, isLast, onBusy }: {
               (recorder.phase !== 'ready' && recorder.message) || 'Escucha el sonido e inténtalo a tu ritmo.'}
       </div>
       <div className="beat-play-actions">
-        <button type="button" onClick={playSyllable} disabled={!supported || recorder.busy}><Volume2/> Escuchar sílaba</button>
+        <button type="button" onClick={playSyllable} disabled={recorder.busy}><Volume2/> Escuchar sílaba</button>
         <button type="button" className={`beat-play-mic ${recorder.phase === 'recording' ? 'recording' : ''}`} aria-label={recorder.phase === 'recording' ? 'Terminar grabación' : 'Grabar mi voz'} disabled={recorder.phase === 'requesting' || recorder.phase === 'processing'} onClick={() => { playback.current?.pause(); if (recorder.phase === 'recording') recorder.stop(); else void recorder.start(); }}><Mic/></button>
         <button type="button" onClick={() => { recorder.cancel(); speech.stop(); }} disabled={recorder.phase === 'ready'}><RotateCcw/> Intentar de nuevo</button>
       </div>
-      {!supported && <p className="beat-play-note">Puedes escuchar la palabra completa mientras preparamos el audio de esta sílaba.</p>}
       {recorder.recordingUrl && <audio ref={playback} className="beat-play-recording" controls src={recorder.recordingUrl} aria-label="Escuchar mi voz"/>}
       <button type="button" className="beat-play-next" onClick={next} disabled={recorder.busy}>{syllable + 1 < word.syllables.length ? 'Continuar' : isLast ? 'Terminar ronda' : 'Siguiente palabra'} <ArrowRight/></button>
       <p className="beat-play-disclaimer">La voz se muestra como texto tentativo; el juego no califica la pronunciación.</p>
@@ -82,7 +88,7 @@ export function BeatGameScreen({ patientId, speech, onBack, onFinish }: {
     <nav className="beat-play-nav">
       <button type="button" onClick={() => { speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <div className="beat-play-sign"><Flower2/> Mundo de Fluidez <Flower2/></div>
-      <button type="button" disabled={busy} onClick={() => speech.speak('Hola. Bienvenido al Ritmo de las Palabras. Aquí compartimos ideas a nuestro propio ritmo.')}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button type="button" disabled={busy} onClick={() => speech.speak('Hola. Bienvenido al Ritmo de las Palabras. Aquí compartimos ideas a nuestro propio ritmo.')}><Volume2/> Escuchar instrucción</button>
     </nav>
     <header className="beat-play-header">
       <img src="/words/island/drum.webp" alt=""/>

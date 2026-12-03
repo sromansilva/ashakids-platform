@@ -61,7 +61,7 @@ export function DniConsultarField({
         });
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Error al consultar RENIEC.";
+      const msg = err instanceof Error ? err.message : "No pudimos consultar RENIEC en este momento; puedes completar los datos manualmente.";
       setFeedback({ status: "error", message: msg });
     } finally {
       setSearching(false);
@@ -87,7 +87,7 @@ export function DniConsultarField({
         <label htmlFor={`${id}-type`} className={labelClass}>
           Tipo de documento
           <span className="relative mt-1.5 block">
-            <IdCard className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9E95B7]" size={18} />
+            <IdCard className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-4" size={18} />
             <select
               id={`${id}-type`}
               disabled={disabled || searching}
@@ -103,7 +103,7 @@ export function DniConsultarField({
               <option value="CE">Carné de Extranjería (CE)</option>
               <option value="PASAPORTE">Pasaporte</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9E95B7]" size={16} />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-4" size={16} />
           </span>
         </label>
 
@@ -141,10 +141,10 @@ export function DniConsultarField({
             disabled={disabled || searching || value.length !== 8}
             onClick={() => void handleConsultar()}
             title={value.length === 8 ? "Consultar RENIEC" : "Ingresa 8 dígitos para consultar"}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-black transition sm:mb-0 ${
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-extrabold transition sm:mb-0 ${
               value.length === 8 && !searching
-                ? "bg-violet-700 text-white shadow-sm hover:bg-violet-800 cursor-pointer active:scale-[.98]"
-                : "bg-[#EDE9FE] text-violet-700 opacity-60 cursor-not-allowed"
+                ? "bg-violet-600 text-white asha-press asha-press-violet hover:bg-violet-700 cursor-pointer"
+                : "bg-violet-100 text-violet-700 opacity-60 cursor-not-allowed"
             }`}
           >
             {searching ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
@@ -154,15 +154,15 @@ export function DniConsultarField({
       </div>
 
       {isDni && feedback.status === "success" && (
-        <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
-          <ShieldCheck size={16} className="text-emerald-600 shrink-0" />
+        <div className="mt-2.5 flex items-center gap-1.5 rounded-2xl bg-ok-soft px-3 py-1.5 text-xs font-bold text-ok-ink">
+          <ShieldCheck size={16} className="text-ok-ink shrink-0" />
           <span>{feedback.message}</span>
         </div>
       )}
 
       {isDni && feedback.status === "error" && (
-        <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
-          <AlertTriangle size={16} className="text-rose-600 shrink-0" />
+        <div className="mt-2.5 flex items-center gap-1.5 rounded-2xl bg-danger-soft px-3 py-1.5 text-xs font-semibold text-danger-ink">
+          <AlertTriangle size={16} className="text-danger-ink shrink-0" />
           <span>{feedback.message}</span>
         </div>
       )}

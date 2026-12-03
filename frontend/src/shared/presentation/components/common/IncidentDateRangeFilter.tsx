@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Calendar, X, ChevronDown, Check } from 'lucide-react';
+import { Btn } from './Btn';
 
 export interface IncidentDateRangeFilterProps {
   startDate: string;
@@ -105,19 +106,19 @@ export function IncidentDateRangeFilter({
   return (
     <div className={`relative inline-block text-left ${className}`} ref={popoverRef}>
       {/* Trigger Button */}
-      <div className="inline-flex items-center rounded-2xl border transition-all shadow-2xs">
+      <div className="inline-flex items-center rounded-2xl transition-all">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+          className={`inline-flex min-h-11 items-center gap-2 px-3.5 py-2 rounded-2xl border-2 text-xs font-bold transition-all cursor-pointer ${
             hasFilter
-              ? 'bg-[#EDE9FE] border-[#C4B5FD] text-[#6B46FE]'
-              : 'bg-white border-[#E8E5F4] text-[#615274] hover:text-[#6B46FE] hover:bg-[#F8F7FC]'
+              ? 'bg-violet-100 border-violet-300 text-violet-600'
+              : 'bg-surface border-line text-ink-2 hover:text-violet-600 hover:bg-surface-2'
           }`}
           aria-expanded={isOpen}
           aria-label="Abrir filtro de calendario por fecha"
         >
-          <Calendar size={15} className={hasFilter ? 'text-[#6B46FE]' : 'text-[#8C82A8]'} />
+          <Calendar size={15} className={hasFilter ? 'text-violet-600' : 'text-ink-3'} />
           <span className="whitespace-nowrap">{getButtonLabel()}</span>
           <ChevronDown
             size={13}
@@ -130,7 +131,7 @@ export function IncidentDateRangeFilter({
             type="button"
             onClick={handleClear}
             title="Quitar filtro de fecha"
-            className="p-2 -ml-1 text-[#6B46FE] hover:text-[#4F2FD4] hover:bg-[#DDD6FE] rounded-r-2xl transition cursor-pointer"
+            className="min-h-11 p-2 -ml-1 text-violet-600 hover:text-violet-800 hover:bg-violet-200 rounded-r-2xl transition cursor-pointer"
             aria-label="Limpiar filtro de fecha"
           >
             <X size={14} />
@@ -140,18 +141,19 @@ export function IncidentDateRangeFilter({
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 sm:right-auto sm:left-0 mt-2 z-50 w-72 sm:w-80 bg-white rounded-3xl border border-[#E8E5F4] p-4 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between pb-3 border-b border-[#F0EEF8] mb-3">
+        <div className="asha-card absolute right-0 sm:right-auto sm:left-0 mt-2 z-50 w-72 sm:w-80 p-4">
+          <div className="flex items-center justify-between pb-3 border-b border-line mb-3">
             <div className="flex items-center gap-2">
-              <Calendar size={15} className="text-[#6B46FE]" />
-              <h4 className="text-xs font-black text-[#1C1135] uppercase tracking-wider">
+              <Calendar size={15} className="text-violet-600" />
+              <h4 className="font-display text-xs font-semibold text-ink">
                 Rango de fechas
               </h4>
             </div>
             <button
               type="button"
+              aria-label="Cerrar"
               onClick={() => setIsOpen(false)}
-              className="text-[#9E95B7] hover:text-[#1C1135] p-1 rounded-lg transition"
+              className="min-h-11 min-w-11 flex items-center justify-center text-ink-4 hover:text-ink p-1 rounded-xl transition cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -159,33 +161,33 @@ export function IncidentDateRangeFilter({
 
           {/* Quick Presets */}
           <div className="mb-4">
-            <p className="text-[11px] font-bold text-[#8C82A8] mb-2">Accesos rápidos:</p>
+            <p className="text-[11px] font-bold text-ink-3 mb-2">Accesos rápidos:</p>
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={() => applyPreset(0)}
-                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#615274] hover:text-[#6B46FE] transition text-left"
+                className="min-h-11 px-2.5 py-1.5 text-xs font-bold rounded-2xl bg-surface-2 hover:bg-violet-100 text-ink-2 hover:text-violet-600 transition text-left cursor-pointer"
               >
                 Hoy
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(7)}
-                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#615274] hover:text-[#6B46FE] transition text-left"
+                className="min-h-11 px-2.5 py-1.5 text-xs font-bold rounded-2xl bg-surface-2 hover:bg-violet-100 text-ink-2 hover:text-violet-600 transition text-left cursor-pointer"
               >
                 Últimos 7 días
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset(30)}
-                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#615274] hover:text-[#6B46FE] transition text-left"
+                className="min-h-11 px-2.5 py-1.5 text-xs font-bold rounded-2xl bg-surface-2 hover:bg-violet-100 text-ink-2 hover:text-violet-600 transition text-left cursor-pointer"
               >
                 Últimos 30 días
               </button>
               <button
                 type="button"
                 onClick={applyThisMonth}
-                className="px-2.5 py-1.5 text-xs font-bold rounded-xl bg-[#F8F7FC] hover:bg-[#EDE9FE] text-[#615274] hover:text-[#6B46FE] transition text-left"
+                className="min-h-11 px-2.5 py-1.5 text-xs font-bold rounded-2xl bg-surface-2 hover:bg-violet-100 text-ink-2 hover:text-violet-600 transition text-left cursor-pointer"
               >
                 Este mes
               </button>
@@ -195,43 +197,44 @@ export function IncidentDateRangeFilter({
           {/* Custom Date Pickers */}
           <div className="space-y-2.5 mb-4">
             <div>
-              <label className="block text-[11px] font-bold text-[#615274] mb-1">Desde:</label>
+              <label className="block text-[11px] font-bold text-ink-2 mb-1">Desde:</label>
               <input
                 type="date"
                 value={tempStart}
                 max={tempEnd || undefined}
                 onChange={(e) => setTempStart(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold bg-[#F8F7FC] border border-[#E8E5F4] rounded-xl text-[#1C1135] focus:outline-hidden focus:border-[#6B46FE] cursor-pointer"
+                className="w-full min-h-11 px-3 py-2 text-xs font-semibold bg-surface-2 border-2 border-line rounded-2xl text-ink focus:outline-hidden focus:border-violet-600 cursor-pointer"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#615274] mb-1">Hasta:</label>
+              <label className="block text-[11px] font-bold text-ink-2 mb-1">Hasta:</label>
               <input
                 type="date"
                 value={tempEnd}
                 min={tempStart || undefined}
                 onChange={(e) => setTempEnd(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-semibold bg-[#F8F7FC] border border-[#E8E5F4] rounded-xl text-[#1C1135] focus:outline-hidden focus:border-[#6B46FE] cursor-pointer"
+                className="w-full min-h-11 px-3 py-2 text-xs font-semibold bg-surface-2 border-2 border-line rounded-2xl text-ink focus:outline-hidden focus:border-violet-600 cursor-pointer"
               />
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F0EEF8]">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
             <button
               type="button"
               onClick={handleClear}
-              className="px-3 py-1.5 text-xs font-bold text-[#615274] hover:text-red-600 hover:bg-red-50 rounded-xl transition cursor-pointer"
+              className="min-h-11 px-3 py-1.5 text-xs font-bold text-ink-2 hover:text-danger-ink hover:bg-danger-soft rounded-2xl transition cursor-pointer"
             >
               Limpiar
             </button>
-            <button
-              type="button"
+            <Btn
+              variant="primary"
+              size="sm"
               onClick={handleApply}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-black bg-[#6B46FE] text-white hover:bg-[#5833EA] rounded-xl shadow-xs transition cursor-pointer"
+              className="text-xs"
             >
               <Check size={14} /> Aplicar
-            </button>
+            </Btn>
           </div>
         </div>
       )}

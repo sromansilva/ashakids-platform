@@ -1,3 +1,4 @@
+import { FamilyGameNotice } from './FamilyGameNotice';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Mic, MicOff, Square, RefreshCw, Volume2, ArrowLeft, CheckCircle2, AlertCircle, Sparkles, Loader2 } from 'lucide-react';
 import { Btn } from '@/shared/presentation/components/common/Btn';
@@ -246,61 +247,62 @@ export function VoiceSpeechGame({
   const comp: ComparacionResultado | undefined = transcription?.comparacion;
 
   return (
-    <div className="space-y-6 max-w-xl mx-auto p-4 sm:p-6 bg-white/95 rounded-2xl border border-violet-100 shadow-sm" aria-live="polite">
+    <div className="asha-card space-y-6 max-w-xl mx-auto p-4 sm:p-6" aria-live="polite">
       {/* Encabezado y navegación */}
-      <div className="flex items-center justify-between pb-2 border-b border-violet-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
         {onExit && (
-          <Btn variant="ghost" size="sm" onClick={onExit}>
-            <ArrowLeft size={16} /> Volver a niveles
+          <Btn variant="ghost" size="md" onClick={onExit}>
+            <ArrowLeft size={16} /> Volver a los niveles
           </Btn>
         )}
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+        <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-100 text-teal-800">
           Nivel {levelNumber} · El Estudio de la Voz
         </span>
       </div>
 
       {/* Frase objetivo a pronunciar */}
       <div className="text-center space-y-3 py-2">
-        <p className="text-sm text-slate-500 font-medium">Pronuncia la siguiente frase en voz alta:</p>
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border border-blue-200 shadow-inner inline-block w-full">
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#1C1135] tracking-wide" data-testid="target-phrase">
+        <p className="text-sm text-ink-2 font-semibold">Pronuncia la siguiente frase en voz alta:</p>
+        <div className="p-5 rounded-3xl bg-violet-50 border-2 border-violet-200 inline-block w-full">
+          <p className="font-display text-2xl sm:text-3xl font-semibold text-ink tracking-wide" data-testid="target-phrase">
             «{targetPhrase}»
           </p>
         </div>
         <div>
-          <Btn variant="outline" size="sm" onClick={handleListenPrompt} title="Escuchar pronunciación guiada">
-            <Volume2 size={16} className="text-blue-600" /> Escuchar frase modelo
+          <Btn variant="outline" size="md" onClick={handleListenPrompt} title="Escuchar pronunciación guiada">
+            <Volume2 size={16} className="text-teal-600" /> Escuchar frase modelo
           </Btn>
         </div>
       </div>
 
       {/* Panel interactivo según estado */}
-      <div className="flex flex-col items-center justify-center p-6 rounded-2xl bg-slate-50/80 border border-slate-200/80 min-h-[210px] text-center space-y-4">
+      <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-surface-2 border-2 border-line min-h-[210px] text-center space-y-4">
         {/* ESTADO: LISTO */}
         {state === 'ready' && (
           <>
-            <p className="text-sm text-slate-600">
+            <FamilyGameNotice/>
+            <p className="text-sm text-ink-2 font-medium">
               Cuando estés listo, presiona el botón para comenzar a hablar.
             </p>
             <button
               type="button"
               onClick={startRecording}
-              className="group relative flex items-center justify-center w-20 h-20 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-300"
+              className="group relative flex items-center justify-center w-20 h-20 rounded-full bg-teal-500 hover:bg-teal-600 text-white asha-press asha-press-teal focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-200 cursor-pointer"
               aria-label="Iniciar grabación de voz"
               data-testid="record-btn"
             >
               <Mic size={36} className="transition-transform group-hover:scale-110" />
             </button>
-            <p className="text-xs text-slate-400">Antes de abrir el micrófono se comprobará el consentimiento vigente del tutor para este niño. La transcripción sirve solo para la actividad y no evalúa pronunciación.</p>
+            <p className="text-xs text-ink-3 max-w-prose">Antes de abrir el micrófono se comprobará el consentimiento vigente del tutor para este niño. La transcripción sirve solo para la actividad y no evalúa pronunciación.</p>
           </>
         )}
 
         {/* ESTADO: SOLICITANDO PERMISO */}
         {state === 'requesting' && (
           <>
-            <Loader2 size={36} className="text-blue-600 animate-spin" />
-            <p className="text-sm font-semibold text-slate-700">Activando micrófono…</p>
-            <p className="text-xs text-slate-500">Por favor, concede el permiso en tu navegador si te lo solicita.</p>
+            <Loader2 size={36} className="text-teal-600 animate-spin" />
+            <p className="text-sm font-bold text-ink">Activando micrófono…</p>
+            <p className="text-xs text-ink-2">Por favor, concede el permiso en tu navegador si te lo solicita.</p>
           </>
         )}
 
@@ -308,11 +310,11 @@ export function VoiceSpeechGame({
         {state === 'recording' && (
           <>
             <div className="relative flex items-center justify-center">
-              <span className="absolute w-24 h-24 rounded-full bg-red-400/30 animate-ping" />
+              <span className="absolute w-24 h-24 rounded-full bg-danger/30 animate-ping" />
               <button
                 type="button"
                 onClick={stopRecording}
-                className="relative z-10 flex items-center justify-center w-20 h-20 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg transition-transform transform active:scale-95 focus:outline-none focus:ring-4 focus:ring-red-300"
+                className="relative z-10 flex items-center justify-center w-20 h-20 rounded-full bg-danger hover:bg-danger-ink text-white asha-press asha-press-danger focus:outline-none focus-visible:ring-4 focus-visible:ring-danger-soft cursor-pointer"
                 aria-label="Detener grabación"
                 data-testid="stop-btn"
               >
@@ -320,10 +322,10 @@ export function VoiceSpeechGame({
               </button>
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-bold text-red-600 animate-pulse flex items-center justify-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600" /> Grabando tu voz ({elapsedSeconds}s)
+              <p className="text-sm font-bold text-danger-ink animate-pulse flex items-center justify-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-danger" /> Grabando tu voz ({elapsedSeconds}s)
               </p>
-              <p className="text-xs text-slate-500">Presiona el botón rojo cuando hayas terminado de decir la frase.</p>
+              <p className="text-xs text-ink-2">Presiona el botón rojo cuando hayas terminado de decir la frase.</p>
             </div>
           </>
         )}
@@ -331,11 +333,11 @@ export function VoiceSpeechGame({
         {/* ESTADO: PROCESANDO */}
         {state === 'processing' && (
           <>
-            <Loader2 size={40} className="text-indigo-600 animate-spin" />
-            <p className="text-base font-bold text-indigo-900" role="status">
+            <Loader2 size={40} className="text-violet-600 animate-spin" />
+            <p className="text-base font-bold text-ink" role="status">
               Transcribiendo el audio…
             </p>
-            <p className="text-xs text-slate-500">Un momento, estamos preparando el texto reconocido.</p>
+            <p className="text-xs text-ink-2">Un momento, estamos preparando el texto reconocido.</p>
           </>
         )}
 
@@ -343,18 +345,18 @@ export function VoiceSpeechGame({
         {state === 'transcribed' && transcription && (
           <div className="w-full space-y-4 text-left" data-testid="transcription-result">
             {/* Mensaje motivacional infantil */}
-            <div className={`p-4 rounded-xl flex items-start gap-3 ${
+            <div className={`p-4 rounded-2xl border-2 flex items-start gap-3 ${
               comp?.es_coincidente
-                ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                : 'bg-amber-50 border border-amber-200 text-amber-900'
+                ? 'bg-ok-soft border-ok/30 text-ok-ink'
+                : 'bg-warn-soft border-warn/30 text-warn-ink'
             }`}>
               {comp?.es_coincidente ? (
-                <Sparkles size={24} className="text-emerald-600 shrink-0 mt-0.5" />
+                <Sparkles size={24} className="text-ok-ink shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle size={24} className="text-amber-600 shrink-0 mt-0.5" />
+                <AlertCircle size={24} className="text-warn-ink shrink-0 mt-0.5" />
               )}
               <div>
-                <h4 className="font-bold text-base">
+                <h4 className="font-display font-semibold text-base">
                   {comp?.es_coincidente
                     ? '¡Coinciden las palabras! 🎉'
                     : 'Puedes revisar el texto reconocido ✨'}
@@ -368,32 +370,32 @@ export function VoiceSpeechGame({
             </div>
 
             {/* Lo que escuchó el sistema */}
-            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="bg-surface p-4 rounded-2xl border-2 border-line space-y-2">
+              <span className="text-xs font-bold text-ink-3">
                 Lo que escuchó el explorador:
               </span>
-              <p className="text-lg font-bold text-slate-800 italic" data-testid="transcribed-text">
+              <p className="text-lg font-bold text-ink italic" data-testid="transcribed-text">
                 «{transcription.transcripcion}»
               </p>
 
               {/* Desglose de palabras esperadas */}
               {comp && comp.desglose && comp.desglose.length > 0 && (
-                <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 items-center">
-                  <span className="text-xs text-slate-500 mr-1">Palabras:</span>
+                <div className="pt-2 border-t border-line flex flex-wrap gap-1.5 items-center">
+                  <span className="text-xs text-ink-2 mr-1">Palabras:</span>
                   {comp.desglose.map((pal, idx) => (
                     <span
                       key={idx}
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                      className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
                         pal.estado === 'correcta'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-ok-soft text-ok-ink'
+                          : 'bg-warn-soft text-warn-ink'
                       }`}
                     >
                       {pal.palabra} {pal.estado === 'correcta' ? '✓' : '—'}
                     </span>
                   ))}
                   {comp.palabras_adicionales.length > 0 && (
-                    <span className="text-xs text-slate-400 ml-1">
+                    <span className="text-xs text-ink-3 ml-1">
                       (adicionales: {comp.palabras_adicionales.join(', ')})
                     </span>
                   )}
@@ -402,7 +404,7 @@ export function VoiceSpeechGame({
 
               {/* El texto de reconocimiento no mide la pronunciación. */}
               {comp && (
-                <div className="pt-2 text-xs text-slate-500">
+                <div className="pt-2 text-xs text-ink-3">
                   La actividad compara texto reconocido con la frase objetivo. Puede haber errores de transcripción y no evalúa la pronunciación.
                 </div>
               )}
@@ -411,7 +413,7 @@ export function VoiceSpeechGame({
             {/* Banner de confirmación de persistencia de progreso */}
             {savedNotice && (
               <div
-                className="p-3 rounded-xl bg-violet-50 border border-violet-200 text-violet-900 flex items-center justify-between text-xs font-semibold"
+                className="p-3 rounded-2xl bg-violet-50 border-2 border-violet-200 text-violet-900 flex items-center justify-between text-xs font-bold"
                 role="status"
               >
                 <span className="flex items-center gap-1.5">
@@ -419,21 +421,21 @@ export function VoiceSpeechGame({
                   Intento guardado en tu progreso
                 </span>
                 {savedNotice.xp > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-violet-200 text-violet-900 font-bold">
-                    +{savedNotice.xp} XP
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-200 text-violet-900 font-extrabold">
+                    +{savedNotice.xp} puntos de práctica
                   </span>
                 )}
               </div>
             )}
 
             {/* Controles para repetir o continuar */}
-            <div className="flex gap-2 flex-wrap justify-center pt-2">
-              <Btn variant="outline" size="sm" onClick={handleRetry} data-testid="retry-btn">
-                <RefreshCw size={15} /> Intentar de nuevo
+            <div className="flex gap-3 flex-wrap justify-center pt-2">
+              <Btn variant="outline" size="lg" onClick={handleRetry} data-testid="retry-btn">
+                <RefreshCw size={16} /> Intentar de nuevo
               </Btn>
               {comp?.es_coincidente && onExit && (
-                <Btn size="sm" onClick={onExit}>
-                  <CheckCircle2 size={15} /> Finalizar nivel
+                <Btn size="lg" onClick={onExit}>
+                  <CheckCircle2 size={16} /> Finalizar nivel
                 </Btn>
               )}
             </div>
@@ -443,13 +445,13 @@ export function VoiceSpeechGame({
         {/* ESTADO: AUDIO VACÍO O CORTO */}
         {state === 'empty' && (
           <div className="space-y-3">
-            <AlertCircle size={36} className="text-amber-500 mx-auto" />
-            <h4 className="font-bold text-slate-800">No pudimos escuchar tu voz</h4>
-            <p className="text-sm text-slate-600 max-w-sm">
+            <AlertCircle size={36} className="text-warn mx-auto" />
+            <h4 className="font-display font-semibold text-ink">No pudimos escuchar tu voz</h4>
+            <p className="text-sm text-ink-2 max-w-sm">
               {errorMessage || 'Asegúrate de hablar cerca del micrófono con voz clara y tranquila.'}
             </p>
-            <Btn size="sm" onClick={handleRetry}>
-              <RefreshCw size={15} /> Volver a intentar
+            <Btn size="lg" onClick={handleRetry}>
+              <RefreshCw size={16} /> Volver a intentar
             </Btn>
           </div>
         )}
@@ -457,13 +459,13 @@ export function VoiceSpeechGame({
         {/* ESTADO: ERROR RECUPERABLE */}
         {state === 'error' && (
           <div className="space-y-3">
-            <AlertCircle size={36} className="text-red-500 mx-auto" />
-            <h4 className="font-bold text-slate-800">Ocurrió un problema temporal</h4>
-            <p className="text-sm text-slate-600 max-w-sm">
+            <AlertCircle size={36} className="text-danger mx-auto" />
+            <h4 className="font-display font-semibold text-ink">Ocurrió un problema temporal</h4>
+            <p className="text-sm text-ink-2 max-w-sm">
               {errorMessage || 'No se pudo completar el reconocimiento. Intenta grabar de nuevo.'}
             </p>
-            <Btn size="sm" onClick={handleRetry}>
-              <RefreshCw size={15} /> Reintentar grabación
+            <Btn size="lg" onClick={handleRetry}>
+              <RefreshCw size={16} /> Reintentar grabación
             </Btn>
           </div>
         )}
@@ -471,14 +473,14 @@ export function VoiceSpeechGame({
         {/* ESTADO: MICRÓFONO BLOQUEADO / DENEGADO */}
         {state === 'blocked' && (
           <div className="space-y-3">
-            <MicOff size={36} className="text-rose-500 mx-auto" />
-            <h4 className="font-bold text-slate-800">Micrófono no disponible</h4>
-            <p className="text-sm text-slate-600 max-w-sm">
+            <MicOff size={36} className="text-danger mx-auto" />
+            <h4 className="font-display font-semibold text-ink">Micrófono no disponible</h4>
+            <p className="text-sm text-ink-2 max-w-sm">
               {errorMessage || 'Verifica que tu navegador tenga permiso para usar el micrófono en este sitio.'}
             </p>
             <div className="flex gap-2 justify-center">
-              <Btn variant="outline" size="sm" onClick={handleRetry}>
-                <RefreshCw size={15} /> Comprobar de nuevo
+              <Btn variant="outline" size="lg" onClick={handleRetry}>
+                <RefreshCw size={16} /> Comprobar de nuevo
               </Btn>
             </div>
           </div>
@@ -486,7 +488,7 @@ export function VoiceSpeechGame({
       </div>
 
       {/* Nota de delimitación no clínica obligatoria */}
-      <p className="text-[11px] text-slate-400 text-center leading-relaxed italic">
+      <p className="text-xs text-ink-3 text-center leading-relaxed">
         🔒 Actividad formativa: La coincidencia de texto es una herramienta lúdica y no constituye
         un diagnóstico ni una evaluación clínica fonoaudiológica. Las grabaciones se procesan de forma
         efímera y no se almacenan.

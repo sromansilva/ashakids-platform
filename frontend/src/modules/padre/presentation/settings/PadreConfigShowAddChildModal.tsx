@@ -5,6 +5,7 @@ import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFe
 import type { usePadreConfig } from "@/modules/padre/presentation/settings/usePadreConfig";
 import { Plus, X, Check } from "lucide-react";
 import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Inp } from "@/shared/presentation/components/common/Inp";
 import { PACIENTE_AVATARES } from "@/core/config/avatars";
 
@@ -30,12 +31,13 @@ const save = useWrite(async () => {
 });
 return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
             onClick={() => setShowAddChildModal(false)}
           />
-          <div role="dialog" aria-modal="true" aria-label="Añadir hijo" className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#E8E5F4] flex-shrink-0">
-              <h2 className="font-extrabold text-[#1C1135]">
+          <Crd className="relative w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
+            <div role="dialog" aria-modal="true" aria-label="Añadir hijo" className="flex flex-col max-h-[90vh]">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-line flex-shrink-0">
+              <h2 className="font-display font-semibold text-ink text-xl">
                 Añadir hijo
               </h2>
               <button
@@ -46,7 +48,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                   setNewAvatar("zorro");
                 }}
                 aria-label="Cerrar formulario de hijo"
-                className="p-2 rounded-xl hover:bg-violet-50"
+                className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl hover:bg-violet-50 text-ink-2 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -54,7 +56,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
             <div className="overflow-y-auto flex-1 p-6 flex flex-col gap-5">
               {/* Avatar Selector */}
               <div>
-                <label className="block text-sm font-bold text-[#1C1135] mb-2">
+                <label className="block text-sm font-bold text-ink mb-2">
                   Avatar del hijo
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -65,23 +67,23 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         key={av.id}
                         type="button"
                         onClick={() => setNewAvatar(av.id)}
-                        className={`group relative flex flex-col items-center p-2 rounded-2xl border-2 transition-all cursor-pointer ${
+                        className={`group relative flex flex-col items-center p-2 rounded-2xl border-2 transition-colors cursor-pointer ${
                           isSelected
-                            ? "border-violet-600 bg-violet-50/70 shadow-sm"
-                            : "border-[#E8E5F4] bg-white hover:border-violet-300 hover:bg-slate-50"
+                            ? "border-violet-600 bg-violet-50 asha-press asha-press-violet"
+                            : "border-line bg-surface hover:border-violet-300 hover:bg-surface-2"
                         }`}
                         aria-label={`Seleccionar avatar ${av.name}`}
                       >
                         <img
                           src={av.imagePath}
                           alt={av.name}
-                          className="w-11 h-11 rounded-xl object-cover mb-1 border border-black/5"
+                          className="w-11 h-11 rounded-xl object-cover mb-1 border border-line"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = "/avatar_paciente/zorro.jpg";
                           }}
                         />
-                        <span className={`text-[11px] font-bold truncate max-w-full ${isSelected ? "text-violet-700" : "text-[#7C6F9A]"}`}>
+                        <span className={`text-[11px] font-bold truncate max-w-full ${isSelected ? "text-violet-700" : "text-ink-3"}`}>
                           {av.name.split(" ")[0]}
                         </span>
                         {isSelected && (
@@ -104,14 +106,14 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
               />
               <Inp label="Apellidos" value={surname} onChange={setSurname} />
               <div>
-                <label htmlFor="new-child-sex" className="block text-sm font-bold text-[#1C1135] mb-2">
+                <label htmlFor="new-child-sex" className="block text-sm font-bold text-ink mb-2">
                   Sexo
                 </label>
                 <select
                   id="new-child-sex"
                   value={sex}
                   onChange={(e) => setSex(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-[#E8E5F4] text-sm font-bold text-[#1C1135] focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
+                  className="w-full min-h-12 px-4 py-3 rounded-2xl border-2 border-line text-sm font-medium text-ink focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 bg-surface"
                 >
                   <option value="Masculino">Masculino</option>
                   <option value="Femenino">Femenino</option>
@@ -120,7 +122,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
               <RemoteFeedback error={save.error} />
               {/* Birth date */}
               <div>
-                <label htmlFor="new-child-birthdate" className="block text-sm font-bold text-[#1C1135] mb-2">
+                <label htmlFor="new-child-birthdate" className="block text-sm font-bold text-ink mb-2">
                   Fecha de nacimiento
                 </label>
                 <input
@@ -139,11 +141,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                     }
                   }}
                   max={new Date().toISOString().split("T")[0]}
-                  className="w-full px-4 py-2.5 rounded-2xl border border-[#E8E5F4] text-sm font-bold text-[#1C1135] focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white"
-                  style={{
-                    fontFamily:
-                      '"Nunito", system-ui, sans-serif',
-                  }}
+                  className="w-full min-h-12 px-4 py-3 rounded-2xl border-2 border-line text-sm font-medium text-ink focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 bg-surface"
                 />
                 {newCA && (
                   <p className="mt-1.5 text-xs font-bold text-violet-600">
@@ -152,7 +150,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 )}
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-[#E8E5F4] flex-shrink-0">
+            <div className="px-6 py-4 border-t border-line flex-shrink-0">
               <Btn
                 variant="primary"
                 className="w-full justify-center"
@@ -162,6 +160,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 <Plus size={14} /> Agregar hijo
               </Btn>
             </div>
-          </div>
+            </div>
+          </Crd>
         </div>);
 }

@@ -65,7 +65,7 @@ describe("Public navigation, Home updates, Help, Login, and Therapist Carousel",
     await loaded();
 
     // 4.3: Updated world indicator text
-    expect(screen.getByText("3 niveles a más por mundo")).toBeInTheDocument();
+    expect(screen.getByText("Desde 3 niveles por mundo")).toBeInTheDocument();
 
     // 4.3: FAQ mentions 40 minutos
     fireEvent.click(screen.getByRole("button", { name: /¿Cuántas sesiones necesita mi hijo\?/i }));
@@ -111,7 +111,7 @@ describe("Public navigation, Home updates, Help, Login, and Therapist Carousel",
     renderRoute("/login", null);
     await loaded();
 
-    const logoBtn = screen.getByRole("button", { name: "Ir al inicio de ASHAKids" });
+    const logoBtn = screen.getByRole("button", { name: "Ir al inicio de AshaKids" });
     expect(logoBtn).toBeInTheDocument();
     fireEvent.click(logoBtn);
 

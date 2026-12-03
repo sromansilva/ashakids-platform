@@ -1,6 +1,7 @@
 ﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const { pool } = await import('../../backend/dist/core/database.js');
+const { settings } = await import('../../backend/dist/core/config.js');
 const { citasService } = await import('../../backend/dist/modules/citas/citas.service.js');
 const { pacientesService } = await import('../../backend/dist/modules/pacientes/services/pacientes.service.js');
 const { sesionesService } = await import('../../backend/dist/modules/sesiones/sesiones.service.js');
@@ -15,13 +16,37 @@ test('terapia requires the existing patient journey criterion for admin', async 
   t.mock.method(pacientesService, 'recorrido', async () => ({ introduccion_atendida: false, introduccion_pendiente: null, terapia_habilitada: false }));
   await assert.rejects(citasService.crear({ id_paciente: 1, id_terapeuta: 1, tipo_cita: 'TERAPIA' }, admin), conflict);
 });
+for (const flag of ['modo_prueba', 'es_inmediata_debug']) {
+  test(`${flag} is rejected before database access when test mode is disabled`, async (t) => {
+    const previous = settings.SESSION_TEST_MODE_ENABLED;
+    settings.SESSION_TEST_MODE_ENABLED = false;
+    try {
+      const query = t.mock.method(pool, 'query', async () => ({ rows: [] }));
+      const connect = t.mock.method(pool, 'connect', async () => { throw new Error('Unexpected database connection'); });
+      await assert.rejects(citasService.crear({ id_paciente: 1, id_terapeuta: 1, [flag]: true }, admin), {
+        status: 403,
+        message: 'El modo prueba no est\u00e1 habilitado en este entorno.',
+      });
+      assert.equal(query.mock.callCount(), 0);
+      assert.equal(connect.mock.callCount(), 0);
+    } finally {
+      settings.SESSION_TEST_MODE_ENABLED = previous;
+    }
+  });
+}
 test('patient overlap rejects even in immediate mode inside the transaction', async (t) => {
-  t.mock.method(pool, 'query', async () => ({ rows: [{}] }));
-  const statements: string[] = [];
-  t.mock.method(pool, 'connect', async () => ({ release() {}, async query(sql: string) { statements.push(sql); return { rows: sql.includes('id_paciente = $1 AND estado_reserva') ? [{}] : [] }; } }));
-  await assert.rejects(citasService.crear({ id_paciente: 1, id_terapeuta: 1, tipo_cita: 'INTRODUCTORIA', modo_prueba: true }, admin), conflict);
-  assert.ok(statements.some(s => s.includes('id_paciente = $1') && s.includes('FOR UPDATE')));
-  assert.ok(statements.includes('ROLLBACK;'));
+  const previous = settings.SESSION_TEST_MODE_ENABLED;
+  settings.SESSION_TEST_MODE_ENABLED = true;
+  try {
+    t.mock.method(pool, 'query', async () => ({ rows: [{}] }));
+    const statements: string[] = [];
+    t.mock.method(pool, 'connect', async () => ({ release() {}, async query(sql: string) { statements.push(sql); return { rows: sql.includes('id_paciente = $1 AND estado_reserva') ? [{}] : [] }; } }));
+    await assert.rejects(citasService.crear({ id_paciente: 1, id_terapeuta: 1, tipo_cita: 'INTRODUCTORIA', modo_prueba: true }, admin), conflict);
+    assert.ok(statements.some(s => s.includes('id_paciente = $1') && s.includes('FOR UPDATE')));
+    assert.ok(statements.includes('ROLLBACK;'));
+  } finally {
+    settings.SESSION_TEST_MODE_ENABLED = previous;
+  }
 });
 test('signing rejects a session in progress', async (t) => {
   t.mock.method(pool, 'query', async (sql: string) => ({ rows: sql.startsWith('SELECT estado_sesion') ? [{ estado_sesion: 'EN_CURSO', asistencia: null }] : [] }));

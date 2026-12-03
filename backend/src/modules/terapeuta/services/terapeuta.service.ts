@@ -81,7 +81,11 @@ export class TerapeutaService {
   }
 
   async getDirectorio(filters?: { limit?: number; offset?: number }): Promise<{ items: ProfessionalItem[]; total: number }> {
-    await this.syncTherapists();
+    // El directorio también alimenta la reserva familiar: solo se excluyen cuentas inactivas o de demostración,
+    // nunca terapeutas reales con el perfil a medio completar.
+    const visible = `u.activo = true
+      AND CONCAT_WS(' ', u.nombres, u.apellidos) NOT ILIKE '%sin datos%'
+      AND translate(lower(COALESCE(t.descripcion_profesional, '')), 'ó', 'o') NOT LIKE '%demostracion%'`;
     try {
       const sql = `
         SELECT 
@@ -96,7 +100,7 @@ export class TerapeutaService {
           t.foto_perfil_mime
         FROM terapeutas t
         JOIN usuarios u ON t.id_usuario = u.id_usuario
-        WHERE u.activo = true
+        WHERE ${visible}
         ORDER BY u.nombres ASC, u.apellidos ASC
         LIMIT $1 OFFSET $2;
       `;
@@ -107,7 +111,7 @@ export class TerapeutaService {
         SELECT COUNT(*) as total
         FROM terapeutas t
         JOIN usuarios u ON t.id_usuario = u.id_usuario
-        WHERE u.activo = true;
+        WHERE ${visible};
       `);
       const total = Number(countRes.rows[0]?.total ?? res.rows.length);
       const items: ProfessionalItem[] = res.rows.map(r => ({
@@ -124,22 +128,7 @@ export class TerapeutaService {
       }));
       return { items, total };
     } catch (err) {
-      console.warn('[TerapeutaService] Fallback getDirectorio:', err);
-      return {
-        items: [
-          {
-            id_terapeuta: 1,
-            nombres: 'Sergei',
-            apellidos: 'Ramirez',
-            especialidad: 'Terapia del Lenguaje y Fonología',
-            anios_experiencia: 5,
-            idiomas: 'Español',
-            descripcion_profesional: 'Certificado en intervención temprana y habla infantil.',
-            foto_perfil_url: null,
-          },
-        ],
-        total: 1,
-      };
+      throw err;
     }
   }
 

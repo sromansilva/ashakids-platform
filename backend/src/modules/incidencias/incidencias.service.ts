@@ -312,14 +312,15 @@ export class IncidenciasService {
         `INSERT INTO public.incidencias (
            id_usuario, tipo, solicitud, solicitante, rol_solicitante,
            responsable, area_destino, id_terapeuta, prioridad, estado,
-           envio_id, es_prueba, fecha_creacion, fecha_actualizacion
+           envio_id, es_prueba, fecha_creacion, fecha_actualizacion, titulo
          ) VALUES (
            $1, $2, $3, $4, $5,
            $6, $7, $8, $9, 'RECIBIDA',
-           $10, false, NOW(), NOW()
+           $10, false, NOW(), NOW(), $11
          )
          ON CONFLICT (envio_id) DO UPDATE SET 
            tipo = EXCLUDED.tipo,
+           titulo = EXCLUDED.titulo,
            solicitud = EXCLUDED.solicitud,
            fecha_actualizacion = NOW()
          WHERE incidencias.id_usuario = EXCLUDED.id_usuario
@@ -335,6 +336,7 @@ export class IncidenciasService {
           id_ter,
           prioridad,
           data.envio_id || null,
+          data.titulo?.trim() || null,
         ]
       );
 
@@ -358,7 +360,7 @@ export class IncidenciasService {
         id_incidencia: r.id_incidencia,
         ticket: r.ticket,
         tipo: r.tipo,
-        titulo: data.titulo || r.tipo,
+        titulo: r.titulo || r.tipo,
         descripcion: r.solicitud,
         solicitante: r.solicitante,
         rol_solicitante: r.rol_solicitante,
@@ -417,7 +419,7 @@ export class IncidenciasService {
         id_incidencia: r.id_incidencia,
         ticket: r.ticket,
         tipo: r.tipo,
-        titulo: r.tipo,
+        titulo: r.titulo || r.tipo,
         descripcion: r.solicitud,
         solicitante: r.solicitante,
         rol_solicitante: r.rol_solicitante,
@@ -463,7 +465,7 @@ export class IncidenciasService {
         id_incidencia: r.id_incidencia,
         ticket: r.ticket,
         tipo: r.tipo,
-        titulo: r.tipo,
+        titulo: r.titulo || r.tipo,
         descripcion: r.solicitud,
         solicitante: r.solicitante,
         rol_solicitante: r.rol_solicitante,
@@ -522,7 +524,7 @@ export class IncidenciasService {
         id_incidencia: r.id_incidencia,
         ticket: r.ticket,
         tipo: r.tipo,
-        titulo: r.tipo,
+        titulo: r.titulo || r.tipo,
         descripcion: r.solicitud || '',
         solicitante: r.solicitante,
         rol_solicitante: r.rol_solicitante,
@@ -594,7 +596,7 @@ export class IncidenciasService {
       id_incidencia: r.id_incidencia,
       ticket: r.ticket,
       tipo: r.tipo,
-      titulo: r.tipo,
+      titulo: r.titulo || r.tipo,
       descripcion: r.solicitud,
       solicitante: r.solicitante,
       rol_solicitante: r.rol_solicitante,
@@ -675,7 +677,7 @@ export class IncidenciasService {
       id_incidencia: r.id_incidencia,
       ticket: r.ticket,
       tipo: r.tipo,
-      titulo: r.tipo,
+      titulo: r.titulo || r.tipo,
       descripcion: r.solicitud,
       solicitante: r.solicitante,
       rol_solicitante: r.rol_solicitante,
@@ -794,7 +796,7 @@ export class IncidenciasService {
       id_incidencia: r.id_incidencia,
       ticket: r.ticket,
       tipo: r.tipo,
-      titulo: r.tipo,
+      titulo: r.titulo || r.tipo,
       descripcion: r.solicitud,
       solicitante: r.solicitante,
       rol_solicitante: r.rol_solicitante,

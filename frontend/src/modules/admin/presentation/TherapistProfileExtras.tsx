@@ -25,18 +25,18 @@ export function TherapistProfileExtras({ form, onChange, disabled }: {
     onChange({ descripcion_profesional: [otherLines, selected.length ? prefix + selected.join('; ') : ''].filter(Boolean).join('\n') });
   };
   return <div className="mt-5 space-y-5">
-    <fieldset><legend className="mb-2 text-sm font-extrabold text-[#1C1135]">Idiomas</legend>
+    <fieldset><legend className="mb-2 text-sm font-extrabold text-ink">Idiomas</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        {[0, 1, 2].filter(index => index <= spoken.length).map(index => <label key={index} className="text-sm font-bold text-[#615274]">{index === 0 ? 'Idioma principal' : `Idioma adicional ${index}`}
+        {[0, 1, 2].filter(index => index <= spoken.length).map(index => <label key={index} className="text-sm font-bold text-ink-2">{index === 0 ? 'Idioma principal' : `Idioma adicional ${index}`}
           <AccountSelect label={index === 0 ? 'Idioma principal' : `Idioma adicional ${index}`} disabled={disabled} value={spoken[index] || (index === 0 ? 'Selecciona un idioma' : 'Sin idioma adicional')}
             options={[...(index > 0 ? ['Sin idioma adicional'] : []), ...languages.filter(language => !spoken.includes(language) || spoken[index] === language)]}
             onChange={value => updateLanguage(index, value)} />
         </label>)}
       </div>
     </fieldset>
-    <fieldset><legend className="mb-2 text-sm font-extrabold text-[#1C1135]">Habilidades profesionales</legend>
+    <fieldset><legend className="mb-2 text-sm font-extrabold text-ink">Habilidades profesionales</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        {[0, 1].filter(index => index <= skills.length).map(index => <label key={index} className="text-sm font-bold text-[#615274]">{index === 0 ? 'Habilidad principal' : 'Habilidad complementaria'}
+        {[0, 1].filter(index => index <= skills.length).map(index => <label key={index} className="text-sm font-bold text-ink-2">{index === 0 ? 'Habilidad principal' : 'Habilidad complementaria'}
           <AccountSelect label={index === 0 ? 'Habilidad principal' : 'Habilidad complementaria'} disabled={disabled} value={skills[index] || 'Sin habilidad adicional'}
             options={['Sin habilidad adicional', ...strengths.filter(skill => !skills.includes(skill) || skills[index] === skill)]}
             onChange={value => updateSkill(index, value)} />

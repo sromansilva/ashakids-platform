@@ -15,42 +15,42 @@ const CONFIGS: Record<
   COINCIDE: {
     label: "DNI verificado",
     icon: CheckCircle2,
-    tone: "text-emerald-700",
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    text: "text-emerald-800",
+    tone: "text-ok-ink",
+    bg: "bg-ok-soft",
+    border: "border-ok/30",
+    text: "text-ok-ink",
   },
   NO_COINCIDE: {
     label: "Los datos no coinciden",
     icon: AlertTriangle,
-    tone: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    text: "text-amber-900",
+    tone: "text-warn-ink",
+    bg: "bg-warn-soft",
+    border: "border-warn/30",
+    text: "text-warn-ink",
   },
   NO_ENCONTRADO: {
     label: "DNI no encontrado en RENIEC",
     icon: XCircle,
-    tone: "text-red-700",
-    bg: "bg-red-50",
-    border: "border-red-200",
-    text: "text-red-800",
+    tone: "text-danger-ink",
+    bg: "bg-danger-soft",
+    border: "border-danger/30",
+    text: "text-danger-ink",
   },
   NO_CONFIGURADO: {
     label: "Verificación no configurada",
     icon: Info,
-    tone: "text-[#615274]",
-    bg: "bg-[#F8F7FC]",
-    border: "border-[#E8E5F4]",
-    text: "text-[#615274]",
+    tone: "text-ink-2",
+    bg: "bg-surface-2",
+    border: "border-line",
+    text: "text-ink-2",
   },
   ERROR: {
     label: "No se pudo verificar, inténtalo de nuevo",
     icon: AlertTriangle,
-    tone: "text-[#615274]",
-    bg: "bg-[#F8F7FC]",
-    border: "border-[#E8E5F4]",
-    text: "text-[#615274]",
+    tone: "text-ink-2",
+    bg: "bg-surface-2",
+    border: "border-line",
+    text: "text-ink-2",
   },
 };
 
@@ -68,7 +68,7 @@ export function DniVerificacionBadge({ estado, verificadoEn, nombreReniec }: Dni
         {rel && <span className="font-normal opacity-75">· {rel}</span>}
       </div>
       {estado === "NO_COINCIDE" && nombreReniec && (
-        <p className="text-xs font-semibold text-amber-900">
+        <p className="text-xs font-semibold text-warn-ink">
           RENIEC: <span className="font-bold">{nombreReniec}</span>
         </p>
       )}

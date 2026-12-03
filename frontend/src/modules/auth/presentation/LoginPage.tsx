@@ -6,12 +6,13 @@
 
 import { Link, useLocation } from "react-router-dom";
 import React, { useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, CircleAlert, Clock, Eye, EyeOff, Loader2, Lock, ShieldCheck, User as UserIcon } from "lucide-react";
+import { ArrowRight, ChevronLeft, CircleAlert, Clock, Loader2, Lock, ShieldCheck, User as UserIcon } from "lucide-react";
 import { Isotipo } from "@/shared/presentation/components/illustrations/Isotipo";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Inp } from "@/shared/presentation/components/common/Inp";
 import { useAuth } from "@/modules/auth/application/useAuth";
 import { SemanticRole } from "@/modules/auth/domain/auth";
-
-import "./login.css";
+import { getAshaKidsWhatsAppUrl } from "@/shared/domain/contact";
 
 interface LoginPageProps {
   onSuccess: (role: SemanticRole) => void;
@@ -30,7 +31,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [codigoUsuario, setCodigoUsuario] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [mfaTicket, setMfaTicket] = useState<string | null>(null);
@@ -95,71 +95,90 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <main className="asha-login">
-      <header className="login-header">
+    <main className="min-h-screen bg-canvas text-ink flex flex-col">
+      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onGoHome}
-          className="login-brand"
-          aria-label="Ir al inicio de ASHAKids"
+          className="inline-flex items-center gap-2.5 font-display text-xl font-bold text-ink cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 rounded-2xl px-2 py-1"
+          aria-label="Ir al inicio de AshaKids"
         >
           <Isotipo size={32} />
-          <span className="login-wordmark">
-            <span>Asha</span>
-            <span>Kids</span>
-            <i className="login-logo-rays" aria-hidden="true" />
+          <span>
+            Asha<span className="text-violet-600">Kids</span>
           </span>
         </button>
-        <button type="button" onClick={onGoHome} className="login-home"><ChevronLeft size={16} /> Volver al inicio</button>
+        <Btn variant="outline" size="sm" onClick={onGoHome}>
+          <ChevronLeft size={16} /> Volver al inicio
+        </Btn>
       </header>
-      <div className="login-layout">
-        <section className="login-welcome" aria-labelledby="login-welcome-title">
-          <h2 id="login-welcome-title">El acompañamiento<br /><span>que tu hijo merece</span></h2>
-          <p className="login-welcome-sub">
-            Conectamos familias y terapeutas certificados para acompañar el desarrollo del lenguaje y aprender jugando.
-          </p>
-          <div className="login-word" aria-hidden="true">
-            <span className="login-letter login-letter-h">h</span><span className="login-letter login-letter-o">o</span>
-            <span className="login-letter login-letter-l">l</span><span className="login-letter login-letter-a">a</span>
-            <span className="login-word-caption">Cada palabra cuenta.</span>
-          </div>
-          <div className="login-features">
-            <div className="login-feature-item">
-              <span className="login-feature-dot" />
-              <span>Terapeutas certificados y planes a medida</span>
+
+      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-10">
+        <div className="asha-card rounded-[32px] w-full max-w-4xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-6 lg:gap-10 items-center">
+          <section
+            className="rounded-3xl bg-violet-50 border-2 border-violet-100 p-6 sm:p-7 flex flex-col items-center lg:items-start text-center lg:text-left"
+            aria-labelledby="login-welcome-title"
+          >
+            <img
+              src="/illustrations/ashi-hero-v1.png"
+              alt="Ashi saludando en AshaKids"
+              className="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 object-contain mb-4 mx-auto"
+            />
+            <h2 id="login-welcome-title" className="font-display text-2xl sm:text-[26px] font-semibold text-ink leading-tight">
+              El acompañamiento{" "}
+              <span className="text-violet-600">que tu hijo merece</span>
+            </h2>
+            <p className="mt-2.5 text-sm text-ink-2 font-medium leading-relaxed max-w-prose">
+              Conectamos familias y terapeutas certificados para acompañar el desarrollo del lenguaje y aprender jugando.
+            </p>
+            <div className="mt-5 w-full space-y-2.5 text-left">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-ink">
+                <span className="w-2.5 h-2.5 rounded-full bg-violet-600 shrink-0" />
+                <span>Terapeutas certificados y planes a medida</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-ink">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
+                <span>Mundo ASHA con actividades lúdicas guiadas</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-ink">
+                <span className="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0" />
+                <span>Monitoreo continuo y reportes de progreso</span>
+              </div>
             </div>
-            <div className="login-feature-item">
-              <span className="login-feature-dot" />
-              <span>Mundo ASHA con actividades lúdicas guiadas</span>
-            </div>
-            <div className="login-feature-item">
-              <span className="login-feature-dot" />
-              <span>Monitoreo continuo y reportes de progreso</span>
-            </div>
-          </div>
-        </section>
-        <div className="login-access">
-          <section className="login-form-panel" aria-labelledby="login-title">
-            <h1 id="login-title">{mfaTicket ? "Verificación en dos pasos" : "Bienvenido de vuelta"}</h1>
-            <p className="login-description">
+          </section>
+
+          <section className="w-full" aria-labelledby="login-title">
+            <h1 id="login-title" className="font-display text-2xl sm:text-3xl font-semibold text-ink">
+              {mfaTicket ? "Verificación en dos pasos" : "Bienvenido de vuelta"}
+            </h1>
+            <p className="mt-1.5 mb-6 text-sm sm:text-base text-ink-2 font-medium leading-relaxed">
               {mfaTicket
                 ? "Introduce el código de 6 dígitos generado por tu app Google o Microsoft Authenticator."
-                : "Inicia sesión con tu código de usuario de ASHAKids."}
+                : "Inicia sesión con tu código de usuario de AshaKids."}
             </p>
+
             {inactivityNotice && !errorMessage && !mfaTicket && (
-              <div role="status" className="mb-4 flex items-center gap-2.5 p-3 rounded-2xl bg-[#EDE9FE] border border-violet-200 text-[#1C1135] text-xs sm:text-sm font-semibold">
-                <Clock size={18} className="text-[#6B46FE] shrink-0" />
+              <div role="status" className="mb-4 flex items-center gap-2.5 p-3.5 rounded-2xl bg-violet-100 border-2 border-violet-200 text-ink text-xs sm:text-sm font-semibold">
+                <Clock size={18} className="text-violet-600 shrink-0" />
                 <span>{inactivityNotice}</span>
               </div>
             )}
-            {errorMessage && <div role="alert" className="login-error"><CircleAlert size={18} /><span>{errorMessage}</span></div>}
+
+            {errorMessage && (
+              <div role="alert" className="mb-4 flex items-center gap-2.5 p-3.5 rounded-2xl bg-danger-soft border-2 border-danger/30 text-danger-ink text-xs sm:text-sm font-bold">
+                <CircleAlert size={18} className="shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
 
             {mfaTicket ? (
-              <form onSubmit={handleVerify2fa} className="login-form">
-                <div className="login-field">
-                  <label htmlFor="login-2fa-code">Código de seguridad (6 dígitos)</label>
-                  <div className="login-input-wrap">
-                    <ShieldCheck size={18} aria-hidden="true" />
+              <form onSubmit={handleVerify2fa} className="space-y-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="login-2fa-code" className="text-sm font-bold text-ink">
+                    Código de seguridad (6 dígitos)
+                  </label>
+                  <div className="relative">
+                    <ShieldCheck size={18} aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                     <input
                       id="login-2fa-code"
                       type="text"
@@ -172,21 +191,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       disabled={isLoading}
                       autoComplete="one-time-code"
                       autoFocus
-                      className="font-mono tracking-widest text-center font-black text-lg"
+                      className="w-full min-h-12 rounded-2xl border-2 border-line bg-white pl-11 pr-4 py-3 font-mono tracking-widest text-center font-black text-lg text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all"
                     />
                   </div>
-                  <p className="text-[11px] font-semibold text-[#615274] mt-1.5 leading-snug">
+                  <p className="text-xs font-semibold text-ink-2 mt-1 leading-snug">
                     Abre tu aplicación autenticadora (Google o Microsoft Authenticator) e introduce el código numérico temporal.
                   </p>
                 </div>
 
-                <button type="submit" disabled={isLoading || twoFactorCode.length !== 6} className="login-submit">
+                <Btn type="submit" size="lg" disabled={isLoading || twoFactorCode.length !== 6} className="w-full">
                   {isLoading ? (
-                    <><Loader2 size={18} className="login-spinner" /><span>Verificando código…</span></>
+                    <><Loader2 size={18} className="animate-spin" /><span>Verificando código…</span></>
                   ) : (
                     <>Verificar y acceder <ArrowRight size={18} /></>
                   )}
-                </button>
+                </Btn>
 
                 <button
                   type="button"
@@ -195,40 +214,85 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     setTwoFactorCode("");
                     setErrorMessage(null);
                   }}
-                  className="w-full mt-3 text-center text-xs font-bold text-[#6B46FE] hover:underline cursor-pointer"
+                  className="w-full min-h-11 mt-1 text-center text-xs font-bold text-violet-600 hover:underline cursor-pointer"
                 >
                   ← Volver a ingresar contraseña
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleSubmit} className="login-form">
-                <div className="login-field">
-                  <label htmlFor="login-user-code">Código de usuario</label>
-                  <div className="login-input-wrap">
-                    <UserIcon size={18} aria-hidden="true" />
-                    <input id="login-user-code" type="text" value={codigoUsuario} onChange={e => setCodigoUsuario(e.target.value)} placeholder="Código de usuario" disabled={isLoading} maxLength={6} autoComplete="username" />
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <Inp
+                  label="Código de usuario"
+                  type="text"
+                  value={codigoUsuario}
+                  onChange={setCodigoUsuario}
+                  placeholder="Código de usuario"
+                  maxLength={6}
+                  icon={<UserIcon size={18} aria-hidden="true" />}
+                />
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-ink">Contraseña</span>
+                    {onForgotPassword && (
+                      <button
+                        type="button"
+                        onClick={onForgotPassword}
+                        className="text-xs font-bold text-violet-600 hover:text-violet-700 hover:underline cursor-pointer"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </button>
+                    )}
                   </div>
+                  <Inp
+                    type="password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="••••••••"
+                    icon={<Lock size={18} aria-hidden="true" />}
+                  />
                 </div>
-                <div className="login-field">
-                  <div className="login-field-heading">
-                    <label htmlFor="login-password">Contraseña</label>
-                    {onForgotPassword && <button type="button" onClick={onForgotPassword} className="login-forgot">¿Olvidaste tu contraseña?</button>}
-                  </div>
-                  <div className="login-input-wrap">
-                    <Lock size={18} aria-hidden="true" />
-                    <input id="login-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" disabled={isLoading} autoComplete="current-password" />
-                    <button type="button" onClick={() => setShowPassword(s => !s)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={showPassword} className="login-password-toggle">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-                  </div>
-                </div>
-                <label className="login-remember"><input type="checkbox" checked={remember} onChange={() => setRemember(r => !r)} /><span>Recordarme</span></label>
-                <button type="submit" disabled={isLoading} className="login-submit">
-                  {isLoading ? <><Loader2 size={18} className="login-spinner" /><span>Iniciando sesión…</span></> : <>Iniciar sesión <ArrowRight size={18} /></>}
-                </button>
+
+                <label className="inline-flex items-center gap-2.5 text-sm font-semibold text-ink-2 cursor-pointer select-none min-h-11">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={() => setRemember(r => !r)}
+                    className="w-4 h-4 rounded border-line accent-violet-600"
+                  />
+                  <span>Recordarme</span>
+                </label>
+
+                <Btn type="submit" size="lg" disabled={isLoading} className="w-full">
+                  {isLoading ? (
+                    <><Loader2 size={18} className="animate-spin" /><span>Iniciando sesión…</span></>
+                  ) : (
+                    <>Iniciar sesión <ArrowRight size={18} /></>
+                  )}
+                </Btn>
               </form>
             )}
 
             {!mfaTicket && (
-              <p className="login-first-access">¿Es tu primer acceso? Revisa tu correo para crear tu contraseña. <Link className="underline font-bold" to="/crear-contrasena">Solicitar enlace</Link></p>
+              <div className="mt-5 space-y-1.5 text-xs sm:text-sm text-ink-2 font-medium text-center">
+                <p>
+                  ¿Aún no tienes contraseña?{" "}
+                  <Link className="underline font-bold text-violet-600 hover:text-violet-700" to="/crear-contrasena">
+                    Pedir enlace de activación
+                  </Link>
+                </p>
+                <p>
+                  ¿No llegó el correo?{" "}
+                  <a
+                    className="underline font-bold text-violet-600 hover:text-violet-700"
+                    href={getAshaKidsWhatsAppUrl("Hola AshaKids, no recibí el correo con mi enlace de activación.")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Escríbenos por WhatsApp
+                  </a>
+                </p>
+              </div>
             )}
           </section>
         </div>

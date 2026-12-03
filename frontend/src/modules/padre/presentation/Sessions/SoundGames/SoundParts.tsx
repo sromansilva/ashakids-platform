@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type PointerEventHandler, type ReactNode } from 'react';
-import { Check, CircleCheck, Hand, RotateCcw, Sparkles, Star, Volume2, X } from 'lucide-react';
+import { Check, CircleCheck, Hand, RotateCcw, Volume2, X } from 'lucide-react';
+import { WorldCelebration } from '../shared/WorldJourney';
 import type { SoundAnimal } from './soundContent';
 
 export function SoundGamePicture({ src, title }: { src: string; title: string }) {
@@ -42,18 +43,24 @@ export function SoundFeedback({ message, tone = 'neutral' }: { message: string; 
 }
 export function SoundProgress({ value, total, label }: { value: number; total: number; label: string }) {
   return <div className="sound-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={value}>
-    <span>{label}</span><span className="sound-progress-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < value ? 'is-done' : ''}>{i < value ? <Check size={14}/> : i + 1}</span>)}</span><span>{value}/{total}</span>
+    <span>{label}</span><span className="sound-progress-dots" aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={i < value ? 'is-done' : ''}>{i < value ? <Check size={14}/> : i + 1}</span>)}</span><span className="font-display font-semibold">{value}/{total}</span>
   </div>;
 }
-export function SoundCelebration({ title, children, repeat, next, nextLabel = 'Elegir otro juego', onComplete }: {
+export function SoundCelebration({ title, children, repeat, next, nextLabel = 'Volver a los juegos', onComplete }: {
   title: string; children: ReactNode; repeat: () => void; next: () => void; nextLabel?: string; onComplete?: () => void;
 }) {
   useEffect(() => { onComplete?.(); }, [onComplete]);
-  return <section className="sound-celebration" aria-label="Actividad completada">
-    <div className="sound-celebration-stars" aria-hidden="true"><Sparkles/><Star fill="currentColor" size={58}/><Sparkles/></div>
-    <h3 tabIndex={-1} ref={node => node?.focus()}>{title}</h3><p>{children}</p>
-    <div className="sound-actions"><button type="button" className="sound-button is-secondary" onClick={repeat}><RotateCcw size={20}/> Otra vez</button><button type="button" className="sound-button" onClick={next}>{nextLabel}</button></div>
-  </section>;
+  return <WorldCelebration
+    title={title}
+    subtitle="¿Qué quieres hacer ahora?"
+    state="saved"
+    retry={repeat}
+    replay={repeat}
+    back={next}
+    backLabel={nextLabel}
+    showSaveNotice={false}
+    extras={<p className="text-ink-2 font-semibold text-base m-0">{children}</p>}
+  />;
 }
 export function MatchDemo() {
   return <div className="sound-match-demo"><Hand size={24} aria-hidden="true"/><span>Escucha una ficha y lleva su sonido hasta el animal. En pantalla táctil, arrástrala o toca primero la ficha y después el animal.</span></div>;

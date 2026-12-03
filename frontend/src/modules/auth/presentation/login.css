@@ -1,35 +1,32 @@
-/* ASHAKids v1: presentation scoped to login; adapted for 1920x1080 FHD escala 100%. */
+/* ASHAKids v2: presentation scoped to login. */
 .asha-login {
-  --asha-primary: #6B46FE;
-  --asha-primary-hover: #5833EA;
-  --asha-primary-dark: #5027D9;
-  --asha-teal: #0F766E;
-  --asha-orange: #F97316;
-  --asha-lavender: #EDE9FE;
-  --asha-lavender-soft: #F5F3FF;
-  --asha-bg: #F8F7FC;
-  --asha-white: #FFFFFF;
-  --asha-ink: #1C1135;
-  --asha-muted: #615274;
-  --asha-border: #E8E5F4;
-  --asha-error: #B42318;
+  --asha-primary: var(--color-violet-600);
+  --asha-primary-hover: var(--color-violet-700);
+  --asha-primary-dark: var(--color-violet-800);
+  --asha-teal: var(--color-teal-700);
+  --asha-orange: var(--color-orange-500);
+  --asha-lavender: var(--color-violet-100);
+  --asha-lavender-soft: var(--color-violet-50);
+  --asha-bg: var(--color-canvas);
+  --asha-white: var(--color-surface);
+  --asha-ink: var(--color-ink);
+  --asha-muted: var(--color-ink-2);
+  --asha-border: var(--color-line);
+  --asha-error: var(--color-danger-ink);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 18px 36px 24px;
-  font-family: Nunito, system-ui, sans-serif;
-  color: var(--asha-ink);
-  background: radial-gradient(ellipse at 15% 45%, #EFE8FD 0, transparent 55%),
-              radial-gradient(ellipse at 85% 20%, #FEE8D8 0, transparent 45%),
-              radial-gradient(ellipse at 80% 80%, #D4F4ED 0, transparent 45%),
-              var(--asha-bg);
+  font-family: var(--font-family);
+  color: var(--color-ink);
+  background: var(--color-canvas);
 }
 
 .asha-login * { box-sizing: border-box; }
-.asha-login ::selection { background: #ddd6fe; color: #2d1b69; }
-.asha-login :is(button,input):focus-visible { outline: 3px solid #6B46FE; outline-offset: 3px; }
-.asha-login button { transition: background .18s, box-shadow .2s, transform .15s; }
+.asha-login ::selection { background: var(--color-violet-200); color: var(--color-violet-900); }
+.asha-login :is(button,input):focus-visible { outline: 3px solid var(--color-violet-600); outline-offset: 3px; }
+.asha-login button { transition: background 80ms ease, box-shadow 80ms ease, transform 80ms ease; }
 .asha-login button:disabled { opacity: .6; cursor: wait; }
 
 /* Header */
@@ -37,17 +34,16 @@
   max-width: 1280px;
   width: 100%;
   margin: 0 auto;
-  height: 58px;
+  height: 62px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
   padding: 0 20px;
-  border: 1px solid rgba(124, 58, 237, 0.12);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 4px 16px rgba(28, 17, 53, 0.04);
+  border: 2px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 .asha-login .login-brand {
   display: inline-flex;
@@ -56,7 +52,7 @@
   padding: 6px 10px 6px 0;
   border: 0;
   background: transparent;
-  border-radius: 14px;
+  border-radius: 16px;
   cursor: pointer;
 }
 .asha-login .login-brand img {
@@ -66,17 +62,17 @@
 }
 .asha-login .login-wordmark {
   position: relative;
+  font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 900;
-  letter-spacing: -1.1px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 .asha-login .login-wordmark > span:first-child {
-  color: #7C3AED;
-  text-transform: uppercase;
+  color: var(--color-violet-600);
 }
 .asha-login .login-wordmark > span:nth-child(2) {
-  color: var(--asha-orange);
+  color: var(--color-orange-500);
 }
 .asha-login .login-logo-rays {
   position: absolute;
@@ -91,7 +87,7 @@
   position: absolute;
   width: 4px;
   height: 10px;
-  background: var(--asha-orange);
+  background: var(--color-orange-500);
   border-radius: 6px;
   transform: rotate(30deg);
 }
@@ -110,20 +106,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  font-size: 13.5px;
+  min-height: 44px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--asha-primary-dark);
-  padding: 0 14px;
-  border: 1px solid var(--asha-border);
-  border-radius: 12px;
-  background: #fff;
+  color: var(--color-violet-800);
+  padding: 0 16px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
 }
 .asha-login .login-home:hover {
-  color: #fff;
-  background: var(--asha-primary);
-  border-color: var(--asha-primary);
-  box-shadow: 0 4px 12px rgba(107, 70, 254, 0.2);
+  color: var(--color-surface);
+  background: var(--color-violet-600);
+  border-color: var(--color-violet-800);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+}
+.asha-login .login-home:active {
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: 0 1px 0 var(--color-violet-800);
 }
 
 /* Layout */
@@ -144,16 +145,17 @@
   justify-content: center;
 }
 .asha-login .login-welcome h2 {
+  font-family: var(--font-display);
   font-size: clamp(32px, 2.4vw, 42px);
   line-height: 1.15;
-  letter-spacing: -.03em;
-  font-weight: 900;
-  color: var(--asha-ink);
+  letter-spacing: -.02em;
+  font-weight: 700;
+  color: var(--color-ink);
 }
-.asha-login .login-welcome h2 span { color: var(--asha-primary); }
+.asha-login .login-welcome h2 span { color: var(--color-violet-600); }
 .asha-login .login-welcome-sub {
   font-size: 16px;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
   line-height: 1.5;
   margin: 10px 0 16px;
   max-width: 44ch;
@@ -172,32 +174,31 @@
   height: 104px;
   display: grid;
   place-items: center;
-  border-radius: 26px;
-  font-size: 78px;
+  border-radius: 24px;
+  font-family: var(--font-display);
+  font-size: 74px;
   line-height: 1;
-  font-weight: 900;
-  padding-bottom: 12px;
-  box-shadow: inset 0 2px 4px #ffffff8c, inset 0 -6px 14px #00000012, 0 14px 24px #45247816;
+  font-weight: 700;
+  padding-bottom: 8px;
 }
-.asha-login .login-letter-h { left: 8px; top: 16px; background: linear-gradient(140deg, #fbad77, #f97316); color: #fff5ef; transform: rotate(-12deg); }
-.asha-login .login-letter-o { left: 132px; top: 6px; background: linear-gradient(140deg, #b697f5, #8050d8); color: #f8f5ff; transform: rotate(9deg); }
-.asha-login .login-letter-l { left: 38px; top: 136px; background: linear-gradient(140deg, #64c9ba, #0d9488); color: #f2fffd; transform: rotate(6deg); }
-.asha-login .login-letter-a { left: 162px; top: 122px; background: linear-gradient(140deg, #f3edff, #d4c1fa); color: #5b21b6; transform: rotate(-8deg); }
+.asha-login .login-letter-h { left: 8px; top: 16px; background: var(--color-orange-500); color: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-orange-700); transform: rotate(-12deg); }
+.asha-login .login-letter-o { left: 132px; top: 6px; background: var(--color-violet-600); color: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-violet-800); transform: rotate(9deg); }
+.asha-login .login-letter-l { left: 38px; top: 136px; background: var(--color-teal-600); color: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-teal-700); transform: rotate(6deg); }
+.asha-login .login-letter-a { left: 162px; top: 122px; background: var(--color-violet-100); color: var(--color-violet-800); border: 2px solid var(--color-line-strong); box-shadow: 0 var(--press) 0 var(--color-line-strong); transform: rotate(-8deg); }
 .asha-login .login-word-caption {
   position: absolute;
   left: 95px;
   top: 110px;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
+  background: var(--color-surface);
   padding: 8px 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   font-size: .8rem;
-  font-weight: 850;
-  box-shadow: 0 6px 18px rgba(69, 36, 120, 0.1);
-  border: 1px solid rgba(124, 58, 237, 0.1);
+  font-weight: 800;
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+  border: 2px solid var(--color-line);
   transform: rotate(-4deg);
-  color: var(--asha-ink);
+  color: var(--color-ink);
 }
 
 /* Feature bullet items */
@@ -213,15 +214,15 @@
   gap: 10px;
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
 }
 .asha-login .login-feature-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--asha-primary);
+  background: var(--color-violet-600);
   flex-shrink: 0;
-  box-shadow: 0 0 0 3px var(--asha-lavender);
+  box-shadow: 0 0 0 3px var(--color-violet-100);
 }
 
 /* Right access / form side */
@@ -235,24 +236,24 @@
 }
 .asha-login .login-form-panel {
   padding: 32px 38px;
-  border: 1px solid rgba(124, 58, 237, 0.14);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 14px 36px rgba(28, 17, 53, 0.07), inset 0 1px 0 #fff;
+  border: 2px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 .asha-login .login-form-panel h1 {
+  font-family: var(--font-display);
   font-size: 29px;
   line-height: 1.2;
-  font-weight: 900;
-  letter-spacing: -.025em;
-  color: var(--asha-ink);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--color-ink);
 }
 .asha-login .login-description {
   margin: 6px 0 20px;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
 }
 
 .asha-login .login-form {
@@ -264,7 +265,7 @@
 .asha-login .login-field-heading > label {
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--asha-ink);
+  color: var(--color-ink);
   display: block;
 }
 .asha-login .login-field-heading {
@@ -275,14 +276,14 @@
   margin-bottom: 4px;
 }
 .asha-login .login-forgot {
-  color: var(--asha-primary);
+  color: var(--color-violet-600);
   font-size: 13px;
   font-weight: 700;
 }
 .asha-login .login-forgot:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: var(--asha-primary-hover);
+  color: var(--color-violet-700);
 }
 
 /* Inputs */
@@ -292,18 +293,18 @@
   height: 48px;
   padding-left: 14px;
   gap: 10px;
-  border: 1.5px solid var(--asha-border);
-  background: #FAFAFD;
-  border-radius: 12px;
-  transition: border-color .18s, box-shadow .18s, background .18s;
+  border: 2px solid var(--color-line);
+  background: var(--color-surface-2);
+  border-radius: 16px;
+  transition: border-color .16s, box-shadow .16s, background .16s;
 }
 .asha-login .login-input-wrap:focus-within {
-  border-color: var(--asha-primary);
-  background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(107, 70, 254, 0.12);
+  border-color: var(--color-violet-600);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-violet-100);
 }
 .asha-login .login-input-wrap > svg {
-  color: #756585;
+  color: var(--color-ink-3);
   flex-shrink: 0;
 }
 .asha-login .login-input-wrap input {
@@ -311,15 +312,15 @@
   min-width: 0;
   height: 100%;
   background: transparent;
-  color: var(--asha-ink);
-  caret-color: var(--asha-primary);
+  color: var(--color-ink);
+  caret-color: var(--color-violet-600);
   font-size: 14.5px;
   font-weight: 600;
   padding: 0 10px 0 0;
   outline: none;
   border: 0;
 }
-.asha-login .login-input-wrap input::placeholder { color: #8F84A6; }
+.asha-login .login-input-wrap input::placeholder { color: var(--color-ink-4); }
 .asha-login .login-input-wrap input:focus-visible { outline: none; }
 .asha-login .login-password-toggle {
   width: 40px;
@@ -327,18 +328,18 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  color: #756585;
+  border-radius: 12px;
+  color: var(--color-ink-3);
   margin-right: 4px;
 }
-.asha-login .login-password-toggle:hover { color: var(--asha-primary); background: var(--asha-lavender-soft); }
+.asha-login .login-password-toggle:hover { color: var(--color-violet-600); background: var(--color-violet-50); }
 
 .asha-login .login-remember {
   display: flex;
   gap: 8px;
   align-items: center;
   min-height: 28px;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -347,7 +348,7 @@
 .asha-login .login-remember input {
   width: 17px;
   height: 17px;
-  accent-color: var(--asha-primary);
+  accent-color: var(--color-violet-600);
   border-radius: 4px;
 }
 
@@ -356,30 +357,29 @@
   justify-content: center;
   align-items: center;
   gap: 10px;
-  height: 50px;
-  min-height: 50px;
-  border-radius: 12px;
-  background: var(--asha-primary);
-  color: white;
+  height: 48px;
+  min-height: 48px;
+  border-radius: 16px;
+  background: var(--color-violet-600);
+  color: var(--color-surface);
   padding: 0 20px;
   font-size: 15px;
   font-weight: 800;
-  box-shadow: 0 4px 14px rgba(107, 70, 254, 0.25);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
   margin-top: 4px;
   border: 0;
   cursor: pointer;
 }
 .asha-login .login-submit:hover:not(:disabled) {
-  background: var(--asha-primary-hover);
-  box-shadow: 0 6px 18px rgba(107, 70, 254, 0.32);
-  transform: translateY(-1px);
+  background: var(--color-violet-700);
 }
 .asha-login .login-submit:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: 0 1px 0 var(--color-violet-800);
 }
 .asha-login .login-submit:disabled {
-  background: #E4DCF5;
-  color: #7C6D98;
+  background: var(--color-violet-100);
+  color: var(--color-ink-3);
   opacity: 1;
   box-shadow: none;
   cursor: not-allowed;
@@ -390,11 +390,11 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  background: #FFF1F2;
-  color: var(--asha-error);
-  border: 1px solid #F8C6C8;
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+  border: 2px solid var(--color-danger);
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   margin-bottom: 16px;
   font-size: 13.5px;
   line-height: 1.5;
@@ -405,17 +405,17 @@
   margin-top: 16px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
   text-align: center;
 }
 .asha-login .login-first-access a {
-  color: var(--asha-primary);
+  color: var(--color-violet-600);
   font-weight: 800;
   margin-left: 4px;
 }
 .asha-login .login-first-access a:hover {
   text-decoration: underline;
-  color: var(--asha-primary-hover);
+  color: var(--color-violet-700);
 }
 
 .asha-login .login-spinner { animation: login-spin 1s linear infinite; }
@@ -441,4 +441,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .asha-login *, .asha-login *::before, .asha-login *::after { animation: none !important; transition: none !important; }
+  .asha-login .login-home:active,
+  .asha-login .login-submit:active:not(:disabled) { transform: none; }
 }

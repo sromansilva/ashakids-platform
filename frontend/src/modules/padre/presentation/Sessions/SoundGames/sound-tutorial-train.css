@@ -1,6 +1,6 @@
 .sound-tutorial-screen[data-game-id='sequence'] {
-  --train-purple: #460d83;
-  color: var(--train-purple);
+  --train-purple: var(--color-ink);
+  color: var(--color-ink);
   overflow: auto;
   padding: 8px 0 18px;
 }
@@ -41,11 +41,11 @@
   width: min(51vw, 800px);
   margin: 7px auto 0;
   padding: 5px clamp(7px, 1.1vw, 20px);
-  border: 2px solid #fff69b;
-  border-bottom: 6px solid #e09702;
+  border: 2px solid var(--color-line-strong);
+  border-bottom: 2px solid var(--color-line-strong);
   border-radius: 999px;
-  background: linear-gradient(#fff77a, #ffc400);
-  box-shadow: 0 5px 9px #47145a50;
+  background: var(--color-violet-50);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
   font-weight: 1000;
 }
 
@@ -53,18 +53,18 @@
 .train-tutorial-progress > strong {
   justify-self: start;
   padding: 4px 12px;
-  border: 2px solid white;
+  border: 2px solid var(--color-line-strong);
   border-radius: 999px;
-  background: linear-gradient(#ae47f5, #6700ca);
-  color: white;
+  background: var(--color-violet-50);
+  color: var(--color-violet-800);
   font-size: clamp(11px, 1.1vw, 19px);
   text-align: center;
 }
 
 .train-tutorial-progress > strong { justify-self: end; min-width: 3em; font-size: clamp(14px, 1.4vw, 23px); }
 .train-tutorial-progress > div { display: flex; justify-content: center; gap: clamp(4px, 1vw, 18px); }
-.train-tutorial-progress svg { width: clamp(20px, 2.6vw, 43px); height: auto; color: white; fill: #fff1ac; filter: drop-shadow(0 2px 1px #b96f1d); }
-.train-tutorial-progress svg[data-filled='true'] { fill: #ffaf00; }
+.train-tutorial-progress svg { width: clamp(20px, 2.6vw, 43px); height: auto; color: var(--color-orange-500); fill: var(--color-orange-500); filter: none; }
+.train-tutorial-progress svg[data-filled='true'] { fill: var(--color-orange-500); }
 
 [data-game-id='sequence'] .sound-tutorial-board {
   flex: none;
@@ -72,10 +72,10 @@
   max-height: none;
   margin-top: clamp(24px, 3.35vh, 33px);
   padding: clamp(31px, 5vh, 48px) clamp(12px, 3.1vw, 54px) 25px;
-  border-color: #fcf7ff;
-  border-bottom-color: #b684ed;
-  background: #f8f0fff7;
-  box-shadow: inset 0 0 0 4px #d4adfa, 0 8px 0 #9958d3, 0 14px 25px #53258042;
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
 }
 
 [data-game-id='sequence'] .sound-tutorial-steps {
@@ -89,25 +89,25 @@
   overflow: visible;
   min-height: 0;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  border: 2px solid white;
+  border: 2px solid var(--color-line);
   border-bottom: 5px solid var(--card-edge);
-  background: var(--card-pastel);
-  box-shadow: inset 0 2px 0 white, 0 5px 8px #4b247437;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
 }
 
-[data-game-id='sequence'] .sound-tutorial-step:nth-child(1) { --card-edge: #ffc100; --card-pastel: linear-gradient(#fff4ab, #ffe273); }
-[data-game-id='sequence'] .sound-tutorial-step:nth-child(2) { --card-edge: #c695ed; --card-pastel: linear-gradient(#f8efff, #e5c7f9); }
-[data-game-id='sequence'] .sound-tutorial-step:nth-child(3) { --card-edge: #e98acf; --card-pastel: linear-gradient(#ffe0f6, #ffc2ea); }
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(1) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(2) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(3) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
 [data-game-id='sequence'] .sound-tutorial-step > strong { font-size: clamp(13px, 1.65vw, 27px); padding-left: 16%; }
 [data-game-id='sequence'] .sound-tutorial-step-number {
   width: clamp(30px, 4.25vw, 69px);
   height: clamp(30px, 4.25vw, 69px);
-  border: 3px solid white;
+  border: 2px solid var(--color-line-strong);
   border-radius: 39% 48% 39% 48%;
-  background: linear-gradient(#bd53ff, #6900bf);
-  color: white;
+  background: var(--color-violet-50);
+  color: var(--color-violet-800);
   font-size: clamp(17px, 2.5vw, 41px);
-  box-shadow: 0 3px 2px #54237999;
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
   transform: rotate(-5deg);
 }
 
@@ -134,15 +134,15 @@
   overflow: visible;
   margin: clamp(10px, 1.65vh, 17px) 0 0;
   padding: 6px 0 11px;
-  border: 2px solid #e4cdf9;
+  border: 2px solid var(--color-line);
   border-radius: clamp(22px, 3vw, 46px);
-  background: linear-gradient(145deg, #f6e9ff, #ecd8fa);
+  background: var(--color-surface);
 }
 
 [data-game-id='sequence'] .sound-tutorial-demo { gap: 5px; min-height: 0; }
 [data-game-id='sequence'] .sound-tutorial-demo-prompt { font-size: clamp(12px, 1.05vw, 18px); font-weight: 800; text-align: center; }
 [data-game-id='sequence'] .sound-tutorial-auto-cue { font-size: clamp(13px, 1.2vw, 20px); }
-[data-game-id='sequence'] .sound-tutorial-auto-cue > span { background: linear-gradient(#fff296, #ffd330); color: #460d83; }
+[data-game-id='sequence'] .sound-tutorial-auto-cue > span { background: var(--color-violet-50); color: var(--color-violet-800); }
 [data-game-id='sequence'] .sound-tutorial-demo .sound-tutorial-listen {
   display: inline-flex;
   align-items: center;
@@ -150,12 +150,12 @@
   gap: 9px;
   min-height: clamp(40px, 5.6vh, 53px);
   padding: 4px clamp(15px, 2.5vw, 36px);
-  border: 2px solid #c390f3;
+  border: 2px solid var(--color-line-strong);
   border-bottom-width: 5px;
   border-radius: 999px;
-  background: linear-gradient(#fff, #f1e5fa);
-  box-shadow: 0 3px 4px #50198030;
-  color: #460d83;
+  background: var(--color-violet-50);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  color: var(--color-violet-800);
   font: inherit;
   font-size: clamp(13px, 1.15vw, 19px);
   font-weight: 1000;
@@ -232,7 +232,7 @@
 .train-wheel { position: absolute; bottom: 0; left: 13%; width: min(25%, 26px); aspect-ratio: 1; border: 2px solid #2947af; border-radius: 50%; background: radial-gradient(circle, #fff578 20%, #ffad10 23% 46%, #687dff 48% 64%, #3b3cbd 66%); box-shadow: 0 2px 2px #31125063; }
 .train-wheel:last-child { right: 13%; left: auto; }
 
-.has-passenger button:not(:disabled) .train-wagon-body { box-shadow: 0 0 0 3px #fff199, 0 0 14px 5px #ffd64599; }
+.has-passenger button:not(:disabled) .train-wagon-body { box-shadow: 0 0 0 3px var(--color-orange-200), 0 0 14px 5px color-mix(in srgb, var(--color-orange-500) 60%, transparent); }
 .has-passenger button:not(:disabled):hover .train-wagon-body { filter: brightness(1.15); }
 .train-engine.is-sounding img,
 .train-practice-wagons .is-sounding .train-wagon { animation: train-bob .55s ease-in-out infinite alternate; }
@@ -240,7 +240,7 @@
 .train-celebration { position: absolute; top: 1%; right: 5%; color: #ffbd0a; filter: drop-shadow(0 1px white); animation: train-spark .65s ease-out both; }
 .train-passengers { display: flex; justify-content: center; gap: clamp(4px, 1vw, 16px); margin: 5px 0 1px; }
 .train-passengers button { display: grid; justify-items: center; padding: 2px 7px 4px; border: 2px solid transparent; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: clamp(11px, 1vw, 15px); font-weight: 900; cursor: grab; touch-action: none; }
-.train-passengers button[aria-pressed='true'] { border-color: #b476f4; background: #fff8; }
+.train-passengers button[aria-pressed='true'] { border-color: var(--color-line-strong); background: var(--color-surface); }
 .train-passengers button[data-seated] { visibility: hidden; }
 .train-passengers button[data-dragged] img { opacity: .25; }
 .train-passengers img { width: clamp(42px, 5vw, 66px); height: clamp(37px, 6vh, 55px); object-fit: contain; pointer-events: none; }
@@ -276,14 +276,20 @@
   align-items: center;
   gap: 6px;
   padding-right: 12px;
-  border: 1px solid #cba5f3;
+  border: 1px solid var(--color-line-strong);
   border-radius: 999px;
-  background: #fff9;
+  background: var(--color-violet-50);
   font-weight: 1000;
 }
 
 [data-game-id='sequence'] .sound-tutorial-auto-cue > span {
   padding: 3px 12px;
-  border: 1px solid #f2bd19;
+  border: 1px solid var(--color-line-strong);
   border-radius: inherit;
 }
+
+[data-game-id='sequence'] .sound-tutorial-listen:active:not(:disabled), [data-game-id='sequence'] .sound-tutorial-answer:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+@media (prefers-reduced-motion: reduce) { [data-game-id='sequence'] button:active { transform: none; } }
+
+.sound-tutorial-screen .sound-tutorial-start:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+@media (prefers-reduced-motion: reduce) { .sound-tutorial-screen .sound-tutorial-start:active { transform: none; } }

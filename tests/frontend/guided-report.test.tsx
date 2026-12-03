@@ -62,7 +62,7 @@ it('inserts personalized templates on demand, blocks incomplete text and saves c
   const observations = await screen.findByLabelText('Observaciones iniciales');
   expect(observations).toHaveValue('');
   expect(observations).toHaveAttribute('placeholder',expect.stringContaining(patientName));
-  expect(screen.getByText('Nivel de autosuficiencia')).toBeInTheDocument();
+  expect(screen.getByText('Nivel de apoyo (1–5)')).toBeInTheDocument();
   const radios = screen.getAllByRole('radio');
   expect(radios).toHaveLength(5);
   expect(radios.every(input => !(input as HTMLInputElement).checked)).toBe(true);
@@ -93,7 +93,7 @@ it('inserts personalized templates on demand, blocks incomplete text and saves c
     expect(screen.getByRole('radio',{name})).toBeChecked();
     expect(screen.getAllByRole('radio').filter(input=>(input as HTMLInputElement).checked)).toHaveLength(1);
   }
-  expect(screen.getByText('Logró realizar la actividad por sí solo, sin necesitar ayuda.')).toBeInTheDocument();
+  expect(screen.getByText('5 (Sin ayuda): Logró realizar la actividad por sí solo, sin necesitar ayuda.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Guardar reporte'}));
   await screen.findByText('Reporte guardado en el servidor.');
   const writes=calls.mock.calls.filter(([,init])=>init?.method==='PUT');
@@ -105,7 +105,7 @@ it('preserves historical free text and its help level until the professional sel
   const calls = api(); renderRoute('/terapeuta/reportes','TERAPEUTA');
   expect(await screen.findByDisplayValue(legacy.observaciones_iniciales)).toBeInTheDocument();
   expect(screen.getByText(`Nivel guardado: ${legacy.nivel_ayuda}. Puedes conservarlo o elegir una de las cinco opciones.`)).toBeInTheDocument();
-  expect(screen.queryByRole('textbox',{name:'Nivel de autosuficiencia'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('textbox',{name:'Nivel de apoyo (1–5)'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:/Usar plantilla/})).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Objetivos trabajados'),{target:{value:'Objetivo actualizado'}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar reporte'}));

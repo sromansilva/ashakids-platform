@@ -25,12 +25,12 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
 
   const navItems = [
     { label: 'Para mi familia', icon: Users, view: 'padre' as View, path: '/padre?section=family' },
-    { label: 'Agenda y sesiones', icon: Calendar, view: 'padre/agenda' as View, path: '/padre/agenda' },
+    { label: 'Agenda y citas', icon: Calendar, view: 'padre/agenda' as View, path: '/padre/agenda' },
     { label: 'Mensajes', icon: MessageSquare, view: 'padre/mensajes' as View, path: '/padre/mensajes' },
     { label: 'Terapeutas', icon: Heart, view: 'padre/psicologos' as View, path: '/padre/psicologos' },
     { label: 'Reportes', icon: FileText, view: 'padre/reportes' as View, path: '/padre/reportes' },
-    { label: 'Gestionar familia', icon: Settings, view: 'padre/config' as View, path: '/padre/config' },
-    { label: 'Incidencias', icon: AlertTriangle, view: 'padre/incidencias' as View, path: '/padre/incidencias' },
+    { label: 'Configuración', icon: Settings, view: 'padre/config' as View, path: '/padre/config' },
+    { label: 'Mis incidencias', icon: AlertTriangle, view: 'padre/incidencias' as View, path: '/padre/incidencias' },
   ];
 
   const isActive = (item: typeof navItems[number]) => {
@@ -41,12 +41,12 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
   };
 
   return (
-    <aside className="family-role-sidebar hidden md:flex h-full min-h-0 sticky top-0 border-r border-[#E8E5F4] flex-col bg-white flex-shrink-0 z-30" aria-label="Navegación familiar">
+    <aside data-portal="familia" className="family-role-sidebar hidden md:flex h-full min-h-0 sticky top-0 border-r border-line flex-col bg-white flex-shrink-0 z-30" aria-label="Navegación familiar">
       {/* Brand Header */}
       <div className="family-sidebar-brand flex items-center gap-2.5 px-6 py-5 shrink-0">
         <Isotipo size={34} />
-        <span className="font-black text-[#1C1135] text-xl tracking-tight">AshaKids</span>
-        <span className="text-xs font-bold text-[#8C82A8] border-l border-[#E8E5F4] pl-2.5">Centro Familiar</span>
+        <span className="font-display font-semibold text-ink text-xl tracking-tight">AshaKids</span>
+        <span className="text-xs font-bold text-ink-3 border-l border-line pl-2.5">Centro Familiar</span>
       </div>
 
       {/* Child Selector Pill */}
@@ -56,22 +56,22 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
             type="button"
             onClick={() => setOpen(!open)}
             aria-label={`Perfil de ${patient.nombres_paciente}. Cambiar hijo`}
-            className="w-full flex items-center justify-between gap-2.5 bg-[#FFF7EE] hover:bg-[#FFEED8] border border-[#FFDFC0] rounded-full px-3.5 py-1.5 transition-colors shadow-xs"
+            className="w-full flex items-center justify-between gap-2.5 bg-violet-50 hover:bg-violet-100 border-2 border-violet-200 rounded-2xl px-3.5 py-2 transition-colors shadow-[0_3px_0_var(--color-violet-200)]"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src={getPacienteAvatarImage(patient.avatar_nombre)}
                 alt=""
-                className="w-7 h-7 rounded-full object-cover bg-orange-100 p-0.5 shrink-0"
+                className="w-7 h-7 rounded-full object-cover bg-violet-100 p-0.5 shrink-0"
               />
-              <span className="font-extrabold text-sm text-[#1C1135] truncate">{patient.nombres_paciente}</span>
+              <span className="font-extrabold text-sm text-ink truncate">{patient.nombres_paciente}</span>
             </div>
-            <ChevronDown size={15} className={`text-[#8C82A8] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+            <ChevronDown size={15} className={`text-ink-3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
 
           {open && (
-            <div className="absolute left-5 right-5 top-full mt-1.5 bg-white rounded-2xl border border-[#E8E5F4] py-1.5 z-50 shadow-xl">
-              <p className="px-3.5 py-1 text-[10px] font-bold text-[#8C82A8] uppercase tracking-wider">Perfiles de la familia</p>
+            <div className="absolute left-5 right-5 top-full mt-1.5 bg-white rounded-2xl border-2 border-line py-1.5 z-50 shadow-[0_4px_0_var(--color-line)]">
+              <p className="px-3.5 py-1 text-[10px] font-bold text-ink-3 tracking-wider">Perfiles de la familia</p>
               {children.map((child) => (
                 <button
                   key={child.id_paciente}
@@ -86,9 +86,9 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <img src={getPacienteAvatarImage(child.avatar_nombre)} alt="" className="w-6 h-6 rounded-full shrink-0" />
-                    <span className="text-xs text-[#1C1135] truncate">{child.nombres_paciente} {child.apellidos_paciente}</span>
+                    <span className="text-xs text-ink truncate">{child.nombres_paciente} {child.apellidos_paciente}</span>
                   </div>
-                  {child.id_paciente === patient.id_paciente && <Check size={14} className="text-[#6B46FE] shrink-0" />}
+                  {child.id_paciente === patient.id_paciente && <Check size={14} className="text-violet-600 shrink-0" />}
                 </button>
               ))}
             </div>
@@ -115,13 +115,13 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
                   go(item.view);
                 }
               }}
-              className={`family-sub-nav-btn relative flex items-center justify-center rounded-2xl text-sm font-bold w-full text-left active:scale-[.98] ${
+              className={`family-sub-nav-btn relative flex items-center justify-center rounded-2xl text-sm font-bold w-full text-left ${
                 active
-                  ? 'family-sub-nav-btn--active bg-[#F3EFFE] text-[#6B46FE]'
-                  : 'text-[#5C5378] hover:bg-violet-50 hover:text-[#6B46FE]'
+                  ? 'family-sub-nav-btn--active bg-violet-100 text-violet-800 shadow-[0_3px_0_var(--color-line-strong)]'
+                  : 'text-ink-2 hover:bg-violet-50 hover:text-violet-700'
               }`}
             >
-              <Icon size={22} strokeWidth={active ? 2.25 : 1.9} className={`family-nav-icon shrink-0 ${active ? 'text-[#6B46FE]' : 'text-[#7C6F9A]'}`} />
+              <Icon size={22} strokeWidth={active ? 2.25 : 1.9} className={`family-nav-icon shrink-0 ${active ? 'text-violet-800' : 'text-ink-3'}`} />
               <span className="family-sidebar-label">{item.label}</span>
             </button>
           );

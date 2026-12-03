@@ -1,5 +1,8 @@
 import React from "react";
 import { AudioLines, Search, ShieldCheck, ShieldOff, Users, UserX } from "lucide-react";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import type { TabRole } from "./AdminCuentas";
 
 interface AdminCuentasStatsProps {
@@ -30,71 +33,67 @@ export const AdminCuentasStats: React.FC<AdminCuentasStatsProps> = ({
   return (
     <>
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: "Familias", value: famCount, icon: Users, bg: "bg-[#F3E8FF]", color: "text-[#6B46FE]" },
-          { label: "Terapeutas", value: terCount, icon: AudioLines, bg: "bg-[#E6FFFA]", color: "text-[#00A389]" },
-          { label: "Total activas", value: activasCount, icon: ShieldCheck, bg: "bg-[#FFF4E5]", color: "text-[#FF8A00]" },
-          { label: "Suspendidas", value: suspCount, icon: ShieldOff, bg: "bg-[#FEE2E2]", color: "text-[#EF4444]" },
+          { label: "Familias", value: famCount, icon: Users, tone: "violet" as const, iconClass: "bg-violet-100 text-violet-600", valClass: "text-violet-800" },
+          { label: "Terapeutas", value: terCount, icon: AudioLines, tone: "teal" as const, iconClass: "bg-teal-100 text-teal-700", valClass: "text-teal-800" },
+          { label: "Total activas", value: activasCount, icon: ShieldCheck, tone: "orange" as const, iconClass: "bg-orange-100 text-orange-600", valClass: "text-orange-800" },
+          { label: "Suspendidas", value: suspCount, icon: ShieldOff, tone: "plain" as const, iconClass: "bg-danger-soft text-danger-ink", valClass: "text-ink" },
         ].map((s) => (
-          <div
-            key={s.label}
-            className="rounded-2xl p-5 flex items-center gap-4 border border-[#E8E5F4] bg-white shadow-sm"
-          >
-            <div className={`w-12 h-12 rounded-2xl ${s.bg} ${s.color} flex items-center justify-center shrink-0`}>
-              <s.icon size={22} />
+          <Crd key={s.label} tone={s.tone} className="p-3.5 sm:p-4 flex items-center gap-3.5">
+            <div className={`w-10 h-10 rounded-2xl ${s.iconClass} flex items-center justify-center shrink-0`}>
+              <s.icon size={20} />
             </div>
-            <div>
-              <p className="text-3xl font-black text-[#1C1135] leading-none mb-1 tabular-nums">
+            <div className="min-w-0">
+              <p className={`font-display text-2xl font-semibold leading-none mb-0.5 tabular-nums ${s.valClass}`}>
                 {s.value}
               </p>
-              <p className="text-xs font-bold text-[#615274]">{s.label}</p>
+              <p className="text-xs font-bold text-ink-2 truncate">{s.label}</p>
             </div>
-          </div>
+          </Crd>
         ))}
       </div>
 
       {/* Tabs + Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6">
-        <div className="inline-flex flex-wrap rounded-2xl border border-[#E8E5F4] bg-white p-1 gap-1 shadow-sm shrink-0">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+        <div className="inline-flex flex-wrap rounded-2xl border-2 border-line bg-surface p-1 gap-1 shrink-0">
           {(["PADRE", "TERAPEUTA", "SOPORTE_TECNICO"] as TabRole[]).map((t) => (
             <button
               key={t}
               onClick={() => onTabChange(t)}
-              className={`px-6 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
+              className={`min-h-11 px-4 py-2 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
                 tab === t
-                  ? "bg-[#6B46FE] text-white shadow-md shadow-violet-200"
-                  : "text-[#615274] hover:bg-violet-50 hover:text-[#6B46FE]"
+                  ? "bg-violet-600 text-white asha-press asha-press-violet"
+                  : "text-ink-2 hover:bg-violet-50 hover:text-violet-700"
               }`}
             >
-              {t === "PADRE" ? "Familias / Padres" : t === 'SOPORTE_TECNICO' ? 'Soporte Técnico' : "Terapeutas"}
+              {t === "PADRE" ? "Familias" : t === 'SOPORTE_TECNICO' ? 'Soporte Técnico' : "Terapeutas"}
             </button>
           ))}
         </div>
-        <div className="flex-1 flex items-center gap-3 bg-white border border-[#E8E5F4] rounded-2xl px-4 py-2.5 shadow-sm">
-          <Search size={18} className="text-[#8C82A8] shrink-0" />
+        <div className="flex-1 flex items-center gap-3 bg-surface border-2 border-line rounded-2xl px-4 min-h-11 focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-100 transition-all">
+          <Search size={17} className="text-ink-4 shrink-0" />
           <input
             aria-label="Buscar cuentas"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar por código (ej. p00001), nombre o email..."
-            className="flex-1 bg-transparent text-sm font-medium text-[#1C1135] placeholder-[#8C82A8] outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-ink-4 outline-none py-2"
           />
         </div>
         {onOpenSolicitudesBaja && (
-          <button
+          <Btn
             type="button"
+            variant="outline"
             onClick={onOpenSolicitudesBaja}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border border-[#E8E5F4] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-sm font-extrabold text-[#1C1135] hover:text-[#DC2626] shadow-sm transition-colors shrink-0 cursor-pointer"
+            className="hover:bg-danger-soft hover:border-danger/30 hover:text-danger-ink shrink-0"
           >
             <UserX size={16} aria-hidden="true" />
-            <span>Solicitudes de baja</span>
+            <span>Bajas pendientes</span>
             {solicitudesBajaCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs font-black bg-[#FEE2E2] text-[#DC2626]">
-                {solicitudesBajaCount}
-              </span>
+              <Bdg color="red">{solicitudesBajaCount}</Bdg>
             )}
-          </button>
+          </Btn>
         )}
       </div>
     </>

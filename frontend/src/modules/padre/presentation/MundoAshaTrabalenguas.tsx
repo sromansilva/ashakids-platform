@@ -41,7 +41,7 @@ export function MundoAshaTrabalenguas({ go }: { go: (v: View) => void }) {
         <div className="flex items-center gap-5 max-w-5xl mx-auto">
           <span className="text-7xl">🗣️</span>
           <div>
-            <p className="text-xs font-black text-teal-300 uppercase tracking-widest mb-1">Actividad adicional</p>
+            <p className="text-xs font-bold text-teal-100 mb-1">Actividad adicional</p>
             <h1 className="text-3xl font-black text-white">Trabalenguas</h1>
             <p className="text-teal-100 text-sm font-medium mt-1">Entrena tu pronunciación jugando</p>
           </div>

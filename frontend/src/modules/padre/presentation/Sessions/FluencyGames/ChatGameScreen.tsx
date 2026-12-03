@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Hand, Heart, Music2, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { voiceKey } from '../gameNarrator';
 import { fluencyVoiceFiles } from './fluencyVoiceIndex';
 import { hectorVoiceFiles } from './hectorVoiceIndex';
@@ -107,7 +108,7 @@ export function ChatGameScreen({ speech, onBack, onFinish }: { speech: ReturnTyp
     <nav className="chat-game-nav" aria-label="Navegación del mundo">
       <button type="button" onClick={() => { stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <img className="chat-game-sign" src="/illustrations/fluency-menu/chat-world-sign.png" alt="Mundo de Fluidez" />
-      <button type="button" onClick={listen}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button type="button" onClick={listen}><Volume2/> Escuchar instrucción</button>
     </nav>
     <header className="chat-game-hero"><img src="/illustrations/fluency-menu/chat-title-bubbles.png" alt=""/><div><h1>Burbujas que conversan</h1><p>Escucha y elige qué decir después.</p></div><Sparkles aria-hidden="true"/></header>
     <section className="chat-game-stage" aria-label="Conversación">

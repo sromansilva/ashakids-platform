@@ -3,10 +3,12 @@ import { ChevronDown, Mic, Save } from 'lucide-react';
 import { useRemote, useWrite } from '@/shared/application/hooks/useRemoteData';
 import { sessionsService } from '@/modules/clinica/infrastructure/clinicalService';
 import type { Report, ReportData } from '@/modules/clinica/domain/clinical';
+import { Btn } from './Btn';
 import { RemoteFeedback } from './RemoteFeedback';
 import { ReportHelpLevel } from './ReportHelpLevel';
 import { TherapistVoiceAIWidget } from './TherapistVoiceAIWidget';
 import { helpLevels, incompleteTemplateFields, reportTemplates, type NarrativeField } from './reportFormGuidance';
+import type { ReviewedArticulationResult } from '@/shared/application/articulationReportEntries';
 import { appendArticulationResultToObservations, parseArticulationHistory } from '@/shared/application/articulationReportEntries';
 
 export const REPORT_AUTOSAVE_DELAY_MS = 20_000;
@@ -14,7 +16,7 @@ export const REPORT_AUTOSAVE_DELAY_MS = 20_000;
 export const reportLabels = {
   observaciones_iniciales: 'Observaciones iniciales',
   objetivos_trabajados: 'Objetivos trabajados',
-  nivel_ayuda: 'Nivel de autosuficiencia',
+  nivel_ayuda: 'Nivel de apoyo (1–5)',
   proximos_pasos: 'Próximos pasos',
 } as const;
 
@@ -32,6 +34,8 @@ export function ClinicalReportEditor({
   patientId,
   sessionType = 'INTRODUCTORIA',
   twoColumns = false,
+  hidePhoneticWidget = false,
+  externalPhoneticResult = null,
   downloadAction,
   planAction,
   onSaved,
@@ -42,6 +46,8 @@ export function ClinicalReportEditor({
   patientId?: number;
   sessionType?: 'INTRODUCTORIA' | 'TERAPIA';
   twoColumns?: boolean;
+  hidePhoneticWidget?: boolean;
+  externalPhoneticResult?: { seq: number; result: ReviewedArticulationResult } | null;
   downloadAction?: ReactNode;
   planAction?: ReactNode;
   onSaved?: () => void;
@@ -62,7 +68,24 @@ export function ClinicalReportEditor({
   const editRevision = useRef(0);
   const submittedRevision = useRef(0);
   const lastAutoSaveAttempt = useRef(0);
+  const lastAppliedPhoneticSeq = useRef(0);
   const incomplete = incompleteTemplateFields(form);
+
+  useEffect(() => {
+    if (!externalPhoneticResult || externalPhoneticResult.seq <= lastAppliedPhoneticSeq.current) return;
+    lastAppliedPhoneticSeq.current = externalPhoneticResult.seq;
+    editRevision.current += 1;
+    setDirty(true);
+    setForm((current) => {
+      const nextObservations = appendArticulationResultToObservations(
+        current.observaciones_iniciales,
+        externalPhoneticResult.result,
+      );
+      return nextObservations === current.observaciones_iniciales
+        ? current
+        : { ...current, observaciones_iniciales: nextObservations };
+    });
+  }, [externalPhoneticResult]);
   const session = useRemote(['session-for-signing', id], (signal) => sessionsService.get(id, signal));
   const history = useRemote(
     ['articulation-history', id],
@@ -125,8 +148,8 @@ export function ClinicalReportEditor({
   if (session.data?.estado_sesion !== 'FINALIZADA' || session.data?.asistencia !== 'ASISTIO') signBlockers.push('La sesión debe estar finalizada y registrar asistencia para firmar');
   if (!form.observaciones_iniciales?.trim()) signBlockers.push('Completa las observaciones iniciales');
   if (!form.objetivos_trabajados?.trim()) signBlockers.push('Completa los objetivos trabajados');
-  if (!form.nivel_ayuda?.trim()) signBlockers.push('Elige el nivel de autosuficiencia');
-  else if (!hasStandardHelpLevel) signBlockers.push('Selecciona uno de los cinco niveles de autosuficiencia (el nivel histórico solo se conserva al guardar)');
+  if (!form.nivel_ayuda?.trim()) signBlockers.push('Elige el nivel de apoyo (1–5)');
+  else if (!hasStandardHelpLevel) signBlockers.push('Selecciona uno de los cinco niveles de apoyo (el nivel histórico solo se conserva al guardar)');
   if (!form.proximos_pasos?.trim()) signBlockers.push('Completa los próximos pasos');
   if (dirty || save.isPending) signBlockers.push('Espera a que se guarde el borrador');
   const blockersId = `${formId}-sign-blockers`;
@@ -146,8 +169,8 @@ export function ClinicalReportEditor({
       }}
     >
       {!twoColumns && (
-        <div className="flex flex-col gap-x-3 gap-y-1 rounded-xl border border-violet-100 bg-violet-50/60 px-4 py-3 text-sm text-[#4B4264] sm:flex-row sm:items-start">
-          <p className="shrink-0 font-extrabold text-[#1C1135]">
+        <div className="flex flex-col gap-x-3 gap-y-1 rounded-2xl border-2 border-violet-100 bg-violet-50 px-4 py-3 text-sm text-ink-2 sm:flex-row sm:items-start">
+          <p className="shrink-0 font-extrabold text-ink">
             {sessionType === 'INTRODUCTORIA' ? 'Línea base de la sesión introductoria' : 'Seguimiento de objetivos'}
           </p>
           <p className="text-xs leading-relaxed">
@@ -159,18 +182,18 @@ export function ClinicalReportEditor({
       )}
 
       {sessionType === 'TERAPIA' && (
-        <section className="space-y-2 rounded-2xl border border-[#E8E5F4] bg-white p-4" aria-labelledby="articulation-history-title">
-          <h3 id="articulation-history-title" className="text-sm font-extrabold text-[#1C1135]">Resultados anteriores guardados</h3>
-          <p className="text-xs text-[#615274]">Este historial se consulta solo desde reportes clínicos guardados. Los intentos y medallas de los juegos educativos se muestran por separado y no se usan como progreso por objetivo.</p>
+        <section className="asha-card space-y-2 p-4" aria-labelledby="articulation-history-title">
+          <h3 id="articulation-history-title" className="font-display text-sm font-semibold text-ink">Resultados anteriores guardados</h3>
+          <p className="text-xs text-ink-2">Este historial se consulta solo desde reportes clínicos guardados. Los intentos y medallas de los juegos educativos se muestran por separado y no se usan como progreso por objetivo.</p>
           <RemoteFeedback pending={history.isPending} error={history.error} retry={() => void history.refetch()} />
           {history.isSuccess && !history.error && priorResults.length === 0 && (
-            <p className="text-xs text-[#615274]">No hay resultados revisados de articulación guardados en reportes anteriores para este paciente.</p>
+            <p className="text-xs text-ink-2">No hay resultados revisados de articulación guardados en reportes anteriores para este paciente.</p>
           )}
           {history.isSuccess && priorResults.length > 0 && (
             <ul className="space-y-2">
               {priorResults.map((entry, index) => (
-                <li key={`${entry.id_sesion}-${index}`} className="rounded-xl bg-[#F8F7FC] p-3 text-xs text-[#4B4264]">
-                  <p className="font-bold text-[#1C1135]">
+                <li key={`${entry.id_sesion}-${index}`} className="rounded-2xl bg-surface-2 p-3 text-xs text-ink-2">
+                  <p className="font-bold text-ink">
                     Sesión #{entry.id_sesion} · {new Date(entry.fecha_hora_inicio).toLocaleDateString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium' })}
                   </p>
                   <p className="mt-1">Objetivo: {entry.objetivo_articulacion} · Palabra: {entry.palabra_esperada}</p>
@@ -182,14 +205,14 @@ export function ClinicalReportEditor({
         </section>
       )}
 
-      {reportStatus !== 'FIRMADO' && <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/35 px-4 py-3 transition-colors hover:bg-violet-50">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-[#6B46FE] shadow-sm"><Mic size={17} /></span>
+      {!hidePhoneticWidget && reportStatus !== 'FIRMADO' && <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl border-2 border-violet-100 bg-violet-50/60 px-4 py-3 transition-colors hover:bg-violet-50">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-violet-600"><Mic size={17} /></span>
           <span>
-            <span className="block text-sm font-extrabold text-[#1C1135]">Evaluación fonológica opcional</span>
-            <span className="block text-xs text-[#615274]">Transcripción tentativa con consentimiento y revisión del terapeuta</span>
+            <span className="block text-sm font-extrabold text-ink">Evaluación fonológica opcional</span>
+            <span className="block text-xs text-ink-2">Transcripción tentativa con consentimiento y revisión del terapeuta</span>
           </span>
-          <ChevronDown size={17} className="ml-auto shrink-0 text-[#6B46FE] transition-transform group-open:rotate-180" />
+          <ChevronDown size={17} className="ml-auto shrink-0 text-violet-600 transition-transform group-open:rotate-180" />
         </summary>
         <div className="pt-3">
           <TherapistVoiceAIWidget
@@ -227,9 +250,9 @@ export function ClinicalReportEditor({
           const narrative = key as NarrativeField;
           const invalid = validation && incomplete.includes(narrative);
           return (
-            <div className="min-w-0 space-y-2 text-sm text-[#1C1135]" key={key}>
+            <div className="min-w-0 space-y-2 text-sm text-ink" key={key}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="font-extrabold text-sm text-[#1C1135]" htmlFor={`${formId}-${key}`}>
+                <label className="font-extrabold text-sm text-ink" htmlFor={`${formId}-${key}`}>
                   {label}
                 </label>
                 {!form[narrative]?.trim() && (
@@ -237,7 +260,7 @@ export function ClinicalReportEditor({
                     type="button"
                     disabled={save.isPending || reportStatus === 'FIRMADO'}
                     aria-label={`Usar plantilla de ${label.toLowerCase()}`}
-                    className="rounded-xl px-3 py-1 text-xs font-bold text-[#6B46FE] hover:bg-violet-50 transition-colors"
+                    className="min-h-11 rounded-2xl px-3 py-1 text-xs font-bold text-violet-600 hover:bg-violet-50 transition-colors"
                     onClick={() => useTemplate(narrative)}
                   >
                     Usar plantilla
@@ -255,12 +278,12 @@ export function ClinicalReportEditor({
                 placeholder={templates[narrative]}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? `${formId}-${key}-error` : undefined}
-                className={`w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-3.5 text-xs font-medium leading-relaxed text-[#1C1135] placeholder:text-[#9E95B7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all ${twoColumns ? 'min-h-[76px]' : 'min-h-[90px]'}`}
+                className={`w-full rounded-2xl border-2 border-line bg-surface-2 p-3.5 text-xs font-medium leading-relaxed text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all ${twoColumns ? 'min-h-[76px]' : 'min-h-[90px]'}`}
                 value={form[narrative] ?? ''}
                 onChange={(e) => update(narrative, e.target.value)}
               />
               {invalid && (
-                <p id={`${formId}-${key}-error`} className="text-xs font-bold text-red-600">
+                <p id={`${formId}-${key}-error`} className="text-xs font-bold text-danger-ink">
                   Completa o elimina los espacios entre corchetes de esta plantilla.
                 </p>
               )}
@@ -270,7 +293,7 @@ export function ClinicalReportEditor({
       </div>
 
       {validation && incomplete.length > 0 && (
-        <p role="alert" className="text-xs font-bold text-red-600">
+        <p role="alert" className="text-xs font-bold text-danger-ink">
           Completa la plantilla antes de guardar: {incomplete.map((key) => reportLabels[key]).join(', ')}.
         </p>
       )}
@@ -281,7 +304,7 @@ export function ClinicalReportEditor({
         {planAction}
         <div className="flex flex-wrap items-center justify-end gap-3">
           {reportStatus === 'FIRMADO' ? (
-            <p role="status" className="text-xs font-bold text-emerald-700">
+            <p role="status" className="text-xs font-bold text-ok-ink">
               Reporte firmado{signedAt ? ' · ' + new Date(signedAt).toLocaleString('es-PE') : ''}.
             </p>
           ) : (
@@ -291,47 +314,45 @@ export function ClinicalReportEditor({
                 disabled={sign.isPending || signBlockers.length > 0}
                 aria-describedby={signBlockers.length ? blockersId : undefined}
                 onClick={() => setConfirmingSign(true)}
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-extrabold text-emerald-800 disabled:opacity-50"
+                className="min-h-11 rounded-2xl border-2 border-ok/30 bg-ok-soft px-4 py-2.5 text-sm font-extrabold text-ok-ink disabled:opacity-50 cursor-pointer"
               >
                 {sign.isPending ? 'Firmando…' : 'Firmar y publicar reporte'}
               </button>
               {signBlockers.length > 0 && (
-                <ul id={blockersId} role="note" aria-label="Qué falta para firmar" className="w-full list-disc space-y-0.5 pl-5 text-left text-xs font-semibold text-[#615274]">
+                <ul id={blockersId} role="note" aria-label="Qué falta para firmar" className="w-full list-disc space-y-0.5 pl-5 text-left text-xs font-semibold text-ink-2">
                   {signBlockers.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               )}
               {confirmingSign && signBlockers.length === 0 && (
-                <div role="alertdialog" aria-label="Confirmar firma del reporte" className="w-full space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                  <p className="text-sm font-bold text-emerald-900">
+                <div role="alertdialog" aria-label="Confirmar firma del reporte" className="w-full space-y-3 rounded-3xl border-2 border-ok/30 bg-ok-soft p-4">
+                  <p className="text-sm font-bold text-ok-ink">
                     Firmar es irreversible: el reporte quedará publicado para la familia y ya no podrás editarlo. ¿Deseas continuar?
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" disabled={sign.isPending}
                       onClick={() => { setConfirmingSign(false); void sign.submit(undefined); }}
-                      className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50">
+                      className="min-h-11 rounded-2xl bg-ok px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer">
                       Sí, firmar y publicar
                     </button>
-                    <button type="button" onClick={() => setConfirmingSign(false)}
-                      className="rounded-xl border border-[#E8E5F4] bg-white px-4 py-2 text-xs font-bold text-[#615274]">
+                    <Btn variant="outline" size="sm" onClick={() => setConfirmingSign(false)}>
                       Cancelar
-                    </button>
+                    </Btn>
                   </div>
                 </div>
               )}
             </>
           )}
-          {save.isPending && <p role="status" className="text-xs font-bold text-[#6B46FE]">Guardando borrador automáticamente…</p>}
-          {save.isSuccess && !dirty && <p role="status" className="text-xs font-bold text-[#16A34A]">Reporte guardado en el servidor.</p>}
-          {dirty && !save.isPending && <p role="status" className="text-xs font-bold text-[#EA580C]">Cambios sin guardar. Se guardarán automáticamente tras 20 segundos sin edición.</p>}
+          {save.isPending && <p role="status" className="text-xs font-bold text-violet-600">Guardando borrador automáticamente…</p>}
+          {save.isSuccess && !dirty && <p role="status" className="text-xs font-bold text-ok-ink">Reporte guardado en el servidor.</p>}
+          {dirty && !save.isPending && <p role="status" className="text-xs font-bold text-orange-600">Cambios sin guardar. Se guardarán automáticamente tras 20 segundos sin edición.</p>}
           {downloadAction}
-          <button
+          <Btn
             type="submit"
             disabled={save.isPending || reportStatus === 'FIRMADO'}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#6B46FE] px-5 py-2.5 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#5833EA] active:scale-[.98] disabled:opacity-50 cursor-pointer"
           >
             <Save size={16} />
             {save.isPending ? 'Guardando reporte…' : 'Guardar reporte'}
-          </button>
+          </Btn>
         </div>
       </div>
     </form>

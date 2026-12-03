@@ -46,3 +46,39 @@ it('indica que el reporte ya está firmado y no pide firmarlo otra vez', async (
   expect(await screen.findByText('Sesión finalizada. El reporte ya está firmado; puedes preparar el plan.')).toBeInTheDocument();
   expect(screen.queryByText('Sesión finalizada. Completa y firma el reporte.')).not.toBeInTheDocument();
 });
+
+it('oculta Actualizar estado y muestra una sola línea amable a PADRE cuando falta el reporte', async () => {
+  const appointment = {
+    id_reserva: 1, id_paciente: 12, id_terapeuta: 1, id_tratamiento: null, tipo_cita: 'TERAPIA',
+    paciente_nombre: 'Ana', terapeuta_nombre: 'Profe', id_sesion: 9,
+    fecha_hora_inicio: '2026-11-02T17:00:00Z', fecha_hora_fin: '2026-11-02T17:40:00Z',
+    modalidad: 'VIRTUAL', localizacion: null, estado_reserva: 'COMPLETADA',
+    estado_sesion: 'FINALIZADA', fecha_creacion: '2026-11-01T12:00:00Z',
+  };
+  const session = {
+    id_sesion: 9, id_reserva: 1, cita: appointment, reporte_disponible: false,
+    fecha_hora_inicio_real: '2026-11-02T17:00:00Z', fecha_hora_fin_real: '2026-11-02T17:40:00Z',
+    asistencia: 'ASISTIO', estado_sesion: 'FINALIZADA', puede_editar: false,
+  };
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    const path = new URL(String(input)).pathname.replace('/api/v1', '');
+    if (path === '/citas/1') return reply(appointment);
+    if (path === '/sesiones/9') return reply(session);
+    return reply([]);
+  });
+  const user = { id_usuario: 2, codigo_usuario: 'p', nombres: 'Tutor', apellidos: 'Uno', rol: 'PADRE' as const, roles: ['PADRE' as const], activo: true, email: 'p@example.invalid' };
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <AuthContext.Provider value={{ user, role: 'PADRE', isAuthenticated: true, isLoading: false, login: vi.fn(), logout: vi.fn(), refreshUser: vi.fn() }}>
+          <SessionActions appointmentId={1} />
+        </AuthContext.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('Esta reunión ya terminó.')).toBeInTheDocument();
+  expect(await screen.findByText('Atención · Finalizada · Asistió')).toBeInTheDocument();
+  expect(screen.getByText('Tu terapeuta aún está preparando el reporte.')).toBeInTheDocument();
+  expect(screen.queryByText('Todavía no hay un reporte guardado para esta sesión.')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Actualizar estado' })).not.toBeInTheDocument();
+});

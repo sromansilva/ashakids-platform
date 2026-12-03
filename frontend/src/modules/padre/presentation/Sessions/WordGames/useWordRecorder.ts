@@ -7,7 +7,8 @@ import { createSpeechPauseDetector } from './speechPause';
 
 type Phase = 'ready' | 'requesting' | 'recording' | 'processing' | 'result' | 'error';
 
-export function useWordRecorder(target: string, stopSpeech: () => void, patientId: number, options?: { autoStopAfterSpeech?: boolean }) {
+export function useWordRecorder(target: string, stopSpeech: () => void, patientId: number, options?: { autoStopAfterSpeech?: boolean; fallbackHint?: string }) {
+  const fallback = options?.fallbackHint ?? 'Puedes seguir con las imágenes.';
   const [phase, setPhase] = useState<Phase>('ready');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<TranscripcionRespuesta | null>(null);
@@ -83,7 +84,7 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
     const token = generation.current;
     const current = () => alive.current && generation.current === token;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      update('error'); setMessage('Aquí no está disponible el micrófono. Puedes seguir con las imágenes.'); return;
+      update('error'); setMessage(`Aquí no está disponible el micrófono. ${fallback}`); return;
     }
     update('requesting');
     try {
@@ -160,14 +161,14 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
           const response = await voiceService.transcribe(wav, { targetPhrase: target, patientId, signal: controller.signal });
           if (!current()) return;
           if (response.estado !== 'OK' || !response.transcripcion.trim()) {
-            update('error'); setMessage('No logramos reconocer la palabra. Escúchala y vuelve a probar, o sigue con las imágenes.'); return;
+            update('error'); setMessage(`No logramos reconocer la palabra. Escúchala y vuelve a probar. ${fallback}`); return;
           }
           setResult(response); update('result');
         } catch (error) {
           if (!current()) return;
           update('error');
           const detail=error instanceof ApiError && error.data && typeof error.data==='object' && 'mensaje' in error.data && typeof error.data.mensaje==='string' ? error.data.mensaje : '';
-          setMessage(controller.signal.aborted ? 'La respuesta está tardando. Puedes volver a intentar o jugar con las imágenes.' : detail || 'No pudimos procesar la grabación. Inténtalo otra vez.');
+          setMessage(controller.signal.aborted ? `La respuesta está tardando. Puedes volver a intentar. ${fallback}` : detail || 'No pudimos procesar la grabación. Inténtalo otra vez.');
         } finally {
           if (current()) { if (timer.current) clearTimeout(timer.current); timer.current = null; request.current = null; }
         }
@@ -181,9 +182,9 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
       if (!current()) return;
       release(); update('error');
       setMessage(error instanceof DOMException && error.name === 'NotAllowedError'
-        ? 'El micrófono no tiene permiso. Puedes habilitarlo en el navegador o seguir con las imágenes.'
+        ? `El micrófono no tiene permiso. Puedes habilitarlo en el navegador. ${fallback}`
         : error instanceof Error && error.message.includes('formato') ? error.message
-          : 'No encontramos un micrófono disponible. Puedes conectarlo o seguir con las imágenes.');
+          : `No encontramos un micrófono disponible. Puedes conectarlo o continuar. ${fallback}`);
     }
   }
   return { phase, busy, message, result, recordingUrl, elapsed, levels, start, cancel, stop: () => {

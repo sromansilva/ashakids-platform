@@ -121,15 +121,15 @@ export function SoundCountGame({ audio, challenge, volume, onVolumeChange, onBac
     <div className="count-game-toolbar">
       <button type="button" className="count-game-back" onClick={() => { stop(); onBack(); }}><ArrowLeft size={20}/> Volver a los juegos</button>
       <div className="count-game-sound">
-        <button type="button" onClick={() => { if (!audio.muted) stop(); audio.toggleMuted(); }} aria-label={audio.muted ? 'Activar sonido' : 'Silenciar sonido'} aria-pressed={!audio.muted}>
-          {audio.muted ? <VolumeX size={20}/> : <Volume2 size={20}/>} <span>Sonido: {audio.muted ? 'Desactivado' : 'Activado'}</span>
+        <button type="button" onClick={() => { if (!audio.muted) stop(); audio.toggleMuted(); }} aria-label={audio.muted ? 'Sonido desactivado' : 'Sonido activado'} aria-pressed={!audio.muted}>
+          {audio.muted ? <VolumeX size={20}/> : <Volume2 size={20}/>} <span>Sonido {audio.muted ? 'desactivado' : 'activado'}</span>
         </button>
         <label>Volumen <input type="range" min="0" max="100" step="5" value={Math.round(volume * 100)} onChange={event => onVolumeChange(Number(event.currentTarget.value) / 100)} aria-label="Volumen general"/> {Math.round(volume * 100)}%</label>
       </div>
     </div>
     <header className="count-game-heading">
       <div className="count-game-plaque"><h1>Uno, dos...<br/>¡a escuchar!</h1></div>
-      <div className="count-game-instructions"><button type="button" onClick={() => { stop(); onSpeak(); }} aria-label="Repetir instrucciones" disabled={audio.muted}><Volume2 size={20}/></button><span>Escucha y cuenta cuántas veces suena el amigo.</span></div>
+      <div className="count-game-instructions"><button type="button" onClick={() => { stop(); onSpeak(); }} aria-label="Escuchar instrucción" disabled={audio.muted}><Volume2 size={20}/></button><span>Escucha y cuenta cuántas veces suena el amigo.</span></div>
     </header>
     <div className="count-game-progress" role="progressbar" aria-label="Descubrimientos del taller" aria-valuemin={0} aria-valuemax={rounds.length} aria-valuenow={progress}>
       <strong>Descubrimientos del taller</strong><span className="count-game-stars" aria-hidden="true">{rounds.map((_, index) => <Star key={index} className={index < progress ? 'is-lit' : ''} fill="currentColor"/>)}</span><b>{progress}/{rounds.length}</b>

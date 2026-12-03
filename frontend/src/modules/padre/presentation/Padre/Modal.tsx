@@ -1,15 +1,30 @@
+import { useEffect, useId } from "react";
 import { X } from "lucide-react";
 
 export function Modal({ title, onClose, children, wide = false }: {
   title: string; onClose: () => void; children: React.ReactNode; wide?: boolean;
 }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className={`relative bg-white rounded-3xl shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] ${wide ? "max-w-2xl" : "max-w-md"}`}>
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E8E5F4] flex-shrink-0">
-          <h2 className="font-extrabold text-[#1C1135] text-lg">{title}</h2>
-          <button onClick={onClose} className="p-2 rounded-xl hover:bg-[#F5F3FF] transition-colors text-[#9E95B7]"><X size={18} /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`relative asha-card w-full overflow-hidden flex flex-col max-h-[90vh] ${wide ? "max-w-2xl" : "max-w-md"}`}
+      >
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line flex-shrink-0">
+          <h2 id={titleId} className="font-display font-bold text-ink text-lg">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="min-h-11 min-w-11 grid place-items-center p-2 rounded-2xl hover:bg-violet-50 transition-colors text-ink-4 focus-visible:ring-2 focus-visible:ring-violet-300"><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="overflow-y-auto flex-1">{children}</div>
       </div>

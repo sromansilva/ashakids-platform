@@ -122,7 +122,7 @@ export function FamilyTopNav({
   }, [measureIndicator]);
 
   return (
-    <header className="ftn-header flex items-center justify-between px-6 py-3 bg-white/90 backdrop-blur-md border-b border-[#E8E5F4] shrink-0 sticky top-0 z-20" role="banner">
+    <header className="ftn-header flex items-center justify-between px-6 py-3 bg-surface/90 backdrop-blur-md border-b border-line shrink-0 sticky top-0 z-20" role="banner">
       {/* Left side: Brand + Child picker */}
       <div className="ftn-top-row flex items-center gap-4">
         <button
@@ -134,8 +134,8 @@ export function FamilyTopNav({
           className="ftn-brand-btn flex items-center gap-2.5 text-left focus:outline-hidden cursor-pointer"
         >
           <Isotipo size={34} />
-          <span className="font-black text-[#1C1135] text-xl tracking-tight hidden sm:inline">AshaKids</span>
-          <span className="ftn-brand-sub text-xs font-bold text-[#8C82A8] border-l border-[#E8E5F4] pl-2.5">Centro Familiar</span>
+          <span className="font-display font-bold text-ink text-xl tracking-tight hidden sm:inline">AshaKids</span>
+          <span className="ftn-brand-sub text-xs font-bold text-ink-3 border-l border-line pl-2.5">Centro Familiar</span>
         </button>
 
         {patient && (
@@ -155,20 +155,20 @@ export function FamilyTopNav({
                 e.preventDefault();
                 setPickerOpen(!pickerOpen);
               }}
-              className="ftn-child-summary flex items-center gap-2 bg-[#FFF7EE] hover:bg-[#FFEED8] border border-[#FFDFC0] rounded-full px-3 py-1.5 transition-colors shadow-xs list-none cursor-pointer"
+              className="ftn-child-summary flex items-center gap-2 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-full px-3 py-1.5 transition-colors list-none cursor-pointer"
             >
               <img
                 src={getPacienteAvatarImage(patient.avatar_nombre)}
                 alt=""
                 className="w-7 h-7 rounded-full object-cover bg-orange-100 p-0.5"
               />
-              <span className="ftn-child-name font-extrabold text-sm text-[#1C1135]">{patient.nombres_paciente}</span>
-              <ChevronDown size={15} className={`text-[#8C82A8] transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
+              <span className="ftn-child-name font-extrabold text-sm text-ink">{patient.nombres_paciente}</span>
+              <ChevronDown size={15} className={`text-ink-3 transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
             </summary>
 
             {pickerOpen && (
-              <div className="absolute left-0 top-full mt-1.5 bg-white rounded-2xl border border-[#E8E5F4] py-1.5 z-50 shadow-xl min-w-[200px]">
-                <p className="px-3.5 py-1 text-[10px] font-bold text-[#8C82A8] uppercase tracking-wider">Perfiles de la familia</p>
+              <div className="asha-card absolute left-0 top-full mt-1.5 py-1.5 z-50 min-w-[200px]">
+                <p className="px-3.5 py-1 text-[10px] font-bold text-ink-3 tracking-wider">Perfiles de la familia</p>
                 {children.map((child) => (
                   <button
                     key={child.id_paciente}
@@ -188,9 +188,9 @@ export function FamilyTopNav({
                   >
                     <div className="flex items-center gap-2">
                       <img src={getPacienteAvatarImage(child.avatar_nombre)} alt="" className="w-6 h-6 rounded-full" />
-                      <span className="text-xs text-[#1C1135]">{child.nombres_paciente} {child.apellidos_paciente}</span>
+                      <span className="text-xs text-ink">{child.nombres_paciente} {child.apellidos_paciente}</span>
                     </div>
-                    {child.id_paciente === patient.id_paciente && <Check size={14} className="text-[#6B46FE]" />}
+                    {child.id_paciente === patient.id_paciente && <Check size={14} className="text-violet-600" />}
                   </button>
                 ))}
               </div>
@@ -223,9 +223,9 @@ export function FamilyTopNav({
                 aria-label={`Ir a ${item.label}`}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => handleNavClick(item)}
-                className={`ftn-nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-colors duration-200 ${active ? 'ftn-nav-btn--active text-[#6B46FE]' : 'text-[#625779] hover:text-[#6B46FE]'}`}
+                className={`ftn-nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-colors duration-200 ${active ? 'ftn-nav-btn--active text-violet-600' : 'text-ink-2 hover:text-violet-600'}`}
               >
-                <Icon size={17} className={active ? 'text-[#6B46FE]' : 'text-[#8C82A8]'} />
+                <Icon size={17} className={active ? 'text-violet-600' : 'text-ink-3'} />
                 <span>{item.label}</span>
               </button>
             );
@@ -233,29 +233,29 @@ export function FamilyTopNav({
         </div>
       </nav>
 
-      {/* Right side: User Profile Badge + Salir Button */}
+      {/* Right side: User Profile Badge + Notification Bell + Salir Button */}
       <div className="ftn-user-section flex items-center gap-3">
-        <NotificationCenter go={go} compact />
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-full bg-violet-100/80 border border-violet-200 flex items-center justify-center text-[#6B46FE] font-black text-sm shrink-0">
+          <div className="w-9 h-9 rounded-full bg-violet-100/80 border border-violet-200 flex items-center justify-center text-violet-600 font-black text-sm shrink-0">
             <User size={18} />
           </div>
           <div className="ftn-parent-info text-left hidden lg:block">
-            <p className="ftn-parent-name text-xs sm:text-sm font-extrabold text-[#1C1135] leading-tight truncate max-w-[150px]">
+            <p className="ftn-parent-name text-xs sm:text-sm font-extrabold text-ink leading-tight truncate max-w-[150px]">
               {displayName}
             </p>
-            <p className="ftn-parent-label text-[11px] font-semibold text-[#8C82A8]">Tutor / Familia</p>
+            <p className="ftn-parent-label text-[11px] font-semibold text-ink-3">Tutor / Familia</p>
           </div>
         </div>
+        <NotificationCenter go={go} compact />
 
         <button
           type="button"
           onClick={logout}
           aria-label="Cerrar sesión"
-          className="ftn-logout-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 text-xs font-extrabold transition-colors"
+          className="ftn-logout-btn flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-2xl border border-danger/30 text-danger-ink hover:bg-danger-soft text-xs font-extrabold transition-colors"
         >
           <LogOut size={15} />
-          <span className="ftn-logout-text hidden sm:inline">Salir</span>
+          <span className="ftn-logout-text">Salir</span>
         </button>
       </div>
     </header>

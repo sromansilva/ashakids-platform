@@ -211,8 +211,10 @@ export class SesionesService {
   }
 
   async obtenerCapturaFamiliarPendiente(idSesion: number, familyUserId: number) {
+    const pending = this.familyPhoneticCaptureStore.pending(idSesion, familyUserId);
+    if (!pending) return null;
     await this.assertActivePhoneticSession(idSesion);
-    return this.familyPhoneticCaptureStore.pending(idSesion, familyUserId);
+    return pending;
   }
 
   async iniciarCapturaFamiliar(idSesion: number, familyUserId: number, captureId: string) {
@@ -475,7 +477,7 @@ export class SesionesService {
           COALESCE(r.estado_reserva, 'CONFIRMADA') as estado_reserva,
           r.fecha_creacion,
           r.meet_url,
-          (SELECT COUNT(*) FROM reportes_sesion rep WHERE rep.id_sesion = s.id_sesion) as count_reporte
+          (SELECT COUNT(*) FROM reportes_sesion rep WHERE rep.id_sesion = s.id_sesion${user.rol === 'PADRE' ? " AND rep.estado_reporte = 'FIRMADO'" : ''}) as count_reporte
         FROM sesiones s
         JOIN reservas r ON s.id_reserva = r.id_reserva
         LEFT JOIN pacientes p ON r.id_paciente = p.id_paciente

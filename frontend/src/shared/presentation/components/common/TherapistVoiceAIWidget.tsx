@@ -17,6 +17,7 @@ import { NO_VOICE_MESSAGE, VoiceLevelTracker } from '@/shared/application/audio/
 import { AudioDecibelMeter } from '@/shared/presentation/components/common/AudioDecibelMeter';
 import { PhoneticReviewCard, type PendingPhoneticReview } from '@/shared/presentation/components/common/PhoneticReviewCard';
 import { MLServiceUnavailableBanner } from '@/shared/presentation/components/common/MLServiceUnavailableBanner';
+import { Btn } from './Btn';
 
 type TranscriptionResult = NonNullable<FamilyCaptureStatus['resultado']>;
 
@@ -44,7 +45,10 @@ export function TherapistVoiceAIWidget({
   const [seconds, setSeconds] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
   const [consent, setConsent] = useState<boolean | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'confirmed' | 'discarded' | null>(null);
+  const [consentError, setConsentError] = useState(false);
+  const sessionQuery = useQuery({ queryKey: [user?.id_usuario, 'session', sessionId], queryFn: ({ signal }) => sessionsService.get(sessionId, signal), enabled: !!user && sessionId > 0 });
+  const virtualSession = sessionQuery.data?.cita?.modalidad === 'VIRTUAL';
   const [error, setError] = useState<string | null>(null);
   const [mlOffline, setMlOffline] = useState(false);
   const [familyCaptureId, setFamilyCaptureId] = useState<string | null>(null);
@@ -97,20 +101,21 @@ export function TherapistVoiceAIWidget({
   const registerResult = (result: TranscriptionResult, origin: string) => {
     originsRef.current.set(result.id_evaluacion, { origin, duration: result.duracion_segundos });
     setError(null);
-    setSaved(false);
+    setSaved(null);
     void pendingQuery.refetch();
   };
 
   useEffect(() => {
     let active = true;
     setConsent(null);
+    setConsentError(false);
     if (!patientId) {
       setConsent(false);
       return () => { active = false; };
     }
     clinicaService.getConsent(patientId)
       .then((result) => { if (active) setConsent(result.consentido); })
-      .catch(() => { if (active) setConsent(false); });
+      .catch(() => { if (active) { setConsent(false); setConsentError(true); } });
     return () => { active = false; };
   }, [patientId]);
 
@@ -237,10 +242,10 @@ export function TherapistVoiceAIWidget({
 
   const startRecording = async () => {
     setError(null);
-    setSaved(false);
+    setSaved(null);
     setMlOffline(false);
     if (consent !== true) {
-      setError('Se requiere consentimiento vigente del tutor para enviar audio al servicio de transcripción.');
+      setError('El tutor debe otorgar el consentimiento de voz en el portal familiar antes de grabar una muestra.');
       return;
     }
     const target = PHONETIC_TARGETS.find((entry) => entry.word === targetWord);
@@ -324,15 +329,16 @@ export function TherapistVoiceAIWidget({
       if (captureId) void sessionsService.descartarCapturaFonologica(sessionId, captureId).catch(() => undefined);
       if (captureIdRef.current === captureId) captureIdRef.current = null;
       setRecording(false);
-      setError('No se pudo iniciar la captura de audio PCM a 16 kHz. Revisa el micrófono, el consentimiento y la conexión.');
+      setError('No se pudo iniciar la grabación. Revisa los permisos del micrófono y la conexión, e inténtalo de nuevo.');
     }
   };
 
   const requestFamilyCapture = async () => {
     setError(null);
-    setSaved(false);
+    setSaved(null);
+    if (!virtualSession) return;
     if (consent !== true) {
-      setError('Se requiere consentimiento vigente del tutor para solicitar una muestra de voz.');
+      setError('El tutor debe otorgar el consentimiento de voz en el portal familiar antes de solicitar una muestra.');
       return;
     }
     const target = PHONETIC_TARGETS.find((entry) => entry.word === targetWord);
@@ -354,11 +360,11 @@ export function TherapistVoiceAIWidget({
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-violet-200 bg-white p-4">
+    <section className="space-y-4 rounded-3xl border-2 border-violet-200 bg-surface p-4">
       <div>
-        <h3 className="text-sm font-black text-[#1C1135]">Transcripción fonológica para revisión</h3>
-        <p className="mt-1 text-xs text-[#615274]">
-          Captura de 2 a 3 segundos desde el micrófono de este dispositivo, con paquetes PCM de 250 ms, cuando {patientName} esté junto al terapeuta.
+        <h3 className="font-display text-sm font-semibold text-ink">Transcripción fonológica para revisión</h3>
+        <p className="mt-1 text-xs text-ink-2">
+          Graba una muestra de 2 a 3 segundos con {patientName} cerca de este dispositivo.
           El modelo propone una transcripción; los indicadores de apoyo se calculan desde el texto, no tienen validación clínica ni constituyen un diagnóstico.
         </p>
       </div>
@@ -370,21 +376,21 @@ export function TherapistVoiceAIWidget({
       />
 
       {consent !== true && (
-        <p role="note" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+        <p role="note" className="rounded-2xl bg-warn-soft p-3 text-xs font-semibold text-warn-ink">
           {consent === null
             ? 'Consultando el consentimiento vigente…'
-            : 'La transcripción de audio está bloqueada hasta que el tutor otorgue consentimiento vigente.'}
+            : consentError ? 'No pudimos consultar el consentimiento. Actualiza la página para volver a consultarlo.' : 'El consentimiento de voz está ausente o fue revocado. El tutor puede otorgarlo desde el portal familiar antes de grabar.'}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs font-bold text-[#1C1135]" htmlFor={'phonetic-word-' + sessionId}>Palabra objetivo</label>
+        <label className="text-xs font-bold text-ink" htmlFor={'phonetic-word-' + sessionId}>Palabra objetivo</label>
         <select
           id={'phonetic-word-' + sessionId}
           value={targetWord}
           disabled={recording || analyzing}
           onChange={(event) => setTargetWord(event.target.value)}
-          className="rounded-xl border border-[#E8E5F4] bg-[#F8F7FC] px-3 py-2 text-sm font-bold"
+          className="rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 text-sm font-bold text-ink"
         >
           {PHONETIC_TARGETS.map((target) => <option key={target.word} value={target.word}>{target.word} {target.phoneme}</option>)}
         </select>
@@ -399,46 +405,45 @@ export function TherapistVoiceAIWidget({
       )}
 
       {recording ? (
-        <button type="button" onClick={stopRecording} disabled={seconds < 2} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+        <Btn size="sm" variant="danger" onClick={stopRecording} disabled={seconds < 2}>
           <Square size={14} /> {seconds < 2 ? `Capturando (${seconds}s)` : `Detener (${seconds}s)`}
-        </button>
+        </Btn>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
+          <Btn
+            size="sm"
             onClick={() => void startRecording()}
             disabled={consent !== true || analyzing || !!familyCaptureId || !targetWord.trim()}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
           >
             <Mic size={14} /> Grabar en este dispositivo
-          </button>
-          <button
-            type="button"
+          </Btn>
+          {virtualSession && <Btn
+            size="sm"
+            variant="teal"
             onClick={() => void requestFamilyCapture()}
             disabled={consent !== true || analyzing || !!familyCaptureId || !targetWord.trim()}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-900 disabled:opacity-50"
           >
             <Mic size={14} /> Solicitar muestra en dispositivo familiar
-          </button>
+          </Btn>}
         </div>
       )}
 
-      {familyCaptureId && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Solicitud enviada. La familia debe abrir esta sesión en su dispositivo y tocar “Iniciar prueba de voz”. No se graba Google Meet.</p>}
+      {familyCaptureId && <p role="status" className="rounded-2xl bg-ok-soft p-3 text-xs font-semibold text-ok-ink">Solicitud enviada. La familia debe abrir esta sesión en su dispositivo y tocar “Iniciar prueba de voz”. No se graba Google Meet.</p>}
       {analyzing && <p role="status" className="text-xs font-semibold text-violet-700">Procesando audio temporalmente para obtener una transcripción tentativa…</p>}
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800"><AlertCircle size={15} />{error}</p>}
-      {saved && <p role="status" className="flex items-center gap-2 text-xs font-bold text-emerald-700"><CheckCircle2 size={15} />Revisión guardada; el reporte puede guardarse ahora.</p>}
+      {error && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-xs font-semibold text-warn-ink"><AlertCircle size={15} />{error}</p>}
+      {saved && <p role="status" className="flex items-center gap-2 text-xs font-bold text-ok-ink"><CheckCircle2 size={15} />{saved === 'discarded' ? 'Muestra descartada; no se añadió al reporte.' : onConfirmResult ? 'Revisión añadida al borrador. Guarda el reporte para conservarla.' : 'Revisión confirmada.'}</p>}
 
       {pending.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-black text-[#1C1135]">Muestras pendientes de revisión ({pending.length})</h4>
+          <h4 className="font-display text-xs font-semibold text-ink">Muestras pendientes de revisión ({pending.length})</h4>
           <ul className="space-y-3">
             {pending.map((item) => (
               <PhoneticReviewCard
                 key={item.id_evaluacion}
                 item={item}
                 onConfirmResult={onConfirmResult}
-                onDone={() => {
-                  setSaved(true);
+                onDone={(discarded) => {
+                  setSaved(discarded ? 'discarded' : 'confirmed');
                   void queryClient.invalidateQueries({ queryKey: pendingKey });
                 }}
               />

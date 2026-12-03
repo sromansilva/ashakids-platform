@@ -2,10 +2,10 @@
 .asha-landing > .landing-footer {
   position: relative;
   margin-top: 0;
-  border-top: 1px solid #e5d9f7;
-  border-radius: 48px 48px 0 0;
-  background: #f3eefb;
-  color: var(--asha-ink);
+  border-top: 2px solid var(--color-line);
+  border-radius: 32px 32px 0 0;
+  background: var(--color-violet-50);
+  color: var(--color-ink);
 }
 .asha-landing > .landing-footer > div:first-child {
   max-width: 1368px;
@@ -17,26 +17,26 @@
 }
 .asha-landing > .landing-footer > div:first-child > div:first-child {
   padding: 24px;
-  border: 1px solid #fff;
-  border-radius: 28px;
-  background: #ffffffdf;
-  box-shadow: 0 8px 24px #5b21b608;
+  border: 2px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 .asha-landing > .landing-footer .landing-footer-brand { gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .asha-landing > .landing-footer .landing-footer-brand > img { width: 96px; height: 80px; }
-.asha-landing > .landing-footer .landing-wordmark { font-size: 32px; font-weight: 900; letter-spacing: -1px; }
-.asha-landing > .landing-footer .landing-wordmark > span:first-child { color: var(--asha-primary); }
-.asha-landing > .landing-footer .landing-wordmark > span:last-child { color: var(--asha-orange); }
+.asha-landing > .landing-footer .landing-wordmark { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+.asha-landing > .landing-footer .landing-wordmark > span:first-child { color: var(--color-violet-600); }
+.asha-landing > .landing-footer .landing-wordmark > span:last-child { color: var(--color-orange-500); }
 .asha-landing > .landing-footer > div:first-child > div > p {
   margin-bottom: 16px;
-  color: var(--asha-primary-dark);
+  color: var(--color-violet-800);
   font-size: 18px;
   opacity: 1;
 }
 .asha-landing > .landing-footer > div:first-child > div:first-child > p {
   max-width: 32ch;
   margin-bottom: 0;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
   font-size: 16px;
   line-height: 1.7;
 }
@@ -49,16 +49,16 @@
   font-weight: 700;
   line-height: 1.5;
   text-align: left;
-  color: var(--asha-muted);
+  color: var(--color-ink-2);
   opacity: 1;
 }
-.asha-landing > .landing-footer button:hover,.asha-landing > .landing-footer a:hover { color: var(--asha-primary-dark); text-decoration: underline; text-underline-offset: 5px; }
+.asha-landing > .landing-footer button:hover,.asha-landing > .landing-footer a:hover { color: var(--color-violet-800); text-decoration: underline; text-underline-offset: 5px; }
 .asha-landing > .landing-footer > div:last-child {
   max-width: 1208px;
   margin-inline: auto;
   padding: 24px;
-  border-top: 1px solid #ded2f1;
-  color: var(--asha-muted);
+  border-top: 2px solid var(--color-line);
+  color: var(--color-ink-2);
   font-size: 14px;
   opacity: 1;
 }

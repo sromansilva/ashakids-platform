@@ -68,16 +68,16 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
         aria-controls={panelId}
         aria-label={`Notificaciones${query.error ? ', sin conexión' : query.data ? `, ${count} sin leer` : ''}`}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center ${compact ? 'gap-1.5 px-2' : 'gap-2.5 px-3'} py-1.5 rounded-2xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#594A6F] shadow-sm transition-all hover:border-violet-200 hover:bg-violet-50/70 active:scale-[.98]`}
+        className={`flex items-center min-h-11 ${compact ? 'gap-1.5 px-2' : 'gap-2.5 px-3'} py-1.5 rounded-2xl border-2 border-line-strong bg-surface text-xs font-bold text-ink-2 asha-press asha-press-light hover:bg-violet-50`}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#F2EDFF] text-[#6B46FE]"><Bell size={15} /></span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600"><Bell size={15} /></span>
         <span className={compact ? 'hidden sm:inline' : undefined}>Notificaciones</span>
         {query.error ? (
-          <span className={`${compact ? 'hidden sm:inline ' : ''}text-red-700 font-bold`}>Sin conexión</span>
+          <span className={`${compact ? 'hidden sm:inline ' : ''}text-danger-ink font-bold`}>Sin conexión</span>
         ) : query.isPending ? (
           <span className={compact ? 'hidden sm:inline' : undefined}>Cargando…</span>
         ) : (
-          <span aria-label={`${count} sin leer`} className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#EDE9FE] px-2 text-[11px] font-black tabular-nums text-[#6B46FE]">{count}</span>
+          <span aria-label={`${count} sin leer`} className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-violet-100 px-2 text-[11px] font-black tabular-nums text-violet-600">{count}</span>
         )}
         <ChevronDown size={14} className={`${compact ? 'hidden sm:block ' : ''}transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -85,23 +85,23 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] max-w-[90vw] bg-white border border-[#E8E5F4] rounded-2xl shadow-xl z-50 p-4 sm:p-5 text-[#1C1135]"
+          className="absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] max-w-[90vw] asha-card z-50 p-4 sm:p-5 text-ink"
           onKeyDown={(e) => {
             if (e.key === 'Escape') setOpen(false);
           }}
         >
-          <div className="flex justify-between gap-3 flex-wrap items-center pb-3 border-b border-[#E8E5F4]">
-            <h2 className="text-base font-extrabold text-[#1C1135]">Notificaciones</h2>
+          <div className="flex justify-between gap-3 flex-wrap items-center pb-3 border-b border-line">
+            <h2 className="font-display text-base font-semibold text-ink">Notificaciones</h2>
             <Btn variant="outline" size="sm" onClick={() => { setOpen(false); go(role === 'PADRE' ? 'padre/config' : role === 'ADMIN' ? 'admin/config' : 'terapeuta/config'); }}>
               Configurar avisos
             </Btn>
           </div>
 
           <div className="mt-3 flex gap-2 justify-between items-center text-xs">
-            <label className="flex items-center gap-1.5 font-bold text-[#615274] cursor-pointer">
+            <label className="flex items-center gap-1.5 font-bold text-ink-2 cursor-pointer">
               <input
                 type="checkbox"
-                className="accent-[#6B46FE] rounded"
+                className="accent-violet-600 rounded"
                 checked={unread}
                 onChange={(e) => {
                   setUnread(e.target.checked);
@@ -133,17 +133,17 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
 
           {query.isSuccess && !query.error && (
             items.length ? (
-              <ul className="mt-3 divide-y divide-[#E8E5F4] max-h-[48vh] overflow-y-auto pr-1">
+              <ul className="mt-3 divide-y divide-line max-h-[48vh] overflow-y-auto pr-1">
                 {items.map((item) => (
                   <li key={item.id_notificacion} className="py-3 space-y-1.5">
                     <div className="flex gap-2 items-center justify-between">
-                      <h3 className="font-extrabold text-xs text-[#1C1135]">{item.titulo}</h3>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.leida_en ? 'text-[#615274] bg-gray-100' : 'text-[#6B46FE] bg-[#EDE9FE]'}`}>
+                      <h3 className="font-display font-semibold text-xs text-ink">{item.titulo}</h3>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.leida_en ? 'text-ink-2 bg-surface-2' : 'text-violet-700 bg-violet-100'}`}>
                         {item.leida_en ? 'Leída' : 'Sin leer'}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[#615274] break-words">{item.texto}</p>
-                    <time className="block text-[11px] text-[#9E95B7]" dateTime={item.fecha_creacion}>
+                    <p className="text-xs leading-relaxed text-ink-2 break-words">{item.texto}</p>
+                    <time className="block text-[11px] text-ink-3" dateTime={item.fecha_creacion}>
                       {date(item.fecha_creacion)}
                     </time>
                     <div className="flex gap-2 pt-1">
@@ -164,7 +164,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
                       )}
                       {role === 'PADRE' && item.meet_url && (
                         <a
-                          className="inline-flex h-8 items-center justify-center rounded-xl border border-[#E8E5F4] px-3 text-[11px] font-bold text-[#594A6F] transition-colors hover:bg-violet-50"
+                          className="inline-flex min-h-9 items-center justify-center rounded-2xl border-2 border-line-strong bg-surface px-3 text-[11px] font-bold text-ink-2 hover:bg-violet-50 asha-press asha-press-light"
                           href={item.meet_url}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -212,13 +212,13 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
                 ))}
               </ul>
             ) : (
-              <p className="py-6 text-center text-xs text-[#615274]">
+              <p className="py-6 text-center text-xs text-ink-2">
                 {unread ? 'No tienes notificaciones sin leer.' : 'Todavía no tienes notificaciones.'}
               </p>
             )
           )}
 
-          <div className="mt-3 pt-2 border-t border-[#E8E5F4] flex justify-between gap-2">
+          <div className="mt-3 pt-2 border-t border-line flex justify-between gap-2">
             <Btn
               size="sm"
               variant="outline"

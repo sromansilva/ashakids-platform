@@ -10,6 +10,7 @@ export async function migrateIncidencias() {
     await client.query(`
       ALTER TABLE public.incidencias 
       ADD COLUMN IF NOT EXISTS id_terapeuta integer,
+      ADD COLUMN IF NOT EXISTS titulo text,
       ADD COLUMN IF NOT EXISTS area_destino character varying(50) DEFAULT 'ADMINISTRACION' NOT NULL,
       ADD COLUMN IF NOT EXISTS fecha_actualizacion timestamp with time zone DEFAULT now() NOT NULL,
       ADD COLUMN IF NOT EXISTS es_prueba boolean DEFAULT false NOT NULL;

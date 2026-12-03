@@ -22,9 +22,9 @@ export function SoundEchoScreen({ adventures, completedIds, muted, challenge, no
   const completed = adventures.filter(item => completedIds.includes(item.id)).length;
   return <section className="echo-screen" aria-labelledby="echo-title">
     <nav className="echo-toolbar" aria-label="Navegación del bosque">
-      <button type="button" className="echo-nav-button echo-back" onClick={onBack}><ArrowLeft aria-hidden="true"/> Volver al mapa</button>
+      <button type="button" className="echo-nav-button echo-back" onClick={onBack} aria-label="Volver al mapa del taller"><ArrowLeft aria-hidden="true"/> <span>Volver al mapa del taller</span></button>
       <div className="echo-nav-label"><Sprout aria-hidden="true"/> {adventures.length} aventuras · El Bosque de los Ecos</div>
-      <button type="button" className="echo-nav-button echo-mute" onClick={onToggleMuted} aria-pressed={muted}>{muted ? <VolumeX aria-hidden="true"/> : <Volume2 aria-hidden="true"/>} {muted ? 'Activar sonido' : 'Silenciar'}</button>
+      <button type="button" className="echo-nav-button echo-mute" onClick={onToggleMuted} aria-pressed={!muted} aria-label={muted ? 'Sonido desactivado' : 'Sonido activado'}>{muted ? <VolumeX aria-hidden="true"/> : <Volume2 aria-hidden="true"/>} <span>{muted ? 'Sonido desactivado' : 'Sonido activado'}</span></button>
     </nav>
     <header className="echo-heading">
       <div className="echo-heading-copy"><div className="echo-plaque"><h1 id="echo-title">El Bosque de los Ecos</h1></div>
@@ -44,7 +44,7 @@ export function SoundEchoScreen({ adventures, completedIds, muted, challenge, no
         <span className="echo-number" aria-hidden="true">{index + 1}</span><span className="echo-card-art"><img src={item.image} alt=""/>{item.id === 'missing' && <span className="echo-mystery" aria-hidden="true">?</span>}</span>
         <strong className="echo-card-title">{item.title}</strong><span className="echo-description">{descriptions[item.id] ?? item.description}</span><span className="echo-play" aria-hidden="true"><Play fill="currentColor"/> ¡A jugar!</span>
       </button>)}</div>
-      {(notice || practiceState !== 'idle') && <div className="echo-notice" role="status">{notice || (practiceState === 'saving' ? 'Guardando tu participación…' : practiceState === 'saved' ? 'Tu participación quedó guardada.' : 'No se pudo guardar el progreso.')}{practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}</div>}
+      {(notice || practiceState !== 'idle') && <div className="echo-notice" role="status">{notice || (practiceState === 'saving' ? 'Guardando…' : practiceState === 'saved' ? 'Participación registrada.' : 'No se pudo guardar el progreso.')}{practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}</div>}
     </div>
   </section>;
 }

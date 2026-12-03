@@ -19,7 +19,7 @@ export function WorldGameDialog({ title, pending, onClose, children }: { title: 
   }} onCancel={event => {
     event.preventDefault(); if (!pending) onClose();
   }}>
-    <div className="asha-game-dialog-top"><h2 id={titleId}>{title}</h2><button type="button" className="asha-map-icon-button" aria-label="Cerrar juego" disabled={pending} onClick={onClose}><X size={22}/></button></div>
+    <div className="asha-game-dialog-top"><h2 id={titleId} className="font-display text-xl font-semibold text-ink">{title}</h2><button type="button" className="asha-map-icon-button asha-press asha-press-light min-h-11 min-w-11" aria-label="Cerrar juego" disabled={pending} onClick={onClose}><X size={22}/></button></div>
     {children}
     <p className="asha-game-note">Actividad básica de simulación. No mide progreso clínico.</p>
   </dialog>;

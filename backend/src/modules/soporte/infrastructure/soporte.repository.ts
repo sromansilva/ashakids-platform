@@ -7,7 +7,7 @@ const normalizedState = `CASE
   WHEN estado IN ('EN ATENCION', 'LEIDA', 'LEÍDA', 'EN PROCESO', 'EN_PROCESO', 'EN_REVISION') THEN 'EN ATENCIÓN'
   WHEN estado IN ('ATENDIDA', 'SOLUCIONADA') THEN 'RESUELTA'
   ELSE estado END`;
-const projection = `id_incidencia, ticket, tipo, solicitud AS descripcion, rol_solicitante,
+const projection = `id_incidencia, ticket, tipo, COALESCE(NULLIF(titulo, ''), tipo) AS titulo, solicitud AS descripcion, rol_solicitante,
   prioridad, ${normalizedState} AS estado, fecha_creacion, fecha_actualizacion`;
 
 export const soporteRepository = {

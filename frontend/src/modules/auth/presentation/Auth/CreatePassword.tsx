@@ -89,39 +89,39 @@ export function CreatePassword() {
 
   return (
     <AuthShell>
-      <section className="w-full max-w-md text-[#1C1135]" aria-labelledby="password-title">
+      <section className="w-full max-w-md text-ink" aria-labelledby="password-title">
         <button
           type="button"
-          className="flex items-center gap-2 mb-8 font-black focus-visible:outline-violet-700"
+          className="flex items-center gap-2 mb-8 font-display font-bold focus-visible:outline-violet-700 cursor-pointer"
           onClick={() => navigate("/")}
-          aria-label="Volver al inicio de ASHAKids"
+          aria-label="Volver al inicio de AshaKids"
         >
-          <Isotipo size={40} /> ASHAKids
+          <Isotipo size={40} /> AshaKids
         </button>
 
-        <div className="w-14 h-14 rounded-2xl bg-violet-100 text-[#6B46FE] flex items-center justify-center mb-5">
+        <div className="w-14 h-14 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-5">
           <KeyRound size={28} />
         </div>
 
-        <h1 id="password-title" className="text-2xl font-black mb-2 text-[#1C1135]">
+        <h1 id="password-title" className="font-display text-2xl font-semibold mb-2 text-ink">
           {done ? "¡Contraseña Creada!" : "Crea tu contraseña"}
         </h1>
-        <p className="text-sm text-[#615274] leading-relaxed mb-6">
+        <p className="text-sm text-ink-2 leading-relaxed mb-6">
           {done
             ? "Tu nueva contraseña ha sido guardada de forma segura. Ya puedes iniciar sesión con tu código de usuario."
             : "Elige una contraseña personal de al menos 12 caracteres. Después inicia sesión con el código que recibiste por correo."}
         </p>
 
         {error && (
-          <div role="alert" className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2">
+          <div role="alert" className="mb-5 p-3.5 rounded-2xl bg-danger-soft border-2 border-danger/30 text-danger-ink text-sm flex items-start gap-2 font-medium">
             <AlertCircle className="mt-0.5 shrink-0" size={16} />
             <span>{error}</span>
           </div>
         )}
 
         {message && !error && (
-          <div role="status" className="mb-5 p-3.5 rounded-xl bg-violet-50 border border-violet-200 text-violet-900 text-sm flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 shrink-0 text-[#6B46FE]" size={16} />
+          <div role="status" className="mb-5 p-3.5 rounded-2xl bg-violet-50 border-2 border-violet-200 text-ink text-sm flex items-start gap-2 font-medium">
+            <CheckCircle2 className="mt-0.5 shrink-0 text-violet-600" size={16} />
             <span>{message}</span>
           </div>
         )}
@@ -129,10 +129,10 @@ export function CreatePassword() {
         {/* Flujo cuando se creó exitosamente */}
         {done && (
           <div className="space-y-4">
-            <Link to="/login" className="block text-center w-full py-3 px-4 rounded-2xl bg-[#6B46FE] text-white font-extrabold text-sm hover:bg-[#5833EA] transition-colors">
+            <Link to="/login" className="inline-flex items-center justify-center text-center w-full min-h-12 px-7 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white font-extrabold font-display text-base asha-press asha-press-violet transition-colors">
               Ir al inicio de sesión
             </Link>
-            <Link to="/" className="block text-center text-sm font-bold text-[#6B46FE] hover:underline">
+            <Link to="/" className="block text-center text-sm font-bold text-violet-600 hover:underline">
               Volver a la página principal
             </Link>
           </div>
@@ -142,7 +142,7 @@ export function CreatePassword() {
         {token && !done && (
           <form onSubmit={handleSubmitPassword} className="space-y-4">
             <div>
-              <label htmlFor="new-password" className="block text-xs font-bold uppercase tracking-wider text-[#615274] mb-2">
+              <label htmlFor="new-password" className="block text-sm font-bold text-ink mb-1.5">
                 Nueva contraseña
               </label>
               <div className="relative">
@@ -157,13 +157,13 @@ export function CreatePassword() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-12 py-3 rounded-xl border border-[#E8E5F4] bg-white text-[#1C1135] focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all text-sm font-medium"
+                  className="w-full min-h-12 pl-10 pr-12 py-3 rounded-2xl border-2 border-line bg-white text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all text-sm font-medium"
                 />
-                <Lock className="absolute left-3.5 top-3.5 text-[#9E95B7]" size={18} />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" size={18} />
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3.5 top-3.5 text-[#9E95B7] hover:text-[#1C1135]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink cursor-pointer"
                   aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -172,7 +172,7 @@ export function CreatePassword() {
             </div>
 
             <div>
-              <label htmlFor="confirm-password" className="block text-xs font-bold uppercase tracking-wider text-[#615274] mb-2">
+              <label htmlFor="confirm-password" className="block text-sm font-bold text-ink mb-1.5">
                 Repite la contraseña
               </label>
               <div className="relative">
@@ -187,13 +187,13 @@ export function CreatePassword() {
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-12 py-3 rounded-xl border border-[#E8E5F4] bg-white text-[#1C1135] focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all text-sm font-medium"
+                  className="w-full min-h-12 pl-10 pr-12 py-3 rounded-2xl border-2 border-line bg-white text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all text-sm font-medium"
                 />
-                <Lock className="absolute left-3.5 top-3.5 text-[#9E95B7]" size={18} />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" size={18} />
                 <button
                   type="button"
                   onClick={() => setShowConfirmation((s) => !s)}
-                  className="absolute right-3.5 top-3.5 text-[#9E95B7] hover:text-[#1C1135]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-4 hover:text-ink cursor-pointer"
                   aria-label={showConfirmation ? "Ocultar contraseña" : "Ver contraseña"}
                 >
                   {showConfirmation ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -201,7 +201,7 @@ export function CreatePassword() {
               </div>
             </div>
 
-            <Btn type="submit" className="w-full flex items-center justify-center gap-2 mt-4" disabled={busy}>
+            <Btn type="submit" size="lg" className="w-full mt-4" disabled={busy}>
               {busy ? (
                 <>
                   <Loader2 className="animate-spin" size={18} />
@@ -216,13 +216,13 @@ export function CreatePassword() {
 
         {/* Flujo cuando el enlace expiró o se pide otro enlace */}
         {!done && (
-          <div className="mt-8 border-t border-[#E8E5F4] pt-6 space-y-4">
-            <h2 className="font-extrabold text-sm text-[#1C1135]">
+          <div className="mt-8 border-t border-line pt-6 space-y-4">
+            <h2 className="font-display font-semibold text-base text-ink">
               ¿No llegó el correo o venció el enlace?
             </h2>
             <form onSubmit={handleResend} className="space-y-4">
               <div>
-                <label htmlFor="activation-code" className="block text-xs font-bold uppercase tracking-wider text-[#615274] mb-2">
+                <label htmlFor="activation-code" className="block text-sm font-bold text-ink mb-1.5">
                   Código de usuario
                 </label>
                 <input
@@ -235,11 +235,11 @@ export function CreatePassword() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="ej. p10001"
-                  className="w-full px-4 py-3 rounded-xl border border-[#E8E5F4] bg-white text-[#1C1135] focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all text-sm font-medium"
+                  className="w-full min-h-12 px-4 py-3 rounded-2xl border-2 border-line bg-white text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all text-sm font-medium"
                 />
               </div>
 
-              <Btn type="submit" variant="outline" className="w-full flex items-center justify-center gap-2" disabled={busy}>
+              <Btn type="submit" variant="outline" size="lg" className="w-full" disabled={busy}>
                 {busy ? (
                   <>
                     <Loader2 className="animate-spin" size={18} />
@@ -253,7 +253,7 @@ export function CreatePassword() {
                 )}
               </Btn>
             </form>
-            <Link to="/login" className="block mt-4 text-sm font-bold text-[#6B46FE] hover:underline">
+            <Link to="/login" className="block mt-4 text-sm font-bold text-violet-600 hover:underline">
               Ir al inicio de sesión
             </Link>
           </div>
