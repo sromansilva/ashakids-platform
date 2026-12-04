@@ -1,0 +1,116 @@
+.creative-world {
+  --accent: var(--color-teal-600);
+  --deep: var(--color-teal-800);
+  --edge: var(--color-teal-700);
+  --tint: var(--color-teal-100);
+  --soft-border: var(--color-teal-200);
+  min-height: 100vh;
+  padding: 16px 24px 28px;
+  color: var(--color-ink);
+  background: var(--color-teal-50) url('/illustrations/sound-garden/garden-background-v1.png') center/cover fixed;
+  font-family: var(--font-sans);
+}
+
+.creative-world--gestures {
+  --accent: var(--color-pink-world);
+  --deep: var(--color-violet-800);
+  --edge: var(--color-violet-700);
+  --tint: var(--color-pink-world-soft);
+  --soft-border: var(--color-violet-200);
+}
+
+.creative-shell {
+  max-width: 1300px;
+  margin: auto;
+}
+
+.creative-world button {
+  cursor: pointer;
+}
+
+.creative-world button:focus-visible, .creative-world summary:focus-visible {
+  outline: 3px solid var(--color-violet-700);
+  outline-offset: 3px;
+}
+
+.creative-world button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.creative-world .world-journey-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin-bottom: 15px;
+}
+
+.creative-world .world-journey-header button {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.creative-world .world-journey-header>button {
+  justify-self: start;
+}
+
+.creative-world .world-journey-header>strong {
+  padding: 9px 28px;
+  border: 2px solid var(--color-orange-700);
+  border-radius: 14px;
+  background: var(--color-orange-500);
+  color: var(--color-ink);
+  box-shadow: 0 4px 0 var(--color-orange-700);
+  text-align: center;
+}
+
+.creative-world .world-journey-controls {
+  justify-content: flex-end;
+}
+
+.creative-world h1, .creative-world h2, .creative-world h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.creative-start, .creative-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--color-violet-700);
+  border-radius: 14px;
+  background: var(--color-violet-600);
+  color: var(--color-surface);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.creative-listen {
+  border-color: var(--color-line-strong);
+  background: var(--color-surface);
+  color: var(--color-violet-800);
+}
+
+@media (max-width:700px) {
+  .creative-world {
+    padding: 12px;
+    background-attachment: scroll;
+  }
+  .creative-world .world-journey-header {
+    display: flex;
+  }
+  .creative-world .world-journey-header>strong {
+    display: block;
+    order: 3;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .creative-world *, .creative-world *::before, .creative-world *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

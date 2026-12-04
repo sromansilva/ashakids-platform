@@ -1,0 +1,19 @@
+.sort-tutorial .island-tutorial{min-height:100dvh;gap:clamp(5px,1vh,12px)}
+.sort-tutorial .island-tutorial-panel{flex-shrink:0;width:min(76vw,1350px);gap:clamp(9px,1.5vh,17px);padding:clamp(16px,2vh,25px) clamp(22px,3vw,46px) clamp(16px,2vh,24px)}
+@media(min-width:901px){.sort-tutorial .island-tutorial-panel{margin-top:clamp(18px,2.5vh,28px)}}
+.sort-tutorial .sort-steps article{height:clamp(190px,30vh,330px);padding:12px 10px}
+.sort-tutorial .sort-steps h3{min-height:3em;line-height:1.12;font-weight:900}.sort-tutorial .island-tutorial-panel h2{font-weight:900}
+.sort-art{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;position:relative}
+.sort-example-card{display:grid;place-items:center;width:min(48%,145px);aspect-ratio:1;border:5px solid var(--color-line-strong);border-bottom:9px solid var(--color-line-strong);border-radius:16px;background:var(--color-surface);box-shadow:0 calc(var(--press) - 1px) 0 var(--color-line-strong);transform:rotate(-5deg)}
+.sort-example-card img{width:80%;height:80%;object-fit:contain}
+.sort-baskets{width:100%;height:100%;object-fit:contain}
+.sort-move{flex-direction:column}.sort-move .sort-example-card{width:min(25%,75px);z-index:1}.sort-move .sort-baskets{height:65%;min-height:0}.sort-arrow{position:absolute;z-index:2;left:23%;top:27%;font-size:clamp(35px,4vw,64px);line-height:1;color:var(--color-violet-700);text-shadow:2px 2px white}
+.sort-note{display:flex;align-items:center;justify-content:center;gap:9px;margin:0;padding:5px 16px;border:2px dashed var(--color-line-strong);border-radius:18px;text-align:center;font-size:clamp(13px,1.1vw,19px)}.sort-note svg{color:var(--color-violet-700);flex:none}
+.sort-actions{display:flex;justify-content:center;gap:clamp(12px,3vw,40px);width:100%}.sort-actions button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;width:min(40%,360px);padding:7px 18px;border-radius:999px;font-size:clamp(16px,1.4vw,24px);font-weight:900;border:2px solid var(--color-line-strong);border-bottom-width:2px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.sort-actions svg{flex:none}.sort-actions button.sort-listen{border:2px solid var(--color-line-strong);border-bottom-width:2px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.sort-actions button.sort-start{border:2px solid var(--color-violet-600);border-bottom-width:2px;background:var(--color-violet-600);color:var(--color-surface);box-shadow:0 var(--press) 0 var(--color-violet-800);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.sort-actions button:hover{transform:translateY(-2px)}.sort-actions button:disabled{opacity:.6}
+@media(max-width:900px){.sort-tutorial .island-tutorial-panel{width:94vw}.sort-tutorial .island-tutorial-parrot{display:none}.sort-tutorial .sort-steps article{height:clamp(180px,28vh,280px)}}
+@media(max-width:600px){.sort-tutorial .sort-steps article{height:190px}.sort-actions{flex-wrap:wrap}.sort-actions button{width:100%}.sort-tutorial .island-tutorial{min-height:100dvh}}
+.sort-actions button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.sort-actions button.sort-listen:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.sort-actions button.sort-start:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
+@media (prefers-reduced-motion: reduce){
+.sort-actions button:active:not(:disabled), .sort-actions button.sort-listen:active:not(:disabled), .sort-actions button.sort-start:active:not(:disabled){transform:none}}

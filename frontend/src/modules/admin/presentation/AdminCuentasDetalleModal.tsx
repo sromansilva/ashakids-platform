@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { adminService } from "@/modules/admin/infrastructure/adminService";
 import {
   CheckCircle,
@@ -10,8 +10,10 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { B } from "@/shared/presentation/theme/brand/B";
 import { CuentaItem } from "@/modules/auth/domain/auth";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 
 interface AdminCuentasDetalleModalProps {
   modal: "nueva" | "detail" | "editar" | "suspender" | "activar" | "eliminar" | null;
@@ -71,80 +73,89 @@ export function AdminCuentasDetalleModal({
       setReenviando(false);
     }
   }
+  useEffect(() => {
+    if (!modal || !selected || modal === "nueva" || modal === "editar") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !submitting) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [modal, selected, submitting, onClose]);
+
   if (!modal || !selected) return null;
 
   return (
     <>
       {/* ── Modal: Detalle de Cuenta ── */}
       {modal === "detail" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-[#E8E5F4]">
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#E8E5F4]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
+          <Crd role="dialog" aria-modal="true" aria-labelledby="account-detail-title" className="relative w-full max-w-md overflow-hidden">
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-line">
               <div className="flex items-center gap-2">
                 <Shield size={18} className="text-violet-600" />
-                <h2 className="font-black text-base text-[#1C1135]">Detalle de cuenta</h2>
+                <h2 id="account-detail-title" className="font-display font-semibold text-base text-ink">Detalle de cuenta</h2>
               </div>
-              <button
+              <Btn
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onClose}
-                className="w-8 h-8 flex items-center justify-center rounded-xl text-[#9E95B7] hover:bg-[#F5F3FF] transition-colors"
+                aria-label="Cerrar"
+                className="min-h-11 min-w-11 !px-0 text-ink-3 hover:text-ink"
               >
                 <X size={18} />
-              </button>
+              </Btn>
             </div>
 
             <div className="px-6 py-5 flex flex-col gap-4">
               <div className="flex items-center gap-4">
                 <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 shadow-md"
-                  style={{ background: selected.rol === "PADRE" ? B.violet : B.teal }}
+                  className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-lg text-white flex-shrink-0 ${
+                    selected.rol === "PADRE" ? "bg-violet-600" : "bg-teal-600"
+                  }`}
                 >
                   {`${selected.nombres[0] || ""}${selected.apellidos[0] || ""}`.toUpperCase()}
                 </div>
-                <div>
-                  <p className="font-black text-[#1C1135] text-base">
+                <div className="min-w-0">
+                  <p className="font-black text-ink text-base truncate">
                     {selected.nombres} {selected.apellidos}
                   </p>
-                  <p className="text-xs text-[#9E95B7] font-medium">{selected.email}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-gray-100 text-gray-800">
+                  <p className="text-xs text-ink-3 font-medium truncate">{selected.email}</p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-surface-2 border border-line text-ink">
                       {selected.codigo_usuario}
                     </span>
-                    <span
-                      className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                        selected.activo
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-red-50 text-red-700 border border-red-200"
-                      }`}
-                    >
+                    <Bdg color={selected.activo ? "green" : "red"}>
                       {selected.activo ? "Activa" : "Suspendida"}
-                    </span>
+                    </Bdg>
                   </div>
                 </div>
               </div>
 
               {/* Ficha de datos */}
-              <div className="bg-[#F8F7FF] rounded-2xl p-4 flex flex-col gap-2.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[#9E95B7] font-bold">Rol en el sistema</span>
-                  <span className="font-extrabold text-[#1C1135]">{selected.rol}</span>
+              <div className="bg-surface-2 border border-line rounded-2xl p-4 flex flex-col gap-2.5 text-xs">
+                <div className="flex justify-between gap-2">
+                  <span className="text-ink-3 font-bold">Rol en el sistema</span>
+                  <span className="font-extrabold text-ink">{selected.rol}</span>
                 </div>
                 {selected.rol === "PADRE" && (
                   <>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Parentesco</span>
-                      <span className="font-extrabold text-[#1C1135]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Parentesco</span>
+                      <span className="font-extrabold text-ink">
                         {selected.tutor?.parentesco || "No especificado"}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Teléfono de contacto</span>
-                      <span className="font-extrabold text-[#1C1135]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Teléfono de contacto</span>
+                      <span className="font-extrabold text-ink">
                         {selected.tutor?.telefono || "No especificado"}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Dirección</span>
-                      <span className="font-extrabold text-[#1C1135] truncate max-w-[200px]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Dirección</span>
+                      <span className="font-extrabold text-ink truncate max-w-[200px]">
                         {selected.tutor?.direccion || "No especificada"}
                       </span>
                     </div>
@@ -152,210 +163,227 @@ export function AdminCuentasDetalleModal({
                 )}
                 {selected.rol === "TERAPEUTA" && (
                   <>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Especialidad</span>
-                      <span className="font-extrabold text-[#1C1135]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Especialidad</span>
+                      <span className="font-extrabold text-ink">
                         {selected.terapeuta?.especialidad || "No especificada"}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Años de experiencia</span>
-                      <span className="font-extrabold text-[#1C1135]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Años de experiencia</span>
+                      <span className="font-extrabold text-ink">
                         {selected.terapeuta?.anios_experiencia ?? "No especificado"} años
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-[#9E95B7] font-bold">Idiomas</span>
-                      <span className="font-extrabold text-[#1C1135]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-ink-3 font-bold">Idiomas</span>
+                      <span className="font-extrabold text-ink">
                         {selected.terapeuta?.idiomas || "Español"}
                       </span>
                     </div>
                   </>
                 )}
-                <div className="flex justify-between border-t border-[#E8E5F4]/70 pt-2">
-                  <span className="text-[#9E95B7] font-bold">Fecha de registro</span>
-                  <span className="font-extrabold text-[#1C1135]">
+                <div className="flex justify-between gap-2 border-t border-line pt-2">
+                  <span className="text-ink-3 font-bold">Fecha de registro</span>
+                  <span className="font-extrabold text-ink">
                     {formatDate(selected.creado_en ?? selected.fecha_creacion)}
                   </span>
                 </div>
               </div>
 
-              <button type="button" disabled={reenviando} onClick={() => void reenviarActivacion()} className="rounded-2xl border border-violet-200 px-4 py-2 text-sm font-bold text-violet-700 disabled:opacity-60">{reenviando ? 'Enviando...' : 'Reenviar activación'}</button>
-              {mensajeReenvio && <p role="status" className="text-sm font-semibold text-[#615274]">{mensajeReenvio}</p>}
+              <Btn type="button" variant="outline" size="sm" disabled={reenviando} onClick={() => void reenviarActivacion()} className="w-full min-h-11 text-violet-700">
+                {reenviando ? 'Enviando...' : 'Reenviar activación'}
+              </Btn>
+              {mensajeReenvio && <p role="status" className="text-sm font-semibold text-ink-2">{mensajeReenvio}</p>}
               {devActivationUrl && (
-                <div className="rounded-2xl border border-violet-200 bg-violet-50/80 p-3 flex flex-col gap-2">
+                <div className="rounded-2xl border-2 border-violet-200 bg-violet-50 p-3 flex flex-col gap-2">
                   <p className="text-xs font-bold text-violet-900">Enlace de activación (Modo desarrollo):</p>
-                  <button
+                  <Btn
                     type="button"
+                    variant="primary"
+                    size="sm"
                     onClick={() => {
                       navigator.clipboard.writeText(devActivationUrl);
                       setEnlaceCopiado(true);
                       setTimeout(() => setEnlaceCopiado(false), 3000);
                     }}
-                    className="w-full py-2 px-3 rounded-xl bg-violet-600 text-white text-xs font-black hover:bg-violet-700 transition-colors shadow-sm"
+                    className="w-full min-h-11"
                   >
                     {enlaceCopiado ? '¡Enlace copiado al portapapeles!' : 'Copiar enlace directo de activación'}
-                  </button>
+                  </Btn>
                 </div>
               )}
               {/* Botonera de acciones */}
               <div className="flex flex-col gap-2 pt-2">
                 {selected.rol === "PADRE" && (
-                  <button
+                  <Btn
+                    variant="primary"
                     onClick={() => onOpenHijos(selected.id_usuario)}
-                    className="w-full py-2.5 rounded-2xl border border-violet-200 bg-violet-600 text-white text-sm font-extrabold hover:bg-violet-700 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                    className="w-full"
                   >
                     <Users size={15} /> Ver hijos
-                  </button>
+                  </Btn>
                 )}
                 <div className="flex gap-2">
-                  <button
+                  <Btn
+                    variant="secondary"
                     onClick={() => onOpenEditar(selected)}
-                    className="flex-1 py-2.5 rounded-2xl border border-violet-200 bg-violet-50 text-violet-800 text-sm font-extrabold hover:bg-violet-100 transition-colors flex items-center justify-center gap-1.5"
+                    className="flex-1"
                   >
                     <Pencil size={15} /> Editar datos
-                  </button>
-                  <button
+                  </Btn>
+                  <Btn
+                    variant="outline"
                     onClick={() => onSetModal(selected.activo ? "suspender" : "activar")}
-                    className={`flex-1 py-2.5 rounded-2xl border text-sm font-extrabold transition-colors flex items-center justify-center gap-1.5 ${
+                    className={`flex-1 ${
                       selected.activo
-                        ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                        ? "border-warn/40 bg-warn-soft text-warn-ink hover:bg-warn-soft"
+                        : "border-ok/40 bg-ok-soft text-ok-ink hover:bg-ok-soft"
                     }`}
                   >
                     <Power size={15} />
                     {selected.activo ? "Suspender" : "Activar"}
-                  </button>
+                  </Btn>
                 </div>
-                <button
+                <Btn
+                  variant="danger"
                   onClick={() => onSetModal("eliminar")}
-                  className="w-full py-2.5 rounded-2xl border border-red-200 bg-red-50 text-red-600 text-sm font-extrabold hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full"
                 >
                   <Trash2 size={15} /> Eliminar cuenta permanentemente
-                </button>
+                </Btn>
               </div>
             </div>
-          </div>
+          </Crd>
         </div>
       )}
 
       {/* ── Modal de Confirmación: Suspender Cuenta ── */}
       {modal === "suspender" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-[#E8E5F4] p-6 text-center">
-            <div className="w-14 h-14 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4 border border-amber-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
+          <Crd role="dialog" aria-modal="true" aria-labelledby="suspend-account-title" className="relative w-full max-w-sm p-6 text-center">
+            <div className="w-14 h-14 rounded-full bg-warn-soft text-warn-ink flex items-center justify-center mx-auto mb-4 border border-warn/30">
               <Power size={28} />
             </div>
-            <h3 className="font-black text-lg text-[#1C1135]">¿Suspender esta cuenta?</h3>
-            <p className="text-xs text-[#7C6F9A] font-medium mt-2 leading-relaxed">
+            <h3 id="suspend-account-title" className="font-display font-semibold text-lg text-ink">¿Suspender esta cuenta?</h3>
+            <p className="text-xs text-ink-2 font-medium mt-2 leading-relaxed">
               Vas a suspender la cuenta de{" "}
-              <strong className="text-[#1C1135]">
+              <strong className="text-ink">
                 {selected.nombres} ({selected.codigo_usuario})
               </strong>
               . Sus sesiones activas serán revocadas de inmediato y no podrá ingresar a la plataforma hasta que sea reactivada.
             </p>
             {errorBanner && (
-              <div className="mt-3 bg-red-50 text-red-800 text-xs font-bold p-2.5 rounded-xl text-left">
+              <div className="mt-3 bg-danger-soft text-danger-ink text-xs font-bold p-2.5 rounded-xl text-left">
                 {errorBanner}
               </div>
             )}
             <div className="flex gap-2.5 mt-5">
-              <button
+              <Btn
+                variant="outline"
                 onClick={() => onSetModal("detail")}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl border border-[#E8E5F4] text-sm font-extrabold text-[#7C6F9A] hover:bg-[#F5F3FF]"
+                className="flex-1"
               >
                 Cancelar
-              </button>
-              <button
+              </Btn>
+              <Btn
+                variant="cta"
                 onClick={onConfirmSuspender}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl bg-amber-600 text-white text-sm font-extrabold hover:bg-amber-700 transition-colors flex items-center justify-center gap-1.5 shadow-md"
+                className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Sí, suspender"}
-              </button>
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Sí, suspender"}
+              </Btn>
             </div>
-          </div>
+          </Crd>
         </div>
       )}
 
       {/* ── Modal de Confirmación: Activar Cuenta ── */}
       {modal === "activar" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-[#E8E5F4] p-6 text-center">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 border border-emerald-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
+          <Crd role="dialog" aria-modal="true" aria-labelledby="activate-account-title" className="relative w-full max-w-sm p-6 text-center">
+            <div className="w-14 h-14 rounded-full bg-ok-soft text-ok-ink flex items-center justify-center mx-auto mb-4 border border-ok/30">
               <CheckCircle size={28} />
             </div>
-            <h3 className="font-black text-lg text-[#1C1135]">¿Reactivar esta cuenta?</h3>
-            <p className="text-xs text-[#7C6F9A] font-medium mt-2 leading-relaxed">
+            <h3 id="activate-account-title" className="font-display font-semibold text-lg text-ink">¿Reactivar esta cuenta?</h3>
+            <p className="text-xs text-ink-2 font-medium mt-2 leading-relaxed">
               Vas a reactivar la cuenta de{" "}
-              <strong className="text-[#1C1135]">
+              <strong className="text-ink">
                 {selected.nombres} ({selected.codigo_usuario})
               </strong>
               . El usuario podrá iniciar sesión nuevamente con sus credenciales habituales.
             </p>
             {errorBanner && (
-              <div className="mt-3 bg-red-50 text-red-800 text-xs font-bold p-2.5 rounded-xl text-left">
+              <div className="mt-3 bg-danger-soft text-danger-ink text-xs font-bold p-2.5 rounded-xl text-left">
                 {errorBanner}
               </div>
             )}
             <div className="flex gap-2.5 mt-5">
-              <button
+              <Btn
+                variant="outline"
                 onClick={() => onSetModal("detail")}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl border border-[#E8E5F4] text-sm font-extrabold text-[#7C6F9A] hover:bg-[#F5F3FF]"
+                className="flex-1"
               >
                 Cancelar
-              </button>
-              <button
+              </Btn>
+              <Btn
+                variant="teal"
                 onClick={onConfirmActivar}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold hover:bg-emerald-700 transition-colors flex items-center justify-center gap-1.5 shadow-md"
+                className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Sí, reactivar"}
-              </button>
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Sí, reactivar"}
+              </Btn>
             </div>
-          </div>
+          </Crd>
         </div>
       )}
 
       {/* ── Modal de Confirmación: Eliminar Cuenta Permanentemente ── */}
       {modal === "eliminar" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-[#E8E5F4] p-6 text-center">
-            <div className="w-14 h-14 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4 border border-red-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
+          <Crd role="dialog" aria-modal="true" aria-labelledby="delete-account-title" className="relative w-full max-w-sm p-6 text-center">
+            <div className="w-14 h-14 rounded-full bg-danger-soft text-danger-ink flex items-center justify-center mx-auto mb-4 border border-danger/30">
               <Trash2 size={28} />
             </div>
-            <h3 className="font-black text-lg text-[#1C1135]">¿Eliminar permanentemente?</h3>
-            <p className="text-xs text-[#7C6F9A] font-medium mt-2 leading-relaxed">
+            <h3 id="delete-account-title" className="font-display font-semibold text-lg text-ink">¿Eliminar permanentemente?</h3>
+            <p className="text-xs text-ink-2 font-medium mt-2 leading-relaxed">
               Esta acción no se puede deshacer. Se eliminará la cuenta de{" "}
-              <strong className="text-[#1C1135]">
+              <strong className="text-ink">
                 {selected.nombres} ({selected.codigo_usuario})
               </strong>
               . Si la cuenta posee pacientes, tratamientos o historial relacionado, el sistema rechazará la eliminación por integridad clínica.
             </p>
             {errorBanner && (
-              <div className="mt-3 bg-red-50 text-red-800 text-xs font-bold p-2.5 rounded-xl text-left">
+              <div className="mt-3 bg-danger-soft text-danger-ink text-xs font-bold p-2.5 rounded-xl text-left">
                 {errorBanner}
               </div>
             )}
             <div className="flex gap-2.5 mt-5">
-              <button
+              <Btn
+                variant="outline"
                 onClick={() => onSetModal("detail")}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl border border-[#E8E5F4] text-sm font-extrabold text-[#7C6F9A] hover:bg-[#F5F3FF]"
+                className="flex-1"
               >
                 Cancelar
-              </button>
-              <button
+              </Btn>
+              <Btn
+                variant="danger"
                 onClick={onConfirmEliminar}
                 disabled={submitting}
-                className="flex-1 py-2.5 rounded-2xl bg-red-600 text-white text-sm font-extrabold hover:bg-red-700 transition-colors flex items-center justify-center gap-1.5 shadow-md"
+                className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Confirmar eliminación"}
-              </button>
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Confirmar eliminación"}
+              </Btn>
             </div>
-          </div>
+          </Crd>
         </div>
       )}
     </>

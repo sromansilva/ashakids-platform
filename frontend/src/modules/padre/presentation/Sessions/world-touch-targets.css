@@ -1,0 +1,18 @@
+/* Applies to every world while leaving its layout and existing colors intact. */
+.world-touch-targets {
+  display: contents;
+}
+
+.world-touch-targets button,
+.world-touch-targets input,
+.world-touch-targets select,
+.world-touch-targets summary,
+.world-touch-targets a {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Some illustrated instruction buttons set an explicit smaller height. */
+.world-touch-targets button[aria-label="Escuchar instrucción"] {
+  min-height: 44px !important;
+}

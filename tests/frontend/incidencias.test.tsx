@@ -34,9 +34,9 @@ it('conserva borrador y UUID si falla; confirma solo el envío real', async () =
   vi.mocked(incidenciasService.crear).mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValueOnce({id_incidencia: 7} as never);
   render(<IncidentForm />);
   const labels = Array.from(document.querySelectorAll('label')).map(el => el.textContent);
-  expect(labels).toContain('Tipo general de incidencia');
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), {target: {value:'Problemas técnicos'}});
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), {target: {value:'Funcional'}});
+  expect(labels).toContain('¿Qué tipo de problema es?');
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), {target: {value:'Problemas técnicos'}});
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), {target: {value:'Funcional'}});
   fireEvent.change(screen.getByLabelText('Título'), {target: {value:'Guardar falla'}});
   fireEvent.change(screen.getByLabelText('Descripción breve'), {target: {value:'No termina de guardar.'}});
   fireEvent.click(screen.getByRole('button', {name:'Enviar solicitud'}));
@@ -55,11 +55,11 @@ it('solo muestra registros del servidor y conserva estado ante fallo', async () 
   }]});
   vi.mocked(incidenciasService.estado).mockRejectedValue(new Error('No guardado'));
   render(<AdminOperacion go={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', {name:/Problema reportado/}));
+  fireEvent.click((await screen.findAllByRole('button', {name:/Problema reportado/}))[0]);
   expect(screen.getByText('Descripción real del reporte')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {name:'Marcar como resuelta'}));
   await screen.findByText('No guardado');
-  expect(screen.getAllByText('RECIBIDA').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Recibida').length).toBeGreaterThan(0);
   expect(screen.queryByText('Sesiones activas')).not.toBeInTheDocument();
   await waitFor(() => expect(incidenciasService.estado).toHaveBeenCalledWith(2,'RESUELTA'));
 });
@@ -72,10 +72,10 @@ it('la tabla compartida usa solo los tres estados y permite poner una incidencia
   vi.mocked(incidenciasService.notas).mockResolvedValue({ items: [] });
   const update = vi.fn().mockResolvedValue(undefined);
   render(<IncidentsTable items={[{ id_incidencia: 32, tipo: 'Funcional', titulo: 'Problema técnico', descripcion: 'Descripción técnica', estado: 'RECIBIDA', fecha_creacion: '2026-11-05T12:00:00Z' }]} loading={false} onRefresh={vi.fn()} canUpdateStatus onStatusChange={update} />);
-  for (const estado of ['RECIBIDA', 'EN ATENCIÓN', 'RESUELTA']) expect(screen.getByRole('button', { name: estado, exact: true })).toBeInTheDocument();
+  for (const estado of ['Recibida', 'En atención', 'Resuelta']) expect(screen.getByRole('button', { name: estado, exact: true })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Leída|Solucionada|En Proceso/i })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText('Descripción técnica'));
-  fireEvent.click(screen.getAllByRole('button', { name: 'EN ATENCIÓN', exact: true }).at(-1)!);
+  fireEvent.click(screen.getAllByText('Descripción técnica')[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: 'En atención', exact: true }).at(-1)!);
   await waitFor(() => expect(update).toHaveBeenCalledWith(32, 'EN ATENCIÓN'));
 });
 
@@ -85,33 +85,33 @@ it('muestra categorías y variedades, y evita el autoenrutamiento', async () => 
     disponibles: [],
   });
   const { rerender } = render(<IncidentForm role="PADRE" />);
-  const category = screen.getByLabelText('Tipo general de incidencia');
+  const category = screen.getByLabelText('¿Qué tipo de problema es?');
   fireEvent.change(category, { target: { value: 'Problemas técnicos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Funcional' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Funcional' } });
   expect(screen.getByLabelText('Área de destino')).toHaveValue('Soporte Técnico');
   fireEvent.change(category, { target: { value: 'Problemas de permisos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Cuentas y Permisos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Cuentas y Permisos' } });
   expect(screen.getByLabelText('Área de destino')).toHaveValue('Administración');
   fireEvent.change(category, { target: { value: 'Problemas de información' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Paciente / Agenda' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Paciente / Agenda' } });
   await waitFor(() => expect(screen.getByLabelText('Área de destino')).toHaveValue('Terapeuta relacionado'));
 
   rerender(<IncidentForm role="TERAPEUTA" />);
-  expect(Array.from((screen.getByLabelText('Tipo general de incidencia') as HTMLSelectElement).options).map((option) => option.value)).toEqual(['', 'Problemas técnicos', 'Problemas de permisos']);
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas técnicos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Funcional' } });
+  expect(Array.from((screen.getByLabelText('¿Qué tipo de problema es?') as HTMLSelectElement).options).map((option) => option.value)).toEqual(['', 'Problemas técnicos', 'Problemas de permisos']);
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas técnicos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Funcional' } });
   expect(screen.getByLabelText('Área de destino')).toHaveValue('Soporte Técnico');
 
   rerender(<IncidentForm role="ADMIN" />);
-  expect(Array.from((screen.getByLabelText('Tipo general de incidencia') as HTMLSelectElement).options).map((option) => option.value)).toEqual(['', 'Problemas técnicos']);
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas técnicos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Funcional' } });
+  expect(Array.from((screen.getByLabelText('¿Qué tipo de problema es?') as HTMLSelectElement).options).map((option) => option.value)).toEqual(['', 'Problemas técnicos']);
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas técnicos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Funcional' } });
   expect(screen.getByLabelText('Área de destino')).toHaveValue('Soporte Técnico');
 });
 
 it('filtra y aclara las variedades de información según el rol', () => {
   const parent = render(<IncidentForm role="PADRE" />);
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas de información' } });
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas de información' } });
   expect(screen.getByRole('option', { name: 'Mi perfil familiar' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'Datos de mis hijos' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'Juegos y actividad de Mundo ASHA' })).toBeInTheDocument();
@@ -119,7 +119,7 @@ it('filtra y aclara las variedades de información según el rol', () => {
 
   const therapist = render(<IncidentForm role="TERAPEUTA" />);
   expect(screen.queryByRole('option', { name: 'Problemas de información' })).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas de permisos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas de permisos' } });
   expect(screen.getByRole('option', { name: 'No puedo abrir un paciente que tengo asignado' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'No tengo permiso para consultar mi agenda o sesiones' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'No puedo crear o consultar reportes clínicos' })).toBeInTheDocument();
@@ -136,18 +136,18 @@ it('filtra y aclara las variedades de información según el rol', () => {
 it('permite a soporte solo escalar solicitudes de permisos a Administración', async () => {
   vi.mocked(incidenciasService.terapeutasRelacionados).mockResolvedValue({ previos: [], disponibles: [] });
   render(<IncidentForm role="SOPORTE_TECNICO" />);
-  const category = screen.getByLabelText('Tipo general de incidencia');
+  const category = screen.getByLabelText('¿Qué tipo de problema es?');
   expect(Array.from((category as HTMLSelectElement).options).map((option) => option.value)).toEqual(['', 'Problemas de permisos']);
   fireEvent.change(category, { target: { value: 'Problemas de permisos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Cuentas y Permisos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Cuentas y Permisos' } });
   expect(screen.getByLabelText('Área de destino')).toHaveValue('Administración');
 });
 
 it('envía solo la categoría y la descripción; el servidor determina el destinatario', async () => {
   vi.mocked(incidenciasService.crear).mockResolvedValue({ id_incidencia: 88, ticket: 'INC-00088' } as never);
   render(<IncidentForm role="TERAPEUTA" />);
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas técnicos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Funcional' } });
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas técnicos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Funcional' } });
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'El botón no responde' } });
   fireEvent.change(screen.getByLabelText('Descripción breve'), { target: { value: 'No puedo guardar.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));

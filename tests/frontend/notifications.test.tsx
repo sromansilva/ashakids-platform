@@ -51,7 +51,7 @@ it('shows persisted events and changes unread state only after server success',a
   await screen.findByText('Leída');
   expect(await screen.findByRole('button',{name:'Notificaciones, 0 sin leer'})).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Ver agenda'}));
-  await screen.findByRole('heading',{name:/^Agenda$/});
+  await waitFor(() => expect(screen.getAllByRole('heading',{name:'Agenda',level:1})).toHaveLength(1));
 });
 it('shows the family T-5 reminder with a safe Meet link and routes preferences to the family settings',async () => {
   const reminder = {...notification,tipo:'RECORDATORIO',titulo:'Tu sesión empieza en 5 minutos',meet_url:'https://meet.google.com/abc-defg-hij'};
@@ -86,7 +86,7 @@ it('redirects to the therapist session workspace in the same tab and opens the g
   expect(open).toHaveBeenCalledTimes(1);
   expect(open).toHaveBeenCalledWith('/terapeuta/sesion/espera/3/meet','_blank','noopener,noreferrer');
   expect(screen.queryByRole('link',{name:'Iniciar reunión'})).not.toBeInTheDocument();
-  expect(await screen.findByText(/Espacio profesional · En espera/i)).toBeInTheDocument();
+  expect(await screen.findByText('En espera')).toBeInTheDocument();
   open.mockRestore();
 });
 it('reports inbox failure without exposing stale entries and loads notifications in the family center',async () => {

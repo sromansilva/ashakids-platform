@@ -52,7 +52,7 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
           </h1>
           <p className="asha-public-lead">Encuentra respuestas rápidas a las preguntas más frecuentes sobre ASHAKids.</p>
           <div className="asha-public-search">
-            <Search size={18} className="text-[#7C3AED] shrink-0" aria-hidden="true" />
+            <Search size={18} className="text-violet-600 shrink-0" aria-hidden="true" />
             <input
               type="search"
               placeholder="Buscar en el centro de ayuda…"
@@ -68,8 +68,8 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
         <div className="landing-container max-w-3xl">
           {filtered.length === 0 ? (
             <div className="asha-card text-center mb-10">
-              <p className="font-extrabold text-[#1C1135] mb-1">No encontramos resultados para «{search}»</p>
-              <p className="text-sm text-[#615274]">Intenta con otras palabras o escríbenos desde Contacto.</p>
+              <p className="font-extrabold text-ink mb-1">No encontramos resultados para «{search}»</p>
+              <p className="text-sm text-ink-2">Intenta con otras palabras o escríbenos desde Contacto.</p>
             </div>
           ) : (
             <div className="landing-faq-list mb-10">
@@ -85,7 +85,7 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
                         onClick={() => setFaqOpen(isOpen ? null : i)}
                       >
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full bg-[#EDE9FE] text-[#5B21B6]">
+                          <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">
                             {faq.cat}
                           </span>
                           <span>{faq.q}</span>
@@ -106,15 +106,12 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
 
           <div className="asha-public-cta-banner">
             <div className="flex items-center gap-4 min-w-0">
-              <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-                style={{ background: "var(--asha-white)", color: "var(--asha-primary)" }}
-              >
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 bg-white text-violet-600">
                 <Sparkles size={22} aria-hidden="true" />
               </div>
               <div>
-                <p className="font-extrabold text-[#1C1135] text-lg">¿No encontraste lo que buscabas?</p>
-                <p className="text-sm font-medium text-[#615274]">
+                <p className="font-display font-semibold text-ink text-lg">¿No encontraste lo que buscabas?</p>
+                <p className="text-sm font-medium text-ink-2">
                   Escríbenos directamente y nuestro equipo te orientará con gusto.
                 </p>
               </div>

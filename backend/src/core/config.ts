@@ -37,6 +37,10 @@ const envSchema = z.object({
   SESSION_TTL_HOURS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('3').transform((v) => parseInt(v, 10)),
   AUTH_MAX_FAILED_ATTEMPTS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('10').transform((v) => parseInt(v, 10)),
   AUTH_LOCKOUT_MINUTES: z.string().regex(/^\d+$/, 'debe ser un número entero').default('5').transform((v) => parseInt(v, 10)),
+  GEMINI_API_KEY: z.string().default(''),
+  GEMINI_MODEL: z.string().default('gemini-2.5-flash-lite'),
+  CHATBOT_AI_ENABLED: z.string().default('false').transform((v) => v === 'true'),
+  GEMINI_TIMEOUT_MS: z.string().regex(/^[1-9]\d*$/).default('8000').transform((v) => Number(v)),
   ML_SERVICE_URL: z.string().default('http://127.0.0.1:8001'),
   ML_SERVICE_ENABLED: z.string().optional().default('true').transform((v) => v === 'true'),
   MEET_ENABLED: z.string().optional().default('true').transform((v) => v === 'true'),
@@ -104,6 +108,11 @@ if (!parsed.success) {
     .map((issue) => `${issue.path.join('.') || 'environment'}: ${issue.message}`)
     .join('; ');
   throw new Error(`Invalid backend environment variables: ${details}`);
+}
+
+if (parsed.data.CHATBOT_AI_ENABLED && !parsed.data.GEMINI_API_KEY.trim()) {
+  console.warn('CHATBOT_AI_ENABLED está activo, pero falta GEMINI_API_KEY; IA desactivada.');
+  parsed.data.CHATBOT_AI_ENABLED = false;
 }
 
 export const settings = parsed.data;

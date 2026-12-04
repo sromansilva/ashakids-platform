@@ -1,5 +1,8 @@
 import { CheckCircle2, Info, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { Av } from "@/shared/presentation/components/common/Av";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import type { SolicitudAcceso } from "@/modules/admin/infrastructure/adminService";
 import { DniVerificacionBadge } from "./DniVerificacionBadge";
 import { AVISO_TEXTO, fecha, iniciales, type DniFeedback } from "./solicitudesFormat";
@@ -45,74 +48,90 @@ export function SolicitudDetalle({
   const fechaDni = dniFeedback?.verificado_en ?? s.dni_verificado_en;
   const nombreReniecDni = dniFeedback?.nombre_reniec;
 
+  const estadoBadgeColor =
+    s.estado === "APROBADA"
+      ? "green"
+      : s.estado === "RECHAZADA"
+        ? "red"
+        : s.estado === "PROCESANDO"
+          ? "violet"
+          : "orange";
+
   return (
-    <div className="rounded-3xl border border-[#E8E5F4] bg-white p-5 shadow-sm">
+    <Crd className="p-5">
       <div className="mb-5 flex items-start gap-4">
-        <Av initials={iniciales(s)} color="#6B46FE" size="xl" />
+        <Av initials={iniciales(s)} color="var(--color-violet-600)" size="xl" />
         <div className="min-w-0">
-          <h2 className="break-words text-xl font-extrabold text-[#1C1135]">
+          <h2 className="font-display break-words text-xl font-semibold text-ink">
             {s.nombres} {s.apellidos}
           </h2>
-          <p className="text-sm font-medium text-[#615274]">
-            Solicitud #{s.id_solicitud} ·{" "}
-            {s.estado === "PROCESANDO"
-              ? "Procesando"
-              : s.estado.charAt(0) + s.estado.slice(1).toLowerCase()}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-ink-2">
+            <span>Solicitud #{s.id_solicitud} ·</span>
+            <Bdg color={estadoBadgeColor}>
+              {s.estado === "PROCESANDO"
+                ? "Procesando"
+                : s.estado.charAt(0) + s.estado.slice(1).toLowerCase()}
+            </Bdg>
+          </div>
         </div>
       </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-2">
         {/* Campo DNI con botón de verificación e insignia */}
-        <div className="min-w-0 rounded-2xl bg-[#F8F7FC] p-3 sm:col-span-2">
+        <div className="min-w-0 rounded-2xl bg-surface-2 p-3 sm:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#9E95B7]">DNI</p>
-              <p className="text-base font-extrabold text-[#1C1135]">{s.dni ?? "Borrado por retención"}</p>
+              <p className="text-xs font-bold text-ink-3">DNI</p>
+              <p className="text-base font-extrabold text-ink">{s.dni ?? "Borrado por retención"}</p>
             </div>
             {s.estado === "PENDIENTE" && (
-              <button
+              <Btn
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={verificandoDni}
                 onClick={onVerificarDni}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8E5F4] bg-white px-3 py-1.5 text-xs font-extrabold text-[#6B46FE] shadow-sm transition hover:bg-[#EDE9FE] disabled:opacity-60"
               >
                 {verificandoDni ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={14} />}
                 {verificandoDni ? "Verificando DNI…" : "Verificar DNI"}
-              </button>
+              </Btn>
             )}
           </div>
           {estadoDni && (
-            <div className="mt-2.5 border-t border-[#E8E5F4] pt-2" aria-live="polite">
+            <div className="mt-2.5 border-t border-line pt-2" aria-live="polite">
               <DniVerificacionBadge estado={estadoDni} verificadoEn={fechaDni} nombreReniec={nombreReniecDni} />
             </div>
           )}
         </div>
 
         {campos.map((c) => (
-          <div key={c.l} className="min-w-0 rounded-2xl bg-[#F8F7FC] p-3">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#9E95B7]">{c.l}</p>
-            <p className="break-words text-sm font-bold text-[#1C1135]">{c.v}</p>
+          <div key={c.l} className="min-w-0 rounded-2xl bg-surface-2 p-3">
+            <p className="text-xs font-bold text-ink-3">{c.l}</p>
+            <p className="break-words text-sm font-bold text-ink">{c.v}</p>
           </div>
         ))}
       </div>
 
       {s.estado === "PENDIENTE" && !confirmingAprobar && (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button
+          <Btn
             type="button"
+            variant="primary"
+            size="md"
             onClick={onAskAprobar}
-            className="flex-1 rounded-2xl bg-[#6B46FE] py-2.5 text-sm font-extrabold text-white transition hover:bg-[#5833EA]"
+            className="flex-1"
           >
             Aprobar
-          </button>
-          <button
+          </Btn>
+          <Btn
             type="button"
+            variant="danger"
+            size="md"
             onClick={onOpenRejectDialog}
-            className="flex-1 rounded-2xl border-2 border-red-600 py-2.5 text-sm font-extrabold text-red-600 transition hover:bg-red-50"
+            className="flex-1"
           >
             Rechazar
-          </button>
+          </Btn>
         </div>
       )}
 
@@ -120,80 +139,81 @@ export function SolicitudDetalle({
         <div
           role="alertdialog"
           aria-label="Confirmar aprobación"
-          className="rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-4"
+          className="rounded-2xl border-2 border-line bg-surface-2 p-4"
         >
-          <p className="mb-1 flex items-center gap-2 text-sm font-extrabold text-[#1C1135]">
-            <Info size={16} className="text-[#6B46FE]" />
+          <p className="mb-1 flex items-center gap-2 text-sm font-extrabold text-ink">
+            <Info size={16} className="text-violet-600" />
             ¿Aprobar la solicitud de {s.nombres}?
           </p>
-          <p className="mb-3 text-sm font-medium text-[#615274]">
+          <p className="mb-3 text-sm font-medium text-ink-2">
             Se creará la cuenta familiar y se enviará el enlace de activación al correo registrado.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button
+            <Btn
               type="button"
+              variant="primary"
+              size="md"
               disabled={busy}
               onClick={onConfirmAprobar}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#6B46FE] py-2.5 text-sm font-extrabold text-white hover:bg-[#5833EA] disabled:opacity-60"
+              className="flex-1"
             >
               {busy && <Loader2 size={14} className="animate-spin" />}
               Confirmar aprobación
-            </button>
-            <button
+            </Btn>
+            <Btn
               type="button"
+              variant="outline"
+              size="md"
               disabled={busy}
               onClick={onCancelAprobar}
-              className="flex-1 rounded-2xl border border-[#E8E5F4] bg-white py-2.5 text-sm font-extrabold text-[#615274] hover:bg-[#F8F7FC] disabled:opacity-60"
+              className="flex-1"
             >
               Volver
-            </button>
+            </Btn>
           </div>
         </div>
       )}
 
       {s.estado === "PROCESANDO" && (
-        <p className="rounded-2xl bg-[#F8F7FC] p-3 text-sm font-bold text-[#615274]">
+        <p className="rounded-2xl bg-surface-2 p-3 text-sm font-bold text-ink-2">
           Otra revisión está procesando esta solicitud. Actualiza en unos segundos.
         </p>
       )}
 
       {s.estado === "APROBADA" && (
-        <div className="space-y-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
-          <p className="flex items-center gap-2 font-extrabold text-green-900">
+        <div className="space-y-3 rounded-2xl border border-ok/30 bg-ok-soft p-4 text-sm font-semibold text-ok-ink">
+          <p className="flex items-center gap-2 font-extrabold text-ok-ink">
             <CheckCircle2 size={16} /> Aprobada el {fecha(s.revisado_en)}
           </p>
           {s.correo_estado === "ENVIADO" ? (
-            <p className="text-xs text-green-800">El enlace de activación se envió al correo.</p>
+            <p className="text-xs text-ok-ink">El enlace de activación se envió al correo.</p>
           ) : (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900">
+            <div className="rounded-2xl border border-warn/30 bg-warn-soft p-3 text-xs text-warn-ink">
               <p className="font-bold">El correo de activación no salió ({s.correo_estado ?? "sin dato"}).</p>
               <p className="mt-0.5">Usa el reenvío de activación para enviar el enlace a la familia.</p>
             </div>
           )}
           {s.id_usuario_creado && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
+              <Btn
                 type="button"
+                variant={s.correo_estado !== "ENVIADO" ? "primary" : "outline"}
+                size="sm"
                 disabled={reenviando}
                 onClick={onReenviar}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition disabled:opacity-60 ${
-                  s.correo_estado !== "ENVIADO"
-                    ? "bg-[#6B46FE] text-white shadow-sm hover:bg-[#5833EA]"
-                    : "border border-[#E8E5F4] bg-white text-[#615274] hover:bg-[#F8F7FC]"
-                }`}
               >
                 {reenviando && <Loader2 size={13} className="animate-spin" />}
                 {reenviando ? "Enviando..." : "Reenviar activación"}
-              </button>
+              </Btn>
               {s.correo_estado !== "ENVIADO" && (
-                <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-[#6B46FE]">
+                <Bdg color="violet">
                   Acción recomendada
-                </span>
+                </Bdg>
               )}
             </div>
           )}
           {s.aviso_whatsapp_estado && (
-            <p className="text-xs text-[#615274]">
+            <p className="text-xs text-ink-2">
               {AVISO_TEXTO[s.aviso_whatsapp_estado] ?? `Aviso por WhatsApp: ${s.aviso_whatsapp_estado}.`}
             </p>
           )}
@@ -201,23 +221,23 @@ export function SolicitudDetalle({
       )}
 
       {s.estado === "RECHAZADA" && (
-        <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">
-          <p className="flex items-center gap-2 font-extrabold text-red-900">
+        <div className="space-y-3 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-sm font-semibold text-danger-ink">
+          <p className="flex items-center gap-2 font-extrabold text-danger-ink">
             <XCircle size={16} /> Rechazada el {fecha(s.revisado_en)}
           </p>
           {s.motivo_rechazo && (
-            <div className="rounded-xl border border-red-200 bg-white/70 p-3 text-sm">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-red-700">Motivo del rechazo</p>
-              <p className="mt-0.5 text-sm font-bold text-[#1C1135]">{s.motivo_rechazo}</p>
+            <div className="rounded-2xl border border-danger/30 bg-white/80 p-3 text-sm">
+              <p className="text-xs font-bold text-danger-ink">Motivo del rechazo</p>
+              <p className="mt-0.5 text-sm font-bold text-ink">{s.motivo_rechazo}</p>
             </div>
           )}
           {s.aviso_whatsapp_estado && (
-            <p className="text-xs text-red-700">
+            <p className="text-xs text-danger-ink">
               {AVISO_TEXTO[s.aviso_whatsapp_estado] ?? `Aviso por WhatsApp: ${s.aviso_whatsapp_estado}.`}
             </p>
           )}
         </div>
       )}
-    </div>
+    </Crd>
   );
 }

@@ -1,0 +1,239 @@
+/* Mi Mundo: composicion de aventura y bloques de juguete. */
+.family-center-layout .family-content > .family-center.family-center--world-list {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
+  margin: 0;
+  padding: 12px clamp(16px, 2.7vw, 44px) 28px;
+  isolation: isolate;
+}
+.family-center--world-list::before {
+  position: fixed;
+  inset: 0;
+  background: url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') center 80% / auto 118% no-repeat;
+  background-attachment: fixed;
+}
+.mw-sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+
+/* Hero compacto */
+.family-center--world-list .mw-world-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 32px);
+  width: min(100%, 1660px);
+  max-width: 1660px;
+  min-height: 0;
+  margin: 0 auto clamp(8px, 1.1vh, 14px);
+  padding: 0;
+  isolation: isolate;
+}
+@keyframes mw-ashi-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(1.5deg); }
+}
+
+.family-center--world-list .mw-world-hero::after { display: none; }
+.family-center--world-list .mw-world-hero .mw-hero-ashi-group { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: clamp(8px, 1vw, 14px); }
+.family-center--world-list .mw-world-hero .mw-hero-ashi { width: clamp(96px, 15vh, 148px); height: clamp(96px, 15vh, 148px); object-fit: contain; animation: mw-ashi-float 4.2s ease-in-out infinite; transform-origin: center bottom; }
+.family-center--world-list .mw-world-hero .mw-hero-bubble {
+  position: relative;
+  max-width: clamp(160px, 16vw, 230px);
+  padding: 8px 13px;
+  border: 2px solid var(--color-violet-200);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-violet-200);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(12px, min(0.95vw, 1.55vh), 15px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.family-center--world-list .mw-world-hero .mw-hero-bubble::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-left: 2px solid var(--color-violet-200);
+  border-bottom: 2px solid var(--color-violet-200);
+  background: var(--color-surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+.family-center--world-list .mw-world-hero .mw-hero-copy { grid-column: 2; grid-row: 1; text-align: center; }
+.family-center--world-list .mw-world-hero .mw-hero-child {
+  grid-column: 3;
+  grid-row: 1;
+  display: block;
+  width: clamp(108px, 17vh, 168px);
+  height: clamp(100px, 15.5vh, 154px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.family-center-layout .family-content > .family-center.family-center--world-list .mw-world-hero h1 {
+  font-family: var(--font-display);
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  color: var(--color-violet-700);
+  font-size: clamp(38px, min(4.2vw, 6vh), 64px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  text-shadow: 0 3px 0 var(--color-violet-900), 0 6px 0 var(--color-surface);
+  -webkit-text-stroke: 3.5px var(--color-surface);
+  paint-order: stroke fill;
+  transform: rotate(-1deg);
+}
+.family-center--world-list .mw-world-hero h1::after {
+  position: absolute;
+  top: 0;
+  right: -32px;
+  color: var(--color-warn);
+  font-size: 0.58em;
+  line-height: 1;
+  text-shadow: 0 2px 0 var(--color-orange-700);
+  -webkit-text-stroke: 1px var(--color-surface);
+  content: '✦';
+  transform: rotate(16deg);
+}
+.family-center--world-list .mw-world-hero p {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 520px);
+  margin: clamp(4px, 0.7vh, 8px) auto 0;
+  padding: clamp(5px, 0.9vh, 10px) 30px;
+  border: 2px dashed var(--color-violet-300);
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-violet-200);
+  color: var(--color-ink);
+  font-size: clamp(13px, min(1.05vw, 1.75vh), 17px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: none;
+  transform: rotate(-1deg);
+}
+.family-center--world-list .mw-world-hero p::before,
+.family-center--world-list .mw-world-hero p::after {
+  position: absolute;
+  top: 50%;
+  color: var(--color-warn);
+  font-size: 18px;
+  line-height: 1;
+  text-shadow: 0 2px 0 var(--color-orange-700);
+  content: '★';
+  transform: translateY(-50%);
+}
+.family-center--world-list .mw-world-hero p::before { left: 9px; }
+.family-center--world-list .mw-world-hero p::after { right: 9px; }
+
+.mw-notice {
+  margin: 8px auto 12px;
+  padding: 10px 16px;
+  border: 2px solid var(--color-warn);
+  border-radius: 1.5rem;
+  background: var(--color-warn-soft);
+  color: var(--color-warn-ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.mw-plan-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 840px);
+  margin: 12px auto 0;
+  padding: 10px 16px;
+  border: 2px solid var(--color-line);
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  box-shadow: 0 4px 0 var(--color-line);
+  color: var(--color-ink);
+}
+.mw-plan-note img { width: 52px; height: 48px; object-fit: contain; }
+.mw-plan-note div { display: grid; gap: 2px; flex: 1; }
+.mw-plan-note h2 { font-family: var(--font-display); margin: 0; color: var(--color-ink); font-size: 14px; font-weight: 700; }
+.mw-plan-note span { color: var(--color-ink-2); font-size: 12px; font-weight: 700; line-height: 1.35; }
+.mw-plan-note button,
+.mw-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  color: var(--color-violet-800);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  font-size: 13px;
+  font-weight: 800;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
+}
+.mw-back-button:focus-visible { outline: 3px solid var(--color-violet-800); outline-offset: 3px; z-index: 2; }
+.mw-world-screen { width: min(100%, 1540px); margin: 0 auto; }
+.mw-world-screen > .mw-back-button { margin: 2px 0 14px; }
+.mw-back-button:hover,
+.mw-plan-note button:hover { background: var(--color-violet-50); }
+.mw-back-button:active,
+.mw-plan-note button:active { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+
+/* Escritorio (>= 1024px): 5 mundos completos sin scroll vertical */
+@media (min-width: 1024px) {
+  .family-center-layout:has(.family-center--world-list) > .ftn-header { min-height: 70px; padding-block: 6px; }
+  .family-center-layout .family-content > .family-center.family-center--world-list {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 70px);
+    height: calc(100dvh - 70px);
+    min-height: calc(100dvh - 70px);
+    padding: clamp(6px, 1vh, 10px) clamp(18px, 2.7vw, 44px) clamp(12px, 1.6vh, 18px);
+    overflow: hidden;
+  }
+  .family-center--world-list .mw-world-hero { flex: 0 0 auto; height: clamp(108px, 16.5vh, 162px); margin-bottom: clamp(6px, 1vh, 12px); }
+}
+
+/* Tablet (640px - 1023px): 2 columnas, scroll permitido */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .family-center-layout:has(.family-center--world-list) > .ftn-header { min-height: 70px; padding-block: 6px; }
+  .family-center--world-list .mw-world-hero { min-height: 118px; margin-bottom: 12px; }
+  .family-center--world-list .mw-world-hero .mw-hero-ashi { width: 104px; height: 104px; }
+  .family-center--world-list .mw-world-hero .mw-hero-bubble { max-width: 170px; padding: 6px 10px; font-size: 12px; }
+  .family-center--world-list .mw-world-hero .mw-hero-child { width: 116px; height: 108px; }
+}
+
+/* Movil (< 640px): 1 columna, objetivos tactiles >= 44px */
+@media (max-width: 639px) {
+  .family-center-layout .family-content > .family-center.family-center--world-list { padding: 10px 14px 26px; }
+  .family-center--world-list::before { background: url('/illustrations/mi-mundo-asha/paisaje-3d-sin-nino-v1.webp') left top / auto 375px no-repeat; }
+  .family-center--world-list .mw-world-hero { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px 12px; min-height: 96px; margin-bottom: 10px; }
+  .family-center--world-list .mw-world-hero .mw-hero-child { display: none; }
+  .family-center--world-list .mw-world-hero .mw-hero-ashi-group { display: contents; }
+  .family-center--world-list .mw-world-hero .mw-hero-ashi { grid-column: 1; grid-row: 1; width: 84px; height: 92px; }
+  .family-center--world-list .mw-world-hero .mw-hero-copy { grid-column: 2; grid-row: 1; min-width: 0; text-align: left; }
+  .family-center--world-list .mw-world-hero .mw-hero-bubble { grid-column: 1 / -1; grid-row: 2; max-width: none; width: fit-content; padding: 6px 12px; font-size: 13px; }
+  .family-center--world-list .mw-world-hero .mw-hero-bubble::before { left: 32px; top: -7px; border-left: 2px solid var(--color-violet-200); border-top: 2px solid var(--color-violet-200); border-bottom: 0; transform: rotate(45deg); }
+  .family-center-layout .family-content > .family-center.family-center--world-list .mw-world-hero h1 { font-size: clamp(32px, 9vw, 42px); -webkit-text-stroke: 2.5px var(--color-surface); }
+  .family-center--world-list .mw-world-hero h1::after { right: -24px; font-size: 0.5em; }
+  .family-center--world-list .mw-world-hero p { width: min(100%, 310px); margin: 4px 0 0; padding: 6px 22px; font-size: 12px; border-radius: 1rem; }
+  .family-center--world-list .mw-world-hero p::before,
+  .family-center--world-list .mw-world-hero p::after { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-center--world-list .mw-world-hero .mw-hero-ashi { animation: none; transform: none; }
+  .mw-back-button, .mw-plan-note button { transition: none; }
+  .mw-world-hero h1, .mw-world-hero p, .mw-back-button:active, .mw-plan-note button:active { transform: none; }
+}

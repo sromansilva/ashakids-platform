@@ -15,6 +15,8 @@ export function FamilyConsentManager({
 }: FamilyConsentManagerProps) {
   const [consentGranted, setConsentGranted] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -22,13 +24,17 @@ export function FamilyConsentManager({
     let active = true;
     const fetchConsent = async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const res = await clinicaService.getConsent(patientId);
         if (active) {
           setConsentGranted(res.consentido);
         }
       } catch {
-        if (active) setConsentGranted(false);
+        if (active) {
+          setConsentGranted(null);
+          setLoadError(true);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -37,7 +43,7 @@ export function FamilyConsentManager({
     return () => {
       active = false;
     };
-  }, [patientId]);
+  }, [patientId, attempt]);
 
   const handleToggleConsent = async (grant: boolean) => {
     setSaving(true);
@@ -63,43 +69,45 @@ export function FamilyConsentManager({
   };
 
   return (
-    <div className="rounded-2xl border border-violet-100 bg-[#FBFAFE] p-4 transition-all">
+    <div className="rounded-3xl border-2 border-line bg-surface-2 p-4 transition-all">
       <div className="flex items-start gap-3">
         <div
-          className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
             consentGranted
-              ? 'bg-emerald-100 text-emerald-700'
-              : 'bg-amber-100 text-amber-700'
+              ? 'bg-ok-soft text-ok-ink'
+              : 'bg-warn-soft text-warn-ink'
           }`}
         >
-          {consentGranted ? <ShieldCheck size={22} /> : <ShieldAlert size={22} />}
+          {consentGranted ? <ShieldCheck size={22} aria-hidden="true" /> : <ShieldAlert size={22} aria-hidden="true" />}
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-sm font-extrabold text-[#1C1135] flex items-center gap-1.5">
+            <h4 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
               Consentimiento para evaluación asistida por IA
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                   consentGranted
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    ? 'bg-ok-soft text-ok-ink border border-ok/25'
+                    : 'bg-warn-soft text-warn-ink border border-warn/25'
                 }`}
               >
                 {loading
                   ? 'Consultando…'
+                  : loadError
+                  ? 'No pudimos consultar el permiso'
                   : consentGranted
-                  ? 'Autorización Activa'
-                  : 'Sin Autorización'}
+                  ? 'Autorización activa'
+                  : 'Sin autorización'}
               </span>
             </h4>
           </div>
 
-          <p className="mt-1 text-xs text-[#615274] leading-relaxed">
+          <p className="mt-1 text-xs text-ink-2 leading-relaxed">
             Permite el reconocimiento de voz experimental para actividades clínicas y juegos de voz de <strong>{patientName}</strong>.
           </p>
 
-          <div className="mt-2.5 rounded-xl bg-violet-50/60 p-2.5 text-[11px] text-[#4B4264] flex items-start gap-2">
+          <div className="mt-2.5 rounded-2xl bg-violet-50 p-2.5 text-[11px] text-ink-2 flex items-start gap-2">
             <Info size={14} className="text-violet-600 shrink-0 mt-0.5" />
             <p className="leading-snug">
               El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una evaluación clínica, la transcripción queda pendiente de revisión profesional; en los juegos no se registra como resultado clínico. Puedes revocar este
@@ -114,16 +122,26 @@ export function FamilyConsentManager({
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {consentGranted ? (
-              <button
-                type="button"
+            {loadError ? (
+              <>
+                <p role="alert" className="w-full text-xs font-bold text-danger-ink">
+                  No pudimos consultar el permiso. Tu decisión no ha cambiado; vuelve a intentarlo para verla.
+                </p>
+                <Btn variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)} className="text-xs">
+                  Reintentar
+                </Btn>
+              </>
+            ) : consentGranted ? (
+              <Btn
+                variant="danger"
+                size="sm"
                 disabled={saving || loading}
                 onClick={() => void handleToggleConsent(false)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50"
+                className="text-xs"
               >
                 <X size={13} />
                 Revocar autorización
-              </button>
+              </Btn>
             ) : (
               <Btn
                 variant="cta"
@@ -138,7 +156,7 @@ export function FamilyConsentManager({
             )}
 
             {consentGranted && (
-              <span className="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
+              <span className="text-[11px] font-medium text-ok-ink flex items-center gap-1">
                 <Check size={13} /> El terapeuta puede aplicar pruebas rápidas en vivo
               </span>
             )}

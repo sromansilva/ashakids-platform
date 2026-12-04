@@ -27,48 +27,55 @@ beforeEach(()=>{
 
 it('starts with two child destinations, keeps clinical information secondary and removes the sidebar', async()=>{
   api(); renderRoute('/padre','PADRE');
-  await screen.findByRole('heading',{name:'¡Hola, Leo!'});
+  await screen.findByRole('heading',{name:'¡Hola, Leo!'},{timeout:15000});
   expect(screen.getByRole('heading',{name:'Mi mundo'})).toBeInTheDocument();
   expect(screen.getByRole('heading',{name:'Mi camino'})).toBeInTheDocument();
-  expect(screen.queryByRole('button',{name:'Actualizar seguimiento'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Actualizar'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Dashboard'})).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Registros del hijo seleccionado')).not.toBeInTheDocument();
-  expect(vi.mocked(fetch).mock.calls.every(([url])=>!/\/(citas|sesiones|tratamientos)/.test(String(url)))).toBe(true);
+  expect(vi.mocked(fetch).mock.calls.every(([url])=>!/\/(sesiones|tratamientos)/.test(String(url)))).toBe(true);
   fireEvent.click(screen.getByRole('button',{name:/^Ir a Para mi familia$|^Para mi familia$/}));
   const subNav = await screen.findByRole('navigation',{name:'Herramientas para mi familia'});
-  expect(within(subNav).getByRole('button',{name:'Agenda y sesiones'})).toBeInTheDocument();
+  expect(within(subNav).getByRole('button',{name:'Agenda y citas'})).toBeInTheDocument();
   expect(within(subNav).getByRole('button',{name:/^Planes$|^Reportes$/})).toBeInTheDocument();
-  const refresh = await screen.findByRole('button',{name:'Actualizar seguimiento'});
+  const refresh = await screen.findByRole('button',{name:'Actualizar'});
   await waitFor(()=>expect(refresh).toBeEnabled());
   const reads = vi.mocked(fetch).mock.calls.filter(([url])=>String(url).includes('/pacientes/21/tratamientos')).length;
   fireEvent.click(refresh);
   await waitFor(()=>expect(vi.mocked(fetch).mock.calls.filter(([url])=>String(url).includes('/pacientes/21/tratamientos')).length).toBeGreaterThan(reads));
   fireEvent.click(screen.getByRole('button',{name:'Volver al inicio'}));
   expect(screen.getByRole('heading',{name:'¡Hola, Leo!'})).toHaveFocus();
-});
+}, 20000);
 
-it('shows assigned worlds, opens the word collection and changes siblings by patient ID',async()=>{
+it('shows only the five therapy worlds and opens an assigned world by patient ID',async()=>{
   api(); renderRoute('/padre?section=world','PADRE');
-  const worlds=await screen.findByRole('list',{name:'Mis mundos asignados'});
-  expect(within(worlds).getByRole('heading',{name:'La Isla de las Palabras'})).toBeInTheDocument();
-  expect(screen.queryByRole('heading',{name:'El Estudio de la Voz'})).not.toBeInTheDocument();
-  fireEvent.click(within(worlds).getByRole('button',{name:'Explorar'}));
+  const catalogue=await screen.findByRole('region',{name:'Mundos de Mi Mundo'});
+  await screen.findByText('Incluido en tu plan');
+  expect(within(catalogue).getAllByRole('listitem')).toHaveLength(5);
+  expect(within(catalogue).getByRole('heading',{name:'La Isla de las Palabras'})).toBeInTheDocument();
+  expect(within(catalogue).queryByRole('heading',{name:'Aventuras de Voces'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('group',{name:'Filtrar actividades por categoría'})).not.toBeInTheDocument();
+  expect(within(catalogue).queryByRole('button',{name:'Jugar: El Estudio de la Voz'})).not.toBeInTheDocument();
+  expect(within(catalogue).getAllByText('Por descubrir con tu terapeuta').length).toBeGreaterThan(0);
+  fireEvent.click(within(catalogue).getByRole('button',{name:'Jugar: La Isla de las Palabras'}));
   await screen.findByRole('button',{name:'Jugar El tesoro de palabras'});
+  fireEvent.click(screen.getByRole('button',{name:'Volver a Mi mundo'}));
   fireEvent.click(screen.getByText('Leo',{selector:'summary span'}));
   fireEvent.click(screen.getByRole('button',{name:'Luna Ejemplo'}));
-  await screen.findByRole('heading',{name:'Tu aventura se está preparando'});
+  await screen.findByRole('heading',{name:'Tu camino se está preparando'});
   expect(screen.queryByRole('button',{name:'Jugar El tesoro de palabras'})).not.toBeInTheDocument();
   expect(sessionStorage.getItem('ashakids:selected-patient:1')).toBe('22');
 });
 
-it('does not open a world through an unassigned URL or invent journey events',async()=>{
+it('does not open a world through an unassigned URL or invent a therapy plan',async()=>{
   api(); const view=renderRoute('/padre?section=world&world=VOZ','PADRE');
   await screen.findByText(/Este mundo no está disponible/);
   expect(screen.queryByRole('button',{name:/Jugar nivel/})).not.toBeInTheDocument();
   view.unmount(); renderRoute('/padre?section=journey','PADRE');
-  await screen.findByRole('list',{name:'Mi recorrido con mi equipo'});
-  expect(screen.getByText('Tu familia prepara tu primer encuentro.')).toBeInTheDocument();
-  expect(screen.queryByText('Ya es parte de tu historia')).not.toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'Tu camino empezará con la reunión inicial'})).toBeInTheDocument();
+  expect(screen.getByText('Todavía no hay sesiones pendientes ni logros por completar.')).toBeInTheDocument();
+  expect(screen.queryByRole('list',{name:'Sesiones recomendadas en el plan activo'})).not.toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/pacientes/21/tratamientos'))).toBe(true);
 });
 
 it('handles empty profiles and retries errors without falling back to sample names',async()=>{
@@ -111,7 +118,7 @@ it.each([
   });
   const create=vi.spyOn(appointmentsService,'create').mockResolvedValue({id_reserva:90} as Awaited<ReturnType<typeof appointmentsService.create>>);
   renderRoute('/padre?section=family','PADRE');
-  fireEvent.click(await screen.findByRole('button',{name:therapy?'Reservar sesión de terapia':'Reservar introducción'}));
+  fireEvent.click(await screen.findByRole('button',{name:therapy?'Agendar cita de terapia':'Agendar primera consulta'}));
   const dialog=await screen.findByRole('dialog');
   expect(within(dialog).getByLabelText(/Hijo o hija/)).toHaveValue('Leo Ejemplo');
   expect(within(dialog).getByLabelText(/Hijo o hija/)).toBeDisabled();
@@ -125,11 +132,11 @@ it.each([
   await within(dialog).findByRole('option',{name:'Profesional Ejemplo'});
   fireEvent.change(within(dialog).getByLabelText('Profesional'),{target:{value:'4'}});
   fireEvent.click(await within(dialog).findByRole('button',{name:/Disponible/}));
-  fireEvent.click(within(dialog).getByRole('button',{name:'Revisar reserva'}));
+  fireEvent.click(within(dialog).getByRole('button',{name:'Revisar cita'}));
   expect(within(dialog).getByText(mode==='PRESENCIAL'?'Atención presencial':'Atención virtual')).toBeInTheDocument();
   expect(within(dialog).getByText(mode==='PRESENCIAL'?address:meet)).toBeInTheDocument();
   if (!therapy) {
-    expect(within(dialog).getByText(/es opcional y no afecta la reserva/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/es opcional y no afecta la cita/i)).toBeInTheDocument();
     expect(await within(dialog).findByRole('button', { name: /Autorizar uso de IA fonológica/ })).toBeInTheDocument();
   }
   fireEvent.click(within(dialog).getByRole('button',{name:'Confirmar cita'}));

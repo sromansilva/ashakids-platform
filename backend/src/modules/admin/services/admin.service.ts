@@ -408,6 +408,9 @@ export class AdminService {
   }
 
   async actualizarCuenta(id: number, data: any, actorId?: number | null) {
+    if (actorId === id && data.activo === false) {
+      throw Object.assign(new Error('No puedes desactivar tu propia cuenta'), { status: 409 });
+    }
     if (data.email) {
       const emailNorm = String(data.email).trim().toLowerCase();
       const existing = await pool.query(
@@ -502,6 +505,9 @@ export class AdminService {
   }
 
   async suspenderCuenta(id: number, actorId?: number | null) {
+    if (actorId === id) {
+      throw Object.assign(new Error('No puedes desactivar tu propia cuenta'), { status: 409 });
+    }
     const res = await pool.query(`UPDATE usuarios SET activo = false WHERE id_usuario = $1 RETURNING id_usuario;`, [id]);
     if (!res.rows.length) {
       throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });

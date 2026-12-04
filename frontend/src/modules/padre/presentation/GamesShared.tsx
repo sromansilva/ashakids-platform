@@ -15,13 +15,14 @@ export type VoiceRecognition = {
 export function SimulatedDataLog({ log }: { log: object }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-5 rounded-2xl border border-[#E8E5F4] overflow-hidden">
+    <div className="mt-5 rounded-2xl border border-line overflow-hidden">
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 text-xs font-extrabold text-[#7C6F9A] hover:bg-[#F5F3FF] transition-colors"
+        className="w-full min-h-11 flex items-center justify-between px-4 py-3 text-xs font-extrabold text-ink-3 hover:bg-violet-50 transition-colors"
       >
         <span className="flex items-center gap-2">
-          <Database size={13} /> 🔬 Prototipo de instrumentación · Datos simulados
+          <Database size={13} /> Prototipo de instrumentación · Datos simulados
         </span>
         <ChevronRight
           size={13}
@@ -31,23 +32,17 @@ export function SimulatedDataLog({ log }: { log: object }) {
       {open && (
         <div className="px-4 pb-4">
           <div className="flex gap-2 mb-2 flex-wrap">
-            <span
-              className="text-xs font-bold px-2 py-0.5 rounded-full"
-              style={{ background: "#FFFBEB", color: "#D97706" }}
-            >
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-warn-soft text-warn-ink">
               Datos simulados · No datos reales
             </span>
-            <span
-              className="text-xs font-bold px-2 py-0.5 rounded-full"
-              style={{ background: "#EDE9FE", color: "#7C3AED" }}
-            >
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">
               Esquema v0.3-demo
             </span>
           </div>
-          <pre className="text-xs text-[#4B4869] bg-[#F5F3FF] rounded-xl p-3 overflow-x-auto leading-relaxed whitespace-pre-wrap">
+          <pre className="text-xs text-ink-2 bg-violet-50 rounded-xl p-3 overflow-x-auto leading-relaxed whitespace-pre-wrap">
             {JSON.stringify(log, null, 2)}
           </pre>
-          <p className="text-xs text-[#9E95B7] font-medium mt-2 italic">
+          <p className="text-xs text-ink-3 font-medium mt-2 italic">
             En producción estos datos se pseudonimizan antes de almacenarse. El consentimiento para entrenamiento de ML es opcional y separado.
           </p>
         </div>
@@ -70,27 +65,32 @@ export function ExitConfirmModal({
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onStay}
       />
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 text-center">
-        <div className="text-4xl mb-3">🚪</div>
-        <h3 className="font-extrabold text-[#1C1135] text-lg mb-2">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exit-confirm-title"
+        className="relative bg-surface border-2 border-line rounded-3xl shadow-[0_4px_0_var(--color-line)] w-full max-w-sm p-6 text-center"
+      >
+        <h3 id="exit-confirm-title" className="font-display font-bold text-ink text-lg mb-2">
           ¿Salir de la actividad?
         </h3>
-        <p className="text-sm text-[#7C6F9A] font-medium mb-5 leading-relaxed">
+        <p className="text-sm text-ink-3 font-medium mb-5 leading-relaxed">
           Perderás el progreso de esta ronda. Podrás volver a intentarlo cuando quieras.
         </p>
         <div className="flex gap-3">
           <button
+            type="button"
             onClick={onStay}
             aria-label="Continuar actividad"
-            className="flex-1 py-2.5 rounded-xl font-extrabold text-sm border border-[#E8E5F4] text-[#1C1135] hover:bg-[#F5F3FF] transition-colors"
+            className="flex-1 min-h-11 py-2.5 rounded-2xl font-extrabold text-sm border-2 border-line-strong text-ink hover:bg-violet-50 asha-press asha-press-light"
           >
             Continuar actividad
           </button>
           <button
+            type="button"
             onClick={onExit}
             aria-label="Salir sin completar"
-            className="flex-1 py-2.5 rounded-xl font-extrabold text-sm text-white transition-colors"
-            style={{ background: "#DC2626" }}
+            className="flex-1 min-h-11 py-2.5 rounded-2xl font-extrabold text-sm text-surface bg-danger asha-press"
           >
             Salir sin completar
           </button>

@@ -72,6 +72,13 @@ tmp/
 *.temp
 
 # QA & Testing artifacts
+docs/rediseno*/_local/
+.playwright-cli/
+qa/reports/
+# Playwright storageState con cookies de sesion: nunca al repo
+**/.auth/
+# Informe academico local (LaTeX, Word y dependencias pesadas)
+informe-apf3/
 test-results/
 playwright-report/
 blob-report/

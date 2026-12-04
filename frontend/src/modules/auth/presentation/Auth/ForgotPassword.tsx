@@ -37,49 +37,49 @@ export function ForgotPassword({ go }: { go: (v: View) => void }) {
 
   return (
     <AuthShell>
-      <section className="w-full max-w-md text-[#1C1135]" aria-labelledby="forgot-title">
+      <section className="w-full max-w-md text-ink" aria-labelledby="forgot-title">
         <button
           type="button"
-          className="flex items-center gap-2 mb-8 font-black focus-visible:outline-violet-700"
+          className="flex items-center gap-2 mb-8 font-display font-bold focus-visible:outline-violet-700 cursor-pointer"
           onClick={() => go("landing")}
-          aria-label="Volver al inicio de ASHAKids"
+          aria-label="Volver al inicio de AshaKids"
         >
-          <Isotipo size={40} /> ASHAKids
+          <Isotipo size={40} /> AshaKids
         </button>
 
-        <div className="w-14 h-14 rounded-2xl bg-violet-100 text-[#6B46FE] flex items-center justify-center mb-5">
+        <div className="w-14 h-14 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-5">
           <KeyRound size={28} />
         </div>
 
-        <h1 id="forgot-title" className="text-2xl font-black mb-2 text-[#1C1135]">
+        <h1 id="forgot-title" className="font-display text-2xl font-semibold mb-2 text-ink">
           ¿Olvidaste tu contraseña?
         </h1>
-        <p className="text-sm text-[#615274] leading-relaxed mb-6">
+        <p className="text-sm text-ink-2 leading-relaxed mb-6">
           Ingresa tu correo electrónico o tu código de usuario registrado y te enviaremos las instrucciones de restablecimiento.
         </p>
 
         {sent ? (
           <div className="space-y-6">
-            <div className="rounded-2xl bg-[#EDE9FE] border border-[#6B46FE]/30 p-5 text-[#1C1135]">
+            <div className="rounded-3xl bg-violet-100 border-2 border-violet-200 p-5 text-ink">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="text-[#6B46FE] mt-0.5 shrink-0" size={22} />
+                <CheckCircle2 className="text-violet-600 mt-0.5 shrink-0" size={22} />
                 <div>
-                  <h2 className="font-extrabold text-base text-[#1C1135] mb-1">
+                  <h2 className="font-display font-semibold text-base text-ink mb-1">
                     Instrucciones enviadas
                   </h2>
-                  <p className="text-sm text-[#615274] leading-relaxed">
-                    Si la cuenta existe en ASHAKids, hemos enviado un enlace seguro a tu correo electrónico. Por favor revisa tu bandeja de entrada y la carpeta de correo no deseado (spam).
+                  <p className="text-sm text-ink-2 leading-relaxed">
+                    Si la cuenta existe en AshaKids, hemos enviado un enlace seguro a tu correo electrónico. Por favor revisa tu bandeja de entrada y la carpeta de correo no deseado (spam).
                   </p>
                 </div>
               </div>
             </div>
 
-            <Btn className="w-full" onClick={() => go("login")}>
+            <Btn size="lg" className="w-full" onClick={() => go("login")}>
               Ir al inicio de sesión
             </Btn>
             <button
               type="button"
-              className="w-full text-center text-sm font-bold text-[#6B46FE] hover:underline"
+              className="w-full min-h-11 text-center text-sm font-bold text-violet-600 hover:underline cursor-pointer"
               onClick={() => {
                 setSent(false);
                 setIdentifier("");
@@ -91,7 +91,7 @@ export function ForgotPassword({ go }: { go: (v: View) => void }) {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2">
+              <div role="alert" className="p-3.5 rounded-2xl bg-danger-soft border-2 border-danger/30 text-danger-ink text-sm flex items-start gap-2 font-medium">
                 <AlertCircle className="mt-0.5 shrink-0" size={16} />
                 <span>{error}</span>
               </div>
@@ -100,7 +100,7 @@ export function ForgotPassword({ go }: { go: (v: View) => void }) {
             <div>
               <label
                 htmlFor="forgot-identifier"
-                className="block text-xs font-bold uppercase tracking-wider text-[#615274] mb-2"
+                className="block text-sm font-bold text-ink mb-1.5"
               >
                 Correo o Código de usuario
               </label>
@@ -111,7 +111,7 @@ export function ForgotPassword({ go }: { go: (v: View) => void }) {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="ej. familia@gmail.com o p12345"
-                  className="w-full px-4 py-3 rounded-xl border border-[#E8E5F4] bg-white text-[#1C1135] placeholder:text-[#9E95B7] focus:outline-none focus:ring-2 focus:ring-[#6B46FE] transition-all text-sm font-medium"
+                  className="w-full min-h-12 px-4 py-3 rounded-2xl border-2 border-line bg-white text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all text-sm font-medium"
                   disabled={loading}
                   autoFocus
                 />
@@ -120,7 +120,8 @@ export function ForgotPassword({ go }: { go: (v: View) => void }) {
 
             <Btn
               type="submit"
-              className="w-full flex items-center justify-center gap-2 mt-2"
+              size="lg"
+              className="w-full mt-2"
               disabled={loading}
             >
               {loading ? (

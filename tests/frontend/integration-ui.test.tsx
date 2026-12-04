@@ -49,7 +49,7 @@ it('Family cannot simulate professional confirmation of a pending appointment', 
 
 it('Shows the simplified admin patient table and opens the real treatment selector', async () => {
   mockApi(); renderRoute('/admin/pacientes', 'ADMIN');
-  expect(await screen.findByText('Paciente Aislado')).toBeInTheDocument();
+  expect(await screen.findByRole('row', { name: /Paciente Aislado/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', {name:'Pacientes'})).toBeInTheDocument();
   fireEvent.click(screen.getByTitle('Ver detalle operativo'));
   expect(await screen.findByText(/Lenguaje · Profesional Aislado · ACTIVO/)).toBeInTheDocument();
@@ -57,7 +57,7 @@ it('Shows the simplified admin patient table and opens the real treatment select
 
 it('Keeps patient input and displays a server failure instead of fake success', async () => {
   const requests = mockApi((path, init) => path === '/pacientes/12' && init.method === 'PUT' ? response({ detail: 'Conflicto de prueba' }, 409) : undefined);
-  renderRoute('/admin/pacientes', 'ADMIN'); await screen.findByText('Paciente Aislado');
+  renderRoute('/admin/pacientes', 'ADMIN'); await screen.findByRole('row', { name: /Paciente Aislado/ });
   fireEvent.click(screen.getByTitle('Ver detalle operativo'));
   fireEvent.change(screen.getByDisplayValue('Paciente'), { target: { value: 'Nuevo nombre' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar paciente' }));
@@ -76,7 +76,7 @@ it('Books a confirmed therapy slot with a professional selected separately from 
     if (path === '/citas' && init.method === 'POST') return response(appointment, 201);
   });
   renderRoute('/padre/agenda', 'PADRE');
-  fireEvent.click((await screen.findAllByRole('button', { name: /Reservar cita/ }))[0]);
+  fireEvent.click((await screen.findAllByRole('button', { name: /Agendar cita/ }))[0]);
   const booking = within(screen.getByRole('dialog'));
   expect(booking.getByLabelText(/Hijo o hija/)).toHaveValue('Paciente Aislado');
   expect(booking.getByLabelText(/Hijo o hija/)).toBeDisabled();
@@ -87,7 +87,7 @@ it('Books a confirmed therapy slot with a professional selected separately from 
   expect(await screen.findByRole('button', { name: /11:00.*Ocupado/ })).toBeDisabled();
   expect(screen.queryByLabelText('Fecha y hora de fin')).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole('button', { name: /10:00.*Disponible/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Revisar cita' }));
   expect(screen.getByRole('heading', { name: 'Revisa tu cita' })).toBeInTheDocument();
   expect(requests.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar cita' }));

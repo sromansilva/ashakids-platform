@@ -11,7 +11,7 @@ const catalog = { etiqueta: 'Código diagnóstico preliminar asignado por el ter
   { code: 2, label: 'Trastorno del lenguaje (TEL)' }, { code: 3, label: 'Deglución atípica' }] };
 const prediction = { id_prediccion: 77, estado_confirmacion: 'SUGERIDO', sesiones_estimadas: 14.2, rango_min: 12, rango_max: 16, riesgo_desercion: 'BAJO', probabilidad_desercion: 0.1, confianza: 0.88, diagnostico_descripcion: 'Trastorno del lenguaje (TEL)', advertencia_clinica: 'Estimación de apoyo; decide el terapeuta.', version_modelo: 'modelo-de-prueba' };
 
-async function openPlan(model: boolean) {
+async function openPlan(model: boolean | 'error') {
   let published = false;
   const calls = vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
     const path = new URL(String(input)).pathname.replace('/api/v1', '');
@@ -24,14 +24,14 @@ async function openPlan(model: boolean) {
       return reply(published ? { id_tratamiento: 1, id_sesion_origen: 9, nombre_tratamiento: 'Plan de Ana', area: 'HABLA', mundos_asignados: ['HABLA'], sesiones_recomendadas: 14, estado_tratamiento: 'ACTIVO', terapeuta_nombre: 'Profesional', fecha_inicio: '2026-10-01' } : null);
     }
     if (path === '/clinica/diagnosticos-preliminares') return reply(catalog);
-    if (path === '/clinica/tratamientos/pronostico-estado') return reply({ disponible: model, version_modelo: model ? 'modelo-de-prueba' : null });
+    if (path === '/clinica/tratamientos/pronostico-estado') return model === 'error' ? reply({ error: 'Fallo de consulta' }, 500) : reply({ disponible: model, version_modelo: model ? 'modelo-de-prueba' : null });
     if (path === '/clinica/evaluaciones-fonologicas/12') return reply([{ id_evaluacion: 1, id_sesion: 9, fonema_objetivo: '/r/', estado: 'CONFIRMADO_TERAPEUTA' }]);
     if (path === '/pacientes/12') return reply({ id_paciente: 12, nombres_paciente: 'Ana', apellidos_paciente: 'Prueba', fecha_nacimiento: '2020-01-01', activo: true });
     if (path === '/clinica/tratamientos/predecir-plan') return reply(prediction);
     return reply([]);
   });
   renderRoute('/terapeuta/agenda', 'TERAPEUTA');
-  fireEvent.click(await screen.findByText('Ana', { exact: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar borrador desde línea base guardada' }));
   return calls;
 }
@@ -54,9 +54,19 @@ const postedPlan = (calls: ReturnType<typeof vi.mocked<typeof fetch>>) => {
   return JSON.parse(String(write?.[1]?.body));
 };
 
+it('distingue el fallo de consulta del estado sin modelo y permite reintentar', async () => {
+  const calls = await openPlan('error');
+  expect(await screen.findByText('No pudimos consultar la disponibilidad. Puedes definir las sesiones manualmente.', {}, { timeout: 10000 })).toBeInTheDocument();
+  expect(screen.queryByText(/El pronóstico se activará cuando el equipo apruebe un modelo/)).not.toBeInTheDocument();
+  const count = () => calls.mock.calls.filter(([input]) => String(input).includes('pronostico-estado')).length;
+  const before = count();
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+  await waitFor(() => expect(count()).toBeGreaterThan(before));
+});
+
 it('sin modelo aprobado ofrece el catalogo diagnostico, muestra el aviso discreto y no consulta el catalogo del predictor', async () => {
   const calls = await openPlan(false);
-  expect(await screen.findByText('Pronóstico no disponible: aún no hay un modelo aprobado. Define las sesiones según tu criterio.')).toBeInTheDocument();
+  expect(await screen.findByText('El pronóstico se activará cuando el equipo apruebe un modelo. Puedes definir las sesiones manualmente.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Solicitar pronóstico' })).not.toBeInTheDocument();
   expect(calls.mock.calls.some(([input]) => String(input).includes('predictor-catalog'))).toBe(false);
   const select = await screen.findByLabelText('Código diagnóstico preliminar asignado por el terapeuta');
@@ -136,7 +146,7 @@ it('el expediente muestra «Sesión X de N», el estado del plan y cierra el tra
   });
   renderRoute('/terapeuta/pacientes', 'TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }));
-  expect(await screen.findByText('Sesión 3 de 12')).toBeInTheDocument();
+  expect(await screen.findByText('3 de 12 sesiones realizadas')).toBeInTheDocument();
   expect(screen.getByText('Plan activo')).toBeInTheDocument();
   expect(screen.queryByText('Próximamente')).not.toBeInTheDocument();
 

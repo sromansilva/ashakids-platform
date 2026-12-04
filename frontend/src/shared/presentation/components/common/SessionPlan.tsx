@@ -172,7 +172,7 @@ export function SessionPlan({
   };
 
   const renderNarrativeField = (key: keyof PlanNarrativeDraft, label: string, rows = 3, required = false) => (
-    <label key={key} className="block min-w-0 text-sm font-bold text-[#1C1135]">
+    <label key={key} className="block min-w-0 text-sm font-bold text-ink">
       {label}{required ? ' *' : ''}
       <textarea
         required={required}
@@ -194,7 +194,7 @@ export function SessionPlan({
       )}
 
       {query.isSuccess && !editing && !canPublish && !query.data && role !== 'PADRE' && (
-        <p className="rounded-xl bg-[#F8F7FC] p-4 text-sm text-[#4B4264]">
+        <p className="rounded-2xl bg-surface-2 p-4 text-sm text-ink-2">
           {session.reporte_disponible
             ? 'Un terapeuta puede iniciar un plan después de guardar el reporte de esta sesión.'
             : 'Guarda primero el reporte de esta sesión para preparar un plan.'}
@@ -202,15 +202,15 @@ export function SessionPlan({
       )}
 
       {query.isSuccess && !editing && canPublish && !hasSavedReportContent && (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Guarda observaciones, objetivos trabajados o próximos pasos en el reporte antes de preparar el plan.</p>
+        <p className="rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink">Guarda observaciones, objetivos trabajados o próximos pasos en el reporte antes de preparar el plan.</p>
       )}
       {query.isSuccess && !editing && canPublish && isIntro && hasSavedReportContent && !hasIntroSource && (
-        <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Para iniciar desde la línea base, guarda observaciones iniciales u objetivos trabajados en el reporte.</p>
+        <p className="rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink">Para iniciar desde la línea base, guarda observaciones iniciales u objetivos trabajados en el reporte.</p>
       )}
 
       {query.isSuccess && !editing && canStartDraft && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
-          <p className="max-w-2xl text-sm leading-relaxed text-[#615274]">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-violet-100 bg-violet-50 p-4">
+          <p className="max-w-2xl text-sm leading-relaxed text-ink-2">
             {isIntro
               ? 'El borrador toma solo observaciones y objetivos guardados. Los objetivos, actividades y recomendaciones quedan a criterio del terapeuta.'
               : savedResults.length
@@ -268,8 +268,8 @@ export function SessionPlan({
           {step === 1 && (
             <section className="space-y-4" aria-labelledby="plan-step-baseline">
               <div>
-                <h3 id="plan-step-baseline" className="text-base font-extrabold text-[#1C1135]">Línea base y contexto</h3>
-                <p className="mt-1 text-sm text-[#615274]">Revisa los datos de referencia; puedes ajustarlos antes de continuar.</p>
+                <h3 id="plan-step-baseline" className="font-display text-base font-semibold text-ink">Línea base y contexto</h3>
+                <p className="mt-1 text-sm text-ink-2">Revisa los datos de referencia; puedes ajustarlos antes de continuar.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {(isIntro
@@ -283,8 +283,8 @@ export function SessionPlan({
           {step === 2 && (
             <section className="space-y-4" aria-labelledby="plan-step-intervention">
               <div>
-                <h3 id="plan-step-intervention" className="text-base font-extrabold text-[#1C1135]">Intervención</h3>
-                <p className="mt-1 text-sm text-[#615274]">Completa los objetivos y las actividades que revisarás con la familia.</p>
+                <h3 id="plan-step-intervention" className="font-display text-base font-semibold text-ink">Intervención</h3>
+                <p className="mt-1 text-sm text-ink-2">Completa los objetivos y las actividades que revisarás con la familia.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {renderNarrativeField('objectives', 'Objetivos del plan', 5, true)}
@@ -296,33 +296,33 @@ export function SessionPlan({
           {step === 3 && (
             <section className="space-y-4" aria-labelledby="plan-step-recommendations">
               <div>
-                <h3 id="plan-step-recommendations" className="text-base font-extrabold text-[#1C1135]">Recomendaciones para la familia</h3>
-                <p className="mt-1 text-sm text-[#615274]">Agrega pautas claras que acompañen el trabajo terapéutico.</p>
+                <h3 id="plan-step-recommendations" className="font-display text-base font-semibold text-ink">Recomendaciones para la familia</h3>
+                <p className="mt-1 text-sm text-ink-2">Agrega pautas claras que acompañen el trabajo terapéutico.</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   {renderNarrativeField('recommendations', 'Recomendaciones', 5)}
                 </div>
               </div>
-              <div className="rounded-xl border border-violet-100 bg-violet-50/60 p-3 text-xs leading-relaxed text-[#615274]">
+              <div className="rounded-2xl border border-violet-100 bg-violet-50 p-3 text-xs leading-relaxed text-ink-2">
                 El terapeuta revisa y completa cada campo antes de aprobar y publicar. Los resultados y la línea base sirven como contexto, no generan conclusiones clínicas automáticamente.
               </div>
               {!readyToPublish && (
-                <p className="text-xs font-semibold text-amber-800">Completa nombre, área, código diagnóstico, sesiones, frecuencia, mundos, objetivos y recomendaciones. En planes de habla o voz, selecciona fonemas revisados y asigna La Isla de las Palabras.</p>
+                <p className="text-xs font-semibold text-warn-ink">Completa nombre, área, código diagnóstico, sesiones, frecuencia, mundos, objetivos y recomendaciones. En planes de habla o voz, selecciona fonemas revisados y asigna La Isla de las Palabras.</p>
               )}
               {requiresPredictionNote && (
-                <label className="block text-sm font-bold text-[#1C1135]">
+                <label className="block text-sm font-bold text-ink">
                   Motivo del ajuste manual de la sugerencia *
                   <textarea required maxLength={2000} rows={3} className={`${inputClass} mt-1.5`} value={predictionNote} onChange={(event) => setPredictionNote(event.target.value)} />
-                  <span className="mt-1 block text-xs font-normal text-[#615274]">La decisión y este motivo quedarán vinculados al plan.</span>
+                  <span className="mt-1 block text-xs font-normal text-ink-2">La decisión y este motivo quedarán vinculados al plan.</span>
                 </label>
               )}
             </section>
           )}
 
-          {stepError && <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">{stepError}</p>}
+          {stepError && <p role="alert" className="rounded-2xl bg-warn-soft px-3 py-2 text-sm font-semibold text-warn-ink">{stepError}</p>}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E5F4] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <Btn
               variant="ghost"
               aria-label={step === 0 ? 'Cancelar plan' : 'Paso anterior'}
@@ -355,17 +355,17 @@ export function SessionPlan({
     if (!open) return null;
     return (
       <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6">
-        <div className="absolute inset-0 bg-[#1C1135]/45 backdrop-blur-sm" />
-        <section role="dialog" aria-modal="true" aria-labelledby={`session-plan-title-${session.id_sesion}`} className="relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-2xl sm:max-h-[calc(100vh-3rem)]">
-          <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E8E5F4] bg-gradient-to-r from-white to-violet-50/60 px-5 py-4 sm:px-6">
+        <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" />
+        <section role="dialog" aria-modal="true" aria-labelledby={`session-plan-title-${session.id_sesion}`} className="relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-violet-100 bg-surface shadow-[0_var(--press)_0_var(--color-violet-200)] sm:max-h-[calc(100vh-3rem)]">
+          <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5 py-4 sm:px-6">
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6B46FE]">Plan terapéutico · Sesión #{session.id_sesion}</p>
-              <h2 id={`session-plan-title-${session.id_sesion}`} className="mt-1 truncate text-lg font-black text-[#1C1135] sm:text-xl">
+              <p className="text-xs font-extrabold text-violet-600">Plan terapéutico · Sesión #{session.id_sesion}</p>
+              <h2 id={`session-plan-title-${session.id_sesion}`} className="font-display mt-1 truncate text-lg font-semibold text-ink sm:text-xl">
                 {isIntro ? 'Plan de continuidad' : 'Plan de trabajo'}
               </h2>
-              <p className="mt-0.5 truncate text-xs text-[#615274]">{session.cita.paciente_nombre}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-2">{session.cita.paciente_nombre}</p>
             </div>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#615274] transition-colors hover:bg-violet-100 hover:text-[#1C1135] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-ink-2 transition-colors hover:bg-violet-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700">
               <X size={20} />
             </button>
           </header>
@@ -377,13 +377,17 @@ export function SessionPlan({
     );
   }
 
+  if (!modal && role === 'PADRE' && query.isSuccess && !query.data && !query.error && !reportQuery.error && !editing) {
+    return null;
+  }
+
   if (compact) {
     return (
-      <section className="border-t border-[#E8E5F4] pt-3">
+      <section className="border-t border-line pt-3">
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-[#F8F7FC]">
-            <span className="font-extrabold text-[#1C1135]">{isIntro ? 'Plan de continuidad propuesto' : 'Plan de trabajo'}</span>
-            <span className="text-xs text-[#8C82A8]">Abrir</span>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-surface-2">
+            <span className="font-display font-semibold text-ink">{isIntro ? 'Plan de continuidad propuesto' : 'Plan de trabajo'}</span>
+            <span className="text-xs text-ink-3">Abrir</span>
           </summary>
           <div className="px-3 pb-2 pt-2">{planContent}</div>
         </details>
@@ -392,8 +396,8 @@ export function SessionPlan({
   }
 
   return (
-    <section className="border-t border-[#E8E5F4] pt-4">
-      <h3 className="mb-3 font-extrabold text-[#1C1135]">{isIntro ? 'Plan de continuidad propuesto' : 'Plan de trabajo'}</h3>
+    <section className="border-t border-line pt-4">
+      <h3 className="font-display mb-3 font-semibold text-ink">{isIntro ? 'Plan de continuidad propuesto' : 'Plan de trabajo'}</h3>
       {planContent}
     </section>
   );

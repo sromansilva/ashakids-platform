@@ -260,7 +260,7 @@ describe('VoiceSpeechGame Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Intento guardado en tu progreso/i)).toBeInTheDocument();
-      expect(screen.getByText(/\+100 XP/i)).toBeInTheDocument();
+      expect(screen.getByText(/\+100 puntos de práctica/i)).toBeInTheDocument();
     });
 
     expect(onSavedMock).toHaveBeenCalledWith(mockResumen);

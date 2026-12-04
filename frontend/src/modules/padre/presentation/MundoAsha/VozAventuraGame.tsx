@@ -1,5 +1,7 @@
 import { useVozAventuraGame } from "@/modules/padre/presentation/MundoAsha/useVozAventuraGame";
 import { VozAventuraGameVozAventura } from "@/modules/padre/presentation/MundoAsha/VozAventuraGameVozAventura";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 
 
 export function VozAventuraGame() {
@@ -10,47 +12,47 @@ if(phase==="done"&&lastResult){
     const diff=lastResult.survived-lastResult.prevBest;
     return(
       <div className="flex flex-col h-full overflow-y-auto">
-        <div className="flex-1 rounded-2xl p-5" style={{background:"linear-gradient(135deg,#EDE9FE,#E0F2FE)"}}>
+        <Crd tone="teal" className="flex-1 rounded-[32px] p-5">
           <div className="text-center mb-4">
             <div className="text-5xl mb-2">🦋</div>
-            <h2 className="text-2xl font-black text-[#1C1135]">¡Buen intento!</h2>
-            <p className="text-[#7C6F9A] font-medium text-sm">Tu aventura duró {lastResult.survived} segundo{lastResult.survived!==1?"s":""}</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink">¡Buen intento!</h2>
+            <p className="text-ink-3 font-semibold text-sm">Tu aventura duró {lastResult.survived} segundo{lastResult.survived!==1?"s":""}</p>
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="bg-white rounded-2xl p-4 text-center border border-[#E8E5F4]">
-              <p className="text-xs text-[#7C6F9A] font-medium mb-1">Tiempo</p>
-              <p className="text-3xl font-black text-[#7C3AED]">{lastResult.survived}<span className="text-base ml-1">s</span></p>
-            </div>
-            <div className="bg-white rounded-2xl p-4 text-center border border-[#E8E5F4]">
-              <p className="text-xs text-[#7C6F9A] font-medium mb-1">Mejor tiempo</p>
-              <p className="text-3xl font-black text-[#0D9488]">{Math.max(lastResult.survived,lastResult.prevBest)}<span className="text-base ml-1">s</span></p>
-            </div>
+            <Crd className="p-4 text-center">
+              <p className="text-xs text-ink-3 font-semibold mb-1">Tiempo</p>
+              <p className="font-display text-3xl font-semibold text-violet-600">{lastResult.survived}<span className="text-base ml-1">s</span></p>
+            </Crd>
+            <Crd className="p-4 text-center">
+              <p className="text-xs text-ink-3 font-semibold mb-1">Mejor tiempo</p>
+              <p className="font-display text-3xl font-semibold text-teal-700">{Math.max(lastResult.survived,lastResult.prevBest)}<span className="text-base ml-1">s</span></p>
+            </Crd>
           </div>
           {lastResult.isRecord&&(
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3 text-center">
-              <p className="text-amber-700 font-extrabold text-sm">🏆 ¡Nuevo récord! Superaste tu mejor tiempo por {diff} segundo{diff!==1?"s":""}</p>
+            <div className="bg-warn-soft border-2 border-warn/40 rounded-2xl p-3 mb-3 text-center">
+              <p className="text-warn-ink font-extrabold text-sm">🏆 ¡Nuevo récord! Superaste tu mejor tiempo por {diff} segundo{diff!==1?"s":""}</p>
             </div>
           )}
           {stars>0?(
-            <div className="bg-violet-50 border border-violet-200 rounded-2xl p-3 mb-3 text-center">
-              <p className="text-violet-700 font-extrabold text-sm">⭐ +{stars} estrellas ganadas</p>
+            <div className="bg-violet-50 border-2 border-violet-200 rounded-2xl p-3 mb-3 text-center">
+              <p className="text-violet-800 font-extrabold text-sm">⭐ +{stars} estrellas ganadas</p>
             </div>
           ):(
-            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3 mb-3 text-center">
-              <p className="text-gray-500 text-xs">+0 estrellas · Ya recibiste la recompensa de esta actividad. Tu nuevo tiempo sí quedó registrado.</p>
+            <div className="bg-surface-2 border-2 border-line rounded-2xl p-3 mb-3 text-center">
+              <p className="text-ink-3 text-xs font-semibold">+0 estrellas · Ya recibiste la recompensa de esta actividad. Tu nuevo tiempo sí quedó registrado.</p>
             </div>
           )}
-          <div className="bg-white rounded-2xl p-3 mb-3 border border-[#E8E5F4]">
-            <p className="text-[#1C1135] font-medium text-sm text-center">{getFeedback(lastResult.survived)}</p>
-          </div>
-          <div className="flex items-center justify-between text-xs text-[#7C6F9A] mb-4">
+          <Crd className="p-3 mb-3">
+            <p className="text-ink font-semibold text-sm text-center">{getFeedback(lastResult.survived)}</p>
+          </Crd>
+          <div className="flex items-center justify-between text-xs text-ink-3 font-medium mb-4">
             <span>Intento #{attemptNum}</span><span>Mateo · Voz Aventura · Laboratorio de Juegos</span>
           </div>
-          <div className="flex flex-col gap-2">
-            <button onClick={startCountdown} className="w-full py-3 rounded-2xl text-white font-extrabold text-base" style={{background:"linear-gradient(135deg,#7C3AED,#0D9488)"}}>🔄 Jugar de nuevo</button>
-            <button onClick={()=>setP("pre")} className="w-full py-2.5 rounded-2xl font-bold text-sm text-[#7C6F9A] border border-[#E8E5F4] bg-white">Volver al Laboratorio</button>
+          <div className="flex flex-col gap-2.5">
+            <Btn variant="teal" size="lg" className="w-full" onClick={startCountdown}>🔄 Jugar de nuevo</Btn>
+            <Btn variant="outline" className="w-full" onClick={()=>setP("pre")}>Volver al Laboratorio</Btn>
           </div>
-        </div>
+        </Crd>
       </div>
     );
   }

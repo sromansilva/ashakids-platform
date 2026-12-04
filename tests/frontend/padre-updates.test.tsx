@@ -35,7 +35,7 @@ describe("Padre & Admin updates (navbar pill, deactivation request, admin bajas,
 
     expect(
       screen.getByText(
-        "Para cambiar tus datos de cuenta, contacta a administración desde el apartado de incidencias -> Problemas de permisos -> Acceso a mi cuenta."
+        "Para cambiar tus datos de cuenta, escribe a Administración desde Mis incidencias y elige «Acceso a mi cuenta y permisos familiares»."
       )
     ).toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe("Padre & Admin updates (navbar pill, deactivation request, admin bajas,
     renderRoute("/admin/cuentas", "ADMIN");
     await loaded();
 
-    const bajasBtn = await screen.findByRole("button", { name: /Solicitudes de baja/i });
+    const bajasBtn = await screen.findByRole("button", { name: /Bajas pendientes/i });
     fireEvent.click(bajasBtn);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

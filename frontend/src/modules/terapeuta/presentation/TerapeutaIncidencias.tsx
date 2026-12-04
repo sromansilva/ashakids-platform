@@ -3,17 +3,22 @@ import { useEffect, useState } from 'react';
 import { View } from '@/shared/domain/types/navigation';
 import { IncidentForm } from '@/shared/presentation/components/common/IncidentForm';
 import { IncidentsTable } from '@/shared/presentation/components/common/IncidentsTable';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { incidenciasService, Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
-import { Inbox, Send, History, Stethoscope } from 'lucide-react';
+import { Inbox, Send, History } from 'lucide-react';
+import { StateView } from '@/shared/presentation/components/common/StateView';
 
 export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
   const [tab, setTab] = useState<'RECIBIDAS' | 'ENVIAR' | 'HISTORIAL'>('RECIBIDAS');
   const [recibidas, setRecibidas] = useState<Incidencia[]>([]);
   const [enviadas, setEnviadas] = useState<Incidencia[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const loadRecibidas = (signal?: AbortSignal) => {
     setLoading(true);
+    setLoadError(false);
     incidenciasService
       .recibidasTerapeuta(signal)
       .then((res) => {
@@ -24,7 +29,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
       .catch((err) => {
         if (!signal?.aborted) {
           console.warn('[TerapeutaIncidencias] Error cargando recibidas:', err);
-          setRecibidas([]);
+          setLoadError(true);
         }
       })
       .finally(() => {
@@ -36,6 +41,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
 
   const loadEnviadas = (signal?: AbortSignal) => {
     setLoading(true);
+    setLoadError(false);
     incidenciasService
       .misIncidencias(signal)
       .then((res) => {
@@ -46,7 +52,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
       .catch((err) => {
         if (!signal?.aborted) {
           console.warn('[TerapeutaIncidencias] Error cargando enviadas:', err);
-          setEnviadas([]);
+          setLoadError(true);
         }
       })
       .finally(() => {
@@ -75,62 +81,66 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
     );
   };
 
+  const tabSwitcher = (
+    <div className="flex flex-wrap items-center gap-1.5 bg-surface p-1.5 rounded-2xl border-2 border-line">
+      <button
+        type="button"
+        onClick={() => setTab('RECIBIDAS')}
+        className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+          tab === 'RECIBIDAS'
+            ? 'bg-violet-600 text-white asha-press asha-press-violet'
+            : 'text-ink-2 hover:bg-violet-50 hover:text-violet-700'
+        }`}
+      >
+        <Inbox size={14} /> Incidencias recibidas {recibidas.length > 0 ? `(${recibidas.length})` : ''}
+      </button>
+      <button
+        type="button"
+        onClick={() => setTab('ENVIAR')}
+        className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+          tab === 'ENVIAR'
+            ? 'bg-violet-600 text-white asha-press asha-press-violet'
+            : 'text-ink-2 hover:bg-violet-50 hover:text-violet-700'
+        }`}
+      >
+        <Send size={14} /> Reportar un problema
+      </button>
+      <button
+        type="button"
+        onClick={() => setTab('HISTORIAL')}
+        className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+          tab === 'HISTORIAL'
+            ? 'bg-violet-600 text-white asha-press asha-press-violet'
+            : 'text-ink-2 hover:bg-violet-50 hover:text-violet-700'
+        }`}
+      >
+        <History size={14} /> Mis incidencias {enviadas.length > 0 ? `(${enviadas.length})` : ''}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="therapist-page min-h-full w-full px-4 py-4 sm:px-6 sm:py-5 xl:px-8" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="w-full space-y-5">
-        {/* Cabecera del Terapeuta */}
-        <div className="therapist-animate flex flex-col xl:flex-row items-start xl:items-center justify-between gap-5 rounded-3xl border border-[#E8E5F4] bg-gradient-to-r from-white via-white to-[#F8F6FF] p-5 sm:p-6 shadow-sm">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EDE9FE] text-[#6B46FE] text-xs font-black mb-2">
-              <Stethoscope size={14} /> Gestión Clínica y Solicitudes
-            </div>
-            <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">Módulo de Incidencias</h1>
-            <p className="text-sm font-medium text-[#6B5E8A] mt-1">
-              Atiende consultas terapéuticas asignadas por familias o reporta solicitudes al sistema.
-            </p>
-          </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Consultas y reportes"
+        title="Incidencias"
+        description={
+          tab === 'ENVIAR'
+            ? 'Tus reportes de funcionamiento o permisos serán asignados automáticamente a Soporte Técnico o Administración.'
+            : 'Atiende consultas terapéuticas asignadas por familias o reporta solicitudes al sistema.'
+        }
+        actions={tabSwitcher}
+      />
 
-          {/* Pastillas de Navegación de 3 Pestañas */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E8E5F4] shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setTab('RECIBIDAS')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                tab === 'RECIBIDAS'
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'text-[#615274] hover:bg-[#F0EEF8]'
-              }`}
-            >
-              <Inbox size={14} /> Incidencias recibidas {recibidas.length > 0 ? `(${recibidas.length})` : ''}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('ENVIAR')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                tab === 'ENVIAR'
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'text-[#615274] hover:bg-[#F0EEF8]'
-              }`}
-            >
-              <Send size={14} /> Reportar incidencia
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('HISTORIAL')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all ${
-                tab === 'HISTORIAL'
-                  ? 'bg-[#6B46FE] text-white shadow-xs'
-                  : 'text-[#615274] hover:bg-[#F0EEF8]'
-              }`}
-            >
-              <History size={14} /> Mis solicitudes {enviadas.length > 0 ? `(${enviadas.length})` : ''}
-            </button>
-          </div>
-        </div>
-
-        {/* Contenido según pestaña */}
-        {tab === 'RECIBIDAS' && (
-          <div className="therapist-animate min-w-0">
+      {tab === 'RECIBIDAS' && (
+        <div className="min-w-0">
+          {loadError ? (
+            <StateView
+              variant="error"
+              message="No pudimos cargar las incidencias recibidas. Intenta nuevamente."
+              onRetry={() => loadRecibidas()}
+            />
+          ) : (
             <IncidentsTable
               items={recibidas}
               loading={loading}
@@ -140,24 +150,29 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
               isReceivedView={true}
               emptyMessage="No tienes incidencias asignadas pendientes."
             />
-          </div>
-        )}
+          )}
+        </div>
+      )}
 
-        {tab === 'ENVIAR' && (
-          <div className="therapist-animate">
-            <IncidentForm
-              role="TERAPEUTA"
-              title="Reportar problema o solicitud técnica"
-              subtitle="Tus reportes de funcionamiento o permisos serán asignados automáticamente a Soporte Técnico o Administración."
-              onSuccess={() => {
-                loadEnviadas();
-              }}
+      {tab === 'ENVIAR' && (
+        <IncidentForm
+          role="TERAPEUTA"
+          hideHeader
+          onSuccess={() => {
+            loadEnviadas();
+          }}
+        />
+      )}
+
+      {tab === 'HISTORIAL' && (
+        <div className="min-w-0">
+          {loadError ? (
+            <StateView
+              variant="error"
+              message="No pudimos cargar tus incidencias. Intenta nuevamente."
+              onRetry={() => loadEnviadas()}
             />
-          </div>
-        )}
-
-        {tab === 'HISTORIAL' && (
-          <div className="therapist-animate min-w-0">
+          ) : (
             <IncidentsTable
               items={enviadas}
               loading={loading}
@@ -166,9 +181,9 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
               isReceivedView={false}
               emptyMessage="No has enviado ninguna incidencia todavía."
             />
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      )}
+    </PageShell>
   );
 }

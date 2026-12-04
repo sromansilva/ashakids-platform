@@ -1,0 +1,295 @@
+.sound-tutorial-screen[data-game-id='sequence'] {
+  --train-purple: var(--color-ink);
+  color: var(--color-ink);
+  overflow: auto;
+  padding: 8px 0 18px;
+}
+
+[data-game-id='sequence'] .sound-tutorial-landscape {
+  position: fixed;
+  background-image: url('/illustrations/sound-garden/sound-station-background-v1.png');
+}
+
+[data-game-id='sequence'] .sound-tutorial-heading {
+  width: min(44vw, 620px);
+  aspect-ratio: auto;
+  margin: 0 auto;
+}
+
+[data-game-id='sequence'] .sound-tutorial-plaque {
+  height: clamp(74px, 12vh, 112px);
+}
+
+[data-game-id='sequence'] .sound-tutorial-plaque > img { object-fit: fill; }
+[data-game-id='sequence'] .sound-tutorial-plaque h1 { font-size: clamp(25px, 3.2vw, 54px); }
+
+[data-game-id='sequence'] .sound-tutorial-subtitle {
+  position: relative;
+  top: auto;
+  max-width: 100%;
+  margin-top: 4px;
+}
+
+[data-game-id='sequence'] .sound-tutorial-subtitle button { order: -1; }
+
+.train-tutorial-progress {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(6px, 2vw, 30px);
+  width: min(51vw, 800px);
+  margin: 7px auto 0;
+  padding: 5px clamp(7px, 1.1vw, 20px);
+  border: 2px solid var(--color-line-strong);
+  border-bottom: 2px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-violet-50);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  font-weight: 1000;
+}
+
+.train-tutorial-progress > span,
+.train-tutorial-progress > strong {
+  justify-self: start;
+  padding: 4px 12px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-violet-50);
+  color: var(--color-violet-800);
+  font-size: clamp(11px, 1.1vw, 19px);
+  text-align: center;
+}
+
+.train-tutorial-progress > strong { justify-self: end; min-width: 3em; font-size: clamp(14px, 1.4vw, 23px); }
+.train-tutorial-progress > div { display: flex; justify-content: center; gap: clamp(4px, 1vw, 18px); }
+.train-tutorial-progress svg { width: clamp(20px, 2.6vw, 43px); height: auto; color: var(--color-orange-500); fill: var(--color-orange-500); filter: none; }
+.train-tutorial-progress svg[data-filled='true'] { fill: var(--color-orange-500); }
+
+[data-game-id='sequence'] .sound-tutorial-board {
+  flex: none;
+  width: min(80vw, 1340px);
+  max-height: none;
+  margin-top: clamp(24px, 3.35vh, 33px);
+  padding: clamp(31px, 5vh, 48px) clamp(12px, 3.1vw, 54px) 25px;
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+[data-game-id='sequence'] .sound-tutorial-steps {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: clamp(128px, 21vh, 195px);
+  min-height: 0;
+}
+
+[data-game-id='sequence'] .sound-tutorial-step {
+  overflow: visible;
+  min-height: 0;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  border: 2px solid var(--color-line);
+  border-bottom: 5px solid var(--card-edge);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(1) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(2) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
+[data-game-id='sequence'] .sound-tutorial-step:nth-child(3) { --card-edge:var(--color-line); --card-pastel:var(--color-surface); }
+[data-game-id='sequence'] .sound-tutorial-step > strong { font-size: clamp(13px, 1.65vw, 27px); padding-left: 16%; }
+[data-game-id='sequence'] .sound-tutorial-step-number {
+  width: clamp(30px, 4.25vw, 69px);
+  height: clamp(30px, 4.25vw, 69px);
+  border: 2px solid var(--color-line-strong);
+  border-radius: 39% 48% 39% 48%;
+  background: var(--color-violet-50);
+  color: var(--color-violet-800);
+  font-size: clamp(17px, 2.5vw, 41px);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  transform: rotate(-5deg);
+}
+
+.train-step-art {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3%;
+  width: 100%;
+  min-height: 0;
+}
+
+.train-step-art > img { width: 76%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 2px #6c36643b); }
+.train-step-art:not(:has(> svg)) > img { transform: scale(1.65); transform-origin: center 57%; }
+.train-step-art:has(> svg) > img { width: 49%; object-position: right bottom; transform: scale(1.19); }
+.train-step-art > svg { align-self: center; width: 19%; height: 50%; color: #008ce2; filter: drop-shadow(2px 3px 0 #83d7ff); }
+.train-step-art > .train-wagon { width: 24%; height: 96%; }
+
+[data-game-id='sequence'] .sound-tutorial-practice {
+  width: 104%;
+  align-self: center;
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  margin: clamp(10px, 1.65vh, 17px) 0 0;
+  padding: 6px 0 11px;
+  border: 2px solid var(--color-line);
+  border-radius: clamp(22px, 3vw, 46px);
+  background: var(--color-surface);
+}
+
+[data-game-id='sequence'] .sound-tutorial-demo { gap: 5px; min-height: 0; }
+[data-game-id='sequence'] .sound-tutorial-demo-prompt { font-size: clamp(12px, 1.05vw, 18px); font-weight: 800; text-align: center; }
+[data-game-id='sequence'] .sound-tutorial-auto-cue { font-size: clamp(13px, 1.2vw, 20px); }
+[data-game-id='sequence'] .sound-tutorial-auto-cue > span { background: var(--color-violet-50); color: var(--color-violet-800); }
+[data-game-id='sequence'] .sound-tutorial-demo .sound-tutorial-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: clamp(40px, 5.6vh, 53px);
+  padding: 4px clamp(15px, 2.5vw, 36px);
+  border: 2px solid var(--color-line-strong);
+  border-bottom-width: 5px;
+  border-radius: 999px;
+  background: var(--color-violet-50);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  color: var(--color-violet-800);
+  font: inherit;
+  font-size: clamp(13px, 1.15vw, 19px);
+  font-weight: 1000;
+  cursor: pointer;
+}
+
+[data-game-id='sequence'] .sound-tutorial-listen:disabled { cursor: default; opacity: .72; }
+
+[data-game-id='sequence'] .sound-tutorial-owl {
+  display: block;
+  position: absolute;
+  z-index: 5;
+  top: auto;
+  bottom: -55px;
+  left: -6%;
+  width: min(18vw, 320px);
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+[data-game-id='sequence'] .sound-tutorial-start-row {
+  position: relative;
+  z-index: 6;
+  margin-top: -14px;
+  padding-bottom: 9px;
+}
+
+.train-practice-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: end;
+  width: min(64%, 730px);
+  margin-top: 3px;
+}
+
+.train-engine {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  font-weight: 1000;
+  font-size: clamp(10px, 1.05vw, 17px);
+}
+
+.train-engine img { width: 92%; height: clamp(53px, 9vh, 85px); object-fit: contain; }
+.train-practice-wagons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; margin: 0; list-style: none; }
+.train-practice-wagons li { position: relative; min-width: 0; }
+.train-practice-wagons button { position: relative; width: 100%; height: clamp(58px, 10vh, 96px); padding: 0 6%; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.train-practice-wagons button:disabled { cursor: default; opacity: 1; }
+.train-practice-wagons li::before { position: absolute; bottom: 21%; left: -7%; width: 14%; height: 8%; border-radius: 5px; background: linear-gradient(#bc91d8, #673382); content: ''; }
+.train-wagon { --wagon-light: #86eaff; --wagon-dark: #087fd7; position: relative; display: block; height: 100%; }
+.train-wagon[data-color='1'] { --wagon-light: #ff98db; --wagon-dark: #df3199; }
+.train-wagon[data-color='2'] { --wagon-light: #fff17c; --wagon-dark: #ee8c0e; }
+.train-wagon-body {
+  position: absolute;
+  inset: auto 0 11%;
+  height: 51%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  border: 2px solid var(--wagon-dark);
+  border-top: 5px solid var(--wagon-light);
+  border-radius: 10% 10% 23% 23% / 16% 16% 30% 30%;
+  background: linear-gradient(140deg, var(--wagon-light), var(--wagon-dark));
+  box-shadow: inset 0 3px 0 #fff9, inset 0 -4px 0 #40206838, 0 4px 4px #35135549;
+  transition: filter .2s, box-shadow .2s;
+}
+
+.train-wagon img { position: absolute; bottom: 47%; left: 50%; width: 87%; height: 74%; object-fit: contain; transform: translateX(-50%); }
+.train-wagon-number { font-size: clamp(12px, 1.15vw, 20px); font-weight: 1000; text-shadow: 0 1px white; }
+.train-wagon-question { display: grid; place-items: center; width: 1.35em; aspect-ratio: 1; border: 1px dashed currentColor; border-radius: 50%; background: #fff8; font-size: clamp(13px, 1.2vw, 21px); font-weight: 1000; }
+.train-wheel { position: absolute; bottom: 0; left: 13%; width: min(25%, 26px); aspect-ratio: 1; border: 2px solid #2947af; border-radius: 50%; background: radial-gradient(circle, #fff578 20%, #ffad10 23% 46%, #687dff 48% 64%, #3b3cbd 66%); box-shadow: 0 2px 2px #31125063; }
+.train-wheel:last-child { right: 13%; left: auto; }
+
+.has-passenger button:not(:disabled) .train-wagon-body { box-shadow: 0 0 0 3px var(--color-orange-200), 0 0 14px 5px color-mix(in srgb, var(--color-orange-500) 60%, transparent); }
+.has-passenger button:not(:disabled):hover .train-wagon-body { filter: brightness(1.15); }
+.train-engine.is-sounding img,
+.train-practice-wagons .is-sounding .train-wagon { animation: train-bob .55s ease-in-out infinite alternate; }
+.train-practice-wagons .train-wagon img { animation: train-seat .42s cubic-bezier(.18,.75,.35,1.25) both; }
+.train-celebration { position: absolute; top: 1%; right: 5%; color: #ffbd0a; filter: drop-shadow(0 1px white); animation: train-spark .65s ease-out both; }
+.train-passengers { display: flex; justify-content: center; gap: clamp(4px, 1vw, 16px); margin: 5px 0 1px; }
+.train-passengers button { display: grid; justify-items: center; padding: 2px 7px 4px; border: 2px solid transparent; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: clamp(11px, 1vw, 15px); font-weight: 900; cursor: grab; touch-action: none; }
+.train-passengers button[aria-pressed='true'] { border-color: var(--color-line-strong); background: var(--color-surface); }
+.train-passengers button[data-seated] { visibility: hidden; }
+.train-passengers button[data-dragged] img { opacity: .25; }
+.train-passengers img { width: clamp(42px, 5vw, 66px); height: clamp(37px, 6vh, 55px); object-fit: contain; pointer-events: none; }
+.train-drag-ghost { position: fixed; z-index: 20; width: 65px; height: 65px; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 5px #36185663); }
+
+@keyframes train-bob { to { transform: translateY(-5px) rotate(-2deg); } }
+@keyframes train-seat { from { transform: translate(-50%, -22px) scale(.8); } }
+@keyframes train-spark { from { opacity: 0; transform: scale(.5); } 40% { opacity: 1; } to { opacity: 0; transform: translateY(-14px) scale(1.25); } }
+
+@media (max-width: 900px) {
+  [data-game-id='sequence'] .sound-tutorial-heading { margin-top: 43px; width: min(77vw, 480px); }
+  .train-tutorial-progress { width: min(78vw, 620px); }
+  [data-game-id='sequence'] .sound-tutorial-board { width: 92vw; }
+  [data-game-id='sequence'] .sound-tutorial-owl { bottom: -14px; left: -4%; width: 16vw; }
+  .train-practice-track { width: 73%; }
+}
+
+@media (max-width: 640px) {
+  [data-game-id='sequence'] .sound-tutorial-steps { gap: 5px; }
+  [data-game-id='sequence'] .sound-tutorial-step { gap: 2px; padding: 26px 3px 6px; border-radius: 16px; }
+  [data-game-id='sequence'] .sound-tutorial-step > strong { display: block; padding: 0; font-size: clamp(11px, 3.1vw, 16px); text-align: center; }
+  [data-game-id='sequence'] .sound-tutorial-step-number { top: -6px; left: 3px; }
+  [data-game-id='sequence'] .sound-tutorial-owl { bottom: 124px; left: 0; width: clamp(47px, 15vw, 78px); }
+  [data-game-id='sequence'] .sound-tutorial-start-row { order: 3; width: 92%; }
+  [data-game-id='sequence'] .sound-tutorial-practice { padding-inline: 3px; }
+  .train-practice-track { width: 100%; }
+  .train-step-art > .train-wagon { height: min(86%, 65px); }
+  .train-tutorial-progress { width: 88%; }
+}
+
+[data-game-id='sequence'] .sound-tutorial-auto-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-violet-50);
+  font-weight: 1000;
+}
+
+[data-game-id='sequence'] .sound-tutorial-auto-cue > span {
+  padding: 3px 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: inherit;
+}
+
+[data-game-id='sequence'] .sound-tutorial-listen:active:not(:disabled), [data-game-id='sequence'] .sound-tutorial-answer:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+@media (prefers-reduced-motion: reduce) { [data-game-id='sequence'] button:active { transform: none; } }
+
+.sound-tutorial-screen .sound-tutorial-start:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+@media (prefers-reduced-motion: reduce) { .sound-tutorial-screen .sound-tutorial-start:active { transform: none; } }

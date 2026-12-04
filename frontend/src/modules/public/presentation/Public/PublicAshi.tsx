@@ -1,13 +1,16 @@
 import { AlertTriangle, CalendarCheck, ClipboardList, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
-import { B } from "@/shared/presentation/theme/brand/B";
 import type { View } from "@/shared/domain/types/navigation";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import { PublicPageShell } from "./PublicPageShell";
 
 const examples = [
   {
     icon: "👨‍👩‍👧",
     title: "Para familias",
-    color: B.violet,
+    tone: "violet" as const,
+    bubbleBg: "bg-violet-600",
+    replyBg: "bg-white border border-violet-200",
+    iconBg: "bg-violet-100",
     prompt: "¿Dónde reviso un informe?",
     response:
       "Los informes publicados están en la sección Reportes de tu cuenta. La interpretación clínica corresponde a tu terapeuta.",
@@ -15,7 +18,10 @@ const examples = [
   {
     icon: "👩‍⚕️",
     title: "Para terapeutas",
-    color: B.teal,
+    tone: "teal" as const,
+    bubbleBg: "bg-teal-600",
+    replyBg: "bg-white border border-teal-200",
+    iconBg: "bg-teal-100",
     prompt: "¿Qué pasa con una transcripción de voz?",
     response:
       "La transcripción es tentativa y queda pendiente de revisión profesional antes de incorporarse al reporte. El terapeuta puede ver indicadores de apoyo sin validación clínica, que no se muestran a la familia.",
@@ -23,7 +29,10 @@ const examples = [
   {
     icon: "🛡️",
     title: "Privacidad",
-    color: B.orange,
+    tone: "orange" as const,
+    bubbleBg: "bg-orange-500",
+    replyBg: "bg-white border border-orange-200",
+    iconBg: "bg-orange-100",
     prompt: "¿Se procesa voz sin autorización?",
     response:
       "No. La muestra de voz es opcional y el consentimiento vigente del tutor se comprueba antes del análisis.",
@@ -82,7 +91,7 @@ export function PublicAshi({ go }: { go: (view: View) => void }) {
       <section className="asha-public-section asha-public-section--tinted">
         <div className="landing-container">
           <div
-            className="mb-10 max-w-4xl mx-auto rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-900"
+            className="mb-10 max-w-4xl mx-auto rounded-2xl border-2 border-warn/30 bg-warn-soft p-4 text-sm text-warn-ink"
             role="note"
           >
             <div className="flex items-start gap-3">
@@ -105,47 +114,41 @@ export function PublicAshi({ go }: { go: (view: View) => void }) {
 
           <div className="grid gap-6 md:grid-cols-3">
             {examples.map((example) => (
-              <article key={example.title} className="asha-card asha-glass flex flex-col">
+              <Crd key={example.title} tone={example.tone} className="p-6 flex flex-col">
                 <div className="mb-4 flex items-center gap-3">
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl text-xl"
-                    style={{ background: `${example.color}18` }}
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl text-xl ${example.iconBg}`}
                     aria-hidden="true"
                   >
                     {example.icon}
                   </div>
-                  <h3 className="font-extrabold text-[#1C1135]">{example.title}</h3>
+                  <h3 className="font-display font-semibold text-ink">{example.title}</h3>
                 </div>
                 <div className="flex flex-col gap-3 flex-1">
                   <p
-                    className="max-w-[90%] self-end rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm font-semibold leading-relaxed text-white"
-                    style={{ background: `linear-gradient(135deg, #0D9488, ${example.color})` }}
+                    className={`max-w-[90%] self-end rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm font-semibold leading-relaxed text-white ${example.bubbleBg}`}
                   >
                     {example.prompt}
                   </p>
                   <p
-                    className="rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm font-medium leading-relaxed text-[#1C1135]"
-                    style={{ background: `${example.color}12` }}
+                    className={`rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm font-medium leading-relaxed text-ink ${example.replyBg}`}
                   >
                     {example.response}
                   </p>
                 </div>
-              </article>
+              </Crd>
             ))}
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-3">
             {features.map((feature) => (
-              <div key={feature.title} className="asha-card text-center">
-                <div
-                  className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
-                  style={{ background: "var(--asha-lavender)", color: "var(--asha-primary-dark)" }}
-                >
+              <Crd key={feature.title} className="p-6 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
                   {feature.icon}
                 </div>
-                <h3 className="mb-1.5 text-base font-extrabold text-[#1C1135]">{feature.title}</h3>
-                <p className="text-sm font-medium text-[#615274]">{feature.desc}</p>
-              </div>
+                <h3 className="mb-1.5 font-display text-base font-semibold text-ink">{feature.title}</h3>
+                <p className="text-sm font-medium text-ink-2">{feature.desc}</p>
+              </Crd>
             ))}
           </div>
         </div>

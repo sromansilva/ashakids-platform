@@ -1,0 +1,422 @@
+/* The explore tutorial follows the supplied three-panel game-board composition. */
+.sound-tutorial-screen[data-game-id="explore"] {
+  display: block;
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading {
+  position: absolute;
+  top: .6vh;
+  left: 50%;
+  width: min(49vw, 960px);
+  aspect-ratio: 5.65;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque h1 {
+  max-width: 76%;
+  margin: -1% 0 0;
+  font-size: clamp(30px, min(3.8vw, 5vh), 72px);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque > img:first-child { object-fit: fill; }
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque > img.sound-tutorial-plaque-instrument {
+  position: absolute;
+  z-index: 2;
+  top: 19%;
+  left: 0;
+  width: 21%;
+  height: 66%;
+  object-fit: contain;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 5px 3px #28104e42);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-subtitle {
+  top: calc(100% - 5px);
+  gap: clamp(8px, 1vw, 16px);
+  max-width: min(70vw, 780px);
+  min-height: clamp(48px, 6.1vh, 66px);
+  padding: 7px clamp(15px, 2vw, 28px);
+  border-width: 3px;
+  border-bottom-width: 5px;
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-subtitle p {
+  font-size: clamp(15px, 1.55vw, 25px);
+}
+
+.sound-tutorial-subtitle-star { flex: 0 0 auto; color: var(--color-ink); stroke: var(--color-orange-500); filter: none; }
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-subtitle button {
+  display: grid;
+  flex: 0 0 auto;
+  width: 35px;
+  height: 35px;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  border: 2px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.sound-tutorial-owl {
+  position: absolute;
+  z-index: 4;
+  bottom: 8.5vh;
+  left: -1vw;
+  width: auto;
+  height: min(46vh, 500px);
+  max-width: 25vw;
+  object-fit: contain;
+  object-position: bottom left;
+  filter: drop-shadow(0 7px 5px #24133c3d);
+  pointer-events: none;
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board {
+  position: absolute;
+  z-index: 2;
+  bottom: 15.2vh;
+  left: 53.3%;
+  display: flex;
+  flex: none;
+  width: min(78vw, 1490px);
+  height: min(60vh, 650px);
+  min-height: 430px;
+  max-height: none;
+  margin: 0;
+  padding: clamp(65px, 8.5vh, 88px) clamp(26px, 4.3vw, 72px) clamp(46px, 5vh, 61px);
+  transform: translateX(-50%);
+  border-width: 9px;
+  border-bottom-width: 13px;
+  border-radius: clamp(32px, 4vw, 58px);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board-title {
+  top: -4px;
+  min-width: clamp(240px, 17vw, 330px);
+  min-height: clamp(58px, 7vh, 75px);
+  padding: 6px 34px 9px;
+  border-width: 4px;
+  border-bottom-width: 7px;
+  border-radius: 999px;
+  font-size: clamp(24px, 2.4vw, 38px);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+}
+
+.sound-tutorial-steps--interactive {
+  flex: 1 1 auto;
+  width: 96%;
+  min-height: 0;
+  margin: 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 56px);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 3px;
+  padding: clamp(13px, 1.2vw, 21px) clamp(10px, 1.2vw, 19px) clamp(11px, 1vw, 17px);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 7px;
+  border-radius: clamp(28px, 3.4vw, 48px);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore.is-active {
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore.is-complete {
+  border-color: var(--color-ok);
+  border-bottom-color: var(--color-ok);
+  background: var(--color-ok-soft);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step-number {
+  top: clamp(9px, 1vw, 15px);
+  left: clamp(9px, 1vw, 15px);
+  width: clamp(43px, 4vw, 64px);
+  height: clamp(43px, 4vw, 64px);
+  border-width: 3px;
+  font-size: clamp(23px, 2vw, 33px);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+}
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore > strong {
+  width: 100%;
+  min-height: 2.2em;
+  padding: 0 clamp(14px, 1.7vw, 27px) 0 clamp(44px, 3.5vw, 67px);
+  color: var(--color-ink);
+  font-size: clamp(16px, min(1.4vw, 2.1vh), 27px);
+  line-height: 1.04;
+  text-align: center;
+}
+
+.sound-tutorial-explore-art {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 3px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 36px;
+  background:
+    radial-gradient(ellipse at 50% 85%, #76df51 0 20%, transparent 21%),
+    radial-gradient(ellipse at 24% 93%, #54c83c 0 27%, transparent 28%),
+    radial-gradient(ellipse at 76% 95%, #59ce43 0 28%, transparent 29%),
+    radial-gradient(ellipse at 25% 15%, #fff 0 9%, transparent 10%),
+    radial-gradient(ellipse at 38% 18%, #fff 0 11%, transparent 12%),
+    radial-gradient(ellipse at 72% 21%, #fff 0 9%, transparent 10%),
+    linear-gradient(#70ddf7 0 53%, #c1f2ff 54% 68%, #89e55f 69% 100%);
+  color: #6a27d2;
+  cursor: pointer;
+  transition: transform .18s ease, filter .18s ease;
+}
+
+.sound-tutorial-explore-art:hover:not(:disabled) { transform: translateY(-3px); filter: saturate(1.06); }
+.sound-tutorial-explore-art:active:not(:disabled) { transform: translateY(2px) scale(.985); }
+.sound-tutorial-explore-art:disabled { cursor: default; }
+.sound-tutorial-explore-art > img { position: relative; z-index: 1; width: 82%; height: 96%; object-fit: contain; filter: drop-shadow(0 7px 4px #31194b35); }
+.sound-tutorial-explore-art--touch > img { width: 88%; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-hand { right: 11%; bottom: 5%; width: clamp(36px, 4.1vw, 68px); height: auto; color: #6724ce; fill: #fff; stroke-width: 2.5; filter: drop-shadow(0 4px 2px #30134b65); }
+.sound-tutorial-tap-ring { position: absolute; z-index: 2; right: 23%; bottom: 18%; width: clamp(40px, 4.6vw, 76px); aspect-ratio: 1; border: 7px solid #ffcf18; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 0 11px #ffcf18b5; animation: sound-tutorial-ring 1.8s ease-in-out infinite; }
+.sound-tutorial-explore-art--listen > img { width: 78%; }
+.sound-tutorial-waves { position: absolute; z-index: 2; right: 5%; bottom: 23%; width: clamp(42px, 4.5vw, 70px); height: auto; color: #00aeea; stroke-width: 3.5; filter: drop-shadow(0 3px 1px #fff); }
+.sound-tutorial-explore-art--listen.is-playing > img { animation: sound-tutorial-cow-listen .75s ease-in-out infinite alternate; }
+.sound-tutorial-explore-art--listen.is-playing .sound-tutorial-waves { animation: sound-tutorial-wave-pulse .65s ease-in-out infinite alternate; }
+
+.sound-tutorial-explore-friends {
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  justify-content: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(9px, 1.1vw, 17px);
+  width: min(100%, 360px);
+  min-height: 0;
+  margin: 1px auto 0;
+  padding: 2px 4px 4px;
+}
+
+.sound-tutorial-explore-friend {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  place-items: center;
+  border: 4px solid var(--color-line-strong);
+  border-radius: clamp(18px, 1.6vw, 27px);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+
+.sound-tutorial-explore-friend:nth-child(2) { transform: rotate(5deg); border-color: var(--color-line-strong); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line-strong); }
+.sound-tutorial-explore-friend:nth-child(3) { transform: rotate(-3deg); border-color: var(--color-line-strong); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line-strong); }
+.sound-tutorial-explore-friend:nth-child(4) { transform: rotate(2deg); border-color: var(--color-line-strong); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line-strong); }
+.sound-tutorial-explore-friend:hover:not(:disabled) { z-index: 1; transform: translateY(-4px) rotate(0deg) scale(1.04); filter: saturate(1.05); }
+.sound-tutorial-explore-friend:active:not(:disabled) { transform: translateY(2px) scale(.97); }
+.sound-tutorial-explore-friend:disabled { cursor: default; filter: saturate(.78); }
+.sound-tutorial-explore-friend > img { width: 90%; height: 95%; object-fit: contain; filter: drop-shadow(0 3px 2px #31194b2b); }
+.sound-tutorial-explore-friend.is-heard { outline: 3px solid var(--color-ok); outline-offset: 1px; }
+.sound-tutorial-explore-friend.is-playing { animation: sound-tutorial-cow-listen .75s ease-in-out infinite alternate; }
+.sound-tutorial-friend-check { position: absolute; top: 4px; right: 4px; padding: 2px; border-radius: 50%; background: var(--color-ok-soft); color: var(--color-ok-ink); }
+.sound-tutorial-friend-hand { position: absolute; right: -5px; bottom: -6px; color: #6724ce; fill: #fff; filter: drop-shadow(0 3px 2px #30134b65); }
+
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow { top: 50%; width: clamp(32px, 3.3vw, 48px); height: auto; color: var(--color-violet-600); fill: var(--color-violet-600); stroke-width: 2.8; filter: none; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow--one { left: calc(33.333% - 24px); }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow--two { left: calc(66.666% - 24px); }
+
+.sound-tutorial-explore-cue {
+  display: flex;
+  flex: 0 0 clamp(52px, 7vh, 68px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1vw, 16px);
+  width: min(60%, 780px);
+  min-height: 0;
+  margin: clamp(13px, 1.5vh, 18px) auto 0;
+  padding: 5px 22px;
+  border: 3px solid var(--color-line);
+  border-bottom-width: 5px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+  color: var(--color-ink);
+  font-size: clamp(16px, 1.4vw, 26px);
+  font-weight: 1000;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sound-tutorial-explore-cue svg { flex: 0 0 auto; width: clamp(28px, 3vw, 43px); height: auto; color: var(--color-orange-500); filter: none; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-notice { z-index: 8; bottom: 2%; width: max-content; max-width: 70%; padding: 8px 13px; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { position: absolute; z-index: 7; bottom: 5.2vh; left: 52%; width: min(30vw, 590px); margin: 0; padding: 0; transform: translateX(-50%); }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start { width: 100%; min-width: 0; min-height: clamp(76px, 12vh, 128px); padding: 10px clamp(18px, 2.4vw, 36px); border-width: 6px; border-bottom-width: 10px; font-size: clamp(25px, 2.35vw, 42px); }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start svg { width: clamp(30px, 3.6vw, 54px); height: auto; padding: 4px; border: 4px solid var(--color-line-strong); border-radius: 50%; filter: none; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio { min-height: 48px; gap: 8px; padding: 3px 12px 3px 8px; }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-toggle { font-size: clamp(14px, 1.1vw, 18px); }
+.sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-volume { font-size: 10px; }
+
+@keyframes sound-tutorial-ring {
+  0%, 100% { transform: scale(.92); opacity: .82; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes sound-tutorial-cow-listen {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-5px) scale(1.045); }
+}
+@keyframes sound-tutorial-wave-pulse {
+  from { transform: scale(.9); opacity: .68; }
+  to { transform: scale(1.12); opacity: 1; }
+}
+
+@media (max-width: 900px) and (min-width: 641px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading { width: min(67vw, 700px); aspect-ratio: 5.2; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque h1 { font-size: clamp(30px, 4vw, 45px); }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board { width: 92vw; height: min(61vh, 510px); min-height: 420px; bottom: 15.2vh; padding: 61px 30px 44px; }
+  .sound-tutorial-steps--interactive { width: 96%; gap: 24px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore { padding: 10px 7px 8px; border-radius: 25px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore > strong { padding: 0 24px; font-size: clamp(14px, 1.9vw, 18px); }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step-number { width: 34px; height: 34px; font-size: 18px; }
+  .sound-tutorial-explore-art { border-radius: 23px; }
+  .sound-tutorial-explore-friends { gap: 6px; }
+  .sound-tutorial-explore-friend { border-width: 3px; border-radius: 16px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow { width: 28px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow--one { left: calc(33.333% - 18px); }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow--two { left: calc(66.666% - 18px); }
+  .sound-tutorial-explore-cue { width: 65%; flex-basis: 48px; font-size: 17px; margin-top: 10px; }
+  .sound-tutorial-explore-cue svg { width: 28px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { width: min(40vw, 400px); bottom: 4vh; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start { min-height: 61px; border-width: 4px; border-bottom-width: 7px; font-size: 22px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start svg { width: 28px; border-width: 3px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio { top: 1.5%; min-height: 38px; gap: 3px; padding: 2px 6px 2px 4px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-toggle { min-height: 28px; gap: 4px; padding: 2px 3px; font-size: 11px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-toggle svg { width: 16px; height: 16px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-volume { gap: 2px; font-size: 9px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-volume > span:first-child { display: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-volume input { width: 42px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-volume > span:last-child { min-width: 25px; }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 641px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading { width: min(58vw, 430px); aspect-ratio: 5.2; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque h1 { font-size: clamp(26px, 3.4vw, 34px); }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board { left: 50%; width: 94vw; height: min(68vh, 710px); bottom: 12.5vh; padding: 68px 22px 47px; }
+  .sound-tutorial-steps--interactive { flex: 1 1 0; width: 96%; min-height: 0; height: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 11px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore { min-height: 138px; grid-template-columns: minmax(0, .55fr) minmax(0, .45fr); grid-template-rows: 1fr; gap: 12px; padding: 8px 12px 8px 56px; border-radius: 23px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore > strong { justify-content: flex-start; width: 100%; min-height: 0; padding: 0 12px 0 0; font-size: 18px; text-align: left; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step-number { top: 50%; left: 8px; width: 38px; height: 38px; transform: translateY(-50%); }
+  .sound-tutorial-explore-art { grid-column: 2; grid-row: 1; min-height: 120px; }
+  .sound-tutorial-explore-friends { grid-column: 2; grid-row: 1; align-self: center; width: min(100%, 220px); height: 120px; gap: 5px; }
+  .sound-tutorial-explore-friend { border-width: 3px; border-radius: 14px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow { display: none; }
+  .sound-tutorial-explore-cue { flex-basis: 54px; width: 74%; margin-top: 11px; font-size: 17px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board-title { min-width: 240px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { left: 50%; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio { max-width: 205px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-toggle span { font-size: 10px; }
+  .sound-tutorial-owl { display: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { bottom: 3vh; }
+}
+
+@media (max-width: 640px) {
+  .sound-tutorial-screen[data-game-id="explore"] { display: flex; overflow-y: auto; padding: 0 12px 18px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading { position: relative; top: auto; left: auto; width: min(96vw, 450px); aspect-ratio: auto; margin: 46px auto 32px; transform: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque { height: auto; aspect-ratio: 5.2; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-subtitle { position: relative; top: auto; left: auto; max-width: 100%; margin: -5px auto 0; transform: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-plaque h1 { font-size: clamp(26px, 7vw, 38px); }
+  .sound-tutorial-owl { display: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board { position: relative; bottom: auto; left: auto; flex: 0 0 auto; width: 100%; height: auto; min-height: 0; margin: 0 auto; padding: 38px 10px 15px; transform: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board-title { top: -20px; min-width: 180px; min-height: 43px; padding: 3px 20px 5px; border-width: 3px; border-bottom-width: 5px; font-size: 20px; }
+  .sound-tutorial-steps--interactive { flex: 0 0 auto; width: 100%; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore { min-height: 150px; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); grid-template-rows: 1fr; gap: 8px; padding: 8px 10px 8px 49px; border-radius: 21px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step--explore > strong { justify-content: flex-start; width: 100%; min-height: 0; padding: 0; font-size: 15px; text-align: left; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-step-number { top: 50%; left: 7px; width: 32px; height: 32px; transform: translateY(-50%); font-size: 15px; }
+  .sound-tutorial-explore-art { grid-column: 2; grid-row: 1; min-height: 130px; }
+  .sound-tutorial-explore-friends { grid-column: 2; grid-row: 1; max-width: 165px; gap: 4px; }
+  .sound-tutorial-explore-friend { border-width: 2px; border-radius: 12px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-arrow { display: none; }
+  .sound-tutorial-explore-cue { width: 100%; min-height: 48px; flex-basis: auto; margin: 12px auto 0; padding: 6px 9px; font-size: 14px; }
+  .sound-tutorial-explore-cue svg { width: 27px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { position: relative; bottom: auto; left: auto; width: 100%; margin: 10px auto 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); transform: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start { width: min(100%, 340px); min-height: 60px; border-width: 4px; border-bottom-width: 7px; font-size: 21px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start svg { width: 26px; border-width: 3px; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-tutorial-screen[data-game-id="explore"] *,
+  .sound-tutorial-screen[data-game-id="explore"] *::before,
+  .sound-tutorial-screen[data-game-id="explore"] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-game-id="explore"] .sound-tutorial-listen:active:not(:disabled), [data-game-id="explore"] .sound-tutorial-answer:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+@media (prefers-reduced-motion: reduce) { [data-game-id="explore"] button:active { transform: none; } }
+
+.sound-tutorial-screen .sound-tutorial-start:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+@media (prefers-reduced-motion: reduce) { .sound-tutorial-screen .sound-tutorial-start:active { transform: none; } }
+
+@media (min-width: 901px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading { width: min(49vw, 62vh, 960px); }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board { height: min(52vh, 650px); min-height: 0; bottom: 19vh; }
+}
+.sound-tutorial-screen .sound-tutorial-back, .sound-tutorial-screen .sound-tutorial-audio-toggle { font-family: var(--font-display); font-weight: 700; }
+
+@media (min-width: 901px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start-row { bottom: 3vh; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-start { min-height: clamp(64px, 8vh, 90px); font-family: var(--font-display); font-weight: 700; }
+}
+
+@media (max-width: 640px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio { position: absolute; top: 53px; right: 8px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-audio-toggle span { display: inline; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-heading { margin-top: 105px; }
+}
+
+@media (min-width: 901px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friend > img { width: auto; max-width: 90%; max-height: 7vh; }
+}
+
+/* Keep each picture inside its own cell when the viewport is wide and short. */
+@media (min-width: 901px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friends { grid-template-rows: repeat(2, minmax(0, 1fr)); height: 100%; gap: 10px; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friend { overflow: hidden; transform: none; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friend > img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+}
+
+@media (min-width: 901px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friend { padding: 0; }
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-explore-friend > img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+}
+
+@media (min-width: 1400px) {
+  .sound-tutorial-screen[data-game-id="explore"] .sound-tutorial-board { height: min(57vh, 650px); }
+}

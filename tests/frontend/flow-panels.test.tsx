@@ -25,18 +25,18 @@ it('separates siblings in the agenda and preserves completed appointment details
   const b = appointment(2,2,'Luis Demostración');
   mockApi(path => path === '/pacientes' ? response([patient(1,'Ana'),patient(2,'Luis')]) : path === '/citas' ? response([a,b]) : path === '/citas/1' ? response(a) : path === '/citas/2' ? response(b) : undefined);
   renderRoute('/padre/agenda','PADRE');
-  fireEvent.click(await screen.findByRole('button',{name:/Ana Demostración.*Completada/}));
-  expect(await screen.findByText(/Consulta introductoria · Completada/)).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button',{name:/Ana Demostración.*Finalizada/}));
+  expect(await screen.findByText(/Consulta introductoria · Finalizada/)).toBeInTheDocument();
   // La familia no recibe enlace de Meet cuando la reunión terminó.
   expect(await screen.findByText('Esta reunión ya terminó.')).toBeInTheDocument();
   expect(screen.queryByRole('link',{name:'Abrir reunión de Google Meet'})).not.toBeInTheDocument();
-  expect(screen.queryByRole('button',{name:'Compartir enlace de Google Meet'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Agregar enlace de Meet|Cambiar enlace|Usar otro enlace/})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Cancelar cita'})).not.toBeInTheDocument();
   fireEvent.click(screen.getByLabelText(/Elegir perfil: Ana/));
   fireEvent.click(screen.getByRole('button', { name: /Luis/ }));
   expect(await screen.findByRole('button',{name:/Luis Demostración.*Confirmada/})).toBeInTheDocument();
-  expect(screen.queryByText(/Consulta introductoria · Completada/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('button',{name:/Ana Demostración.*Completada/})).not.toBeInTheDocument();
+  expect(screen.queryByText(/Consulta introductoria · Finalizada/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Ana Demostración.*Finalizada/})).not.toBeInTheDocument();
 });
 
 it('solicita consentimiento en una cita de terapia si el tutor aun no ha decidido', async () => {
@@ -72,9 +72,9 @@ it('opens completed professional attention from the agenda without offering canc
   const a = {...appointment(),estado_reserva:'COMPLETADA'};
   mockApi(path => path === '/citas' ? response([a]) : path === '/citas/1' ? response(a) : undefined);
   renderRoute('/terapeuta/agenda','TERAPEUTA');
-  fireEvent.click(await screen.findByRole('button',{name:/Ana 10:00/}));
+  fireEvent.click(await screen.findByRole('button',{name:/Ana D\. 10:00/}));
   const dialog = await screen.findByRole('dialog',{name:'Detalle de la atención'});
-  expect(screen.queryByRole('button',{name:'Cancelar sesión'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Cancelar cita'})).not.toBeInTheDocument();
   fireEvent.keyDown(dialog,{key:'Escape'});
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
@@ -106,7 +106,7 @@ it('keeps a meeting draft after server rejection and publishes only after real s
   });
   renderRoute('/admin/citas','ADMIN');
   fireEvent.click(await screen.findByRole('button',{name:'Detalle'}));
-  fireEvent.click(await screen.findByRole('button',{name:'Compartir enlace de Google Meet'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace de Meet'}));
   const url = 'https://meet.google.com/abc-defg-hij';
   fireEvent.change(screen.getByLabelText('Enlace de Google Meet'),{target:{value:url}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar enlace'}));
@@ -116,7 +116,7 @@ it('keeps a meeting draft after server rejection and publishes only after real s
   fail = false;
   fireEvent.click(screen.getByRole('button',{name:'Guardar enlace'}));
   expect(await screen.findByRole('link',{name:'Abrir reunión de Google Meet'})).toHaveAttribute('href',url);
-  expect(screen.getByText(/Enlace compartido por el profesional/)).toBeInTheDocument();
+  expect(screen.getByText('El enlace de Google Meet está guardado.')).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('button',{name:'Guardar enlace'})).not.toBeInTheDocument());
   expect(calls.mock.calls.filter(([,init]) => init?.method === 'PUT')).toHaveLength(2);
 });

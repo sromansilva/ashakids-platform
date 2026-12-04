@@ -1,4 +1,8 @@
+import { Plus } from "lucide-react";
 import { BookingDialog } from "@/shared/presentation/components/common/BookingDialog";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { usePadreAgenda } from "./usePadreAgenda";
 import { PadreAgendaMiAgenda } from "./PadreAgendaMiAgenda";
@@ -8,7 +12,29 @@ export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
   const agenda = usePadreAgenda(props);
 
   return (
-    <div className="w-full max-w-[1320px] mx-auto p-4 sm:p-6 text-[#1C1135]">
+    <PageShell>
+      <PageHeader
+        title={agenda.showAllFamily || !agenda.childFirstName ? "Agenda de la familia" : `Agenda de ${agenda.childFirstName}`}
+        description={`${MONTHS[agenda.month].toLowerCase()} · ${agenda.year}`}
+        actions={
+          <>
+            {agenda.hasMultipleChildren && (
+              <Btn
+                variant="outline"
+                size="md"
+                onClick={() => agenda.setShowAllFamily((v) => !v)}
+              >
+                {agenda.showAllFamily ? `Solo de ${agenda.childFirstName || "este hijo"}` : "Ver citas de toda la familia"}
+              </Btn>
+            )}
+            <Btn variant="primary" size="md" onClick={() => agenda.setShowNew(true)}>
+              <Plus size={16} aria-hidden="true" />
+              <span>Agendar cita</span>
+            </Btn>
+          </>
+        }
+      />
+
       <RemoteFeedback
         pending={agenda.appointmentsQuery.isPending || agenda.patientsQuery.isPending}
         error={agenda.appointmentsQuery.error || agenda.patientsQuery.error || agenda.cancel.error}
@@ -21,17 +47,7 @@ export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
         <BookingDialog patientId={agenda.patient?.id_paciente} close={() => agenda.setShowNew(false)} />
       )}
 
-      {/* Top Header */}
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#1C1135] tracking-tight">Mi Agenda</h1>
-          <p className="text-sm font-semibold text-[#8C82A8] mt-1">
-            {MONTHS[agenda.month]} · {agenda.year}
-          </p>
-        </div>
-      </div>
-
       <PadreAgendaMiAgenda {...agenda} />
-    </div>
+    </PageShell>
   );
 }

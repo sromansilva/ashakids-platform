@@ -1,0 +1,4 @@
+.asha-narrator-toast { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(420px, calc(100vw - 24px)); padding: 4px 4px 4px 16px; border: 2px solid var(--color-warn); border-radius: 1rem; background: var(--color-warn-soft); color: var(--color-warn-ink); box-shadow: 0 3px 0 var(--color-warn); font: 700 14px/1.4 var(--font-sans); }
+.asha-narrator-toast p { margin: 0; flex: 1; min-width: 0; }
+.asha-narrator-toast button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 0.75rem; background: transparent; color: inherit; cursor: pointer; }
+.asha-narrator-toast button:focus-visible { outline: 3px solid var(--color-warn); outline-offset: -3px; }

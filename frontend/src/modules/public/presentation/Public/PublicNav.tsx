@@ -78,13 +78,13 @@ export function PublicNav({ go, cur, presentation }: { go: (v: View) => void; cu
   };
 
   return (
-    <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur md:border-b md:border-[#E8E5F4]">
+    <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur md:border-b md:border-line">
       <MobileTopBar title={mobileTitle} onMenu={() => setMob((value) => !value)} menuOpen={mob} />
       <div className="hidden md:flex max-w-7xl mx-auto px-4 sm:px-6 items-center justify-between h-16">
         <button
           type="button"
           onClick={() => go("landing")}
-          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl border border-transparent hover:border-[#E8E5F4] hover:shadow-sm transition-all ${branded ? "landing-brand" : ""}`}
+          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl border border-transparent hover:border-line transition-all cursor-pointer ${branded ? "landing-brand" : ""}`}
         >
           <Isotipo size={32} />
           {branded ? (
@@ -94,7 +94,7 @@ export function PublicNav({ go, cur, presentation }: { go: (v: View) => void; cu
               <i className="landing-logo-rays" aria-hidden="true" />
             </span>
           ) : (
-            <span className="font-extrabold text-[#1C1135] text-lg tracking-tight">AshaKids</span>
+            <span className="font-display font-bold text-ink text-lg tracking-tight">AshaKids</span>
           )}
         </button>
 
@@ -146,7 +146,7 @@ export function PublicNav({ go, cur, presentation }: { go: (v: View) => void; cu
       </div>
 
       {mob && (
-        <PublicDialog title="ASHAKids" onClose={() => setMob(false)}>
+        <PublicDialog title="AshaKids" onClose={() => setMob(false)}>
           <nav className="landing-mobile-links" aria-label="Navegación pública">
             {cur === "landing"
               ? anchors.map((a) => (

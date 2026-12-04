@@ -24,9 +24,9 @@ it('lists technical incidents and sends support access requests to Administratio
   fireEvent.change(screen.getByLabelText('Prioridad'), { target: { value: '3' } });
   fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'pantalla' } });
   await waitFor(() => expect(soporteService.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'EN ATENCIÓN', prioridad: 3, search: 'pantalla', offset: 0 }), expect.any(AbortSignal)));
-  fireEvent.click(screen.getByRole('button', { name: 'Solicitar permisos' }));
-  fireEvent.change(screen.getByLabelText('Tipo general de incidencia'), { target: { value: 'Problemas de permisos' } });
-  fireEvent.change(screen.getByLabelText('Variedad de incidencia'), { target: { value: 'Cuentas y Permisos' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Solicitar permisos a Administración' }));
+  fireEvent.change(screen.getByLabelText('¿Qué tipo de problema es?'), { target: { value: 'Problemas de permisos' } });
+  fireEvent.change(screen.getByLabelText('¿Qué pasa exactamente?'), { target: { value: 'Cuentas y Permisos' } });
   fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Pantalla de ayuda' } });
   fireEvent.change(screen.getByLabelText('Descripción breve'), { target: { value: 'Error al abrir la ayuda.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enviar a Administración' }));

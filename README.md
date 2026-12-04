@@ -160,14 +160,14 @@ docker build --tag ashakids-ml-ci --file ml-service/Dockerfile ml-service
 
 ## 🎨 Sistema de Diseño Visual (Tokens ASHA)
 
-La plataforma utiliza una guía visual diseñada para transmitir calma, confianza médica y calidez infantil:
+La plataforma usa el sistema visual «Bloques de juguete»: botones gruesos que se hunden al pulsarlos, tarjetas con base de color sólida y esquinas muy redondas. La guía completa está en [`docs/rediseno-v2/sistema.md`](docs/rediseno-v2/sistema.md) y los tokens en `frontend/src/shared/presentation/theme/theme.css`.
 
-- **Color Primario / Acento**: Violeta `#6B46FE` (Hover: `#5833EA`, Fondos suaves: `#EDE9FE`, `#F8F7FC`).
-- **Texto Principal**: `#1C1135` (Alto contraste y legibilidad óptima).
-- **Texto Secundario**: `#615274` y `#9E95B7`.
-- **Bordes y Delimitadores**: `#E8E5F4`.
-- **Contenedores**: Esquinas redondeadas `rounded-3xl` o `rounded-2xl` con sombras difuminadas (`shadow-sm`).
-- **Tipografía**: `Nunito` con pesos 600, 700 y 900.
+- **Color Primario**: Violeta `#6B46FE` (hover `#5833EA`, fondos suaves `#F5F2FF` / `#EDE9FE`).
+- **Acentos**: Naranja `#FF8A1F` y turquesa `#1FC7B6`.
+- **Texto**: principal `#1C1135`, secundario `#615274`, terciario `#6F6389` (`#9E95B7` solo para iconos y placeholders).
+- **Bordes**: `#E8E5F4` (`#D9D1FF` en botones claros y bases de tarjeta).
+- **Relieve**: base sólida inferior en lugar de sombras grises (5 px en el portal familiar, 3 px en los portales profesionales).
+- **Tipografía**: `Fredoka` para títulos y cifras, `Nunito` para el texto.
 
 ---
 

@@ -1,0 +1,57 @@
+.round-tutorial {
+  height: auto; min-height: 100dvh; padding: clamp(8px, 1vh, 16px) clamp(14px, 3vw, 58px) 2vh;
+  gap: clamp(8px, 1vh, 14px); background-image: url('/illustrations/sound-garden/garden-background-v1.png');
+}
+.round-tutorial .beat-nav { flex: 0 0 auto; height: clamp(50px, 7vh, 74px); min-height: 0; }
+.round-world-sign { display: block; width: min(40vw, 650px); height: 100%; object-fit: contain; }
+.round-tutorial .beat-nav button { font-size: clamp(13px, 1.25vw, 22px); }
+.round-hero { flex: 0 0 auto; min-height: clamp(120px, 17vh, 190px); margin: 0 5%; border-radius: 80px 80px 28px 28px; padding: 10px 19%; }
+.round-hero h1 { font-size: clamp(34px, 4.7vw, 78px); white-space: nowrap; }
+.round-hero p { font-size: clamp(15px, 1.65vw, 27px); }
+.round-hero .round-bubbles { position: absolute; left: 4%; width: 16%; height: 90%; object-fit: contain; }
+.round-hero .beat-hero-puppy { right: 3%; width: 20%; height: 135%; }
+.round-panel { flex: 1 0 auto; padding: clamp(14px, 2vh, 26px) clamp(20px, 2.5vw, 48px); border-radius: clamp(28px, 3vw, 55px); }
+.round-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.round-heading .beat-listen { font-size: clamp(13px, 1.15vw, 21px); }
+.round-content { display: grid; grid-template-columns: 1.04fr 1fr; gap: clamp(18px, 2vw, 36px); align-items: stretch; flex: 1; min-height: 0; }
+.round-example { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.round-scene { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.82; border: 4px solid white; border-radius: clamp(24px, 3vw, 45px); background: #c9e9a8; box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line-strong); }
+.round-forest { display: block; width: 100%; height: 100%; object-fit: contain; }
+.round-speech { position: absolute; top: 3%; left: 17%; width: 24%; padding: 1.5%; border: 3px solid var(--color-line-strong); border-radius: 50%; background: var(--color-surface); text-align: center; line-height: 1.08; font-weight: 1000; font-size: clamp(10px, 1vw, 17px); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line-strong); }
+.round-arrows { position: absolute; bottom: 3%; left: 48%; display: flex; align-items: center; gap: 4px; color: #8012c0; filter: drop-shadow(0 2px white); }
+.round-arrows svg { width: clamp(27px, 3.5vw, 56px); height: auto; stroke-width: 3; }
+.round-arrows svg:nth-child(2) { fill: white; }
+.round-caption { display: flex; align-items: center; justify-content: center; gap: 14px; width: 80%; min-height: clamp(50px, 7vh, 76px); margin: 8px auto 0; padding: 8px 16px; border: 3px solid white; border-radius: 38px; background: var(--color-surface); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line-strong); font-size: clamp(15px, 1.35vw, 24px); font-weight: 1000; text-align: center; }
+.round-caption svg { color: var(--color-violet-700); width: clamp(30px, 3vw, 50px); height: auto; }
+.round-guide { display: flex; flex-direction: column; justify-content: center; padding: 0; min-width: 0; }
+.round-guide h3 { text-align: left; margin: 0 0 1.4vh; font-size: clamp(18px, 1.65vw, 29px); }
+.round-guide ol { gap: clamp(8px, 1.1vh, 14px); }
+.round-guide li button { width: 100%; min-height: clamp(68px, 9.2vh, 100px); text-align: left; grid-template-columns: clamp(40px, 4vw, 68px) clamp(90px, 11vw, 180px) 1fr; border-color: var(--color-line-strong); font-size: clamp(16px, 1.45vw, 26px); border: 2px solid var(--color-line-strong); border-bottom-width: 2px; background: var(--color-surface); color: var(--color-ink); box-shadow: 0 var(--press) 0 var(--color-line-strong); text-shadow: none; transition: transform 80ms ease, box-shadow 80ms ease; }
+.round-step-art { display: flex; align-items: center; justify-content: center; gap: 5px; height: clamp(60px, 8vh, 90px); color: #8a1acc; }
+.round-step-art > svg { width: 34px; height: 34px; stroke-width: 3; }
+.round-step-art > svg:only-child { width: 56px; height: 56px; fill: #fff; }
+.round-animal { display: block; width: clamp(44px, 4.7vw, 74px); height: 100%; border-radius: 50%; background-image: url('/illustrations/fluency-menu/round-forest.png'); background-size: 560% auto; background-repeat: no-repeat; border: 2px solid #fff; box-shadow: 0 3px 0 #b577d2; }
+.round-rabbit { background-position: 33% 31%; }.round-fox { background-position: 62% 31%; }.round-turtle { background-position: 88% 35%; }
+.round-actions { display: flex; justify-content: flex-end; gap: clamp(8px, .8vw, 14px); margin-top: clamp(16px, 3vh, 34px); }
+.round-actions button { min-height: 52px; padding: 10px clamp(10px, 1vw, 18px); font-size: clamp(13px, 1.15vw, 20px); }
+.round-actions button:disabled { opacity: .55; cursor: default; }
+@media (min-width: 901px) and (min-height: 720px) { .round-tutorial { height: 100dvh; } .round-panel { flex: 1 1 auto; } .round-scene { max-height: 40vh; } }
+@media (max-width: 900px) { .round-tutorial { height: auto; padding: 12px; } .round-tutorial .beat-nav { height: auto; min-height: 0; flex-wrap: wrap; } .round-world-sign { order: -1; width: min(100%, 520px); height: 60px; margin: auto; } .round-hero { margin: 0; padding: 16px 20%; min-height: 125px; } .round-hero h1 { white-space: normal; font-size: clamp(26px, 5vw, 42px); } .round-hero .beat-hero-puppy { height: 105%; } .round-heading { flex-wrap: wrap; } .round-content { grid-template-columns: 1fr; gap: 22px; } .round-guide h3 { text-align: center; } .round-actions { flex-wrap: wrap; justify-content: center; } }
+@media (max-width: 520px) { .round-tutorial .beat-nav button { font-size: 12px; padding: 8px; } .round-hero { padding: 15px 18%; border-radius: 30px; } .round-hero p { font-size: 13px; } .round-panel { padding: 16px; } .round-speech { width: 28%; font-size: clamp(9px, 2.5vw, 12px); border-width: 2px; } .round-caption { width: 95%; } .round-guide li button { grid-template-columns: 40px 74px 1fr; gap: 6px; padding: 8px; font-size: 15px; } .round-animal { width: 35px; } .round-step-art { gap: 1px; } .round-step-art > svg { width: 22px; } .round-actions button { flex: 1 1 auto; } }
+.round-step-illustration { display: block; height: 100%; aspect-ratio: 1; max-width: 100%; background-image: url('/illustrations/fluency-menu/round-steps.png'); background-repeat: no-repeat; background-size: 300% 100%; animation: round-step-float 3.2s ease-in-out infinite; transform-origin: center bottom; }
+.round-step-illustration-1 { background-position: left center; }
+.round-step-illustration-2 { background-position: center center; animation-delay: -.9s; }
+.round-step-illustration-3 { background-position: right center; animation-delay: -1.8s; }
+.round-guide .is-speaking .round-step-illustration { animation: round-step-celebrate .8s ease-in-out infinite alternate; }
+@keyframes round-step-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes round-step-celebrate { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.08) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .round-step-illustration, .round-guide .is-speaking .round-step-illustration { animation: none; } }
+.round-guide li button:active:not(:disabled) {
+  transform: translateY(calc(var(--press) - 1px));
+  box-shadow: 0 1px 0 var(--color-line-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-guide li button:active:not(:disabled) {
+    transform: none;
+  }
+}

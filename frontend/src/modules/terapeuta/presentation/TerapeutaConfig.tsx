@@ -18,6 +18,9 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Crd } from '@/shared/presentation/components/common/Crd';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { AvailabilityEditor } from '@/shared/presentation/components/common/AvailabilityEditor';
 import { NotificationPreferences } from '@/shared/presentation/components/common/NotificationPreferences';
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
@@ -93,9 +96,9 @@ export function TerapeutaConfig() {
 
   const fullName = account ? `${account.nombres} ${account.apellidos}` : (user?.nombres ? `${user.nombres} ${user.apellidos || ''}` : '');
   const email = account?.email || user?.email || '';
-  const specialty = therapist?.especialidad || 'Terapia de lenguaje';
-  const experience = therapist?.anios_experiencia?.toString() || '3';
-  const languages = therapist?.idiomas || 'Español';
+  const specialty = therapist?.especialidad || 'Sin registrar';
+  const experience = therapist?.anios_experiencia?.toString() || 'Sin registrar';
+  const languages = therapist?.idiomas || 'Sin registrar';
   const bio = therapist?.descripcion_profesional || 'Sin registrar';
   const initials = fullName
     .split(' ')
@@ -129,165 +132,155 @@ export function TerapeutaConfig() {
   };
 
   return (
-    <div className="therapist-page w-full px-4 py-4 text-[#1C1135] sm:px-6 sm:py-5 xl:px-8">
-      {/* Header */}
-      <div className="therapist-animate bg-white rounded-3xl p-5 sm:p-6 border border-[#E8E5F4] shadow-sm mb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden">
-        <div className="max-w-xl z-10">
-          <h1 className="text-3xl sm:text-4xl font-black text-[#1C1135] tracking-tight">Configuración</h1>
-          <p className="text-sm font-bold text-[#615274] mt-1.5">
-            Gestiona tu disponibilidad, notificaciones y seguridad.
-          </p>
-
-          {/* Horizontal Pill Tabs */}
-          <nav aria-label="Configuración" className="flex items-center gap-2 mt-6 flex-wrap">
-            {tabs.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                aria-pressed={tab === key}
-                onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
-                  tab === key
-                    ? 'bg-[#6B46FE] text-white shadow-sm'
-                    : 'bg-[#F8F7FC] border border-[#E8E5F4] text-[#615274] hover:bg-violet-50'
-                }`}
-              >
-                <Icon size={15} />
-                {label}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="hidden md:block w-48 lg:w-56 shrink-0 z-10">
-          <img
-            src="/illustrations/ashi-hero-v1.png"
-            alt="Robot Ashi Config"
-            className="w-full h-auto object-contain max-h-36 drop-shadow-md"
-          />
-        </div>
-      </div>
+    <div className="therapist-page text-ink">
+      <PageShell>
+        <PageHeader
+          title="Configuración"
+          description="Gestiona tu disponibilidad, notificaciones y seguridad."
+          actions={
+            <nav aria-label="Configuración" className="flex flex-wrap items-center gap-2">
+              {tabs.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  aria-pressed={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition-all ${
+                    tab === key
+                      ? 'bg-violet-600 text-white asha-press asha-press-violet'
+                      : 'border-2 border-line bg-surface-2 text-ink-2 hover:bg-violet-50'
+                  }`}
+                >
+                  <Icon size={15} />
+                  {label}
+                </button>
+              ))}
+            </nav>
+          }
+        />
 
       {/* Main Tab Content */}
-      <section className="therapist-animate therapist-settings-panel bg-white border border-[#E8E5F4] rounded-3xl p-5 sm:p-7 shadow-sm">
-        {tab === 'perfil' && (
-          <div className="space-y-6">
-            <h2 className="text-xl font-black text-[#1C1135]">Información del perfil</h2>
+      {tab === 'perfil' && (
+        <div className="therapist-settings-panel grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] xl:items-start">
+          <Crd className="space-y-5 p-5 sm:p-6">
+            <h2 className="font-display text-lg font-bold text-ink">Información del perfil</h2>
 
             <RemoteFeedback pending={profile.isPending} error={profile.error} retry={() => void profile.refetch()} />
 
             {/* Profile Avatar & Name */}
-            <div className="flex items-center gap-4 pb-2">
-              <div className="w-16 h-16 rounded-full bg-[#EDE9FE] text-[#6B46FE] font-black text-xl flex items-center justify-center shrink-0 shadow-sm">
-                {profilePhoto ? <img src={profilePhoto} alt={`Foto de ${fullName}`} className="w-full h-full rounded-full object-cover" /> : initials}
+            <div className="flex items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-violet-100 text-lg font-extrabold text-violet-600">
+                {profilePhoto ? <img src={profilePhoto} alt={`Foto de ${fullName}`} className="h-full w-full rounded-full object-cover" /> : initials}
               </div>
               <div>
-                <p className="text-lg font-black text-[#1C1135]">{fullName}</p>
-                <p className="text-xs font-bold text-[#615274] mt-0.5">{specialty}</p>
+                <p className="font-display text-base font-bold text-ink">{fullName}</p>
+                <p className="mt-0.5 text-xs font-bold text-ink-2">{specialty}</p>
               </div>
             </div>
 
             {/* 2-Column Fields Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label htmlFor="therapist-profile-0" className="block text-xs font-bold text-[#615274] mb-1.5">Nombre completo</label>
+                <label htmlFor="therapist-profile-0" className="mb-1 block text-xs font-bold text-ink-2">Nombre completo</label>
                 <div className="relative">
-                  <UserRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <UserRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     id="therapist-profile-0"
                     aria-label="Nombre completo"
                     readOnly
                     value={fullName}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-1" className="block text-xs font-bold text-[#615274] mb-1.5">Correo electrónico</label>
+                <label htmlFor="therapist-profile-1" className="mb-1 block text-xs font-bold text-ink-2">Correo electrónico</label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     id="therapist-profile-1"
                     aria-label="Correo electrónico"
                     readOnly
                     value={email}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-2" className="block text-xs font-bold text-[#615274] mb-1.5">Especialidad principal</label>
+                <label htmlFor="therapist-profile-2" className="mb-1 block text-xs font-bold text-ink-2">Especialidad principal</label>
                 <div className="relative">
-                  <GraduationCap size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <GraduationCap size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     id="therapist-profile-2"
                     aria-label="Especialidad principal"
                     readOnly
                     value={specialty}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="therapist-profile-3" className="block text-xs font-bold text-[#615274] mb-1.5">Años de experiencia</label>
+                <label htmlFor="therapist-profile-3" className="mb-1 block text-xs font-bold text-ink-2">Años de experiencia</label>
                 <div className="relative">
-                  <Sliders size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Sliders size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     id="therapist-profile-3"
                     aria-label="Años de experiencia"
                     readOnly
                     value={experience}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#615274] mb-1.5">Idiomas</label>
+                <label className="mb-1 block text-xs font-bold text-ink-2">Idiomas</label>
                 <div className="relative">
-                  <Globe size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <Globe size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     readOnly
                     value={languages}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#615274] mb-1.5">Sobre mí</label>
+                <label className="mb-1 block text-xs font-bold text-ink-2">Sobre mí</label>
                 <div className="relative">
-                  <FileText size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
+                  <FileText size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
                     readOnly
                     value={bio}
-                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] text-xs font-extrabold text-[#1C1135] focus:outline-none"
+                    className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Admin Notice Banner */}
-            <div className="rounded-2xl bg-[#EDE9FE] border border-violet-200 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border-2 border-violet-200 bg-violet-100 p-3.5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-2.5">
-                <Info size={17} className="text-[#6B46FE] shrink-0" />
-                <p className="text-xs font-bold text-[#4C1D95]">
+                <Info size={16} className="shrink-0 text-violet-600" />
+                <p className="text-xs font-bold text-violet-800">
                   Los datos institucionales se actualizan con administración. Aquí puedes editar tu teléfono, cédula y foto.
                 </p>
               </div>
               <a
                 href="mailto:soporte@ashakids.com"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#6B46FE] hover:underline shrink-0"
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-extrabold text-violet-600 hover:underline"
               >
                 Solicitar actualización <ExternalLink size={13} />
               </a>
             </div>
+          </Crd>
 
-            {/* Bottom 3 Cards */}
+          <Crd className="p-5 sm:p-6">
+            <h2 className="mb-4 font-display text-lg font-bold text-ink">Contacto y foto de perfil</h2>
             <form
-              className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-4 border-t border-[#E8E5F4]"
+              className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
                 setProfileNotice('');
@@ -306,11 +299,11 @@ export function TerapeutaConfig() {
               }}
             >
               {/* Photo */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <p className="text-xs font-extrabold text-[#1C1135] mb-3">Foto de perfil</p>
+              <div className="rounded-2xl border-2 border-line bg-surface-2 p-4">
+                <p className="mb-2.5 text-xs font-extrabold text-ink">Foto de perfil</p>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#EDE9FE] text-[#6B46FE] font-black text-sm flex items-center justify-center shrink-0">
-                    {profilePhoto ? <img src={profilePhoto} alt="" className="w-full h-full rounded-full object-cover" /> : initials}
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-extrabold text-violet-600">
+                    {profilePhoto ? <img src={profilePhoto} alt="" className="h-full w-full rounded-full object-cover" /> : initials}
                   </div>
                   <div className="min-w-0">
                     <input
@@ -325,7 +318,7 @@ export function TerapeutaConfig() {
                       type="button"
                       disabled={profileBusy || !therapist}
                       onClick={() => photoInput.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E8E5F4] bg-white text-xs font-bold text-[#6B46FE] hover:bg-violet-50 transition-colors cursor-pointer"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-violet-600 transition-colors hover:bg-violet-50"
                     >
                       <Camera size={13} />
                       {uploadPhoto.isPending ? 'Subiendo…' : 'Cambiar foto'}
@@ -338,21 +331,21 @@ export function TerapeutaConfig() {
                           setProfileNotice('');
                           void removePhoto.submit(undefined);
                         }}
-                        className="ml-2 text-[10px] font-bold text-red-600 hover:underline disabled:opacity-50"
+                        className="ml-2 cursor-pointer text-xs font-bold text-danger-ink hover:underline disabled:opacity-50"
                       >
                         Quitar foto
                       </button>
                     )}
-                    <p className="text-[10px] text-[#9E95B7] mt-1">JPG, PNG o WebP · máximo 3 MB</p>
+                    <p className="mt-1 text-xs text-ink-3">JPG, PNG o WebP · máximo 3 MB</p>
                   </div>
                 </div>
               </div>
 
               {/* Phone */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <label htmlFor="therapist-profile-phone" className="block text-xs font-extrabold text-[#1C1135] mb-3">Teléfono</label>
-                <div className="flex items-center gap-2 px-3 rounded-xl border border-[#E8E5F4] bg-white">
-                  <Phone size={14} className="shrink-0 text-[#9E95B7]" />
+              <div className="rounded-2xl border-2 border-line bg-surface-2 p-4">
+                <label htmlFor="therapist-profile-phone" className="mb-2 block text-xs font-extrabold text-ink">Teléfono</label>
+                <div className="flex min-h-11 items-center gap-2 rounded-2xl border-2 border-line bg-surface px-3">
+                  <Phone size={14} className="shrink-0 text-ink-4" />
                   <input
                     id="therapist-profile-phone"
                     type="tel"
@@ -363,16 +356,16 @@ export function TerapeutaConfig() {
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     placeholder="Agregar teléfono"
-                    className="min-w-0 w-full py-2.5 text-xs font-bold text-[#1C1135] outline-none placeholder:text-[#9E95B7]"
+                    className="w-full min-w-0 py-2.5 text-xs font-bold text-ink outline-none placeholder:text-ink-4"
                   />
                 </div>
               </div>
 
               {/* Credential */}
-              <div className="p-4 rounded-2xl bg-[#F8F7FC] border border-[#E8E5F4]">
-                <label htmlFor="therapist-profile-license" className="block text-xs font-extrabold text-[#1C1135] mb-3">Cédula profesional</label>
-                <div className="flex items-center gap-2 px-3 rounded-xl border border-[#E8E5F4] bg-white">
-                  <CreditCard size={14} className="shrink-0 text-[#9E95B7]" />
+              <div className="rounded-2xl border-2 border-line bg-surface-2 p-4">
+                <label htmlFor="therapist-profile-license" className="mb-2 block text-xs font-extrabold text-ink">Cédula profesional</label>
+                <div className="flex min-h-11 items-center gap-2 rounded-2xl border-2 border-line bg-surface px-3">
+                  <CreditCard size={14} className="shrink-0 text-ink-4" />
                   <input
                     id="therapist-profile-license"
                     type="text"
@@ -382,95 +375,99 @@ export function TerapeutaConfig() {
                     value={professionalId}
                     onChange={(event) => setProfessionalId(event.target.value)}
                     placeholder="Agregar número de cédula"
-                    className="min-w-0 w-full py-2.5 text-xs font-bold text-[#1C1135] outline-none placeholder:text-[#9E95B7]"
+                    className="w-full min-w-0 py-2.5 text-xs font-bold text-ink outline-none placeholder:text-ink-4"
                   />
                 </div>
               </div>
-              <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <Btn type="submit" disabled={profileBusy || !therapist}>
                   {saveProfile.isPending ? 'Guardando…' : 'Guardar teléfono y cédula'}
                 </Btn>
-                <p className="text-[10px] text-[#9E95B7]">Estos datos se guardan de forma privada en tu perfil profesional.</p>
+                <p className="text-xs text-ink-3">Se guarda en tu perfil profesional.</p>
               </div>
-              <div className="md:col-span-3 space-y-2">
+              <div className="space-y-2">
                 <RemoteFeedback error={saveProfile.error || uploadPhoto.error || removePhoto.error} />
-                {profileValidation && <p role="alert" className="text-xs font-bold text-red-700">{profileValidation}</p>}
-                {profileNotice && <p role="status" className="text-xs font-bold text-green-700">✓ {profileNotice}</p>}
+                {profileValidation && <p role="alert" className="text-xs font-bold text-danger-ink">{profileValidation}</p>}
+                {profileNotice && <p role="status" className="text-xs font-bold text-ok-ink">✓ {profileNotice}</p>}
               </div>
             </form>
-          </div>
-        )}
+          </Crd>
+        </div>
+      )}
 
-        {tab === 'disponibilidad' && <AvailabilityEditor />}
-        {tab === 'notificaciones' && <NotificationPreferences />}
-
-        {tab === 'seguridad' && (
-          <form
-            className="space-y-5 max-w-lg"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setValidation('');
-              if (!passwords.current) {
-                setValidation('Ingresa tu contraseña actual.');
-                return;
-              }
-              if (passwords.next.length < 12 || passwords.next.length > 128) {
-                setValidation('La contraseña debe tener entre 12 y 128 caracteres.');
-                return;
-              }
-              if (passwords.next !== passwords.confirm) {
-                setValidation('Las contraseñas no coinciden.');
-                return;
-              }
-              if (user) void change.submit(undefined);
-            }}
-          >
-            <h2 className="text-lg font-black text-[#1C1135]">Seguridad de la cuenta</h2>
-            {(['current', 'next', 'confirm'] as const).map((key, index) => (
-              <div key={key}>
-                <label htmlFor={`password-${key}`} className="block text-xs font-bold mb-1.5 text-[#615274]">
-                  {['Contraseña actual', 'Nueva contraseña', 'Confirmar contraseña'][index]}
-                </label>
-                <div className="relative">
-                  <input
-                    id={`password-${key}`}
-                    type={visible[key] ? 'text' : 'password'}
-                    autoComplete={key === 'current' ? 'current-password' : 'new-password'}
-                    value={passwords[key]}
-                    onChange={(event) => {
-                      setPasswords((p) => ({ ...p, [key]: event.target.value }));
-                      setValidation('');
-                    }}
-                    disabled={change.isPending}
-                    maxLength={128}
-                    className="w-full rounded-2xl border border-[#E8E5F4] bg-[#F8F7FC] p-3 pr-12 text-xs font-bold text-[#1C1135] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6B46FE]"
-                  />
-                  <button
-                    type="button"
-                    aria-label={`${visible[key] ? 'Ocultar' : 'Mostrar'} ${
-                      ['contraseña actual', 'nueva contraseña', 'confirmación de contraseña'][index]
-                    }`}
-                    onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9E95B7] hover:text-[#1C1135] cursor-pointer"
-                  >
-                    {visible[key] ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+      {tab !== 'perfil' && (
+        <section className="asha-card therapist-settings-panel p-5 sm:p-6">
+          {tab === 'disponibilidad' && <AvailabilityEditor />}
+          {tab === 'notificaciones' && <NotificationPreferences />}
+          {tab === 'seguridad' && (
+            <form
+              className="max-w-lg space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setValidation('');
+                if (!passwords.current) {
+                  setValidation('Ingresa tu contraseña actual.');
+                  return;
+                }
+                if (passwords.next.length < 12 || passwords.next.length > 128) {
+                  setValidation('La contraseña debe tener entre 12 y 128 caracteres.');
+                  return;
+                }
+                if (passwords.next !== passwords.confirm) {
+                  setValidation('Las contraseñas no coinciden.');
+                  return;
+                }
+                if (user) void change.submit(undefined);
+              }}
+            >
+              <h2 className="font-display text-lg font-bold text-ink">Seguridad de la cuenta</h2>
+              {(['current', 'next', 'confirm'] as const).map((key, index) => (
+                <div key={key}>
+                  <label htmlFor={`password-${key}`} className="mb-1.5 block text-xs font-bold text-ink-2">
+                    {['Contraseña actual', 'Nueva contraseña', 'Confirmar contraseña'][index]}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={`password-${key}`}
+                      type={visible[key] ? 'text' : 'password'}
+                      autoComplete={key === 'current' ? 'current-password' : 'new-password'}
+                      value={passwords[key]}
+                      onChange={(event) => {
+                        setPasswords((p) => ({ ...p, [key]: event.target.value }));
+                        setValidation('');
+                      }}
+                      disabled={change.isPending}
+                      maxLength={128}
+                      className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 p-3 pr-12 text-xs font-bold text-ink focus:border-violet-500 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-violet-100"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`${visible[key] ? 'Ocultar' : 'Mostrar'} ${
+                        ['contraseña actual', 'nueva contraseña', 'confirmación de contraseña'][index]
+                      }`}
+                      onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
+                      className="absolute right-2 top-1/2 inline-flex min-h-10 min-w-10 -translate-y-1/2 cursor-pointer items-center justify-center text-ink-4 hover:text-ink"
+                    >
+                      {visible[key] ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-            {validation && <p role="alert" className="text-red-700 text-xs font-bold">{validation}</p>}
-            <RemoteFeedback error={change.error} />
-            {change.isSuccess && !Object.values(passwords).some(Boolean) && (
-              <p role="status" className="text-[#16A34A] text-xs font-bold">
-                ✓ Contraseña actualizada correctamente.
-              </p>
-            )}
-            <Btn type="submit" disabled={change.isPending || !user}>
-              {change.isPending ? 'Guardando…' : 'Cambiar contraseña'}
-            </Btn>
-          </form>
-        )}
-      </section>
+              ))}
+              {validation && <p role="alert" className="text-xs font-bold text-danger-ink">{validation}</p>}
+              <RemoteFeedback error={change.error} />
+              {change.isSuccess && !Object.values(passwords).some(Boolean) && (
+                <p role="status" className="text-xs font-bold text-ok-ink">
+                  ✓ Contraseña actualizada correctamente.
+                </p>
+              )}
+              <Btn type="submit" disabled={change.isPending || !user}>
+                {change.isPending ? 'Guardando…' : 'Cambiar contraseña'}
+              </Btn>
+            </form>
+          )}
+        </section>
+      )}
+      </PageShell>
     </div>
   );
 }

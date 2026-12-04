@@ -1,0 +1,455 @@
+.sound-world.sound-tutorial-world {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.sound-tutorial-screen {
+  --tutorial-ink: var(--color-ink);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--tutorial-ink);
+  font-family: 'Nunito', system-ui, sans-serif;
+}
+
+.sound-tutorial-screen * { box-sizing: border-box; }
+
+.sound-tutorial-screen button:focus-visible,
+.sound-tutorial-screen input:focus-visible {
+  outline: 3px solid var(--color-violet-600);
+  outline-offset: 4px;
+}
+
+.sound-tutorial-landscape {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #55c9e7 url('/illustrations/sound-garden/garden-background-v1.png') center / cover no-repeat;
+}
+
+.sound-tutorial-back,
+.sound-tutorial-audio {
+  position: absolute;
+  z-index: 10;
+  top: 2.1%;
+  min-height: 48px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  color: var(--color-violet-700);
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 900;
+}
+
+.sound-tutorial-back {
+  left: 1.7%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
+}
+
+.sound-tutorial-back:hover { background: var(--color-violet-50); }
+.sound-tutorial-back:active { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+
+.sound-tutorial-audio {
+  right: 1.7%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
+}
+
+.sound-tutorial-audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sound-tutorial-volume { display: inline-flex; align-items: center; gap: 5px; color: var(--color-ink-2); font-size: 10px; font-weight: 900; }
+.sound-tutorial-volume input { width: clamp(44px, 5vw, 76px); height: 18px; accent-color: var(--color-violet-600); cursor: pointer; }
+.sound-tutorial-volume > span:last-child { min-width: 28px; }
+
+.sound-tutorial-heading {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  width: min(58vw, calc(30vh + 300px), 760px);
+  aspect-ratio: 2.67;
+  margin: .2% auto 0;
+  text-align: center;
+}
+
+.sound-tutorial-plaque { position: relative; display: grid; width: 100%; height: 100%; place-items: center; }
+.sound-tutorial-plaque > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 5px #30164a30); }
+.sound-tutorial-plaque h1 {
+  position: relative;
+  z-index: 1;
+  max-width: 80%;
+  margin: -1% 0 0;
+  color: var(--color-violet-700);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.3vw, 58px);
+  font-weight: 700;
+  line-height: .98;
+  letter-spacing: -.02em;
+  text-shadow: 0 4px 0 var(--color-surface), 0 -2px 0 var(--color-surface), 2px 0 0 var(--color-surface), -2px 0 0 var(--color-surface), 0 7px 0 var(--color-violet-200);
+  -webkit-text-stroke: 1px var(--color-surface);
+  text-wrap: balance;
+}
+
+.sound-tutorial-subtitle {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 6px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(90vw, 780px);
+  padding: 7px 17px;
+  transform: translateX(-50%);
+  border: 2px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+  color: var(--color-ink);
+}
+
+.sound-tutorial-subtitle p { margin: 0; font-size: clamp(13px, 1.3vw, 21px); font-weight: 900; line-height: 1.15; text-wrap: balance; }
+.sound-tutorial-subtitle button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; min-height: 30px; padding: 3px 8px; border: 0; border-radius: 999px; background: var(--color-violet-100); color: var(--color-violet-700); font: inherit; font-size: 12px; font-weight: 900; cursor: pointer; }
+
+.sound-tutorial-board {
+  position: relative;
+  display: flex;
+  flex: 0 1 52vh;
+  flex-direction: column;
+  width: min(92vw, 1320px);
+  min-height: 0;
+  max-height: min(52vh, 570px);
+  margin: clamp(54px, 5.5vh, 60px) auto 0;
+  padding: clamp(36px, 5.5vh, 58px) clamp(14px, 2.8vw, 38px) 13px;
+  overflow: visible;
+  border: 2px solid var(--color-line);
+  border-radius: clamp(24px, 3vw, 32px);
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line-strong);
+}
+
+.sound-tutorial-board-title {
+  position: absolute;
+  z-index: 5;
+  top: -22px;
+  left: 50%;
+  display: grid;
+  min-width: clamp(190px, 22vw, 310px);
+  min-height: 50px;
+  padding: 4px 26px 7px;
+  place-items: center;
+  transform: translateX(-50%);
+  border: 2px solid var(--color-violet-700);
+  border-radius: 999px;
+  background: var(--color-violet-600);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+  color: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2vw, 31px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sound-tutorial-steps {
+  position: relative;
+  display: grid;
+  flex: 0 0 42%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(15px, 3vw, 48px);
+  min-height: 144px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sound-tutorial-step {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 4px;
+  padding: 13px 10px 9px;
+  overflow: hidden;
+  border: 2px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--color-line);
+  text-align: center;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.sound-tutorial-step.is-active { border-color: var(--color-violet-600); background: var(--color-violet-50); box-shadow: 0 0 0 3px var(--color-violet-200), 0 var(--press) 0 var(--color-violet-800); }
+.sound-tutorial-step.is-complete { border-color: var(--color-ok); background: var(--color-ok-soft); box-shadow: 0 var(--press) 0 var(--color-ok-ink); }
+.sound-tutorial-step-number { position: absolute; z-index: 3; top: 8px; left: 9px; display: grid; width: clamp(31px, 3.2vw, 46px); height: clamp(31px, 3.2vw, 46px); place-items: center; border: 2px solid var(--color-surface); border-radius: 50%; background: var(--color-violet-600); box-shadow: 0 3px 0 var(--color-violet-800); color: var(--color-surface); font-family: var(--font-display); font-size: clamp(16px, 1.6vw, 24px); font-weight: 700; }
+.sound-tutorial-step.is-complete .sound-tutorial-step-number { background: var(--color-ok); box-shadow: 0 3px 0 var(--color-ok-ink); }
+.sound-tutorial-step > strong { display: flex; align-items: center; justify-content: center; width: min(100%, 92%); min-height: 2.25em; padding-left: clamp(23px, 2.5vw, 36px); color: var(--color-ink); font-family: var(--font-display); font-size: clamp(14px, 1.5vw, 22px); font-weight: 700; line-height: 1.04; text-wrap: balance; }
+
+.sound-tutorial-step-art { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; height: 100%; color: #6f29d6; }
+.sound-tutorial-step-art--game > img { width: min(100%, 170px); height: 100%; max-height: 120px; object-fit: contain; filter: drop-shadow(0 4px 3px #31194b24); }
+.sound-tutorial-step-art--cow > img { width: min(58%, 132px); height: 100%; max-height: 120px; object-fit: contain; filter: drop-shadow(0 4px 3px #31194b24); }
+.sound-tutorial-step-art--cow.has-waves > img { transform: translateX(-8px) scale(1.04); }
+.sound-tutorial-step-art--friends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; max-width: 270px; margin: 0 auto; }
+.sound-tutorial-step-art--friends > img { width: min(100%, 86px); height: min(100%, 68px); object-fit: contain; filter: drop-shadow(0 3px 2px #31194b20); }
+.sound-tutorial-step-art--friends.has-waves { display: flex; gap: 7px; }
+.sound-tutorial-step-art--friends.has-waves > img { width: min(75%, 100px); height: min(100%, 96px); }
+.sound-tutorial-hand { position: absolute; z-index: 2; right: 20%; bottom: 1px; color: #6b28d4; fill: #fff; filter: drop-shadow(0 3px 2px #30134b55); animation: sound-tutorial-hand-tap 1.8s ease-in-out infinite; }
+.sound-tutorial-waves { position: absolute; right: 16%; bottom: 17%; color: #00a8e4; stroke-width: 3; filter: drop-shadow(0 2px 1px #fff); }
+.sound-tutorial-step-art--friends.has-waves .sound-tutorial-waves { position: static; flex: 0 0 auto; width: 28px; }
+
+.sound-tutorial-arrow { position: absolute; z-index: 6; top: 51%; color: var(--color-violet-600); fill: var(--color-violet-600); stroke-width: 2.6; filter: none; pointer-events: none; }
+.sound-tutorial-arrow--one { left: calc(33.333% - 22px); }
+.sound-tutorial-arrow--two { left: calc(66.666% - 22px); }
+
+.sound-tutorial-practice {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: 7px 6px 0;
+  overflow: hidden;
+}
+
+.sound-tutorial-audio-notice { position: absolute; z-index: 5; left: 50%; bottom: 12px; max-width: min(90%, 620px); margin: 0; padding: 7px 12px; transform: translateX(-50%); border: 2px solid var(--color-warn); border-radius: 14px; background: var(--color-warn-soft); color: var(--color-warn-ink); font-size: 12px; font-weight: 900; text-align: center; }
+
+.sound-tutorial-screen .sound-tutorial-demo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; max-height: 100%; }
+.sound-tutorial-screen .sound-tutorial-auto-cue { display: none; }
+.sound-tutorial-screen .sound-tutorial-demo-prompt { min-height: 20px; margin: 0; color: var(--color-ink); font-size: clamp(11px, 1vw, 14px); line-height: 1.15; }
+.sound-tutorial-screen .sound-tutorial-progress-note { color: var(--color-ink-2); font-size: 11px; }
+.sound-tutorial-screen .sound-tutorial-animal-grid { display: grid; width: min(100%, 840px); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.sound-tutorial-screen .sound-tutorial-animal-grid.is-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sound-tutorial-screen .sound-tutorial-animal-grid > .sound-tutorial-explore-target { position: relative; display: block; min-width: 0; }
+.sound-tutorial-demo-hand { position: absolute; z-index: 4; right: 2px; bottom: -4px; color: #6b28d4; fill: #fff; filter: drop-shadow(0 3px 2px #30134b55); pointer-events: none; animation: sound-tutorial-hand-tap 1.8s ease-in-out infinite; }
+.sound-tutorial-screen .sound-tutorial-demo .sound-animal { width: 100%; min-width: 0; min-height: 102px; padding: 5px 4px; border-radius: 16px; }
+.sound-tutorial-screen .sound-tutorial-demo .sound-picture { height: 53px; }
+.sound-tutorial-screen .sound-tutorial-demo .sound-animal > strong { font-size: 12px; }
+.sound-tutorial-screen .sound-tutorial-demo .sound-card-caption { font-size: 10px; }
+.sound-tutorial-screen .sound-tutorial-demo [data-demo-focus='true'],
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-animal,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-listen,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-token,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-memory-card,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-number,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-answer,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-position,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-order-place,
+.sound-tutorial-screen .sound-tutorial-demo[data-demo-phase] .sound-tutorial-chorus > span {
+  animation: none !important;
+}
+.sound-tutorial-screen .sound-tutorial-demo .sound-animal.is-active { border-color: var(--color-line-strong); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line-strong); transform: translateY(-2px); }
+.sound-tutorial-screen .sound-tutorial-match-board { grid-template-columns: minmax(90px, .7fr) minmax(0, 1.3fr); max-width: 760px; gap: 10px; }
+.sound-tutorial-screen .sound-tutorial-demo-pairs2[data-demo-phase='1'] .sound-tutorial-match-thread path,
+.sound-tutorial-screen .sound-tutorial-demo-pairs3[data-demo-phase='1'] .sound-tutorial-match-thread path { animation: sound-tutorial-thread-draw 1.1s ease-out 1; }
+.sound-tutorial-screen .sound-tutorial-locomotive { animation: none; }
+.sound-tutorial-screen .sound-tutorial-locomotive img { display: block; width: 68px; height: 52px; object-fit: contain; }
+.sound-tutorial-screen .sound-tutorial-count-button .sound-animal { max-width: 105px; min-height: 84px; }
+.sound-tutorial-screen .sound-tutorial-count-button .sound-picture { height: 51px; }
+.sound-tutorial-screen .sound-tutorial-memory-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 540px); }
+.sound-tutorial-screen .sound-tutorial-memory-card { min-height: 70px; }
+.sound-tutorial-screen .sound-tutorial-memory-card img { width: 46px; height: 43px; }
+.sound-tutorial-screen .sound-tutorial-order-row,
+.sound-tutorial-screen .sound-tutorial-chorus { width: min(100%, 600px); }
+.sound-tutorial-screen .sound-tutorial-order-place img,
+.sound-tutorial-screen .sound-tutorial-chorus img { width: 42px; height: 42px; }
+.sound-tutorial-screen .sound-tutorial-choice-row .sound-animal { flex: 1 1 90px; max-width: 145px; }
+.sound-tutorial-screen .sound-tutorial-token { min-height: 42px; }
+.sound-tutorial-screen .sound-tutorial-demo .sound-tutorial-listen,
+.sound-tutorial-screen .sound-tutorial-demo .sound-tutorial-answer,
+.sound-tutorial-screen .sound-tutorial-demo .sound-tutorial-number,
+.sound-tutorial-screen .sound-tutorial-demo .sound-tutorial-position { min-height: 38px; padding: 5px 10px; font-size: 12px; }
+
+.sound-tutorial-congratulations { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; color: var(--color-ok-ink); font-size: 14px; font-weight: 900; }
+
+.sound-tutorial-start-row { display: grid; flex: 0 0 auto; justify-items: center; gap: 3px; width: min(92vw, 1320px); margin: 5px auto 0; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.sound-tutorial-start-row > p { display: none; }
+.sound-tutorial-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: clamp(260px, 31vw, 440px);
+  min-height: clamp(62px, 8.4vh, 88px);
+  padding: 10px 30px;
+  border: 2px solid var(--color-violet-700);
+  border-radius: 20px;
+  background: var(--color-violet-600);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+  color: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: clamp(21px, 2.35vw, 34px);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
+}
+
+.sound-tutorial-start:hover { background: var(--color-violet-700); }
+.sound-tutorial-start:active { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+
+@keyframes sound-tutorial-hand-tap {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.05); }
+}
+
+@media (max-width: 900px) {
+  .sound-tutorial-back, .sound-tutorial-audio { top: 1.5%; min-height: 38px; font-size: 11px; }
+  .sound-tutorial-back { gap: 5px; padding: 5px 8px; }
+  .sound-tutorial-back svg { width: 16px; height: 16px; }
+  .sound-tutorial-audio { gap: 1px; padding: 2px 6px 2px 4px; }
+  .sound-tutorial-audio-toggle { min-height: 28px; gap: 4px; padding: 3px; }
+  .sound-tutorial-audio-toggle svg { width: 16px; height: 16px; }
+  .sound-tutorial-volume { gap: 2px; font-size: 9px; }
+  .sound-tutorial-volume input { width: 42px; }
+  .sound-tutorial-heading { width: min(58vw, calc(25vh + 260px), 680px); margin-top: 1%; }
+  .sound-tutorial-plaque h1 { font-size: clamp(24px, 4vw, 42px); }
+  .sound-tutorial-subtitle { top: calc(100% - 4px); gap: 3px; padding: 5px 10px; }
+  .sound-tutorial-subtitle p { font-size: clamp(11px, 1.7vw, 15px); }
+  .sound-tutorial-subtitle button { min-height: 25px; padding: 2px 6px; font-size: 10px; }
+  .sound-tutorial-board { width: 95vw; max-height: min(54vh, 540px); margin-top: clamp(48px, 5vh, 56px); padding: 34px 13px 10px; border-width: 6px; border-bottom-width: 8px; border-radius: 30px; }
+  .sound-tutorial-steps { flex-basis: 39%; gap: 24px; min-height: 125px; }
+  .sound-tutorial-step { padding: 10px 6px 6px; border-radius: 24px; }
+  .sound-tutorial-step > strong { font-size: clamp(12px, 1.8vw, 16px); padding-left: 22px; }
+  .sound-tutorial-step-number { width: 31px; height: 31px; font-size: 15px; }
+  .sound-tutorial-step-art--cow > img { width: min(58%, 96px); }
+  .sound-tutorial-step-art--friends > img { width: min(100%, 66px); }
+  .sound-tutorial-arrow { width: 24px; height: 24px; }
+  .sound-tutorial-arrow--one { left: calc(33.333% - 16px); }
+  .sound-tutorial-arrow--two { left: calc(66.666% - 16px); }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-animal { min-height: 83px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-picture { height: 43px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-animal > strong { font-size: 10px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-card-caption { font-size: 9px; }
+  .sound-tutorial-screen .sound-tutorial-demo-prompt { font-size: 11px; }
+  .sound-tutorial-start-row { margin-top: 4px; }
+  .sound-tutorial-start { min-width: min(64vw, 360px); min-height: 58px; border-width: 4px; border-bottom-width: 7px; font-size: clamp(19px, 3vw, 25px); }
+}
+
+@media (max-height: 700px) and (min-width: 641px) {
+  .sound-tutorial-heading { width: min(48vw, calc(27vh + 245px), 610px); }
+  .sound-tutorial-board { flex-basis: 50vh; max-height: 50vh; padding-top: 32px; }
+  .sound-tutorial-steps { flex-basis: 37%; min-height: 116px; }
+  .sound-tutorial-start-row { margin-top: 2px; }
+  .sound-tutorial-start { min-height: 54px; }
+}
+
+@media (max-width: 640px) {
+  .sound-tutorial-screen { min-height: 100%; height: auto; overflow-x: hidden; overflow-y: auto; padding: 0 12px 18px; }
+  .sound-tutorial-landscape { position: fixed; }
+  .sound-tutorial-back { position: fixed; top: 8px; left: 8px; min-height: 34px; padding: 4px 8px; }
+  .sound-tutorial-audio { position: fixed; top: 8px; right: 8px; }
+  .sound-tutorial-audio-toggle span { display: none; }
+  .sound-tutorial-volume > span:first-child { display: none; }
+  .sound-tutorial-heading { width: min(96vw, 450px); aspect-ratio: 2.67; margin: 46px auto 49px; }
+  .sound-tutorial-screen[data-game-id="order"] .sound-tutorial-heading { aspect-ratio: auto; margin-bottom: 32px; }
+  .sound-tutorial-screen[data-game-id="order"] .sound-tutorial-plaque { height: auto; aspect-ratio: 2.67; }
+  .sound-tutorial-screen[data-game-id="order"] .sound-tutorial-subtitle { position: relative; top: auto; left: auto; max-width: 100%; margin: -5px auto 0; transform: none; }
+  .sound-tutorial-screen[data-game-id="order"] .sound-tutorial-practice { flex: none; height: auto; }
+  .sound-tutorial-screen[data-game-id="order"] .sound-tutorial-demo { height: auto; max-height: none; }
+  .sound-tutorial-plaque h1 { max-width: 82%; font-size: clamp(27px, 8vw, 39px); }
+  .sound-tutorial-subtitle { top: calc(100% - 5px); width: max-content; max-width: 108%; padding: 5px 8px; }
+  .sound-tutorial-subtitle p { font-size: clamp(10px, 3vw, 13px); }
+  .sound-tutorial-subtitle button { min-height: 24px; font-size: 9px; }
+  .sound-tutorial-board { flex: 0 0 auto; width: 100%; max-height: none; min-height: 0; margin: 0 auto; padding: 38px 10px 13px; border-width: 5px; border-bottom-width: 7px; border-radius: 27px; }
+  .sound-tutorial-board-title { top: -20px; min-width: 180px; min-height: 43px; padding: 3px 20px 5px; border-width: 3px; border-bottom-width: 5px; font-size: 20px; }
+  .sound-tutorial-steps { flex: 0 0 auto; grid-template-columns: minmax(0, 1fr); gap: 9px; min-height: 0; }
+  .sound-tutorial-step { min-height: 130px; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); grid-template-rows: 1fr; gap: 8px; padding: 8px 10px 8px 48px; border-radius: 21px; }
+  .sound-tutorial-step-number { top: 50%; left: 7px; width: 32px; height: 32px; transform: translateY(-50%); }
+  .sound-tutorial-step > strong { justify-content: flex-start; width: 100%; min-height: 0; padding: 0; font-size: 15px; text-align: left; }
+  .sound-tutorial-step-art { grid-column: 2; grid-row: 1; min-height: 108px; }
+  .sound-tutorial-step-art--game > img { max-height: 110px; }
+  .sound-tutorial-step-art--cow > img { max-height: 105px; }
+  .sound-tutorial-step-art--friends > img { width: min(100%, 56px); }
+  .sound-tutorial-arrow { display: none; }
+  .sound-tutorial-practice { min-height: 255px; padding: 11px 3px 0; overflow: visible; }
+  .sound-tutorial-screen .sound-tutorial-demo { gap: 7px; }
+  .sound-tutorial-screen .sound-tutorial-animal-grid,
+  .sound-tutorial-screen .sound-tutorial-animal-grid.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 350px; gap: 7px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-animal { min-height: 103px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-picture { height: 54px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-animal > strong { font-size: 12px; }
+  .sound-tutorial-screen .sound-tutorial-demo .sound-card-caption { font-size: 10px; }
+  .sound-tutorial-screen .sound-tutorial-demo-prompt { font-size: 12px; }
+  .sound-tutorial-screen .sound-tutorial-match-board { grid-template-columns: minmax(72px, .7fr) minmax(0, 1.3fr); }
+  .sound-tutorial-screen .sound-tutorial-memory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 300px); }
+  .sound-tutorial-screen .sound-tutorial-order-row,
+  .sound-tutorial-screen .sound-tutorial-chorus { max-width: 370px; }
+  .sound-tutorial-start-row { width: 100%; margin-top: 10px; }
+  .sound-tutorial-start { width: min(100%, 340px); min-width: 0; min-height: 60px; font-size: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-tutorial-screen *,
+  .sound-tutorial-screen *::before,
+  .sound-tutorial-screen *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .sound-tutorial-screen *:active { transform: none !important; }
+}
+/* Fichas interactivas del tutorial de memoria. */
+.sound-tutorial-screen .sound-tutorial-demo-memory .sound-tutorial-memory-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(8px,1vw,16px); width:min(100%,600px); }
+.sound-tutorial-screen .sound-tutorial-demo-memory .sound-tutorial-memory-card { position:relative; display:grid; place-items:center; min-width:0; min-height:0; aspect-ratio:1; padding:0; border:0; border-radius:20px; background:transparent; perspective:700px; overflow:visible; }
+.sound-tutorial-demo-memory .memory-face { position:absolute; inset:0; display:grid; place-items:center; border:2px solid var(--color-surface); border-radius:20px; backface-visibility:hidden; transition:transform .45s ease; box-shadow:0 var(--press) 0 var(--color-violet-800); }
+.sound-tutorial-demo-memory .memory-back { color:var(--color-surface); background:var(--color-violet-600); transform:rotateY(0); }
+.sound-tutorial-demo-memory .memory-back svg { width:45%; height:45%; filter:drop-shadow(0 3px var(--color-violet-800)); }
+.sound-tutorial-demo-memory .memory-front { background:var(--color-teal-50); transform:rotateY(180deg); }
+.sound-tutorial-demo-memory .memory-front img { width:80%; height:80%; object-fit:contain; }
+.sound-tutorial-demo-memory .is-visible .memory-back { transform:rotateY(-180deg); }.sound-tutorial-demo-memory .is-visible .memory-front { transform:rotateY(0); }
+.sound-tutorial-demo-memory .is-complete .memory-front { border-color:var(--color-ok); box-shadow:0 0 0 3px var(--color-ok-soft); }
+.sound-tutorial-demo-memory .memory-check { position:absolute; right:-4px; top:-4px; color:var(--color-surface); background:var(--color-ok); border:2px solid var(--color-surface); border-radius:50%; }
+.sound-tutorial-demo-memory .memory-reset { padding:4px 13px; border:2px solid var(--color-line-strong); border-radius:999px; background:var(--color-surface); color:var(--color-violet-700); font:inherit; font-size:12px; }
+@media(max-width:640px) { .sound-tutorial-screen .sound-tutorial-demo-memory .sound-tutorial-memory-grid { grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; } }
+@media(prefers-reduced-motion:reduce) { .sound-tutorial-demo-memory .memory-face { transition:none; } }
+.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art { display:flex; justify-content:center; align-items:center; width:100%; min-height:0; height:clamp(65px,15vh,150px); }
+.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art img { display:block; max-width:75%; max-height:100%; width:auto; height:auto; object-fit:contain; filter:drop-shadow(0 4px 3px #4d236533); }
+.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art img:nth-child(2) { max-width:45%; }.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art img:has(+ img) { max-width:45%; }
+.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-waves { width:28%; color:#16aee9; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step:nth-child(1) { background:var(--color-surface); }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step:nth-child(2) { background:var(--color-surface); }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step:nth-child(3) { background:var(--color-surface); }
+

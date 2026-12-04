@@ -1,61 +1,60 @@
 /* Reference composition: confined to the public landing. */
-.asha-landing { background: #fffefd; }
-.asha-landing .landing-wordmark > span:nth-child(2) { color: var(--asha-orange); }
+.asha-landing { background: var(--color-surface); }
+.asha-landing .landing-wordmark > span:nth-child(2) { color: var(--color-orange-500); }
 .asha-landing .landing-logo-rays { position: absolute; width: 18px; height: 22px; right: -20px; top: -5px; }
-.asha-landing .landing-logo-rays::before,.asha-landing .landing-logo-rays::after { content: ''; position: absolute; width: 4px; height: 10px; background: var(--asha-orange); border-radius: 6px; transform: rotate(30deg); }
+.asha-landing .landing-logo-rays::before,.asha-landing .landing-logo-rays::after { content: ''; position: absolute; width: 4px; height: 10px; background: var(--color-orange-500); border-radius: 6px; transform: rotate(30deg); }
 .asha-landing .landing-logo-rays::after { top: 11px; left: 7px; height: 8px; transform: rotate(75deg); }
 .asha-landing .landing-wordmark { position: relative; }
 .asha-landing .landing-hero-actions { display: flex; gap: 14px; }
 .asha-landing .landing-ashi-scene { position: relative; min-width: 0; }
 .asha-landing .landing-ashi-hero { width: 100%; height: auto; }
-.asha-landing .landing-ashi-bubble { position: absolute; top: 3%; right: 5%; display: flex; flex-direction: column; align-items: center; padding: 10px 18px 10px; border: 2px solid white; border-radius: 28px; background: linear-gradient(130deg,#fffefaed,#e5fcffee); box-shadow: 0 6px 24px #29c8cf14,inset 0 0 16px white; color: var(--asha-ink); }
-.asha-landing .landing-ashi-bubble::after { content: ''; position: absolute; bottom: -14px; left: 28px; width: 20px; height: 18px; background: #f2fdff; clip-path: polygon(0 0,100% 0,0 100%); }
-.asha-landing .landing-ashi-bubble strong { font-weight: 900; font-size: 16px; }
-.asha-landing .landing-ashi-bubble span { font-size: 12px; color: var(--asha-muted); }
-.asha-landing .landing-voice-decoration { position: absolute; right: 21%; top: 31%; color: #16b8b5; }
+.asha-landing .landing-ashi-bubble { position: absolute; top: 3%; right: 5%; display: flex; flex-direction: column; align-items: center; padding: 10px 18px; border: 2px solid var(--color-line); border-radius: 24px; background: var(--color-surface); box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line); color: var(--color-ink); }
+.asha-landing .landing-ashi-bubble::after { content: ''; position: absolute; bottom: -14px; left: 28px; width: 20px; height: 18px; background: var(--color-teal-50); clip-path: polygon(0 0,100% 0,0 100%); }
+.asha-landing .landing-ashi-bubble strong { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.asha-landing .landing-ashi-bubble span { font-size: 12px; color: var(--color-ink-2); }
+.asha-landing .landing-voice-decoration { position: absolute; right: 21%; top: 31%; color: var(--color-teal-600); }
 .asha-landing #landing-steps,.asha-landing #landing-faq { scroll-margin-top: 84px; }
 
 /* Floating assistant and WhatsApp buttons */
-.asha-landing .landing-assistant-dock { position: fixed; right: 24px; bottom: 28px; z-index: 45; display: flex; flex-direction: column; gap: 10px; }
+.asha-landing .landing-assistant-dock { position: fixed; right: 20px; bottom: 24px; z-index: 45; display: flex; flex-direction: column; gap: 10px; }
 .asha-landing .landing-dock-control { display: flex; flex-direction: column; align-items: center; text-decoration: none; gap: 0; }
-.asha-landing .landing-dock-ashi,.asha-landing .landing-dock-whatsapp { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px #5b21b630,inset 0 2px 4px #ffffff80; }
-.asha-landing .landing-dock-ashi { background: linear-gradient(150deg,#b669ff,#7e20f4); }
+.asha-landing .landing-dock-ashi,.asha-landing .landing-dock-whatsapp { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; }
+.asha-landing .landing-dock-ashi { background: var(--color-violet-600); box-shadow: 0 var(--press) 0 var(--color-violet-800); }
 .asha-landing .landing-dock-ashi img { width: 44px; height: 44px; object-fit: contain; }
-.asha-landing .landing-dock-whatsapp { color: white; background: linear-gradient(140deg,#40e579,#07b952); box-shadow: 0 6px 18px #07b95230,inset 0 2px 4px #ffffff80; }
+.asha-landing .landing-dock-whatsapp { color: var(--color-surface); background: var(--color-ok); box-shadow: 0 var(--press) 0 var(--color-ok-ink); }
 .asha-landing .landing-dock-whatsapp svg { width: 32px; height: 32px; }
-.asha-landing .landing-dock-label { padding: 2px 8px; background: #ffffffe8; border-radius: 12px; box-shadow: 0 4px 10px #29164c12; font-size: 11px; font-weight: 800; color: var(--asha-ink); margin-top: 2px; }
+.asha-landing .landing-dock-label { padding: 2px 8px; background: var(--color-surface); border: 2px solid var(--color-line); border-radius: 12px; font-size: 11px; font-weight: 800; color: var(--color-ink); margin-top: 4px; }
 
 @media (min-width: 1024px) {
-  .asha-landing > nav { border: 0; background: #fffefdde; }
+  .asha-landing > nav { border-bottom: 2px solid var(--color-line); background: var(--color-surface); }
   .asha-landing > nav > div { max-width: 1240px; height: 68px; padding-inline: 24px; }
   .asha-landing > nav .landing-brand > img { display: none !important; }
-  .asha-landing .landing-wordmark { font-size: 28px; letter-spacing: -1.2px; }
+  .asha-landing .landing-wordmark { font-size: 28px; letter-spacing: -0.02em; }
   .asha-landing > nav > div > div:nth-child(2) { margin-left: 0; gap: clamp(16px,2.5vw,36px); }
-  .asha-landing > nav .landing-nav-link { font-size: 15px; font-weight: 700; min-height: 40px; display: flex; align-items: center; color: var(--asha-ink); }
-  .asha-landing.asha-ui > nav .asha-btn { min-width: 136px; min-height: 40px; height: 40px; font-size: 15px; border-radius: 12px; padding-inline: 18px; }
-  .asha-landing .landing-container { width: min(1200px,calc(100% - 64px)); margin-inline: auto; }
-  .asha-landing .landing-reference-hero { padding-top: 28px; padding-bottom: 24px; background: #fffefd; overflow: hidden; }
+  .asha-landing > nav .landing-nav-link { font-size: 15px; font-weight: 700; min-height: 44px; display: flex; align-items: center; color: var(--color-ink); }
+  .asha-landing.asha-ui > nav .asha-btn { min-width: 136px; min-height: 44px; height: 44px; font-size: 15px; border-radius: 16px; padding-inline: 18px; }
+  .asha-landing .landing-container { width: min(1160px,calc(100% - 240px)); margin-inline: auto; }
+  .asha-landing .landing-reference-hero { padding-top: 28px; padding-bottom: 24px; background: var(--color-surface); overflow: hidden; }
   .asha-landing .landing-reference-hero .landing-hero-layout { height: 440px; display: block; padding-bottom: 0; position: relative; }
   .asha-landing .landing-reference-hero .landing-hero-copy { width: 54%; max-width: 580px; padding-top: 10px; }
-  .asha-landing .landing-purpose { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; color: #169b9c; }
-  .asha-landing .landing-reference-hero h1 { font-size: clamp(38px,2.6vw,46px); line-height: 1.14; letter-spacing: -.03em; white-space: normal; text-wrap: balance; }
-  .asha-landing .landing-reference-hero h1 > .landing-title-line { color: var(--asha-ink); }
-  .asha-landing .landing-reference-hero h1 > .landing-title-line > span { color: #8728ee; }
-  .asha-landing .landing-reference-hero .landing-intro { font-size: 16px; line-height: 1.55; max-width: 44ch; margin: 16px 0 26px; letter-spacing: -.01em; color: var(--asha-muted); }
-  .asha-landing.asha-ui .landing-hero-actions .asha-btn { height: 48px; min-height: 48px; padding-inline: 22px; font-size: 15px; font-weight: 700; border-radius: 14px; white-space: nowrap; }
+  .asha-landing .landing-purpose { font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--color-teal-700); }
+  .asha-landing .landing-reference-hero h1 { font-family: var(--font-display); font-size: clamp(38px,2.6vw,46px); line-height: 1.14; letter-spacing: -.02em; white-space: normal; text-wrap: balance; }
+  .asha-landing .landing-reference-hero h1 > .landing-title-line { color: var(--color-ink); }
+  .asha-landing .landing-reference-hero h1 > .landing-title-line > span { color: var(--color-violet-600); }
+  .asha-landing .landing-reference-hero .landing-intro { font-size: 16px; line-height: 1.55; max-width: 44ch; margin: 16px 0 24px; color: var(--color-ink-2); }
+  .asha-landing.asha-ui .landing-hero-actions .asha-btn { height: 48px; min-height: 48px; padding-inline: 22px; font-size: 15px; font-weight: 700; border-radius: 16px; white-space: nowrap; }
   .asha-landing .landing-primary { min-width: 190px; }
   .asha-landing .landing-reference-hero .landing-benefits { padding: 24px 0 0; gap: 28px; }
   .asha-landing .landing-benefits li { font-size: 15px; }
-  .asha-landing .landing-benefits svg { background: #18a4a4; color: white; }
+  .asha-landing .landing-benefits svg { background: var(--color-teal-600); color: var(--color-surface); }
   .asha-landing .landing-ashi-scene { position: absolute; width: 520px; height: 420px; right: -10px; top: 0; }
   .asha-landing .landing-ashi-hero { width: 540px; max-width: none; height: 400px; object-fit: contain; position: absolute; left: -10px; top: 10px; }
-  .asha-landing .landing-ashi-bubble { top: 24px; right: 36px; padding: 10px 18px; border-radius: 28px; }
+  .asha-landing .landing-ashi-bubble { top: 24px; right: 36px; padding: 10px 18px; border-radius: 24px; }
   .asha-landing .landing-ashi-bubble strong { font-size: 16px; }
   .asha-landing .landing-ashi-bubble span { font-size: 12px; }
   .asha-landing .landing-voice-decoration { top: 130px; right: 120px; width: 36px; height: 36px; }
-  .asha-landing .landing-reference-hero .landing-intro { margin-bottom: 24px; }
   .asha-landing.asha-ui .landing-hero-actions .asha-btn--outline { padding-inline: 20px; font-size: 15px; }
-  .asha-landing.asha-ui .landing-hero-actions .landing-primary { background: linear-gradient(180deg,#aa45fc,#8521ef); }
+  .asha-landing.asha-ui .landing-hero-actions .landing-primary { background: var(--color-violet-600); }
 }
 @media (min-width: 1024px) and (max-width: 1350px) {
   .asha-landing > nav > div > div:nth-child(2) { margin-left: 0; }

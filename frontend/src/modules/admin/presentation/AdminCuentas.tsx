@@ -7,6 +7,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { View } from "@/shared/domain/types/navigation";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
+import { getRemoteState, StateView } from "@/shared/presentation/components/common/StateView";
 import { adminService, type SolicitudBajaItem } from "@/modules/admin/infrastructure/adminService";
 import {
   ActualizarCuentaPayload,
@@ -34,14 +38,17 @@ export type AccountStatus = "activa" | "pendiente" | "suspendida";
 export type ManagedAccount = { id: string; name: string; email: string; role: AccountRole; status: AccountStatus; createdAt: string; detail: string; avatar: string; phone?: string; specialty?: string };
 export const INITIAL_ACCOUNTS: ManagedAccount[] = [];
 export const STATUS_LABEL: Record<AccountStatus, string> = { activa: "Activa", pendiente: "Pendiente", suspendida: "Suspendida" };
-export const STATUS_COLOR: Record<AccountStatus, { bg: string; color: string }> = { activa: { bg: "#ECFDF5", color: "#059669" }, pendiente: { bg: "#FFFBEB", color: "#D97706" }, suspendida: { bg: "#FEF2F2", color: "#DC2626" } };
+export const STATUS_COLOR: Record<AccountStatus, { bg: string; color: string }> = { activa: { bg: "var(--color-ok-soft)", color: "var(--color-ok-ink)" }, pendiente: { bg: "var(--color-warn-soft)", color: "var(--color-warn-ink)" }, suspendida: { bg: "var(--color-danger-soft)", color: "var(--color-danger-ink)" } };
 export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const [tab, setTab] = useState<TabRole>("PADRE");
-  const [cuentas, setCuentas] = useState<CuentaItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [accountsRemote, setAccountsRemote] = useState<{
+    isLoading: boolean;
+    error: unknown;
+    data: CuentaItem[] | undefined;
+  }>({ isLoading: true, error: null, data: undefined });
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [search, setSearch] = useState("");
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   // Modales
   const [modal, setModal] = useState<
@@ -76,17 +83,12 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const [editForm, setEditForm] = useState<ActualizarCuentaPayload>({});
   // Carga inicial y refresco de cuentas
   async function cargarCuentas() {
-    setLoading(true);
-    setErrorBanner(null);
+    setAccountsRemote((prev) => ({ ...prev, isLoading: true, error: null }));
     try {
       const res = await adminService.getCuentas();
-      setCuentas(res.items || []);
+      setAccountsRemote({ isLoading: false, error: null, data: res.items || [] });
     } catch (err: unknown) {
-      const msg =
-        err instanceof ApiError ? err.message : "Error al cargar las cuentas del sistema.";
-      setErrorBanner(msg);
-    } finally {
-      setLoading(false);
+      setAccountsRemote((prev) => ({ ...prev, isLoading: false, error: err }));
     }
   }
   async function cargarSolicitudesBaja() {
@@ -97,7 +99,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       setSolicitudesBaja(res.items || []);
     } catch (err: unknown) {
       const msg =
-        err instanceof ApiError ? err.message : "Error al cargar las solicitudes de baja.";
+        err instanceof ApiError ? err.message : "No pudimos cargar las bajas pendientes. Intenta nuevamente.";
       setErrorSolicitudesBaja(msg);
     } finally {
       setLoadingSolicitudesBaja(false);
@@ -114,6 +116,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       setSuccessBanner(null);
     }, 4000);
   }
+  const cuentas = accountsRemote.data ?? [];
   // Filtrado
   const visible = cuentas.filter(a => {
     const matchRole = a.rol === tab;
@@ -129,6 +132,22 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const famCount = cuentas.filter(a => a.rol === "PADRE").length;
   const terCount = cuentas.filter(a => a.rol === "TERAPEUTA").length;
   const suspCount = cuentas.filter(a => !a.activo).length;
+  const listState = getRemoteState(
+    { isLoading: accountsRemote.isLoading, error: accountsRemote.error, data: accountsRemote.data === undefined ? undefined : visible },
+    {
+      onRetry: cargarCuentas,
+      loadingText: "Cargando cuentas…",
+      errorMessage: accountsRemote.error instanceof ApiError ? accountsRemote.error.message : "No pudimos cargar las cuentas. Intenta nuevamente.",
+      isEmpty: (items) => items.length === 0,
+      filtered: search.trim().length > 0,
+      onClearFilters: () => setSearch(""),
+      empty: {
+        title: "No hay cuentas registradas",
+        description: "Crea una cuenta nueva para comenzar a administrar accesos en esta categoría.",
+        action: { label: "Nueva cuenta", onClick: openNueva },
+      },
+    },
+  );
   function formatDate(dStr?: string | null) {
     const date = dStr ? new Date(dStr) : null;
     if (!date || Number.isNaN(date.getTime())) return "—";
@@ -143,7 +162,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
     setFormPadre({ nombres: "", apellidos: "", email: "", password: "", parentesco: "Padre", hijos: [], telefono: "", direccion: "", tipo_documento: "DNI", numero_documento: "" });
     setHijoEnEdicion(emptyChild());
     setFormTerapeuta({ nombres: "", apellidos: "", email: "", password: "", especialidad: "Terapia de lenguaje", anios_experiencia: 1, idiomas: "Español", descripcion_profesional: "", tipo_documento: "DNI", numero_documento: "", ruc: "", razon_social: "" });
-    setErrorBanner(null);
+    setActionError(null);
     setModal("nueva");
   }
   function openDetail(acc: CuentaItem) {
@@ -172,13 +191,13 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         descripcion_profesional: acc.terapeuta?.descripcion_profesional || "",
       });
     }
-    setErrorBanner(null);
+    setActionError(null);
     setModal("editar");
   }
   // Acciones CRUD
   async function handleCrear() {
     setSubmitting(true);
-    setErrorBanner(null);
+    setActionError(null);
     try {
       if (tab === "PADRE") {
         const res = await adminService.registrarFamilia(formPadre);
@@ -196,8 +215,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       setFormTerapeuta(f => ({ ...f, password: "" }));
       await cargarCuentas();
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al crear la cuenta.";
-      setErrorBanner(msg);
+      const msg = err instanceof ApiError ? err.message : "No pudimos crear la cuenta. Revisa los datos e intenta nuevamente.";
+      setActionError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -211,7 +230,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   async function handleGuardarEdicion() {
     if (!selected) return;
     setSubmitting(true);
-    setErrorBanner(null);
+    setActionError(null);
     try {
       const res = await adminService.actualizarCuenta(selected.id_usuario, editForm);
       showToast(res.message);
@@ -219,8 +238,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       await cargarCuentas();
       if (res.cuenta) setSelected(res.cuenta);
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al actualizar la cuenta.";
-      setErrorBanner(msg);
+      const msg = err instanceof ApiError ? err.message : "No pudimos actualizar la cuenta. Intenta nuevamente.";
+      setActionError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -229,7 +248,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   async function handleSuspenderConfirmado() {
     if (!selected) return;
     setSubmitting(true);
-    setErrorBanner(null);
+    setActionError(null);
     try {
       const res = await adminService.suspenderCuenta(selected.id_usuario);
       showToast(res.message);
@@ -237,8 +256,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       await cargarCuentas();
       if (res.cuenta) setSelected(res.cuenta);
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al suspender la cuenta.";
-      setErrorBanner(msg);
+      const msg = err instanceof ApiError ? err.message : "No pudimos suspender la cuenta. Intenta nuevamente.";
+      setActionError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -247,7 +266,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   async function handleActivarConfirmado() {
     if (!selected) return;
     setSubmitting(true);
-    setErrorBanner(null);
+    setActionError(null);
     try {
       const res = await adminService.activarCuenta(selected.id_usuario);
       showToast(res.message);
@@ -255,8 +274,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       await cargarCuentas();
       if (res.cuenta) setSelected(res.cuenta);
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al activar la cuenta.";
-      setErrorBanner(msg);
+      const msg = err instanceof ApiError ? err.message : "No pudimos activar la cuenta. Intenta nuevamente.";
+      setActionError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -265,7 +284,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   async function handleEliminarConfirmado() {
     if (!selected) return;
     setSubmitting(true);
-    setErrorBanner(null);
+    setActionError(null);
     try {
       const res = await adminService.eliminarCuenta(selected.id_usuario);
       showToast(res.message);
@@ -273,8 +292,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       setSelected(null);
       await cargarCuentas();
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al eliminar la cuenta.";
-      setErrorBanner(msg);
+      const msg = err instanceof ApiError ? err.message : "No pudimos eliminar la cuenta. Intenta nuevamente.";
+      setActionError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -288,7 +307,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       const res = await adminService.getHijosDePadre(id_usuario);
       setHijosPadre(res.items || []);
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al cargar los hijos.";
+      const msg = err instanceof ApiError ? err.message : "No pudimos cargar los hijos asociados. Intenta nuevamente.";
       setErrorHijos(msg);
     } finally {
       setLoadingHijos(false);
@@ -305,7 +324,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       const updated = await adminService.getHijosDePadre(selected.id_usuario);
       setHijosPadre(updated.items || []);
     } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : "Error al reactivar el paciente.";
+      const msg = err instanceof ApiError ? err.message : "No pudimos reactivar al paciente. Intenta nuevamente.";
       setErrorHijos(msg);
     } finally {
       setReactivando(false);
@@ -313,58 +332,54 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <PageShell>
       {/* Notificación de éxito */}
       {successBanner && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl px-4 py-3 flex items-center justify-between text-sm font-bold shadow-sm">
+        <div className="bg-ok-soft border-2 border-ok/30 text-ok-ink rounded-2xl px-4 py-3 flex items-center justify-between text-sm font-bold">
           <div className="flex items-center gap-2">
-            <CheckCircle size={18} className="text-emerald-500 flex-shrink-0" />
+            <CheckCircle size={18} className="text-ok flex-shrink-0" />
             <span>{successBanner}</span>
           </div>
-          <button onClick={() => setSuccessBanner(null)} className="text-emerald-600 hover:text-emerald-800">
+          <Btn variant="ghost" size="sm" onClick={() => setSuccessBanner(null)} aria-label="Cerrar aviso" className="min-h-11 min-w-11 !px-2 text-ok-ink hover:bg-ok/10 hover:text-ink">
             <X size={16} />
-          </button>
+          </Btn>
         </div>
       )}
 
       {/* Notificación de error global */}
-      {errorBanner && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-800 rounded-2xl px-4 py-3 flex items-center justify-between text-sm font-bold shadow-sm">
+      {actionError && (
+        <div role="alert" className="bg-danger-soft border-2 border-danger/30 text-danger-ink rounded-2xl px-4 py-3 flex items-center justify-between text-sm font-bold">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-red-500 flex-shrink-0" />
-            <span>{errorBanner}</span>
+            <AlertTriangle size={18} className="text-danger flex-shrink-0" />
+            <span>{actionError}</span>
           </div>
-          <button onClick={() => setErrorBanner(null)} className="text-red-600 hover:text-red-800">
+          <Btn variant="ghost" size="sm" onClick={() => setActionError(null)} aria-label="Cerrar aviso" className="min-h-11 min-w-11 !px-2 text-danger-ink hover:bg-danger/10 hover:text-ink">
             <X size={16} />
-          </button>
+          </Btn>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1C1135] tracking-tight">Gestión de Cuentas</h1>
-          <p className="text-sm sm:text-base text-[#615274] font-medium mt-1">
-            Registra familias, terapeutas y soporte técnico; administra sus accesos.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={cargarCuentas}
-            disabled={loading}
-            title="Actualizar listado"
-            className="w-11 h-11 rounded-2xl border border-[#E8E5F4] bg-white text-[#615274] hover:bg-[#F5F3FF] transition-colors flex items-center justify-center shadow-sm cursor-pointer"
-          >
-            <RefreshCw size={18} className={loading ? "animate-spin" : ""} />
-          </button>
-          <button
-            onClick={openNueva}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-white bg-[#6B46FE] hover:bg-[#5833EA] shadow-md shadow-violet-200 transition-all active:scale-[.98] cursor-pointer"
-          >
-            <Plus size={18} /> Nueva cuenta
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Gestión de cuentas"
+        description="Entrada principal para dar de alta familias con sus hijos, terapeutas y Soporte Técnico, y para administrar sus accesos."
+        actions={
+          <>
+            <Btn
+              variant="outline"
+              onClick={cargarCuentas}
+              disabled={accountsRemote.isLoading}
+              title="Actualizar listado"
+              aria-label="Actualizar listado"
+              className="!px-3 min-w-11"
+            >
+              <RefreshCw size={18} className={accountsRemote.isLoading ? "animate-spin motion-reduce:animate-none" : ""} />
+            </Btn>
+            <Btn variant="primary" onClick={openNueva}>
+              <Plus size={18} /> Nueva cuenta
+            </Btn>
+          </>
+        }
+      />
 
       {/* Stats Cards & Tabs/Search */}
       <AdminCuentasStats
@@ -387,19 +402,22 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       />
 
       {/* Listado de Cuentas */}
-      <AdminCuentasTable
-        loading={loading}
-        visible={visible}
-        openDetail={openDetail}
-        openEditar={openEditar}
-        formatDate={formatDate}
-      />
+      {listState ? (
+        <StateView {...listState} />
+      ) : (
+        <AdminCuentasTable
+          visible={visible}
+          openDetail={openDetail}
+          openEditar={openEditar}
+          formatDate={formatDate}
+        />
+      )}
 
       {/* ── Modales de Administración de Cuentas e Hijos ── */}
       <AdminCuentasDetalleModal
         modal={modal}
         selected={selected}
-        errorBanner={errorBanner}
+        errorBanner={actionError}
         submitting={submitting}
         formatDate={formatDate}
         onClose={() => setModal(null)}
@@ -414,7 +432,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
       <AdminCuentasCrearModal
         isOpen={modal === "nueva" && tab !== 'SOPORTE_TECNICO'}
         tab={tab}
-        errorBanner={errorBanner}
+        errorBanner={actionError}
         formPadre={formPadre}
         formTerapeuta={formTerapeuta}
         setFormPadre={setFormPadre}
@@ -426,12 +444,12 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         onCrear={handleCrear}
       />
 
-      <AdminSoporteCrearModal open={modal === 'nueva' && tab === 'SOPORTE_TECNICO'} value={formTerapeuta} onChange={(identity) => setFormTerapeuta((current) => ({ ...current, ...identity }))} onClose={() => setModal(null)} onCreate={handleCrear} busy={submitting} error={errorBanner} />
+      <AdminSoporteCrearModal open={modal === 'nueva' && tab === 'SOPORTE_TECNICO'} value={formTerapeuta} onChange={(identity) => setFormTerapeuta((current) => ({ ...current, ...identity }))} onClose={() => setModal(null)} onCreate={handleCrear} busy={submitting} error={actionError} />
 
       <AdminCuentasEditarModal
         isOpen={modal === "editar"}
         selected={selected}
-        errorBanner={errorBanner}
+        errorBanner={actionError}
         editForm={editForm}
         setEditForm={setEditForm}
         submitting={submitting}
@@ -448,6 +466,9 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         hijoAReactivar={hijoAReactivar}
         reactivando={reactivando}
         onClose={() => setModalHijos(false)}
+        onRetry={() => {
+          if (selected) void handleAbrirHijos(selected.id_usuario);
+        }}
         onSelectReactivar={(hijo) => setHijoAReactivar(hijo)}
         onCancelReactivar={() => setHijoAReactivar(null)}
         onConfirmReactivar={handleConfirmarReactivacion}
@@ -471,6 +492,6 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
           }
         }}
       />
-    </div>
+    </PageShell>
   );
 }

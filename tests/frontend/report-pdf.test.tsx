@@ -97,7 +97,7 @@ it('unmount cancels download and does not create a file afterwards', async () =>
 describe('Family reports', () => {
   it('monthly entry contains no invented report, signature or PDF action', async () => {
     renderRoute('/padre/reportes', 'PADRE');
-    await screen.findByText('Sin datos');
+    await screen.findByText(/^Aún no hay/);
     expect(screen.queryByRole('button', { name: 'Progreso mensual (pendiente)' })).not.toBeInTheDocument();
     expect(screen.queryByText('Progreso general')).not.toBeInTheDocument();
     expect(screen.queryByText('Sin medición')).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('Family reports', () => {
   });
   it('loading has no zero-session claim or empty-family fallback', async () => {
     vi.mocked(fetch).mockReturnValue(new Promise(() => {})); renderRoute('/padre/reportes', 'PADRE');
-    expect(await screen.findByText('Sin datos')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando información…')).toBeInTheDocument();
     expect(screen.queryByText('No hay sesiones registradas.')).not.toBeInTheDocument();
   });
 });

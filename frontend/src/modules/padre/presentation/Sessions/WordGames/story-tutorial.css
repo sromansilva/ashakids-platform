@@ -1,0 +1,29 @@
+.story-tutorial .island-tutorial{min-height:100dvh;gap:clamp(8px,1.5vh,18px)}
+.story-tutorial .island-tutorial-header{width:min(56vw,760px)}
+.story-tutorial .island-tutorial-sign h1{font-size:clamp(20px,7.5cqw,56px)}
+.story-tutorial .island-tutorial-panel{flex-shrink:0;width:min(76vw,1350px);gap:clamp(10px,1.6vh,18px);padding:clamp(18px,2.5vh,28px) clamp(22px,3vw,45px) clamp(18px,2vh,24px)}
+.story-tutorial .island-tutorial-panel h2{font-weight:900}
+.story-tutorial .story-steps article{height:clamp(220px,36vh,380px);padding:12px 10px;gap:6px}
+.story-tutorial .story-steps article:nth-child(2){background:var(--color-surface);border-bottom-color:var(--color-line-strong)}
+.story-tutorial .story-steps article:nth-child(3){background:var(--color-surface)}
+.story-tutorial .story-steps h3{min-height:2.3em;line-height:1.1;font-weight:900}
+.story-steps article p{display:flex;align-items:center;justify-content:center;min-height:3em;width:90%;margin:0;padding:5px 10px;border-radius:999px;background:var(--color-surface);text-align:center;font-size:clamp(11px,1vw,17px);line-height:1.15}
+.story-scenes{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.5vw,8px);width:100%;flex:1;min-height:0}
+.story-scene-wrap{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;animation:story-arrive .6s ease both}
+.story-scene-wrap:nth-child(2){animation-delay:.2s}.story-scene-wrap:nth-child(3){animation-delay:.4s}
+.story-scene{display:block;width:100%;max-width:115px;aspect-ratio:1;border:4px solid white;border-bottom:6px solid #ad87d1;border-radius:16px;background-position:center;background-size:cover;background-repeat:no-repeat;box-shadow:0 4px 6px #47205b44}
+.story-scene--seed{background-image:url('/illustrations/word-island/story-seed-v1.png')}.story-scene--water{background-image:url('/illustrations/word-island/story-water-v1.png')}.story-scene--flower{background-image:url('/illustrations/word-island/story-flower-v1.png')}
+.story-scene-number{display:grid;place-items:center;width:clamp(25px,2.4vw,38px);aspect-ratio:1;border:2px solid white;border-radius:50%;background:var(--color-violet-600);box-shadow:0 3px 0 var(--color-violet-800);color:white;font-size:clamp(14px,1.2vw,21px)}
+.story-scene-label{font-size:clamp(9px,.8vw,14px);text-align:center}
+.story-book{position:relative;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;animation:story-open .8s ease both;transform-origin:center bottom}.story-book img{display:block;width:90%;height:100%;min-height:0;max-height:100%;object-fit:contain}.story-book-sound{position:absolute;right:3%;top:8%;width:clamp(26px,3vw,45px);height:auto;color:var(--color-violet-700);filter:drop-shadow(0 2px white)}
+.story-actions{display:flex;justify-content:center;gap:clamp(12px,3vw,40px);width:100%}.story-actions button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;width:min(40%,360px);padding:7px 18px;border-radius:999px;font-size:clamp(15px,1.4vw,24px);font-weight:900;border:2px solid var(--color-line-strong);border-bottom-width:2px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.story-actions svg{flex:none}.story-actions button.story-listen{border:2px solid var(--color-line-strong);border-bottom-width:2px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.story-actions button.story-start{border:2px solid var(--color-violet-600);border-bottom-width:2px;background:var(--color-violet-600);color:var(--color-surface);box-shadow:0 var(--press) 0 var(--color-violet-800);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.story-actions button:hover{transform:translateY(-2px)}.story-actions button:disabled{opacity:.6}
+.story-tutorial .island-tutorial-parrot{animation:story-wave 4s ease-in-out infinite;transform-origin:center bottom}
+@keyframes story-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@keyframes story-open{from{opacity:0;transform:scaleX(.65)}to{opacity:1;transform:scaleX(1)}}@keyframes story-wave{0%,100%{transform:rotate(0)}50%{transform:rotate(2deg)}}
+@media(min-width:901px){.story-tutorial .island-tutorial-panel{margin-top:clamp(15px,2vh,24px)}}
+@media(max-width:900px){.story-tutorial .island-tutorial-header{width:min(90vw,550px)}.story-tutorial .island-tutorial-panel{width:94vw}.story-tutorial .island-tutorial-parrot{display:none}}
+@media(max-width:600px){.story-tutorial .story-steps article{height:220px}.story-actions{flex-wrap:wrap}.story-actions button{width:100%}}
+.story-actions button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.story-actions button.story-listen:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.story-actions button.story-start:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
+@media (prefers-reduced-motion: reduce){
+.story-actions button:active:not(:disabled), .story-actions button.story-listen:active:not(:disabled), .story-actions button.story-start:active:not(:disabled){transform:none}}

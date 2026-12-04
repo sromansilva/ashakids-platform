@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { Eye, Search } from "lucide-react";
 import { B } from "@/shared/presentation/theme/brand/B";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Btn } from "@/shared/presentation/components/common/Btn";
-import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
+import { Link } from "react-router-dom";
+import { StateView } from "@/shared/presentation/components/common/StateView";
 import { useRemote } from "@/shared/application/hooks/useRemoteData";
 import { patientsService, usersService } from "@/modules/clinica/infrastructure/clinicalService";
 import { readAllPages } from "@/core/api/readAllPages";
 import type { Patient } from "@/modules/clinica/domain/clinical";
 import { PatientEditor } from "./PatientEditor";
+import { getRemoteState } from "@/shared/presentation/components/common/StateView";
 import { Av } from "@/shared/presentation/components/common/Av";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
 
 export function AdminPacientes() {
   const [search, setSearch] = useState("");
@@ -26,63 +31,108 @@ export function AdminPacientes() {
     p.id.toLowerCase().includes(search.toLowerCase()) || p.initials.toLowerCase().includes(search.toLowerCase()) ||
     p.parent.toLowerCase().includes(search.toLowerCase())
   );
+  const state = getRemoteState(
+    { isLoading: query.isPending, error: query.error || parents.error, data: query.data },
+    {
+      onRetry: () => { void query.refetch(); void parents.refetch(); },
+      errorMessage: "No pudimos cargar los pacientes. Intenta nuevamente.",
+      empty: { title: "No hay pacientes registrados", description: "Registra un paciente para una familia que ya tiene cuenta.", action: { label: "Registrar paciente", onClick: () => setEditing("new") } },
+      isEmpty: () => filtered.length === 0,
+      filtered: search.trim().length > 0,
+      onClearFilters: () => setSearch(""),
+    },
+  );
   return (
-    <div className="admin-patients p-4 sm:p-6 max-w-6xl mx-auto">
-      <RemoteFeedback pending={query.isPending} error={query.error || parents.error} retry={() => { void query.refetch(); void parents.refetch(); }}/>
+    <PageShell>
       {editing && <PatientEditor patient={editing === 'new' ? undefined : editing} close={() => setEditing(null)}/>}
-      <div className="admin-page-heading flex items-center justify-between flex-wrap gap-3 mb-5">
-        <div>
-          <h1 className="text-2xl font-black text-[#1C1135] mb-1">Pacientes</h1>
-          <p className="text-sm text-[#7C6F9A] font-medium">{perfiles.length} pacientes registrados</p>
-        </div>
-        <div className="admin-patient-actions flex items-center gap-3 flex-wrap">
-        <div className="relative">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9E95B7]" />
-          <input className="pl-9 pr-4 py-2 rounded-2xl border border-[#E8E5F4] text-sm bg-white focus:outline-none focus:border-violet-400 font-medium w-56"
-            aria-label="Buscar pacientes por nombre, ID o tutor" placeholder="Buscar paciente o tutor…" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <Btn size="sm" onClick={() => setEditing('new')}>Registrar paciente</Btn>
+      <PageHeader
+        title="Pacientes"
+        meta={<Bdg color="violet">{query.data ? `${perfiles.length} pacientes registrados` : "—"}</Bdg>}
+        description="Registrar paciente es para una familia que ya tiene cuenta. Para crear una familia y sus hijos a la vez, ve a Gestión de cuentas."
+        actions={
+          <>
+            <Link
+              to="/admin/cuentas"
+              className="inline-flex min-h-11 items-center rounded-2xl border-2 border-line-strong bg-white px-4 py-2 text-sm font-extrabold text-ink hover:bg-violet-50 asha-press asha-press-light"
+            >
+              Gestión de cuentas
+            </Link>
+            <Btn size="md" onClick={() => setEditing('new')}>Registrar paciente</Btn>
+          </>
+        }
+      />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
+          <input
+            className="w-full min-h-11 pl-9 pr-4 py-2 rounded-2xl border-2 border-line text-sm bg-white text-ink placeholder:text-ink-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-100 focus-visible:border-violet-500 font-medium"
+            aria-label="Buscar pacientes por nombre, ID o tutor"
+            placeholder="Buscar paciente o tutor…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
         </div>
       </div>
-      <Crd>
-        <div className="overflow-x-auto">
+      {state ? <StateView {...state} /> : <Crd className="overflow-hidden">
+        <div className="divide-y divide-line sm:hidden">
+          {filtered.map(p => (
+            <article key={p.id} className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Av initials={p.av} color={p.color} size="sm" />
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-extrabold text-ink">{p.initials}</p>
+                    <p className="font-mono text-xs text-ink-3">{p.id}</p>
+                  </div>
+                </div>
+                <Bdg color={p.accountStatus === "activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
+                  {p.accountStatus}
+                </Bdg>
+              </div>
+              <p className="text-xs text-ink-2 font-medium">Representante: <strong className="text-ink">{p.parent}</strong></p>
+              <div className="flex justify-end">
+                <Btn variant="outline" size="sm" onClick={() => setEditing(p.raw)} aria-label={`Ver detalle de ${p.initials}`} className="min-h-11">
+                  <Eye size={14} /> Ver detalle
+                </Btn>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-[#F5F3FF]">
+              <tr className="border-b border-line bg-surface-2">
                 {["Paciente", "Representante", "Estado", ""].map(h => (
-                  <th key={h} className="text-left text-xs font-extrabold text-[#9E95B7] uppercase tracking-wider px-5 py-3.5">{h}</th>
+                  <th key={h} className="text-left text-xs font-bold text-ink-3 px-4 py-3">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {filtered.map(p => (
-                <tr key={p.id} className="border-b border-[#FAFAF9] hover:bg-[#F5F3FF] transition-colors">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
+                <tr key={p.id} className="h-14 hover:bg-violet-50 transition-colors">
+                  <td className="px-4 py-2 max-w-[280px]">
+                    <div className="flex items-center gap-3 min-w-0">
                       <Av initials={p.av} color={p.color} size="sm" />
-                      <div>
-                        <span className="text-sm font-extrabold text-[#1C1135]">{p.initials}</span>
-                        <p className="text-xs text-[#9E95B7]">{p.id}</p>
-                      </div>
+                      <span className="text-sm font-extrabold text-ink truncate">{p.initials}</span>
+                      <span className="font-mono text-xs font-bold text-ink-3 shrink-0">{p.id}</span>
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-sm text-[#7C6F9A] font-medium">{p.parent}</td>
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full"
-                      style={{ background: p.accountStatus === "activo" ? "#D1FAE5" : p.accountStatus === "nuevo" ? B.orangeLight : B.tealLight, color: p.accountStatus === "activo" ? "#059669" : p.accountStatus === "nuevo" ? B.orange : B.teal }}>
+                  <td className="px-4 py-2 text-sm text-ink-2 font-medium max-w-[240px] truncate">{p.parent}</td>
+                  <td className="px-4 py-2 whitespace-nowrap">
+                    <Bdg color={p.accountStatus === "activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
                       {p.accountStatus}
-                    </span>
+                    </Bdg>
                   </td>
-                  <td className="px-5 py-3.5">
-                    <button onClick={() => setEditing(p.raw)} className="p-1.5 rounded-xl text-[#9E95B7] hover:text-violet-600 hover:bg-violet-50 transition-colors" title="Ver detalle operativo"><Eye size={14} /></button>
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    <button type="button" onClick={() => setEditing(p.raw)} aria-label={`Ver detalle de ${p.initials}`} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl text-ink-3 hover:text-violet-600 hover:bg-violet-50 transition-colors cursor-pointer" title="Ver detalle operativo"><Eye size={14} /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </Crd>
+      </Crd>}
 
-    </div>
+    </PageShell>
   );
 }

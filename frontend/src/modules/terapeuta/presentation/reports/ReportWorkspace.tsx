@@ -31,23 +31,23 @@ export function ReportWorkspace({ session, readOnly = false }: { session: Sessio
   return (
     <div className="space-y-4 p-5">
       <div className="grid grid-cols-2 gap-2.5 2xl:grid-cols-4">
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E8E5F4] bg-[#F8F7FC] px-4 py-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EDE9FE] text-[#6B46FE]"><User size={15} /></span>
-          <div className="min-w-0"><p className="text-[10px] font-bold text-[#615274]">Paciente</p><p className="truncate text-xs font-black text-[#1C1135]">{session.cita.paciente_nombre}</p></div>
+        <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border-2 border-line bg-surface-2 px-4 py-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-600"><User size={15} /></span>
+          <div className="min-w-0"><p className="text-[10px] font-bold text-ink-2">Paciente</p><p className="truncate text-xs font-extrabold text-ink">{session.cita.paciente_nombre}</p></div>
         </div>
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-orange-100 bg-orange-50/55 px-4 py-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-orange-100 text-orange-600"><Calendar size={15} /></span>
-          <div className="min-w-0"><p className="text-[10px] font-bold text-[#615274]">Fecha</p><p className="truncate text-xs font-black text-[#1C1135]">
+        <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border-2 border-orange-200 bg-orange-50 px-4 py-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-600"><Calendar size={15} /></span>
+          <div className="min-w-0"><p className="text-[10px] font-bold text-ink-2">Fecha</p><p className="truncate text-xs font-extrabold text-ink">
             {new Date(session.cita.fecha_hora_inicio).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'medium' })}
           </p></div>
         </div>
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#E8E5F4] bg-[#F8F7FC] px-4 py-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EDE9FE] text-[#6B46FE]"><User size={15} /></span>
-          <div className="min-w-0"><p className="text-[10px] font-bold text-[#615274]">Terapeuta</p><p className="truncate text-xs font-black text-[#1C1135]">{session.cita.terapeuta_nombre}</p></div>
+        <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border-2 border-line bg-surface-2 px-4 py-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-600"><User size={15} /></span>
+          <div className="min-w-0"><p className="text-[10px] font-bold text-ink-2">Terapeuta</p><p className="truncate text-xs font-extrabold text-ink">{session.cita.terapeuta_nombre}</p></div>
         </div>
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-[#D5F4EE] bg-[#F0FDF9] px-4 py-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#CCFBF1] text-[#0D9488]"><FileText size={15} /></span>
-          <div className="min-w-0"><p className="text-[10px] font-bold text-[#615274]">Estado</p><p className="truncate text-xs font-black text-[#1C1135]">{sessionStatusLabel(session.estado_sesion)}</p></div>
+        <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border-2 border-teal-200 bg-teal-50 px-4 py-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-700"><FileText size={15} /></span>
+          <div className="min-w-0"><p className="text-[10px] font-bold text-ink-2">Estado</p><p className="truncate text-xs font-extrabold text-ink">{sessionStatusLabel(session.estado_sesion)}</p></div>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ export function ReportWorkspace({ session, readOnly = false }: { session: Sessio
               aria-haspopup="dialog"
               aria-expanded={planOpen}
               onClick={() => setPlanOpen((current) => !current)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-extrabold text-orange-700 transition-colors hover:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-extrabold text-orange-700 transition-colors hover:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 cursor-pointer"
             >
               <ClipboardList size={14} />
               Plan de continuidad
@@ -83,8 +83,8 @@ export function ReportWorkspace({ session, readOnly = false }: { session: Sessio
         <dl className="space-y-5">
           {Object.entries(reportLabels).map(([key, label]) => (
             <div key={key}>
-              <dt className="mb-2 text-xs font-bold uppercase tracking-wider text-[#6B46FE]">{label}</dt>
-              <dd className="text-sm whitespace-pre-wrap font-medium leading-relaxed text-[#4A4560]">
+              <dt className="mb-2 text-xs font-bold text-violet-600">{label}</dt>
+              <dd className="text-sm whitespace-pre-wrap font-medium leading-relaxed text-ink-2">
                 {report.data[key as keyof typeof reportLabels] || 'No registrado'}
               </dd>
             </div>

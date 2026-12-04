@@ -16,8 +16,8 @@ type Props = {
 export function PageFrame(props: Props) {
   const { pathname } = useLocation();
   const { role } = useAuth();
-  const content = isUpcomingModule(pathname) ? <ComingSoon title={titles[props.view] || 'ASHAKids'}/> : <Outlet />;
+  const content = isUpcomingModule(pathname) ? <ComingSoon title={titles[props.view] || 'ASHAKids'} description="Este juego todavía no está disponible. Mientras tanto, puedes explorar los mundos que sí están abiertos." actionLabel="Volver a los mundos" onAction={() => props.go('mundo-asha' as View)}/> : <Outlet />;
   if (!getRequiredRoleForPath(pathname, role)) return content;
-  if (role === 'SOPORTE_TECNICO') return <SoporteLayout>{content}</SoporteLayout>;
+  if (role === 'SOPORTE_TECNICO') return <div data-portal="pro" className="contents"><SoporteLayout>{content}</SoporteLayout></div>;
   return <DashLayout {...props} cur={props.view} title={titles[props.view] || "ASHAKids"}>{content}</DashLayout>;
 }

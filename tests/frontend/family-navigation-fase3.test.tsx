@@ -87,12 +87,12 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
 
     const expectedOrder = [
       'Para mi familia',
-      'Agenda y sesiones',
+      'Agenda y citas',
       'Mensajes',
       'Terapeutas',
       'Reportes',
-      'Gestionar familia',
-      'Incidencias',
+      'Configuración',
+      'Mis incidencias',
     ];
 
     const buttons = within(subNav).getAllByRole('button');
@@ -114,7 +114,7 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
     expect(familyBtn.className).toContain('family-sub-nav-btn--active');
 
     // Verificar que los otros 6 botones no tienen aria-current="page"
-    for (const label of ['Agenda y sesiones', 'Mensajes', 'Terapeutas', 'Reportes', 'Gestionar familia', 'Incidencias']) {
+    for (const label of ['Agenda y citas', 'Mensajes', 'Terapeutas', 'Reportes', 'Configuración', 'Mis incidencias']) {
       const btn = within(subNav).getByRole('button', { name: label });
       expect(btn).not.toHaveAttribute('aria-current', 'page');
       expect(btn.className).not.toContain('family-sub-nav-btn--active');
@@ -123,12 +123,12 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
 
   it('3. La barra contextual permanece visible en las seis subsecciones y activa exclusivamente su botón', async () => {
     const submodules: { path: string; activeLabel: string }[] = [
-      { path: '/padre/agenda', activeLabel: 'Agenda y sesiones' },
+      { path: '/padre/agenda', activeLabel: 'Agenda y citas' },
       { path: '/padre/mensajes', activeLabel: 'Mensajes' },
       { path: '/padre/psicologos', activeLabel: 'Terapeutas' },
       { path: '/padre/reportes', activeLabel: 'Reportes' },
-      { path: '/padre/config', activeLabel: 'Gestionar familia' },
-      { path: '/padre/incidencias', activeLabel: 'Incidencias' },
+      { path: '/padre/config', activeLabel: 'Configuración' },
+      { path: '/padre/incidencias', activeLabel: 'Mis incidencias' },
     ];
 
     for (const mod of submodules) {
@@ -210,12 +210,12 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
     renderRoute('/padre?section=family', 'PADRE');
 
     let subNav = await screen.findByRole('navigation', { name: 'Herramientas para mi familia' });
-    fireEvent.click(within(subNav).getByRole('button', { name: 'Agenda y sesiones' }));
+    fireEvent.click(within(subNav).getByRole('button', { name: 'Agenda y citas' }));
 
     // Ahora estamos en agenda
     subNav = await screen.findByRole('navigation', { name: 'Herramientas para mi familia' });
     expect(subNav).toBeInTheDocument();
-    expect(within(subNav).getByRole('button', { name: 'Agenda y sesiones' })).toHaveAttribute('aria-current', 'page');
+    expect(within(subNav).getByRole('button', { name: 'Agenda y citas' })).toHaveAttribute('aria-current', 'page');
 
     // Navegar a reportes directamente sin volver a pulsar "Para mi familia"
     fireEvent.click(within(subNav).getByRole('button', { name: 'Reportes' }));

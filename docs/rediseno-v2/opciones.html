@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AshaKids · Tres direcciones de diseño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@600;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Nunito,system-ui,sans-serif;background:#EFECF7;color:#1C1135;line-height:1.5}
+  .intro{max-width:880px;margin:0 auto;padding:48px 24px 16px}
+  .intro h1{font-size:2rem;line-height:1.15;margin-bottom:8px}
+  .intro p{color:#615274;max-width:68ch}
+  nav.jump{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  nav.jump a{padding:8px 16px;border-radius:999px;background:#fff;color:#1C1135;text-decoration:none;font-weight:700;border:1px solid #E8E5F4}
+  section.opt{max-width:1180px;margin:32px auto;padding:40px;border-radius:32px}
+  .opt-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end;margin-bottom:28px}
+  .opt-head h2{font-size:2.4rem;line-height:1.05}
+  .opt-head p{max-width:60ch}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+  .c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+  @media (max-width:900px){.c4,.c5,.c7,.c8{grid-column:span 12}section.opt{padding:24px;border-radius:24px}.opt-head h2{font-size:1.9rem}}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{width:92px}
+  .sw i{display:block;height:56px;border-radius:14px;margin-bottom:6px}
+  .sw b{display:block;font-size:.8rem}.sw small{font-size:.72rem;opacity:.7}
+  .panel h3{font-size:1rem;margin-bottom:12px}
+  .notes{font-size:.92rem}
+  .notes li{margin:6px 0 6px 18px}
+  img{max-width:100%;display:block}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible{outline:3px solid #6B46FE;outline-offset:3px}
+
+  /* ───────── A · Bloques de juguete ───────── */
+  #a{background:#F5F2FF}
+  #a h2,#a h3,#a .disp{font-family:Fredoka,sans-serif}
+  #a .panel{background:#fff;border-radius:24px;padding:22px;border:2px solid #E8E5F4}
+  .a-btn{border:0;border-radius:18px;padding:12px 22px;font-weight:800;font-size:1rem;color:#fff;background:#6B46FE;box-shadow:0 5px 0 #4A2BC9;transform:translateY(0);transition:transform .08s,box-shadow .08s}
+  .a-btn:active{transform:translateY(4px);box-shadow:0 1px 0 #4A2BC9}
+  .a-btn.or{background:#FF8A1F;box-shadow:0 5px 0 #D46A08}
+  .a-btn.gh{background:#fff;color:#4A2BC9;box-shadow:0 5px 0 #D9D1FF;border:2px solid #D9D1FF}
+  .a-world{border-radius:28px;background:linear-gradient(#FFF4E8,#FFE6CC);padding:18px;position:relative;box-shadow:0 8px 0 #FFD2A6}
+  .a-world img{height:150px;margin:0 auto}
+  .a-world .disp{font-size:1.5rem;margin-top:6px}
+  .a-chip{display:inline-block;padding:4px 12px;border-radius:999px;background:#fff;font-weight:800;font-size:.8rem;color:#D46A08}
+  .a-row{display:flex;align-items:center;gap:14px;padding:12px;border-radius:18px;border:2px solid #E8E5F4;margin-top:10px}
+  .a-av{width:44px;height:44px;border-radius:14px;background:#EDE9FE;display:grid;place-items:center;font-weight:800;color:#6B46FE}
+  .a-kpi{border-radius:20px;background:#EDE9FE;padding:14px}
+  .a-kpi .disp{font-size:1.8rem;color:#4A2BC9}
+
+  /* ───────── B · La pantalla de Ashi ───────── */
+  #b{background:#F8F7FC}
+  #b h2,#b h3,#b .disp{font-family:'Baloo 2',sans-serif}
+  #b .body{font-family:'Atkinson Hyperlegible',sans-serif}
+  #b .panel{background:#fff;border-radius:22px;padding:22px;box-shadow:0 1px 2px rgba(28,17,53,.06),0 8px 24px rgba(28,17,53,.06)}
+  .b-screen{background:#1E1340;color:#fff;border-radius:28px;padding:24px;position:relative;overflow:hidden}
+  .b-dots{--d:#3DE0D2;background-image:radial-gradient(circle,var(--d) 2.2px,transparent 2.6px);background-size:9px 9px}
+  .b-face{width:120px;height:56px;margin:6px 0 14px;-webkit-mask:radial-gradient(60px 46px at 30px 54px,#0000 70%,#000 71% 99%,#0000) 0 0/60px 56px no-repeat,radial-gradient(60px 46px at 30px 54px,#0000 70%,#000 71% 99%,#0000) 64px 0/60px 56px no-repeat;mask:radial-gradient(60px 46px at 30px 54px,#0000 70%,#000 71% 99%,#0000) 0 0/60px 56px no-repeat,radial-gradient(60px 46px at 30px 54px,#0000 70%,#000 71% 99%,#0000) 64px 0/60px 56px no-repeat}
+  .b-progress{display:flex;gap:6px;margin-top:10px}
+  .b-progress span{flex:1;height:12px;border-radius:4px;background:rgba(255,255,255,.14)}
+  .b-progress span.on{background:#3DE0D2;box-shadow:0 0 12px #3DE0D2}
+  .b-btn{border:0;border-radius:999px;padding:12px 24px;font-weight:700;font-size:1rem;background:#6B46FE;color:#fff}
+  .b-btn:hover{background:#5833EA}
+  .b-btn.tq{background:#3DE0D2;color:#1E1340}
+  .b-btn.gh{background:transparent;color:#5833EA;border:2px solid #E8E5F4}
+  .b-row{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid #E8E5F4}
+  .b-av{width:42px;height:42px;border-radius:12px;background:#1E1340;color:#3DE0D2;display:grid;place-items:center;font-weight:700}
+  .b-wave{display:flex;align-items:center;gap:3px;height:32px}
+  .b-wave i{width:4px;border-radius:2px;background:#6B46FE}
+  .b-tag{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:8px;background:#E3FBF8;color:#0E7C73}
+
+  /* ───────── C · Álbum de pegatinas ───────── */
+  #c{background:#F7F5FF}
+  #c,#c button{font-family:Lexend,sans-serif}
+  #c .panel{background:#fff;border-radius:20px;padding:22px;border:2px solid #1C1135;box-shadow:5px 5px 0 #1C1135}
+  .c-btn{border:2px solid #1C1135;border-radius:14px;padding:11px 20px;font-weight:600;background:#6B46FE;color:#fff;box-shadow:3px 3px 0 #1C1135;transition:transform .08s,box-shadow .08s}
+  .c-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 #1C1135}
+  .c-btn.yl{background:#FFC93C;color:#1C1135}
+  .c-btn.gh{background:#fff;color:#1C1135}
+  .c-worlds{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  @media (max-width:700px){.c-worlds{grid-template-columns:repeat(2,1fr)}}
+  .c-st{border:2px solid #1C1135;border-radius:22px;padding:10px;text-align:center;background:var(--w);box-shadow:4px 4px 0 #1C1135;transform:rotate(var(--r))}
+  .c-st img{height:72px;margin:0 auto}
+  .c-st b{display:block;font-size:.85rem;margin-top:4px;color:#1C1135}
+  .c-row{display:flex;align-items:center;gap:12px;padding:10px;border:2px solid #1C1135;border-radius:14px;margin-top:10px;background:#fff}
+  .c-av{width:40px;height:40px;border-radius:50%;border:2px solid #1C1135;background:#FFC93C;display:grid;place-items:center;font-weight:700}
+  .c-badge{font-size:.75rem;font-weight:600;border:2px solid #1C1135;border-radius:999px;padding:2px 10px;background:#B8F0E6}
+
+  .verdict{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:700px){.verdict{grid-template-columns:1fr}}
+  .verdict div{background:rgba(255,255,255,.7);border-radius:18px;padding:16px}
+  footer{max-width:880px;margin:24px auto 64px;padding:0 24px;color:#615274}
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>Tres direcciones para que AshaKids se vea igual en todos los portales</h1>
+  <p>Las tres mantienen el violeta oficial <b>#6B46FE</b> y salen de las ilustraciones de Ashi, que parecen juguetes de plástico brillante en violeta, naranja y turquesa. En las tres, el portal familiar y los juegos son los más alegres, y los portales de terapeuta, administración y soporte usan el mismo sistema más sereno. Elige una o combina partes.</p>
+  <nav class="jump"><a href="#a">A · Bloques de juguete</a><a href="#b">B · La pantalla de Ashi</a><a href="#c">C · Álbum de pegatinas</a></nav>
+</header>
+
+<!-- ═════════ A ═════════ -->
+<section class="opt" id="a">
+  <div class="opt-head">
+    <h2>A · Bloques de juguete</h2>
+    <p>Todo se toca como los cubos ABC que acompañan a Ashi: botones gruesos que se hunden al pulsarlos, tarjetas con base de color y esquinas muy redondas. Es la opción más cercana a lo que ya tienen, pero con carácter.</p>
+  </div>
+  <div class="grid">
+    <div class="panel c5">
+      <h3>Colores</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#6B46FE"></i><b>Violeta Ashi</b><small>#6B46FE</small></div>
+        <div class="sw"><i style="background:#FF8A1F"></i><b>Cubo naranja</b><small>#FF8A1F</small></div>
+        <div class="sw"><i style="background:#1FC7B6"></i><b>Corazón turquesa</b><small>#1FC7B6</small></div>
+        <div class="sw"><i style="background:#F5F2FF;border:1px solid #E8E5F4"></i><b>Lavanda</b><small>#F5F2FF</small></div>
+        <div class="sw"><i style="background:#1C1135"></i><b>Tinta</b><small>#1C1135</small></div>
+      </div>
+      <h3 style="margin-top:20px">Letra</h3>
+      <p class="disp" style="font-size:2rem;line-height:1.1;font-weight:600">Fredoka para títulos</p>
+      <p>Nunito para el texto, que ya está en el proyecto. Fredoka tiene trazos redondos como de juguete y se lee bien en tamaños grandes.</p>
+      <h3 style="margin-top:20px">Botones</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;padding-bottom:6px">
+        <button class="a-btn">Agendar cita</button><button class="a-btn or">Jugar</button><button class="a-btn gh">Ver reporte</button>
+      </div>
+    </div>
+    <div class="c7" style="display:grid;gap:20px">
+      <div class="a-world">
+        <span class="a-chip">Mundo del habla</span>
+        <img src="../../frontend/public/illustrations/world-habla-v54.png" alt="Megáfono y pieza de rompecabezas">
+        <p class="disp">Sonidos del bosque</p>
+        <p style="color:#7A4A12">3 de 5 juegos completados</p>
+      </div>
+      <div class="panel">
+        <h3>Portal de terapeuta</h3>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+          <div class="a-kpi"><p class="disp">6</p><small>Citas hoy</small></div>
+          <div class="a-kpi"><p class="disp">24</p><small>Pacientes activos</small></div>
+          <div class="a-kpi"><p class="disp">3</p><small>Reportes por revisar</small></div>
+        </div>
+        <div class="a-row"><div class="a-av">LM</div><div style="flex:1"><b>Lucía M.</b><br><small>Fluidez · 10:30 virtual</small></div><button class="a-btn" style="padding:8px 16px;font-size:.9rem">Iniciar</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div><b>A favor:</b> el cambio es suave y se aplica rápido porque reutiliza Nunito y la paleta actual. A los niños les gusta el botón que se hunde.</div>
+    <div><b>En contra:</b> es la menos sorprendente. En los portales profesionales hay que bajar la base de color de los botones para que no se vea infantil.</div>
+  </div>
+</section>
+
+<!-- ═════════ B ═════════ -->
+<section class="opt" id="b">
+  <div class="opt-head">
+    <h2>B · La pantalla de Ashi</h2>
+    <p>El rasgo más reconocible de Ashi es su cara de puntitos turquesa en una pantalla oscura. Esa pantalla se usa para el progreso, la onda de voz y los mensajes de Ashi, y alrededor todo queda limpio y claro. Es la que mejor encaja con una terapia del habla.</p>
+  </div>
+  <div class="grid">
+    <div class="c7 b-screen">
+      <svg width="220" height="110" viewBox="0 0 220 110" aria-hidden="true" style="display:block;margin:0 0 14px;filter:drop-shadow(0 0 6px #3DE0D2)">
+        <defs><pattern id="dot" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.6" fill="#3DE0D2"/></pattern></defs>
+        <g fill="none" stroke="url(#dot)" stroke-width="16" stroke-linecap="round">
+          <path d="M22 52 Q50 14 78 52"/><path d="M142 52 Q170 14 198 52"/><path d="M80 82 Q110 106 140 82"/>
+        </g>
+        <g fill="#FF6B81" opacity=".85"><circle cx="20" cy="84" r="3"/><circle cx="28" cy="84" r="3"/><circle cx="24" cy="91" r="3"/><circle cx="192" cy="84" r="3"/><circle cx="200" cy="84" r="3"/><circle cx="196" cy="91" r="3"/></g>
+      </svg>
+      <p class="disp" style="font-size:1.9rem;line-height:1.1">¡Hola, Mateo! Hoy toca practicar la R</p>
+      <p class="body" style="opacity:.8;margin-top:6px">Te faltan 2 juegos para completar el mundo del habla.</p>
+      <div class="b-progress" aria-label="Progreso 3 de 5"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+      <div style="display:flex;gap:12px;margin-top:18px;flex-wrap:wrap"><button class="b-btn tq">Seguir jugando</button><button class="b-btn" style="background:rgba(255,255,255,.12)">Elegir otro mundo</button></div>
+    </div>
+    <div class="panel c5">
+      <h3>Colores</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#1E1340"></i><b>Pantalla</b><small>#1E1340</small></div>
+        <div class="sw"><i style="background:#3DE0D2"></i><b>Luz turquesa</b><small>#3DE0D2</small></div>
+        <div class="sw"><i style="background:#6B46FE"></i><b>Violeta Ashi</b><small>#6B46FE</small></div>
+        <div class="sw"><i style="background:#FF6B81"></i><b>Mejillas</b><small>#FF6B81</small></div>
+        <div class="sw"><i style="background:#F8F7FC;border:1px solid #E8E5F4"></i><b>Fondo</b><small>#F8F7FC</small></div>
+      </div>
+      <h3 style="margin-top:20px">Letra</h3>
+      <p class="disp" style="font-size:2rem;line-height:1.1">Baloo 2 para títulos</p>
+      <p class="body">Atkinson Hyperlegible para el texto. Se diseñó para lectores con baja visión y distingue bien letras parecidas como b, d, I y l, algo útil para familias y terapeutas.</p>
+    </div>
+    <div class="panel c12">
+      <h3>Portal de terapeuta</h3>
+      <div class="body">
+        <div class="b-row"><div class="b-av">LM</div><div style="flex:1"><b>Lucía M.</b> <span class="b-tag">Muestra lista para revisar</span><br><small style="color:#615274">Fluidez · 10:30 virtual</small></div>
+          <div class="b-wave" aria-hidden="true"><i style="height:30%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:90%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:35%"></i><i style="height:60%"></i></div>
+          <button class="b-btn" style="padding:8px 18px">Iniciar sesión</button></div>
+        <div class="b-row" style="border:0"><div class="b-av">TR</div><div style="flex:1"><b>Tomás R.</b><br><small style="color:#615274">Habla · 11:15 presencial</small></div><button class="b-btn gh" style="padding:8px 18px">Ver expediente</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div><b>A favor:</b> es la más propia de AshaKids, porque nadie más tiene la pantalla de Ashi. Funciona igual para el niño (progreso que brilla) y para el terapeuta (onda de voz, estado de la muestra).</div>
+    <div><b>En contra:</b> exige dibujar con cuidado los puntitos y los estados de la pantalla. Además, las superficies oscuras hay que usarlas con medida para que no pesen.</div>
+  </div>
+</section>
+
+<!-- ═════════ C ═════════ -->
+<section class="opt" id="c">
+  <div class="opt-head">
+    <h2>C · Álbum de pegatinas</h2>
+    <p>Cada mundo es una pegatina con contorno de tinta y sombra plana, un poco torcida, como en un álbum que el niño va llenando. Cada mundo tiene su color, y los portales profesionales usan el mismo contorno pero recto y sobrio.</p>
+  </div>
+  <div class="grid">
+    <div class="panel c12">
+      <h3>Los cinco mundos</h3>
+      <div class="c-worlds">
+        <div class="c-st" style="--w:#FFE2C2;--r:-2deg"><img src="../../frontend/public/illustrations/world-habla-v54.png" alt=""><b>Habla</b></div>
+        <div class="c-st" style="--w:#E4DCFF;--r:1.5deg"><img src="../../frontend/public/illustrations/world-lenguaje-v54.png" alt=""><b>Lenguaje</b></div>
+        <div class="c-st" style="--w:#C9F3EC;--r:-1deg"><img src="../../frontend/public/illustrations/world-voz-v54.png" alt=""><b>Voz</b></div>
+        <div class="c-st" style="--w:#D6F2D9;--r:2deg"><img src="../../frontend/public/illustrations/world-fluidez-v54.png" alt=""><b>Fluidez</b></div>
+        <div class="c-st" style="--w:#FFD9E6;--r:-1.5deg"><img src="../../frontend/public/illustrations/world-orofacial-v54.png" alt=""><b>Orofacial</b></div>
+      </div>
+    </div>
+    <div class="panel c5">
+      <h3>Colores</h3>
+      <div class="swatches">
+        <div class="sw"><i style="background:#6B46FE;border:2px solid #1C1135"></i><b>Violeta Ashi</b><small>#6B46FE</small></div>
+        <div class="sw"><i style="background:#FFC93C;border:2px solid #1C1135"></i><b>Estrella</b><small>#FFC93C</small></div>
+        <div class="sw"><i style="background:#B8F0E6;border:2px solid #1C1135"></i><b>Menta</b><small>#B8F0E6</small></div>
+        <div class="sw"><i style="background:#1C1135"></i><b>Tinta contorno</b><small>#1C1135</small></div>
+        <div class="sw"><i style="background:#F7F5FF;border:2px solid #1C1135"></i><b>Hoja</b><small>#F7F5FF</small></div>
+      </div>
+      <h3 style="margin-top:20px">Letra</h3>
+      <p style="font-size:2rem;line-height:1.1;font-weight:600">Lexend en todo</p>
+      <p>Una sola familia. Lexend se diseñó para facilitar la lectura y reducir el esfuerzo visual, lo que encaja con una plataforma de lenguaje.</p>
+    </div>
+    <div class="panel c7">
+      <h3>Botones y portal de terapeuta</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px"><button class="c-btn">Agendar cita</button><button class="c-btn yl">Jugar</button><button class="c-btn gh">Ver reporte</button></div>
+      <div class="c-row"><div class="c-av">LM</div><div style="flex:1"><b>Lucía M.</b> <span class="c-badge">Virtual</span><br><small>Fluidez · 10:30</small></div><button class="c-btn" style="padding:7px 14px">Iniciar</button></div>
+      <div class="c-row"><div class="c-av" style="background:#B8F0E6">TR</div><div style="flex:1"><b>Tomás R.</b><br><small>Habla · 11:15</small></div><button class="c-btn gh" style="padding:7px 14px">Ver expediente</button></div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div><b>A favor:</b> es la más llamativa y divertida para niños. Los mundos se distinguen por color al primer vistazo, y el álbum invita a coleccionar.</div>
+    <div><b>En contra:</b> es la que más se aleja de lo actual. Los contornos gruesos cansan en pantallas densas como la agenda o la auditoría, y hay que suavizarlos allí.</div>
+  </div>
+</section>
+
+<footer>
+  <p><b>Mi recomendación: B · La pantalla de Ashi.</b> Es la única que nace de algo que solo tiene AshaKids, y une a los cuatro roles con un mismo rasgo: la pantalla de puntitos sirve para el progreso del niño, para las muestras de voz del terapeuta y para los estados de soporte. De A tomaría los botones que se hunden, solo en el portal familiar y los juegos.</p>
+</footer>
+</body>
+</html>

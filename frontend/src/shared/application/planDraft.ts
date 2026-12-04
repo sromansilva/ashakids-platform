@@ -37,6 +37,24 @@ const markers: Array<[keyof PlanNarrativeDraft, string]> = [
   ['recommendations', '[RECOMENDACIONES PARA LA FAMILIA]'],
 ];
 
+export const familyPlanFallback = 'Tu terapeuta te explicará el plan en la próxima sesión.';
+const familyKeys = new Set<keyof PlanNarrativeDraft>(['objectives', 'activities', 'recommendations']);
+
+/** Parse only explicitly family-facing sections; unknown headings also end a section. */
+export function parseFamilyPlanNarrative(description: string | null | undefined): PlanNarrativeDraft {
+  const draft = emptyPlanNarrative();
+  const text = description ?? '';
+  const headings = [...text.matchAll(/^\[[^\]\r\n]+\][ \t]*\r?$/gm)];
+  headings.forEach((heading, index) => {
+    const entry = markers.find(([, marker]) => marker === heading[0].trim());
+    if (!entry || !familyKeys.has(entry[0])) return;
+    const value = text.slice(heading.index! + heading[0].length, headings[index + 1]?.index ?? text.length).trim();
+    if (value) draft[entry[0]] = [draft[entry[0]], value].filter(Boolean).join('\n\n');
+  });
+  if (!draft.objectives && !draft.activities && !draft.recommendations) draft.recommendations = familyPlanFallback;
+  return draft;
+}
+
 /** Copies only persisted introductory observations and worked objectives as editable context. */
 export function introPlanDraftFromReport(report: ReportData): PlanNarrativeDraft {
   return {

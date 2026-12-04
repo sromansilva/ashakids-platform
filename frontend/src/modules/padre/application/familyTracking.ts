@@ -4,6 +4,70 @@ export const familyDate = (value: string) => new Date(value).toLocaleDateString(
 export const familyTime = (value: string) => new Date(value).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit" });
 const month = (value: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima", year: "numeric", month: "2-digit" }).format(value);
 
+export interface JourneyBookSlot {
+  number: number;
+  state: "completed" | "current" | "pending";
+  session?: Session;
+  appointment?: Appointment;
+}
+
+/** Builds the family-facing route from the active plan and real attendance records. */
+export function buildJourneyBookSlots(
+  treatment: Treatment | undefined,
+  appointments: Appointment[],
+  sessions: Session[],
+  now = Date.now(),
+) {
+  if (!treatment) return { recommended: null, attended: [] as Session[], currentSession: undefined, books: [] as JourneyBookSlot[] };
+
+  const planSessions = sessions
+    .filter((session) => session.cita.id_tratamiento === treatment.id_tratamiento)
+    .sort((a, b) => Date.parse(a.cita.fecha_hora_inicio) - Date.parse(b.cita.fecha_hora_inicio));
+  const attended = planSessions.filter((session) => session.estado_sesion === "FINALIZADA" && session.asistencia === "ASISTIO");
+  const inProgress = planSessions.find((session) => session.estado_sesion === "EN_CURSO");
+  const scheduledSession = planSessions.find((session) =>
+    session.estado_sesion === "PROGRAMADA" &&
+    ["PENDIENTE", "CONFIRMADA"].includes(session.cita.estado_reserva) &&
+    Date.parse(session.cita.fecha_hora_fin) > now,
+  );
+  const representedReservations = new Set(planSessions.map((session) => session.id_reserva));
+  const nextAppointment = appointments
+    .filter((appointment) =>
+      appointment.id_tratamiento === treatment.id_tratamiento &&
+      ["PENDIENTE", "CONFIRMADA"].includes(appointment.estado_reserva) &&
+      Date.parse(appointment.fecha_hora_fin) > now &&
+      !representedReservations.has(appointment.id_reserva),
+    )
+    .sort((a, b) => Date.parse(a.fecha_hora_inicio) - Date.parse(b.fecha_hora_inicio))[0];
+  const currentSession = inProgress ?? scheduledSession;
+  const currentAppointment = currentSession?.cita ?? nextAppointment;
+  const rawRecommendation = treatment.sesiones_recomendadas;
+  const recommended = typeof rawRecommendation === "number" && Number.isFinite(rawRecommendation) && rawRecommendation > 0
+    ? Math.floor(rawRecommendation)
+    : null;
+  const complete = !!recommended && attended.length >= recommended && !currentSession && !currentAppointment;
+  // Missed or pending appointments do not consume a recommended session;
+  // only finalized attendance advances the path.
+  const bookCount = complete
+    ? Math.max(recommended ?? 0, attended.length, 1)
+    : Math.max(recommended ?? 0, attended.length + 1, 1);
+  const books = Array.from({ length: bookCount }, (_, index): JourneyBookSlot => {
+    const number = index + 1;
+    if (index < attended.length) return { number, state: "completed", session: attended[index] };
+    if (!complete && index === attended.length) {
+      return {
+        number,
+        state: "current",
+        ...(currentSession ? { session: currentSession } : {}),
+        ...(currentAppointment ? { appointment: currentAppointment } : {}),
+      };
+    }
+    return { number, state: "pending" };
+  });
+
+  return { recommended, attended, currentSession, complete, books };
+}
+
 /** Identity comes from patient IDs. Appointment counts never measure clinical improvement. */
 export function summarizeFamily(patient: Patient, appointments: Appointment[], sessions: Session[], treatments: Treatment[], now = Date.now()) {
   const ownAppointments = appointments.filter(a => a.id_paciente === patient.id_paciente);

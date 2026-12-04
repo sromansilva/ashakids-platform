@@ -81,11 +81,23 @@ describe("Mundo ASHA - rutas prototipo y laberinto protegido", () => {
 
   const prototypeRoutes = ["/mundo-asha/cuentos", "/mundo-asha/canciones", "/mundo-asha/trabalenguas", "/mundo-asha/adivinanzas", "/mundo-asha/juegos", "/mundo-asha/academia"];
 
-  it.each(prototypeRoutes)("%s no muestra la pantalla prototipo con datos simulados", async (route) => {
+  it.each(prototypeRoutes)("%s redirige a Mundo ASHA sin mostrar datos simulados", async (route) => {
     renderRoute(route, "PADRE");
-    expect(await screen.findByRole("heading", { name: "Próximamente" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Próximamente" })).not.toBeInTheDocument());
     expect(screen.queryByText("Laberinto de Trabalenguas")).not.toBeInTheDocument();
     expect(screen.queryByText(/Módulo de demostración|ASHA-A3F1/)).not.toBeInTheDocument();
+  });
+
+  it.each(["/mundo-asha/retos"])("%s muestra Próximamente con salida a los mundos", async (route) => {
+    renderRoute(route, "PADRE");
+    expect(await screen.findByRole("heading", { name: "Próximamente" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volver a los mundos" })).toBeInTheDocument();
+  });
+
+  it("/mundo-asha/laberinto abre el juego desde la ruta protegida", async () => {
+    renderRoute("/mundo-asha/laberinto", "PADRE");
+    expect(await screen.findByText("Laberinto de Trabalenguas")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Próximamente" })).not.toBeInTheDocument();
   });
 
   it("/mundo-asha/laberinto redirige a /mundo-asha si LENGUAJE no está asignado", async () => {

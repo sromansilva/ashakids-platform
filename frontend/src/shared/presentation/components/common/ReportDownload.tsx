@@ -48,7 +48,7 @@ export function ReportDownload({ sessionId, compact = false }: { sessionId: numb
     </Btn>
     <RemoteFeedback error={error} />
     {started && compact && <span role="status" className="sr-only">PDF recibido. El navegador inició la descarga.</span>}
-    {started && !compact && <p role="status" className="text-sm text-[#4B4264] pr-16 sm:pr-0">PDF recibido. El navegador inició la descarga.</p>}
-    {!compact && <p className="text-sm text-[#4B4264] pr-16 sm:pr-0">Incluye la última versión guardada. Los cambios sin guardar quedan fuera del PDF.</p>}
+    {started && !compact && <p role="status" className="text-sm text-ink-2 pr-16 sm:pr-0">PDF recibido. El navegador inició la descarga.</p>}
+    {!compact && <p className="text-sm text-ink-2 pr-16 sm:pr-0">Incluye la última versión guardada. Los cambios sin guardar quedan fuera del PDF.</p>}
   </div>;
 }

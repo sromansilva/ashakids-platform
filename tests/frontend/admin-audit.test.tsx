@@ -24,7 +24,7 @@ it('distinguishes global total from loaded counts and supports filters, details 
   await screen.findByText(/3 eventos visibles de 3 cargados/);
   expect(screen.getByText('120')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:/Pacientes/}));
-  expect(screen.getByText(/1 eventos visibles/)).toBeInTheDocument();
+  expect(screen.getByText(/1 evento visible/)).toBeInTheDocument();
   expect(screen.queryByText('Ana')).not.toBeInTheDocument();
   fireEvent.click(screen.getByText('Ver detalle'));
   expect(screen.getByText('#2')).toBeVisible();

@@ -107,14 +107,14 @@ export function LandingTerapeutasCertificados() {
 
         {!directory.isPending && !directory.error && therapists.length === 0 && (
           <div className="asha-card text-center py-10">
-            <p className="font-extrabold text-[#1C1135]">Aún no hay especialistas disponibles en el directorio público.</p>
-            <p className="text-sm text-[#615274] mt-1">Vuelve pronto o escríbenos para conocer nuestro equipo clínico.</p>
+            <p className="font-extrabold text-ink">Aún no hay especialistas disponibles en el directorio público.</p>
+            <p className="text-sm text-ink-2 mt-1">Vuelve pronto o escríbenos para conocer nuestro equipo clínico.</p>
           </div>
         )}
 
         {slides.length > 0 && (
           <>
-            <div className="landing-team-viewport" aria-roledescription="carrusel" aria-label="Especialistas de ASHAKids">
+            <div className="landing-team-viewport" aria-roledescription="carrusel" aria-label="Especialistas de AshaKids">
               <div
                 className="landing-team-track"
                 style={{ transform: `translate3d(-${safePage * 100}%, 0, 0)` }}
@@ -236,7 +236,7 @@ export function LandingTerapeutasCertificados() {
                   rel="noopener noreferrer"
                   className="asha-btn"
                 >
-                  Solicitar cuenta familiar <ArrowRight size={18} />
+                  Solicitar acceso <ArrowRight size={18} />
                 </a>
                 <button
                   type="button"

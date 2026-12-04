@@ -5,7 +5,7 @@ import { PageFrame } from "@/core/layouts/PageFrame";
 import { PageBoundary } from "@/core/router/PageBoundary";
 import { NotFoundPage } from "@/modules/public/presentation/NotFoundPage";
 import { SoporteIncidencias, SoporteDetalle, SoporteConfig } from './lazyPages';
-import { useDemoWorkflow } from "@/shared/application/hooks/useDemoWorkflow";
+import { useAppShell } from "@/shared/application/hooks/useAppShell";
 import { RegisterSelector, RegisterPadre, RegisterVerify, RegisterTerapeuta, TerapeutaLanding, RegisterTerapeutaSuccess, AdminUsuarios, AdminPacientes, AdminCitas, AdminSesiones, AdminSolicitudes, ScheduledSessionLaunchGate } from "./lazyPages";
 import { Landing, LoginPage, Onboarding, ForgotPassword, ResourcesPage, PublicAshi, AboutUsPage, PublicAyuda, PublicContacto, PadreHome, PadreWelcome, PadreAyuda, PadreRecorrido, PadreConsentimiento, PadreSeguimiento, EvaluacionInicial, PadreReportes, PadreConfig, PadrePsicologos, PadreAgenda, PadreMensajes, MundoAshaHome, PadreIncidencias, MundoASHAPage, MundoAshaLaberinto, MundoAshaRetos, MundoAshaInsignias, MundoAshaPerfil, TerapeutaDashboardPage, TerapeutaAgenda, TerapeutaEspacioProfesionalPage, ActiveClinicalSessionPage, TerapeutaPacientes, TerapeutaMensajes, TerapeutaReportes, TerapeutaAnaliticas, TerapeutaValoraciones, TerapeutaConfig, TerapeutaDatosActividad, TerapeutaIncidencias, AdminDashboardPage, AdminCuentas, AdminOperacion, AdminContenido, AdminML, AdminAuditoria, AdminConfig } from "@/core/router/lazyPages";
 
@@ -16,7 +16,7 @@ function RedirectToJourney() {
 }
 
 export default function AppRouter() {
-const { view, role, authRole, go, navigate, handleLogin, handleLogout, padreUserName, padrePlan, parentAppointments, padreExtraNotifs, setPadreExtraNotifs, handleTerapeutaRequestUpdate, setPadreUserName } = useDemoWorkflow();
+const { view, role, authRole, go, navigate, handleLogin, handleLogout, padreUserName, padrePlan, setPadreUserName } = useAppShell();
 return <RouteAccess><PageBoundary><Routes>
 <Route path="/terapeuta/sesion/espera/:appointmentId/:destination" element={<ScheduledSessionLaunchGate />} />
 <Route path="/admin/sesion/espera/:appointmentId/:destination" element={<ScheduledSessionLaunchGate />} />
@@ -43,7 +43,7 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/nosotros" element={<Navigate to="/sobre-nosotros" replace />} />
 <Route path="/ayuda" element={<PublicAyuda go={go} />} />
 <Route path="/contacto" element={<PublicContacto go={go} />} />
-<Route path="/padre" element={<PadreHome go={go} padreUserName={padreUserName} padrePlan={padrePlan} extraNotifs={padreExtraNotifs} onNotifsRead={()=>setPadreExtraNotifs([])} />} />
+<Route path="/padre" element={<PadreHome go={go} padreUserName={padreUserName} />} />
 <Route path="/padre/welcome" element={<PadreWelcome go={go} />} />
 <Route path="/padre/camino" element={<RedirectToJourney />} />
 <Route path="/padre/ayuda" element={<PadreAyuda go={go} />} />
@@ -58,9 +58,9 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/padre/psicologos" element={<PadrePsicologos />} />
 <Route path="/padre/agenda" element={<PadreAgenda go={go} />} />
 <Route path="/padre/mensajes" element={<PadreMensajes />} />
-<Route path="/padre/recompensas" element={<MundoAshaHome go={go} padrePlan={padrePlan} />} />
+<Route path="/padre/recompensas" element={<MundoAshaHome go={go} />} />
 <Route path="/padre/incidencias" element={<PadreIncidencias go={go} />} />
-<Route path="/mundo-asha" element={authRole === "PADRE" ? <MundoAshaHome go={go} padrePlan={padrePlan} /> : <MundoASHAPage go={go} />} />
+<Route path="/mundo-asha" element={authRole === "PADRE" ? <MundoAshaHome go={go} /> : <MundoASHAPage go={go} />} />
 <Route path="/mundo-asha/cuentos" element={<Navigate to="/mundo-asha" replace />} />
 <Route path="/mundo-asha/canciones" element={<Navigate to="/mundo-asha" replace />} />
 <Route path="/mundo-asha/trabalenguas" element={<Navigate to="/mundo-asha" replace />} />
@@ -75,7 +75,7 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/terapeuta" element={<TerapeutaDashboardPage go={go} />} />
 <Route path="/terapeuta/sesion" element={<TerapeutaEspacioProfesionalPage go={go} />} />
 <Route path="/terapeuta/sesion/:appointmentId" element={<ActiveClinicalSessionPage />} />
-<Route path="/terapeuta/agenda" element={<TerapeutaAgenda go={go} requests={parentAppointments} onRequestUpdate={handleTerapeutaRequestUpdate} />} />
+<Route path="/terapeuta/agenda" element={<TerapeutaAgenda go={go} />} />
 <Route path="/terapeuta/pacientes" element={<TerapeutaPacientes go={go} />} />
 <Route path="/terapeuta/mensajes" element={<TerapeutaMensajes />} />
 <Route path="/terapeuta/reportes" element={<TerapeutaReportes go={go} />} />

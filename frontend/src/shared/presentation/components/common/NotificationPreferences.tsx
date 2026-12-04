@@ -29,15 +29,15 @@ function Form({ initial, role }: { initial: Preferences; role: string | null }) 
             ? { ...field, description: family ? 'Cuando recibes un mensaje de tu terapeuta.' : field.description }
             : field);
   return <form className="space-y-5" onSubmit={e => {e.preventDefault(); void save.submit(undefined);}}>
-    <fieldset disabled={save.isPending} className="divide-y divide-[#E8E5F4]"><legend className="sr-only">Tipos de notificación</legend>{roleFields.map(field => <label key={field.key} className="flex items-center justify-between gap-5 py-4 pr-12 sm:pr-0 cursor-pointer"><span><span className="block font-bold text-[#1C1135]">{field.title}</span><span className="block text-sm text-[#4B4264] mt-1">{field.description}</span></span><input type="checkbox" role="switch" className="h-5 w-5 shrink-0 accent-violet-700 focus-visible:outline-violet-700" checked={!!form[field.key]} onChange={e => {setDirty(true);setForm(f => ({...f,[field.key]:e.target.checked}));}}/></label>)}</fieldset>
+    <fieldset disabled={save.isPending} className="divide-y divide-line"><legend className="sr-only">Tipos de notificación</legend>{roleFields.map(field => <label key={field.key} className="flex items-center justify-between gap-5 py-4 pr-12 sm:pr-0 cursor-pointer"><span><span className="block font-bold text-ink">{field.title}</span><span className="block text-sm text-ink-2 mt-1">{field.description}</span></span><input type="checkbox" role="switch" className="h-5 w-5 shrink-0 accent-violet-700 focus-visible:outline-violet-700" checked={!!form[field.key]} onChange={e => {setDirty(true);setForm(f => ({...f,[field.key]:e.target.checked}));}}/></label>)}</fieldset>
     <RemoteFeedback error={save.error}/>
-    {dirty && <p role="status" className="text-sm text-[#4B4264]">Tienes cambios sin guardar.</p>}
-    {save.isSuccess && !dirty && <p role="status" className="text-sm font-bold text-emerald-800">Preferencias guardadas.</p>}
+    {dirty && <p role="status" className="text-sm text-ink-2">Tienes cambios sin guardar.</p>}
+    {save.isSuccess && !dirty && <p role="status" className="text-sm font-bold text-ok-ink">Preferencias guardadas.</p>}
     <Btn type="submit" disabled={!dirty || save.isPending}>{save.isPending ? 'Guardando…' : 'Guardar preferencias'}</Btn>
   </form>;
 }
 export function NotificationPreferences() {
   const { role } = useAuth();
   const query = useRemote(['notification-preferences'],signal => notificationsService.preferences(signal));
-  return <section className="space-y-3"><h2 className="font-extrabold text-lg text-[#1C1135]">Notificaciones</h2><p className="text-sm text-[#4B4264]">Elige los avisos que recibirás en tu bandeja de ASHAKids. Los cambios se aplican a los avisos nuevos; el historial anterior se conserva.</p><RemoteFeedback pending={query.isPending} error={query.error} retry={() => void query.refetch()}/>{query.data && !query.error && <Form initial={query.data} role={role}/>}</section>;
+  return <section className="space-y-3"><h2 className="font-display font-semibold text-lg text-ink">Notificaciones</h2><p className="text-sm text-ink-2">Elige los avisos que recibirás en tu bandeja de ASHAKids. Los cambios se aplican a los avisos nuevos; el historial anterior se conserva.</p><RemoteFeedback pending={query.isPending} error={query.error} retry={() => void query.refetch()}/>{query.data && !query.error && <Form initial={query.data} role={role}/>}</section>;
 }

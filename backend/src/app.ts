@@ -6,6 +6,7 @@ import path from 'node:path';
 import { settings } from './core/config.js';
 import { pool } from './core/database.js';
 import { securityHeaders } from './core/middleware/security.middleware.js';
+import { rateLimit } from './core/middleware/rate-limit.js';
 import { optionalAuthenticate } from './core/middleware/auth.middleware.js';
 import { restrictSupportAccess } from './core/middleware/support-access.middleware.js';
 import { soporteRouter } from './modules/soporte/routes/soporte.routes.js';
@@ -30,6 +31,7 @@ import { valoracionesRouter } from './modules/valoraciones/valoraciones.routes.j
 import { newsletterRouter } from './modules/newsletter/newsletter.routes.js';
 import { identidadRouter } from './modules/identidad/identidad.routes.js';
 import { whatsappRouter } from './modules/whatsapp/whatsapp.routes.js';
+import { asistenteRouter } from './modules/asistente/routes/asistente.routes.js';
 
 // Legacy Module Routers for backward compatibility
 import { agendaRouter } from './modules/agenda/routes/agenda.routes.js';
@@ -149,7 +151,9 @@ export function createApp() {
 
   // Mount Standard REST Routers (Catalog Specification)
   app.use(settings.API_V1_PREFIX, optionalAuthenticate, restrictSupportAccess);
+  app.post(`${settings.API_V1_PREFIX}/newsletter/suscripciones`, rateLimit(20, 15 * 60_000)); app.post(`${settings.API_V1_PREFIX}/educacion/voz/transcribir`, rateLimit(20, 15 * 60_000)); app.post(`${settings.API_V1_PREFIX}/auth/resend-activation`, rateLimit(20, 15 * 60_000));
   app.use(`${settings.API_V1_PREFIX}/soporte`, soporteRouter);
+  app.use(`${settings.API_V1_PREFIX}/asistente`, asistenteRouter);
   app.use(`${settings.API_V1_PREFIX}/auth`, authRouter);
   app.use(`${settings.API_V1_PREFIX}/admin`, adminRouter);
   app.use(`${settings.API_V1_PREFIX}/terapeutas`, terapeutaRouter);

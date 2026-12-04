@@ -88,7 +88,7 @@ it('sin hijos -> paso 1 actual, pasos 2 y 3 bloqueados con aviso explicativo', a
   });
 });
 
-it('con hijo sin consentimiento -> paso 2 actual con el nombre del niño', async () => {
+it('con hijo sin cita ni permiso -> se puede agendar sin autorizar la voz (paso opcional)', async () => {
   vi.spyOn(patientsService, 'list').mockResolvedValue({ items: [mockChild], total: 1 });
   vi.spyOn(clinicaService, 'getConsent').mockResolvedValue({
     id_paciente: 42,
@@ -101,72 +101,78 @@ it('con hijo sin consentimiento -> paso 2 actual con el nombre del niño', async
 
   renderComponent();
 
-  // Encabezado y progreso
   expect(await screen.findByRole('heading', { name: 'Tus primeros pasos en ASHA' })).toBeInTheDocument();
-  expect(screen.getByText('1 de 3 completados')).toBeInTheDocument();
-
-  // Paso 1 completado
-  const stepItems = screen.getAllByRole('listitem');
-  expect(within(stepItems[0]).getByText('Listo')).toBeInTheDocument();
-
-  // Paso 2 actual con el nombre del niño
+  expect(await screen.findByText('1 de 3 completados')).toBeInTheDocument();
   const step2 = screen.getByRole('listitem', { current: 'step' });
-  expect(
-    within(step2).getByRole('heading', { name: 'Autoriza las muestras de voz de Mateo' }),
-  ).toBeInTheDocument();
-  expect(within(step2).getByRole('button', { name: 'Autorizar muestras' })).toBeInTheDocument();
-  expect(
-    within(step2).getByText(/es para que el terapeuta pueda pedir muestras breves de voz durante la sesión; se puede revocar/i),
-  ).toBeInTheDocument();
+  expect(within(step2).getByRole('heading', { name: 'Agenda la primera cita de Mateo' })).toBeInTheDocument();
+  expect(await within(step2).findByRole('button', { name: 'Agendar cita' })).toBeEnabled();
 
-  // Paso 3 bloqueado con motivo referenciando a Mateo
-  const step3Button = within(stepItems[2]).getByRole('button', { name: 'Primero autoriza la voz de Mateo' });
-  expect(step3Button).toBeDisabled();
+  const stepItems = screen.getAllByRole('listitem');
+  expect(within(stepItems[2]).getByText('Opcional')).toBeInTheDocument();
+  expect(within(stepItems[2]).getByText(/No es necesario para agendar/)).toBeInTheDocument();
+  expect(await within(stepItems[2]).findByRole('button', { name: /Decidir sobre la voz/ })).toBeInTheDocument();
 });
 
-it('con hijo y sin consentimiento no se pide /citas', async () => {
-  const consentSpy = vi.spyOn(clinicaService, 'getConsent').mockResolvedValue({
+it('la cita existente se reconoce aunque se haya rechazado la voz', async () => {
+  vi.spyOn(patientsService, 'list').mockResolvedValue({ items: [mockChild], total: 1 });
+  vi.spyOn(clinicaService, 'getConsent').mockResolvedValue({
     id_paciente: 42,
     consentido: false,
-    estado: 'NO_SOLICITADO',
+    estado: 'REVOCADO',
     tipo_consentimiento: 'EVALUACION_FONOLOGICA_IA',
     fecha_concesion: null,
   });
-  const appointmentsSpy = vi.spyOn(appointmentsService, 'list');
-  vi.spyOn(patientsService, 'list').mockResolvedValue({ items: [mockChild], total: 1 });
+  vi.spyOn(appointmentsService, 'list').mockResolvedValue({
+    items: [{
+      id_reserva: 10, id_paciente: 42, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'INTRODUCTORIA',
+      paciente_nombre: 'Mateo García', terapeuta_nombre: 'Lic. Especialista', id_sesion: null,
+      estado_reserva: 'CONFIRMADA', fecha_creacion: '2026-01-16T12:00:00Z', fecha_hora_inicio: '2026-01-20T10:00:00Z',
+      fecha_hora_fin: '2026-01-20T10:45:00Z', modalidad: 'VIRTUAL', localizacion: 'La reunión será mediante Google Meet.',
+    } as Appointment],
+    total: 1,
+  });
 
   renderComponent();
 
-  // Paso 2 actual visible
-  expect(await screen.findByRole('heading', { name: 'Autoriza las muestras de voz de Mateo' })).toBeInTheDocument();
-
-  // Se consultó consentimiento para Mateo, pero appointmentsService.list no debe haberse llamado
-  expect(consentSpy).toHaveBeenCalledWith(42, expect.anything());
-  expect(appointmentsSpy).not.toHaveBeenCalled();
+  expect(await screen.findByRole('heading', { name: 'Su primera cita está agendada' })).toBeInTheDocument();
 });
 
-it('con hijo con consentimiento pero sin cita -> paso 3 actual con el nombre del niño', async () => {
+it('una cita ya atendida no vuelve a decir que te esperamos', async () => {
   vi.spyOn(patientsService, 'list').mockResolvedValue({ items: [mockChild], total: 1 });
   vi.spyOn(clinicaService, 'getConsent').mockResolvedValue({
     id_paciente: 42,
     consentido: true,
     estado: 'CONCEDIDO',
     tipo_consentimiento: 'EVALUACION_FONOLOGICA_IA',
-    fecha_concesion: '2026-01-15T10:00:00Z',
+    fecha_concesion: null,
   });
+  vi.spyOn(appointmentsService, 'list').mockResolvedValue({
+    items: [{
+      id_reserva: 10, id_paciente: 42, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'INTRODUCTORIA',
+      paciente_nombre: 'Mateo García', terapeuta_nombre: 'Lic. Especialista', id_sesion: null,
+      estado_reserva: 'COMPLETADA', fecha_creacion: '2026-01-16T12:00:00Z', fecha_hora_inicio: '2026-01-20T10:00:00Z',
+      fecha_hora_fin: '2026-01-20T10:45:00Z', modalidad: 'VIRTUAL', localizacion: 'La reunión será mediante Google Meet.',
+    } as Appointment],
+    total: 1,
+  });
+
+  renderComponent();
+
+  expect(await screen.findByRole('heading', { name: 'Mateo ya tuvo su primera cita' })).toBeInTheDocument();
+  expect(screen.queryByText(/Te esperamos/)).not.toBeInTheDocument();
+});
+
+it('si falla la consulta del permiso muestra «No pudimos consultar el permiso» con Reintentar', async () => {
+  vi.spyOn(patientsService, 'list').mockResolvedValue({ items: [mockChild], total: 1 });
+  vi.spyOn(clinicaService, 'getConsent').mockRejectedValue(new Error('fallo'));
   vi.spyOn(appointmentsService, 'list').mockResolvedValue({ items: [], total: 0 });
 
   renderComponent();
 
-  // Progreso: 2 de 3
-  expect(await screen.findByText('2 de 3 completados')).toBeInTheDocument();
-
-  // Paso 3 actual
-  const step3 = screen.getByRole('listitem', { current: 'step' });
-  expect(
-    within(step3).getByRole('heading', { name: 'Reserva la sesión introductoria de Mateo' }),
-  ).toBeInTheDocument();
-  expect(within(step3).getByRole('button', { name: 'Reservar cita' })).toBeInTheDocument();
+  const alert = await screen.findByText('No pudimos consultar el permiso.');
+  expect(alert).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Reintentar' }).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Sin autorización/i)).not.toBeInTheDocument();
 });
 
 it('todo completo -> mensaje final y descarte en localStorage por id de hijo', async () => {
@@ -176,49 +182,26 @@ it('todo completo -> mensaje final y descarte en localStorage por id de hijo', a
     consentido: true,
     estado: 'CONCEDIDO',
     tipo_consentimiento: 'EVALUACION_FONOLOGICA_IA',
-    fecha_concesion: '2026-01-15T10:00:00Z',
+    fecha_concesion: null,
   });
   vi.spyOn(appointmentsService, 'list').mockResolvedValue({
-    items: [
-      {
-        id_reserva: 10,
-        id_paciente: 42,
-        id_terapeuta: 2,
-        id_tratamiento: null,
-        tipo_cita: 'INTRODUCTORIA',
-        paciente_nombre: 'Mateo García',
-        terapeuta_nombre: 'Lic. Especialista',
-        id_sesion: null,
-        estado_reserva: 'CONFIRMADA',
-        fecha_creacion: '2026-01-16T12:00:00Z',
-        fecha_hora_inicio: '2026-01-20T10:00:00Z',
-        fecha_hora_fin: '2026-01-20T10:45:00Z',
-        modalidad: 'VIRTUAL',
-        localizacion: 'La reunión será mediante Google Meet.',
-      } as Appointment,
-    ],
+    items: [{
+      id_reserva: 10, id_paciente: 42, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'INTRODUCTORIA',
+      paciente_nombre: 'Mateo García', terapeuta_nombre: 'Lic. Especialista', id_sesion: null,
+      estado_reserva: 'CONFIRMADA', fecha_creacion: '2026-01-16T12:00:00Z', fecha_hora_inicio: '2026-01-20T10:00:00Z',
+      fecha_hora_fin: '2026-01-20T10:45:00Z', modalidad: 'VIRTUAL', localizacion: 'La reunión será mediante Google Meet.',
+    } as Appointment],
     total: 1,
   });
 
   renderComponent();
 
-  // Mensaje final
-  expect(
-    await screen.findByRole('heading', { name: '¡Todo listo! Te esperamos en la sesión introductoria' }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText('Ya completaste los pasos iniciales para comenzar tu acompañamiento en ASHA.'),
-  ).toBeInTheDocument();
-
-  // Botón de cierre que persiste en localStorage
-  const dismissBtn = screen.getByRole('button', { name: 'Cerrar aviso de primeros pasos' });
-  fireEvent.click(dismissBtn);
+  expect(await screen.findByRole('heading', { name: 'Su primera cita está agendada' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso de primeros pasos' }));
 
   await waitFor(() => {
     expect(localStorage.getItem('ashakids:onboarding-dismissed:42')).toBe('true');
-    expect(
-      screen.queryByRole('heading', { name: '¡Todo listo! Te esperamos en la sesión introductoria' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Su primera cita está agendada' })).not.toBeInTheDocument();
   });
 });
 

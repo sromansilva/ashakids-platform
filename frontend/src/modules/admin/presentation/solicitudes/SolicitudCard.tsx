@@ -16,21 +16,24 @@ export function SolicitudCard({ solicitud: s, selected, onSelect }: SolicitudCar
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className="flex items-center gap-3 rounded-2xl border-2 bg-white p-4 text-left shadow-sm transition-all hover:border-[#6B46FE]"
-      style={{ borderColor: selected ? "#6B46FE" : "#E8E5F4" }}
+      className={`flex min-h-14 items-center gap-3 rounded-3xl border-2 px-4 py-3 text-left transition-all cursor-pointer ${
+        selected
+          ? "border-violet-600 bg-violet-50 [--card-edge:var(--color-violet-200)] shadow-[0_var(--press)_0_var(--color-violet-200)]"
+          : "asha-card asha-card-interactive hover:border-violet-400"
+      }`}
     >
-      <Av initials={iniciales(s)} color="#6B46FE" size="md" />
+      <Av initials={iniciales(s)} color="var(--color-violet-600)" size="md" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-extrabold text-[#1C1135]">
+        <p className="truncate text-sm font-extrabold text-ink">
           {s.nombres} {s.apellidos}
         </p>
-        <p className="truncate text-xs font-medium text-[#615274]">{s.email}</p>
-        <p className="text-xs font-medium text-[#9E95B7]">
+        <p className="truncate text-xs font-medium text-ink-2">{s.email}</p>
+        <p className="text-xs font-medium text-ink-3">
           {fecha(s.creado_en)}
           {s.estado === "PROCESANDO" ? " · Procesando" : ""}
         </p>
       </div>
-      <ChevronRight size={14} className="shrink-0 text-[#9E95B7]" />
+      <ChevronRight size={14} className="shrink-0 text-ink-4" />
     </button>
   );
 }

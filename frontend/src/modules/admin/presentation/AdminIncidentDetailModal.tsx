@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   X,
   Clock,
@@ -15,7 +15,9 @@ import {
   type IncidenciaAdmin,
   type TerapeutaOption,
 } from '@/modules/comunicacion/infrastructure/incidenciasService';
-import { IncidentThread } from '@/shared/presentation/components/common/IncidentThread';
+import { IncidentThread, formatIncidentDate } from '@/shared/presentation/components/common/IncidentThread';
+import { Bdg } from '@/shared/presentation/components/common/Bdg';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 
 interface AdminIncidentDetailModalProps {
   item: IncidenciaAdmin | null;
@@ -45,14 +47,25 @@ export function AdminIncidentDetailModal({
   const [targetTerapeutaId, setTargetTerapeutaId] = useState<number | null>(null);
   const [terapeutas, setTerapeutaList] = useState<TerapeutaOption[]>([]);
   const [loadingTerapeutas, setLoadingTerapeutas] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (item) {
       setShowRedirect(false);
       setTargetArea(item.area_destino || 'ADMINISTRACION');
       setTargetTerapeutaId(item.id_terapeuta || null);
+      closeBtnRef.current?.focus();
     }
   }, [item]);
+
+  useEffect(() => {
+    if (!item) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [item, onClose]);
 
   useEffect(() => {
     if (showRedirect && targetArea === 'TERAPEUTA' && terapeutas.length === 0) {
@@ -90,7 +103,7 @@ export function AdminIncidentDetailModal({
   };
 
   const getAreaLabel = () => {
-    if (item.area_destino === 'SOPORTE_TECNICO') return 'Soporte Técnico';
+    if (item.area_destino === 'SOPORTE_TECNICO') return 'Soporte técnico';
     if (item.area_destino === 'TERAPEUTA') {
       return item.terapeuta_nombre ? `Terapeuta: ${item.terapeuta_nombre}` : 'Terapeuta';
     }
@@ -98,28 +111,36 @@ export function AdminIncidentDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className="bg-white rounded-3xl border border-[#E8E5F4] w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
-        style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-incident-modal-title"
+        className="asha-card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
       >
         {/* Header Modal */}
-        <div className="px-6 py-4 border-b border-[#E8E5F4] flex items-center justify-between bg-[#FAF9FD]">
-          <div>
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-black text-[#6B46FE]">
+              <span className="font-mono text-xs font-black text-violet-600">
                 {item.codigo || item.ticket || `INC-${item.id_incidencia}`}
               </span>
-              <span className="text-xs text-[#8C82A8] font-bold">·</span>
-              <span className="text-xs font-black text-[#615274]">{item.tipo}</span>
+              <span className="text-xs text-ink-3 font-bold">·</span>
+              <span className="text-xs font-black text-ink-2">{item.tipo}</span>
             </div>
-            <h3 className="text-lg font-extrabold text-[#1C1135] mt-0.5">{item.titulo || item.tipo}</h3>
+            <h3 id="admin-incident-modal-title" className="font-display text-lg font-semibold text-ink mt-0.5">{item.titulo || item.tipo}</h3>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label="Cerrar modal"
-            className="w-8 h-8 rounded-full bg-white border border-[#E8E5F4] text-[#615274] hover:text-[#1C1135] hover:bg-[#F3E8FF] flex items-center justify-center transition-all cursor-pointer"
+            aria-label="Cerrar"
+            className="w-11 h-11 rounded-full bg-surface border-2 border-line text-ink-2 hover:text-ink hover:bg-violet-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X size={16} />
           </button>
@@ -130,83 +151,79 @@ export function AdminIncidentDetailModal({
           {/* Status, Priority & Metadata Pills */}
           <div className="flex flex-wrap items-center gap-2.5">
             {item.estado === 'RECIBIDA' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#FEE2E2] text-[#DC2626]">
-                <AlertCircle size={13} /> RECIBIDA
-              </span>
+              <Bdg color="red">
+                <AlertCircle size={13} /> Recibida
+              </Bdg>
             )}
             {item.estado === 'EN ATENCIÓN' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#FEF3C7] text-[#D97706]">
-                <Clock size={13} /> EN ATENCIÓN
-              </span>
+              <Bdg color="orange">
+                <Clock size={13} /> En atención
+              </Bdg>
             )}
             {item.estado === 'RESUELTA' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#D1FAE5] text-[#059669]">
-                <CheckCircle2 size={13} /> RESUELTA
-              </span>
+              <Bdg color="green">
+                <CheckCircle2 size={13} /> Resuelta
+              </Bdg>
             )}
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-[#EDE9FE] text-[#6B46FE]">
+            <Bdg color="violet">
               Área: {getAreaLabel()}
-            </span>
+            </Bdg>
 
-            <span className="text-xs font-bold text-[#8C82A8] ml-auto">
-              Registrado el{' '}
-              {new Date(item.fecha_creacion).toLocaleString('es-PE', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+            <span className="text-xs font-bold text-ink-3 ml-auto">
+              Registrado el {formatIncidentDate(item.fecha_creacion)}
             </span>
           </div>
 
           {/* Información del solicitante y área */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-2xl border border-[#E8E5F4] bg-[#FAF9FE] flex items-start gap-3">
-              <div className="w-8 h-8 rounded-xl bg-violet-100 text-[#6B46FE] flex items-center justify-center shrink-0">
+            <div className="p-3.5 rounded-2xl border border-line bg-surface-2 flex items-start gap-3">
+              <div className="w-8 h-8 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
                 <User size={16} />
               </div>
-              <div>
-                <span className="block text-[11px] font-bold text-[#8C82A8] uppercase">Reportado por</span>
-                <p className="font-extrabold text-[#1C1135] text-sm">{item.usuario || item.solicitante || 'Usuario'}</p>
-                <p className="text-[#615274] font-medium">{item.rol === 'PADRE' ? 'Padre de familia' : 'Terapeuta'}</p>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-ink-3">Reportado por</span>
+                <p className="font-extrabold text-ink text-sm">{item.usuario || item.solicitante || 'Usuario'}</p>
+                <p className="text-ink-2 font-medium">{item.rol === 'PADRE' ? 'Familia' : item.rol === 'SOPORTE_TECNICO' ? 'Soporte técnico' : 'Terapeuta'}</p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl border border-[#E8E5F4] bg-[#FAF9FE] flex items-start gap-3">
-              <div className="w-8 h-8 rounded-xl bg-violet-100 text-[#6B46FE] flex items-center justify-center shrink-0">
+            <div className="p-3.5 rounded-2xl border border-line bg-surface-2 flex items-start gap-3">
+              <div className="w-8 h-8 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center shrink-0">
                 <FileText size={16} />
               </div>
-              <div>
-                <span className="block text-[11px] font-bold text-[#8C82A8] uppercase">Destino actual</span>
-                <p className="font-extrabold text-[#1C1135] text-sm">{getAreaLabel()}</p>
-                <p className="text-[#615274] font-medium">Clave: {item.area_destino || 'ADMINISTRACION'}</p>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-ink-3">Destino actual</span>
+                <p className="font-extrabold text-ink text-sm">{getAreaLabel()}</p>
+                <p className="text-ink-2 font-medium">Asignación vigente</p>
               </div>
             </div>
           </div>
 
           {/* Solicitud / Descripción */}
-          <div className="bg-[#FAF9FE] rounded-2xl p-4 border border-[#E8E5F4]">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#615274] mb-1.5">
+          <div className="bg-surface-2 rounded-2xl p-4 border border-line">
+            <h4 className="text-xs font-bold text-ink-3 mb-1.5">
               Descripción del reporte:
             </h4>
-            <p className="text-sm text-[#1C1135] leading-relaxed whitespace-pre-wrap font-medium">
+            <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap font-medium">
               {item.descripcion || 'Sin descripción detallada.'}
             </p>
           </div>
 
           {/* Panel de Redirección (si se activa) */}
           {showRedirect && (
-            <div className="p-4 rounded-2xl border-2 border-[#6B46FE]/30 bg-[#F5F3FF] space-y-3 animate-in fade-in duration-150">
+            <div className="p-4 rounded-2xl border-2 border-violet-300 bg-violet-50 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ArrowRightLeft size={16} className="text-[#6B46FE]" />
-                  <h4 className="text-xs font-black text-[#1C1135] uppercase tracking-wider">
+                  <ArrowRightLeft size={16} className="text-violet-600" />
+                  <h4 className="text-xs font-extrabold text-ink">
                     Redirigir reporte a otra área
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowRedirect(false)}
-                  className="text-xs font-bold text-[#615274] hover:text-[#1C1135]"
+                  className="min-h-11 px-3 text-xs font-bold text-ink-2 hover:text-ink cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -214,13 +231,13 @@ export function AdminIncidentDetailModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#615274] mb-1">Área de destino</label>
+                  <label className="block text-xs font-bold text-ink-2 mb-1">Área de destino</label>
                   <select
                     value={targetArea}
                     onChange={(e) =>
                       setTargetArea(e.target.value as 'ADMINISTRACION' | 'SOPORTE_TECNICO' | 'TERAPEUTA')
                     }
-                    className="w-full bg-white border border-[#E8E5F4] rounded-xl px-3 py-2 text-xs font-bold text-[#1C1135] outline-none"
+                    className="w-full min-h-11 bg-surface border-2 border-line rounded-2xl px-3 py-2 text-xs font-bold text-ink outline-none focus:border-violet-500"
                   >
                     <option value="ADMINISTRACION">Administración</option>
                     <option value="SOPORTE_TECNICO">Soporte Técnico</option>
@@ -230,12 +247,12 @@ export function AdminIncidentDetailModal({
 
                 {targetArea === 'TERAPEUTA' && (
                   <div>
-                    <label className="block text-xs font-bold text-[#615274] mb-1">Seleccionar Terapeuta</label>
+                    <label className="block text-xs font-bold text-ink-2 mb-1">Seleccionar Terapeuta</label>
                     <select
                       value={targetTerapeutaId || ''}
                       onChange={(e) => setTargetTerapeutaId(e.target.value ? Number(e.target.value) : null)}
                       disabled={loadingTerapeutas}
-                      className="w-full bg-white border border-[#E8E5F4] rounded-xl px-3 py-2 text-xs font-bold text-[#1C1135] outline-none"
+                      className="w-full min-h-11 bg-surface border-2 border-line rounded-2xl px-3 py-2 text-xs font-bold text-ink outline-none focus:border-violet-500"
                     >
                       {loadingTerapeutas ? (
                         <option value="">Cargando terapeutas…</option>
@@ -254,14 +271,15 @@ export function AdminIncidentDetailModal({
               </div>
 
               <div className="flex justify-end pt-1">
-                <button
+                <Btn
                   type="button"
+                  size="md"
+                  variant="primary"
                   disabled={isSavingThis}
                   onClick={handleConfirmRedirect}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-[#6B46FE] hover:bg-[#5833EA] text-white transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   <Check size={14} /> Confirmar redirección
-                </button>
+                </Btn>
               </div>
             </div>
           )}
@@ -271,66 +289,70 @@ export function AdminIncidentDetailModal({
 
           {/* Mensaje de error de acción si existiese */}
           {actionError && (
-            <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">
+            <div role="alert" className="p-3 rounded-2xl bg-danger-soft border border-danger/30 text-xs font-bold text-danger-ink">
               {actionError}
             </div>
           )}
         </div>
 
         {/* Footer Modal con Botones de Acción */}
-        <div className="px-6 py-4 border-t border-[#E8E5F4] bg-[#FAF9FD] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-6 py-4 border-t border-line bg-surface-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {/* Botón Redirigir siempre visible para reasignación */}
-            <button
+            <Btn
               type="button"
+              size="md"
+              variant="outline"
               disabled={isSavingThis}
               onClick={() => setShowRedirect((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border border-[#E8E5F4] bg-white text-[#615274] hover:text-[#6B46FE] hover:bg-violet-50 transition cursor-pointer"
             >
               <ArrowRightLeft size={14} /> Redirigir
-            </button>
+            </Btn>
 
             {/* Poner en atención */}
             {item.estado === 'RECIBIDA' && (
-              <button
+              <Btn
                 type="button"
+                size="md"
+                variant="cta"
                 disabled={isSavingThis}
                 onClick={() => onUpdateEstado(item.id_incidencia, 'EN ATENCIÓN')}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#FFF4E5] text-[#D97706] hover:bg-amber-200 transition cursor-pointer"
               >
                 {isSavingThis ? 'Guardando…' : 'Poner en atención'}
-              </button>
+              </Btn>
             )}
 
             {/* Marcar como resuelta */}
             {item.estado !== 'RESUELTA' && (
-              <button
+              <Btn
                 type="button"
+                size="md"
+                variant="primary"
                 disabled={isSavingThis}
                 onClick={() => onUpdateEstado(item.id_incidencia, 'RESUELTA')}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#6B46FE] text-white hover:bg-[#5833EA] transition cursor-pointer shadow-xs"
               >
                 {isSavingThis ? 'Guardando…' : 'Marcar como resuelta'}
-              </button>
+              </Btn>
             )}
 
             {/* Revocar estado (para resueltas con límite de 2 días) */}
             {item.estado === 'RESUELTA' && (
               <>
                 {puedeRevocar ? (
-                  <button
+                  <Btn
                     type="button"
+                    size="md"
+                    variant="outline"
                     disabled={isSavingThis}
                     onClick={() => onRevocar(item.id_incidencia)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
                   >
                     <RotateCcw size={14} />
                     {isSavingThis ? 'Revocando…' : 'Revocar estado'}
-                  </button>
+                  </Btn>
                 ) : (
                   <span
                     title={`Resuelta hace ${diasTranscurridos} días. El límite máximo para revocar es de 2 días.`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-400 bg-gray-100 border border-gray-200 cursor-not-allowed select-none"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold text-ink-3 bg-surface-2 border border-line cursor-not-allowed select-none"
                   >
                     <RotateCcw size={13} /> Revocación expirada (&gt;2 días)
                   </span>
@@ -339,13 +361,14 @@ export function AdminIncidentDetailModal({
             )}
           </div>
 
-          <button
+          <Btn
             type="button"
+            size="md"
+            variant="secondary"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl font-bold text-xs bg-[#E8E5F4] text-[#1C1135] hover:bg-[#DDD8EE] transition cursor-pointer"
           >
             Cerrar
-          </button>
+          </Btn>
         </div>
       </div>
     </div>

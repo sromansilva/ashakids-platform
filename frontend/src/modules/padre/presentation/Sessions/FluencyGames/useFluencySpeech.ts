@@ -5,6 +5,7 @@ import { fluencyVoiceFiles } from './fluencyVoiceIndex';
 
 const beatVoiceFiles = { ...fluencyVoiceFiles };
 for (const [phrase, word] of [
+  ['escucha las palabras y juega con sus trocitos.', 'escucha las palabras y juega con sus trocitos.'],
   ['mariposa: ma, ri, po, sa. son 4 trocitos.', 'mariposa'],
   ['manzana: man, za, na. son 3 trocitos.', 'manzana'],
   ['conejo: co, ne, jo. son 3 trocitos.', 'conejo'],

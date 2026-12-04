@@ -48,7 +48,8 @@ describe('MLServiceUnavailableBanner Component', () => {
         onDismiss={onDismiss}
       />
     );
-    const retryBtn = screen.getByRole('button', { name: /reintentar conexión/i });
+    expect(screen.getByText('Esta acción activará el micrófono.')).toBeInTheDocument();
+    const retryBtn = screen.getByRole('button', { name: /grabar otra muestra/i });
     fireEvent.click(retryBtn);
     expect(onRetry).toHaveBeenCalledTimes(1);
 

@@ -10,6 +10,8 @@ import os
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 import base64
+import io
+import soundfile as sf
 from typing import Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -175,6 +177,41 @@ async def predict_phonetics_file(
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Error procesando archivo de audio: {str(exc)}")
+    finally:
+        clear_audio_buffer(audio_bytes)
+        await file.close()
+
+
+@app.post("/transcribe/file")
+async def transcribe_game_file(file: UploadFile = File(...)):
+    """Transcribe una muestra del juego; no realiza una evaluación clínica."""
+    audio_bytes = None
+    try:
+        if file.content_type not in {"audio/wav", "audio/x-wav", "audio/wave", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/flac"}:
+            raise HTTPException(status_code=415, detail="Envía una grabación de audio compatible.")
+        audio_bytes = await _read_bounded_audio_upload(file)
+        probe = io.BytesIO(audio_bytes)
+        try:
+            info = sf.info(probe)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="No se pudo leer la grabación.") from exc
+        finally:
+            view = probe.getbuffer()
+            view[:] = b"\x00" * len(view)
+            view.release()
+            probe.close()
+        if not 0 < info.duration <= 10.1:
+            raise HTTPException(status_code=422, detail="La grabación debe durar como máximo 10 segundos.")
+        result = engine.inferir_audio(audio_bytes)
+        if not result.get("transcripcion", "").strip():
+            raise HTTPException(status_code=422, detail="No se reconocieron palabras en la grabación.")
+        return result
+    except AudioPayloadTooLarge as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     finally:
         clear_audio_buffer(audio_bytes)
         await file.close()
