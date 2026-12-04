@@ -24,7 +24,7 @@ it('autosaves partial clinical notes after 20 seconds of inactivity without savi
   vi.useFakeTimers();
   try {
     fireEvent.change(observations, { target: { value: 'Nota clínica inicial.' } });
-    expect(screen.getByRole('status')).toHaveTextContent('Se guardarán automáticamente tras 20 segundos sin edición.');
+    expect(screen.getByText(/Se guardarán automáticamente tras 20 segundos sin edición\./)).toHaveAttribute('role', 'status');
 
     // Después de 10 segundos no debe haberse guardado todavía
     await act(async () => {
@@ -115,5 +115,40 @@ it('preserves historical free text and its help level until the professional sel
   fireEvent.click(screen.getByRole('radio',{name:'Ayuda moderada'}));
   expect(screen.getByRole('radio',{name:'Ayuda moderada'})).toBeChecked();
   expect(screen.queryByText(/Nivel guardado:/)).not.toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent('Cambios sin guardar.');
+  expect(screen.getByText(/Cambios sin guardar\./)).toHaveAttribute('role', 'status');
+});
+
+it('filters sessions by patient name ignoring case and accents and clears filters from StateView', async () => {
+  const sessions = [
+    {
+      id_sesion: 9, id_reserva: 45, estado_sesion: 'FINALIZADA', asistencia: 'ASISTIO', reporte_disponible: true,
+      cita: { id_reserva: 45, paciente_nombre: 'Sofía Pérez', terapeuta_nombre: 'Profesional Ejemplo', fecha_hora_inicio: '2026-10-11T15:00:00Z' },
+    },
+    {
+      id_sesion: 10, id_reserva: 46, estado_sesion: 'EN_CURSO', asistencia: 'ASISTIO', reporte_disponible: false,
+      cita: { id_reserva: 46, paciente_nombre: 'Mateo Gómez', terapeuta_nombre: 'Profesional Ejemplo', fecha_hora_inicio: '2026-10-12T15:00:00Z' },
+    },
+  ];
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    const path = new URL(String(input)).pathname;
+    const data = path.endsWith('/sesiones') ? sessions : path.endsWith('/reporte') ? { ...legacy, id_sesion: 9, id_reporte_sesion: 1, fecha_creacion: '2026-10-11' } : [];
+    return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(Array.isArray(data) ? data.length : 1) } });
+  });
+
+  renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+  const searchInput = await screen.findByLabelText('Buscar por paciente');
+  expect(screen.getByText(/Reporte #9 — Sofía Pérez/)).toBeInTheDocument();
+  expect(screen.getByText(/Sesión #10 — Mateo Gómez/)).toBeInTheDocument();
+
+  fireEvent.change(searchInput, { target: { value: 'sofia' } });
+  expect(screen.getByText(/Reporte #9 — Sofía Pérez/)).toBeInTheDocument();
+  expect(screen.queryByText(/Sesión #10 — Mateo Gómez/)).not.toBeInTheDocument();
+
+  fireEvent.change(searchInput, { target: { value: 'inexistente' } });
+  expect(screen.getByText('No hay resultados con estos filtros')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+
+  expect(searchInput).toHaveValue('');
+  expect(screen.getByText(/Reporte #9 — Sofía Pérez/)).toBeInTheDocument();
+  expect(screen.getByText(/Sesión #10 — Mateo Gómez/)).toBeInTheDocument();
 });

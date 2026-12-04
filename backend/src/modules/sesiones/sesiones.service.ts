@@ -11,6 +11,7 @@ import { registrarVariablesModeloTratamiento } from '../clinica/services/tratami
 import { isGoogleMeetUrl as isMeetingUrl } from '../../core/security/google-meet-url.js';
 import { emitNotificationEvent, type CriticalNotificationType } from '../notificaciones/notification-events.js';
 import { analyzeWavSignal, VOICE_SIGNAL_MESSAGE } from './voice-signal.js';
+import { stripFamilyHiddenPlanSections } from '../clinica/domain/planNarrative.js';
 
 /** Minutos antes de la hora programada desde los que el terapeuta puede iniciar la sesión. */
 export const SESSION_EARLY_START_MINUTES = 5;
@@ -877,7 +878,7 @@ export class SesionesService {
           id_terapeuta: r.id_terapeuta,
           id_prediccion: r.id_prediccion == null ? null : Number(r.id_prediccion),
           nombre_tratamiento: r.nombre_tratamiento,
-          descripcion: r.descripcion,
+          descripcion: user?.rol === 'PADRE' ? stripFamilyHiddenPlanSections(r.descripcion) : r.descripcion,
           area: r.area ?? null,
           mundos_asignados: r.mundos_asignados ?? [],
           frecuencia_semanal: r.frecuencia_semanal == null ? null : Number(r.frecuencia_semanal),

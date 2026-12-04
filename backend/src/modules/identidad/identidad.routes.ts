@@ -23,7 +23,7 @@ identidadRouter.get('/dni/:numero', async (req: Request, res: Response) => {
   const result = await DecolectaService.consultarDni(numero);
 
   if (!result.success) {
-    res.status(422).json(result);
+    res.status(result.code === 'NOT_CONFIGURED' ? 503 : 422).json(result);
     return;
   }
 
@@ -48,7 +48,7 @@ identidadRouter.get('/ruc/:numero', async (req: Request, res: Response) => {
   const result = await DecolectaService.consultarRuc(numero);
 
   if (!result.success) {
-    res.status(422).json(result);
+    res.status(result.code === 'NOT_CONFIGURED' ? 503 : 422).json(result);
     return;
   }
 

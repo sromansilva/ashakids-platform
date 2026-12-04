@@ -107,8 +107,11 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
       const device = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       if (!current()) { device.getTracks().forEach(track => track.stop()); return; }
       stream.current = device;
+      let heardSound = false;
+      let canMeasureSound = false;
+      let meterContext: AudioContext | null = null;
       try {
-        const context = new AudioContext();
+        const context = new AudioContext(); meterContext = context;
         const analyser = context.createAnalyser(); analyser.fftSize = 128;
         context.createMediaStreamSource(device).connect(analyser);
         const samples = new Uint8Array(analyser.frequencyBinCount);
@@ -118,14 +121,16 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
           if (!meter.current) return;
           analyser.getByteFrequencyData(samples);
           setLevels(Array.from({length:24},(_,i)=>samples[i]/255));
+          analyser.getByteTimeDomainData(waveform);
+          canMeasureSound = true;
+          if (waveform.some(value => Math.abs(value - 128) > 4)) heardSound = true;
           if (options?.autoStopAfterSpeech && recorder.current?.state === 'recording') {
-            analyser.getByteTimeDomainData(waveform);
             if (pauseDetected(waveform, performance.now())) { recorder.current.stop(); return; }
           }
           meter.current.frame=requestAnimationFrame(updateMeter);
         };
         meter.current={context,frame:requestAnimationFrame(updateMeter)};
-      } catch { /* Recording remains available without a visual analyser. */ }
+      } catch { if (meterContext) void meterContext.close().catch(() => {}); }
       const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
         .find(type => MediaRecorder.isTypeSupported(type));
       // Do not record a format which the existing backend cannot decode/validate.
@@ -177,7 +182,12 @@ export function useWordRecorder(target: string, stopSpeech: () => void, patientI
       update('recording');
       const started=performance.now();
       clock.current=setInterval(()=>setElapsed(Math.min(10,Math.floor((performance.now()-started)/1000))),200);
-      timer.current = setTimeout(() => { if (current() && deviceRecorder.state === 'recording') deviceRecorder.stop(); }, 10000);
+      timer.current = setTimeout(() => {
+        if (!current() || deviceRecorder.state !== 'recording') return;
+        if (canMeasureSound && !heardSound) {
+          release(); update('error'); setMessage(`No escuchamos ningún sonido. ${fallback}`);
+        } else deviceRecorder.stop();
+      }, 10000);
     } catch (error) {
       if (!current()) return;
       release(); update('error');

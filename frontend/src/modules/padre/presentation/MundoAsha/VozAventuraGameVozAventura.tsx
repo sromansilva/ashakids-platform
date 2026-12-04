@@ -43,7 +43,7 @@ return (<div className="flex flex-col h-full gap-2">
                   {inputMode==="touch"?(isSpeaking?"👆 Presionando":"👆 Suelta para bajar"):(isSpeaking?"🎤 Voz detectada":"🤫 Silencio")}
                 </p>
               </div>
-              <button onClick={()=>setP("paused")} className="ml-1 min-w-9 min-h-9 rounded-xl flex items-center justify-center text-xs bg-surface-2 border border-line text-ink-2 hover:bg-violet-50 cursor-pointer">⏸</button>
+              <button onClick={()=>setP("paused")} className="ml-1 min-w-11 min-h-11 rounded-xl flex items-center justify-center text-xs bg-surface-2 border border-line text-ink-2 hover:bg-violet-50 cursor-pointer">⏸</button>
             </div>
             <div className="bg-surface/95 border-2 border-line rounded-2xl px-3 py-2 text-center">
               <p className="text-[11px] text-ink-3 font-semibold">Récord</p>

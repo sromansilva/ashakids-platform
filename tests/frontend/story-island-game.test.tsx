@@ -9,7 +9,7 @@ it('permite ordenar, intercambiar y devolver escenas antes de registrar el acier
  const select=(name:string)=>fireEvent.click(screen.getByRole('button',{name:new RegExp(name)}));
  const place=(n:number)=>fireEvent.click(screen.getByRole('button',{name:`Colocar dibujo en espacio ${n}`}));
  const check=screen.getByRole('button',{name:'Comprobar historia'});expect(check).toBeDisabled();
- select('Crece una flor');place(1);select('Regamos con agua');place(2);select('Plantamos la semilla');place(3);
+ select('Crece una flor');expect(screen.getByRole('button',{name:'Crece una flor'})).toHaveAttribute('aria-pressed','true');place(1);select('Regamos con agua');place(2);select('Plantamos la semilla');place(3);
  fireEvent.click(check);expect(screen.getByText('¡Casi lo tienes! Probemos otro orden.')).toBeInTheDocument();expect(complete).not.toHaveBeenCalled();
  select('Crece una flor');select('Plantamos la semilla');
  const book=screen.getByLabelText('Espacios para ordenar la historia');expect(within(book).getByRole('button',{name:/Plantamos la semilla/})).toBeInTheDocument();

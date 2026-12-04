@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
+import { Modal } from "@/shared/presentation/components/common/Modal";
 import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
 import { PageShell } from "@/shared/presentation/components/common/PageShell";
-import { SplitView } from "@/shared/presentation/components/common/SplitView";
 import { StateView, remoteErrorMessage } from "@/shared/presentation/components/common/StateView";
 import { useRemote } from "@/shared/application/hooks/useRemoteData";
 import { sessionsService } from "@/modules/clinica/infrastructure/clinicalService";
@@ -42,15 +42,6 @@ export function AdminSesiones() {
 
   const sel = sessions.find((s) => s.id === selectedSession);
   const ready = query.isSuccess && !query.error;
-
-  useEffect(() => {
-    if (selectedSession === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedSession(null);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [selectedSession]);
 
   const kpis = [
     { label: "En curso", val: ready ? sessions.filter((s) => s.status === "activa").length : "—", tone: "green" as const, text: "text-ok-ink" },
@@ -116,11 +107,17 @@ export function AdminSesiones() {
             ))}
           </div>
 
-          <SplitView
-            list={listNode}
-            detail={<AdminSesionesDetail session={sel} onClose={() => setSelectedSession(null)} />}
-            detailLabel="Detalle operativo"
-          />
+          {listNode}
+
+          <Modal
+            open={!!sel}
+            onClose={() => setSelectedSession(null)}
+            size="xl"
+            title="Detalle operativo"
+            subtitle={sel ? `${sel.name} · Atención #${sel.id} · ${sel.started}` : undefined}
+          >
+            {sel && <AdminSesionesDetail session={sel} />}
+          </Modal>
         </>
       )}
     </PageShell>

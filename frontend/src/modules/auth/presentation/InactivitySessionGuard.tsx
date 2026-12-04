@@ -7,6 +7,22 @@ import { Btn } from '@/shared/presentation/components/common/Btn';
 
 // Configuración por defecto: 5 minutos de inactividad (al minuto 4 sale el modal de advertencia durante 60s)
 const DEFAULT_TIMEOUT_SEC = 5 * 60;
+// Keep-alive al backend con throttle: máximo 1 petición cada 4 minutos si hubo interacción real
+const KEEP_ALIVE_INTERVAL_MS = 4 * 60 * 1000;
+
+const ACTIVITY_EVENTS: (keyof DocumentEventMap)[] = [
+  'pointerdown',
+  'mousemove',
+  'mousedown',
+  'keydown',
+  'touchstart',
+  'scroll',
+  'click',
+];
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+}
 
 function getTimeoutSettings() {
   let timeoutSec = DEFAULT_TIMEOUT_SEC;
@@ -39,11 +55,14 @@ export const InactivitySessionGuard: React.FC = () => {
 
   // Manejador explícito de "¡Sigo aquí!"
   const handleStayActive = useCallback(() => {
-    lastActivityRef.current = Date.now();
+    const now = Date.now();
+    lastActivityRef.current = now;
     isWarningActiveRef.current = false;
     setShowWarning(false);
-    lastHeartbeatRef.current = Date.now();
-    void authService.getCurrentUser().catch(() => undefined);
+    if (!isDocumentHidden()) {
+      lastHeartbeatRef.current = now;
+      void authService.getCurrentUser().catch(() => undefined);
+    }
     const { warningMs } = getTimeoutSettings();
     setSecondsRemaining(Math.round(warningMs / 1000));
   }, []);
@@ -66,40 +85,34 @@ export const InactivitySessionGuard: React.FC = () => {
     // Cuando el modal de advertencia ya está visible, exigimos que el usuario interactúe
     // con el modal (botón "¡Sigo aquí!") para que un leve movimiento de mouse involuntario
     // no cierre el aviso sin que la persona se haya percatado.
-    if (isWarningActiveRef.current) return;
+    // Tampoco registramos actividad ni enviamos keep-alive si la pestaña está oculta o cerrando sesión.
+    if (isWarningActiveRef.current || isLoggingOutRef.current || isDocumentHidden()) return;
 
     const now = Date.now();
     if (now - lastActivityRef.current > 500) {
       lastActivityRef.current = now;
-      if (now - lastHeartbeatRef.current >= 60_000) {
-        lastHeartbeatRef.current = now;
-        void authService.getCurrentUser().catch(() => undefined);
-      }
+    }
+
+    if (now - lastHeartbeatRef.current >= KEEP_ALIVE_INTERVAL_MS) {
+      lastHeartbeatRef.current = now;
+      void authService.getCurrentUser().catch(() => undefined);
     }
   }, []);
 
-  // Escucha de eventos de interacción global
+  // Escucha de eventos de interacción global en fase capture sobre document
+  // para capturar toques, puntero y teclado de los juegos aunque detengan la propagación
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const eventNames: (keyof WindowEventMap)[] = [
-      'mousemove',
-      'mousedown',
-      'keydown',
-      'touchstart',
-      'scroll',
-      'click',
-    ];
-
     const onUserInteraction = () => recordActivity();
 
-    for (const eventName of eventNames) {
-      window.addEventListener(eventName, onUserInteraction, { passive: true });
+    for (const eventName of ACTIVITY_EVENTS) {
+      document.addEventListener(eventName, onUserInteraction, { capture: true, passive: true });
     }
 
     return () => {
-      for (const eventName of eventNames) {
-        window.removeEventListener(eventName, onUserInteraction);
+      for (const eventName of ACTIVITY_EVENTS) {
+        document.removeEventListener(eventName, onUserInteraction, { capture: true });
       }
     };
   }, [isAuthenticated, recordActivity]);
@@ -113,6 +126,7 @@ export const InactivitySessionGuard: React.FC = () => {
     }
 
     lastActivityRef.current = Date.now();
+    lastHeartbeatRef.current = Date.now();
     isWarningActiveRef.current = false;
     isLoggingOutRef.current = false;
 

@@ -119,7 +119,7 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
                 </div>
                 <div>
                   <p className="text-xs font-bold text-ink-3">Código de usuario</p>
-                  <p className="text-base font-extrabold text-ink uppercase">{codigo}</p>
+                  <p className="text-base font-extrabold text-ink font-mono tracking-normal">{codigo}</p>
                 </div>
               </div>
             </div>

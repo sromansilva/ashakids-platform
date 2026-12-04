@@ -23,3 +23,6 @@
 .story-game-actions button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
 .story-game-actions .story-game-check:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
 @media (prefers-reduced-motion: reduce){.story-game-question button:active:not(:disabled), .story-game-actions button:active:not(:disabled), .story-game-actions .story-game-check:active:not(:disabled){transform:none}}
+
+.story-game button{min-width:44px;min-height:44px}
+@media (prefers-reduced-motion: reduce){.story-game-card.is-selected{transform:none}}

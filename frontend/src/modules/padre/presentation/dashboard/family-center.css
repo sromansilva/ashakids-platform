@@ -218,3 +218,9 @@
   .fc-destination:hover,
   .family-world-card:hover { transform: none; }
 }
+
+/* The immersive world grows inside the shared scrolling viewport. */
+.asha-family.family-center-layout--sound-immersive main > .flex-1.overflow-y-auto.flex.min-h-0 { overflow-y: auto; }
+.asha-family.family-center-layout--sound-immersive .family-content { height: auto; min-height: 100%; overflow: visible; }
+.asha-family.family-center-layout--sound-immersive .family-content > .family-center.family-center--world-open { height: auto; min-height: 100%; overflow: visible; }
+.asha-family.family-center-layout--sound-immersive .mw-world-screen { flex: 1 0 auto; height: auto; }

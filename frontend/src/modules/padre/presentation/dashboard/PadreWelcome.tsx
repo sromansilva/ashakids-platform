@@ -5,7 +5,7 @@ import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelecte
 import { useRemote } from '@/shared/application/hooks/useRemoteData';
 import { learningGames } from '@/modules/mundo_asha/infrastructure/learningGames';
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
-import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
+import { StateView, remoteErrorMessage } from '@/shared/presentation/components/common/StateView';
 import { Btn } from '@/shared/presentation/components/common/Btn';
 import { Crd } from '@/shared/presentation/components/common/Crd';
 import { PageShell } from '@/shared/presentation/components/common/PageShell';
@@ -67,7 +67,15 @@ export function PadreWelcome(_props: {
       </div>
 
       <FamilyLiveSessions />
-      <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />
+      {patients.error ? (
+        <StateView
+          variant="error"
+          message={patients.error instanceof Error && patients.error.message ? patients.error.message : remoteErrorMessage(patients.error, 'No pudimos cargar tu espacio familiar. Intenta de nuevo.')}
+          onRetry={() => void patients.refetch()}
+        />
+      ) : patients.isPending ? (
+        <StateView variant="loading" text="Cargando datos…" />
+      ) : null}
 
       <FamilyOnboarding />
 
@@ -109,8 +117,11 @@ export function PadreWelcome(_props: {
             />
             <div className="w-full flex flex-col items-center">
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">Mi camino</h2>
+              <p className="text-base sm:text-lg text-ink-2 mt-1.5 font-semibold">
+                Mira tus cuentos y logros
+              </p>
               <Btn
-                variant="outline"
+                variant="teal"
                 size="lg"
                 className="mt-5 min-w-[220px]"
                 onClick={() => navigate('/padre?section=journey')}

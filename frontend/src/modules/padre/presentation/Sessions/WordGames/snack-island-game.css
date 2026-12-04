@@ -126,3 +126,7 @@
 .picnic-primary button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
 @media (prefers-reduced-motion: reduce){
 .picnic-controls button:active:not(:disabled), .picnic-save button:active:not(:disabled), .picnic-primary button:active:not(:disabled){transform:none}}
+
+.picnic-placed-fruit.is-selected{outline:3px solid var(--color-violet-600);outline-offset:2px}.snack-game button{min-height:44px;min-width:44px}
+
+@media (prefers-reduced-motion: reduce){.picnic-fruit.is-selected{transform:none}}

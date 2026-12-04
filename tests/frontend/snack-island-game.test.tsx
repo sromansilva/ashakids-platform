@@ -11,6 +11,7 @@ it('reparte, devuelve y completa los cuatro niveles antes de registrar la partic
   expect(screen.getByText('Todavía hay un amiguito esperando.')).toBeInTheDocument();
   const first = screen.getAllByRole('button', { name: /Seleccionar/ })[0];
   fireEvent.click(first);
+  expect(first).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(screen.getAllByRole('button', { name: /Plato vacío/ })[0]);
   expect(screen.getByText('1/2')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /en plato de/ }));

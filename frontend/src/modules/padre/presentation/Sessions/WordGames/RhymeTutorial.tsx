@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useState } from 'react';
 import { Music2, Play, Volume2 } from 'lucide-react';
 import type { WordSpeech } from './WordParts';
@@ -25,7 +26,7 @@ export function RhymeTutorial({ speech, muted, volume, onVolume, onMute, onBack,
         <article className={`rhyme-step rhyme-step--match${step === 2 ? ' is-active' : ''}`}><b>3</b><h3>Encuentra<br/>la rima</h3><div className="rhyme-art rhyme-pictures rhyme-match"><div><img src="/words/island/cat.webp" alt="Gato"/><span>Gato</span></div><Music2 className="rhyme-notes" aria-hidden="true"/><div><img src="/words/island/shoe.webp" alt="Zapato"/><span>Zapato</span></div></div><p>Elige la palabra que termina parecido.</p></article>
       </div>
       <div className="rhyme-actions"><button type="button" className="rhyme-listen" disabled={muted} onClick={listen}><Volume2/> Escuchar instrucción</button><button type="button" className="rhyme-start" onClick={onStart}><Play fill="currentColor" aria-hidden="true"/> ¡Vamos a jugar!</button></div>
-      {speech.notice && <p className="rhyme-notice" role="status">{speech.notice}</p>}
+      <NarratorNotice message={speech.notice}/>
     </WordIslandTutorialShell>
   </div>;
 }

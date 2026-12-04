@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { FamilyGameNotice } from '../FamilyGameNotice';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Footprints, Hand, Smile, Volume2 } from 'lucide-react';
@@ -54,7 +55,7 @@ export function WordpathTutorial({ speech, onBack, onStart }: {
           <div className="wordpath-actions"><button type="button" className="beat-listen asha-press asha-press-light" disabled={step === 0} onClick={() => selectStep(step - 1)}>Atrás</button><button type="button" className="beat-listen asha-press asha-press-light" disabled={step === steps.length - 1} onClick={() => selectStep(step + 1)}>Siguiente paso <ArrowRight/></button><Btn variant="cta" size="lg" onClick={() => { speech.stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></Btn></div>
         </div>
       </div>
-      {speech.notice && <p className="beat-audio-notice" role="status">{speech.notice}</p>}
+      <NarratorNotice message={speech.notice}/>
     </section>
   </main>;
 }

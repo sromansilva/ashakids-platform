@@ -1,12 +1,13 @@
 
 export function Btn({
-  children, variant = "primary", size = "md", onClick, className = "", disabled = false, type = "button", title, "aria-label": ariaLabel,
+  children, variant = "primary", size = "md", onClick, className = "", disabled = false, type = "button", title, "aria-label": ariaLabel, "aria-haspopup": ariaHaspopup,
 }: {
   children: React.ReactNode;
   variant?: "primary" | "secondary" | "ghost" | "outline" | "cta" | "danger" | "teal";
   size?: "sm" | "md" | "lg";
   title?: string;
   "aria-label"?: string;
+  "aria-haspopup"?: "dialog" | "menu" | "listbox";
   onClick?: React.MouseEventHandler<HTMLButtonElement>; className?: string; disabled?: boolean; type?: "button" | "submit";
 }) {
   const base = "inline-flex items-center justify-center gap-1.5 font-extrabold rounded-2xl transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none disabled:!shadow-none focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 focus-visible:ring-offset-2 select-none";
@@ -25,7 +26,7 @@ export function Btn({
     danger:    "bg-danger-soft hover:bg-danger/15 text-danger-ink asha-press asha-press-danger",
   };
   return (
-    <button type={type} disabled={disabled} onClick={onClick} title={title} aria-label={ariaLabel}
+    <button type={type} disabled={disabled} onClick={onClick} title={title} aria-label={ariaLabel} aria-haspopup={ariaHaspopup}
       className={`${base} ${sizes[size]} ${variantStyles[variant]} ${className}`}>
       {children}
     </button>

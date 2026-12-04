@@ -1,4 +1,5 @@
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 import type { useLanding } from './useLanding';
 import { ArrowRight, Mail } from 'lucide-react';
 type Props = Pick<ReturnType<typeof useLanding>, 'email' | 'setEmail' | 'newsletterConsent' | 'setNewsletterConsent' | 'newsletterSubmitting' | 'newsletterMessage' | 'newsletterError' | 'submitNewsletter'>;
@@ -9,7 +10,7 @@ export function LandingConsejosDeTerapia({ email, setEmail, newsletterConsent, s
       <label htmlFor="landing-email">Boletín semanal · Gratis</label>
       <div className="landing-email-row"><Mail size={20} aria-hidden="true"/><input id="landing-email" name="email" type="email" required autoComplete="email" placeholder="tu@correo.com" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={Boolean(newsletterError)}/></div>
       <label className="landing-newsletter-consent"><input type="checkbox" checked={newsletterConsent} onChange={e => setNewsletterConsent(e.target.checked)}/><span>Acepto recibir consejos y novedades de AshaKids.</span></label>
-      <button className="asha-btn" type="submit" disabled={newsletterSubmitting}>{newsletterSubmitting ? "Enviando…" : "Recibir novedades"} <ArrowRight size={17}/></button>
+      <Btn type="submit" disabled={newsletterSubmitting}>{newsletterSubmitting ? "Enviando…" : "Recibir novedades"} <ArrowRight size={17}/></Btn>
       {newsletterMessage && <p className="landing-newsletter-status" role="status">{newsletterMessage}</p>}
       {newsletterError && <p className="landing-newsletter-status" role="alert">{newsletterError}</p>}
       <p>Sin spam. Cancela cuando quieras. Solo información relevante sobre terapia de lenguaje.</p>

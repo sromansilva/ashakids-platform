@@ -1,12 +1,13 @@
 import React from "react";
-import { Loader2, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import type { CuentaItem } from "@/modules/auth/domain/auth";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
+import { StateView } from "@/shared/presentation/components/common/StateView";
 
 interface AdminCuentasTableProps {
-  loading: boolean;
+  loading?: boolean;
   visible: CuentaItem[];
   openDetail: (acc: CuentaItem) => void;
   openEditar: (acc: CuentaItem) => void;
@@ -14,30 +15,27 @@ interface AdminCuentasTableProps {
 }
 
 export const AdminCuentasTable: React.FC<AdminCuentasTableProps> = ({
-  loading,
+  loading = false,
   visible,
   openDetail,
   openEditar,
   formatDate,
 }) => {
+  if (loading) {
+    return <StateView variant="loading" text="Cargando cuentas…" />;
+  }
+  if (visible.length === 0) {
+    return (
+      <StateView
+        variant="empty"
+        title="Sin cuentas para mostrar"
+        description="No hay cuentas que coincidan con los criterios actuales."
+      />
+    );
+  }
   return (
     <Crd className="overflow-hidden">
-      {loading && (
-        <div className="flex items-center justify-center py-16 gap-3 text-ink-2">
-          <Loader2 className="animate-spin text-violet-600" size={24} />
-          <span className="text-sm font-extrabold">Cargando cuentas…</span>
-        </div>
-      )}
-
-      {!loading && visible.length === 0 && (
-        <div className="text-center py-16 text-ink-3 font-medium text-sm">
-          Sin cuentas que coincidan con los criterios.
-        </div>
-      )}
-
-      {!loading && visible.length > 0 && (
-        <>
-          <div className="divide-y divide-line sm:hidden">
+      <div className="divide-y divide-line sm:hidden">
             {visible.map((acc) => {
               const initials = `${acc.nombres[0] || ""}${acc.apellidos[0] || ""}`.toUpperCase();
               return (
@@ -173,8 +171,6 @@ export const AdminCuentasTable: React.FC<AdminCuentasTableProps> = ({
               </tbody>
             </table>
           </div>
-        </>
-      )}
     </Crd>
   );
 };

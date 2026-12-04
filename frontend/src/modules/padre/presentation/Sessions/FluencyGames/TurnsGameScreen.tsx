@@ -81,6 +81,7 @@ function Conversation({ question, patientId, speech, onNext, last }: {
         <p role="status">{recorder.phase === 'recording' ? 'Te estoy escuchando…' : recorder.phase === 'processing' ? 'Preparando tu mensaje…' : 'Comparte tu idea a tu ritmo'}</p>
         <div className="turns-game-wave" aria-hidden="true">{recorder.levels.map((level, index) => <i key={index} style={{ height: `${Math.max(5, level * 35)}px` }}/>)}</div>
         {recorder.phase === 'recording' ? <button className="turns-game-action" type="button" onClick={recorder.stop}>Terminar de hablar</button> : <button className="turns-game-action" type="button" disabled={recorder.busy} onClick={onNext}>{last ? 'Terminar la ronda' : 'Siguiente conversación'} <ArrowRight/></button>}
+        {recorder.busy && <button className="turns-game-action" type="button" onClick={() => { recorder.cancel(); onNext(); }}>Seguir sin micrófono <ArrowRight/></button>}
         <small>El micrófono es opcional; cada grabación dura hasta 10 segundos.</small>
       </>}
     </section>

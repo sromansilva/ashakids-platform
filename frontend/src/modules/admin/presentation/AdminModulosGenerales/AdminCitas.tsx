@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
+import { Modal } from "@/shared/presentation/components/common/Modal";
 import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
 import { PageShell } from "@/shared/presentation/components/common/PageShell";
-import { SplitView } from "@/shared/presentation/components/common/SplitView";
 import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { StateView, remoteErrorMessage } from "@/shared/presentation/components/common/StateView";
 import { SessionActions } from "@/shared/presentation/components/common/SessionActions";
@@ -62,14 +61,7 @@ export function AdminCitas() {
     setToDate("");
   };
 
-  useEffect(() => {
-    if (detail === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDetail(null);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [detail]);
+  const selectedCita = detail !== null ? citas.find((c) => c.id === detail) : undefined;
 
   const kpis = [
     { label: "Total", val: noData ? "—" : citas.length, tone: "violet" as const, valClass: "text-violet-800", lblClass: "text-violet-700" },
@@ -109,13 +101,12 @@ export function AdminCitas() {
               Mostrando {filtered.length} de {citas.length} citas.
             </p>
           </div>
-          <div className={`divide-y divide-line ${detail === null ? "xl:max-h-[calc(100dvh-310px)] xl:overflow-y-auto" : ""}`}>
+          <div className="divide-y divide-line xl:max-h-[calc(100dvh-310px)] xl:overflow-y-auto">
             {filtered.map((c) => (
               <AdminCitasRow
                 key={c.id}
                 item={c}
                 selected={detail === c.id}
-                compact={detail !== null}
                 onSelect={(id) => setDetail(detail === id ? null : id)}
               />
             ))}
@@ -124,24 +115,6 @@ export function AdminCitas() {
       )}
     </div>
   );
-
-  const detailNode =
-    detail !== null ? (
-      <Crd role="region" aria-label="Detalle de cita" className="p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h2 className="font-display font-semibold text-base text-ink">Detalle de cita</h2>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl text-ink-3 hover:bg-violet-50 hover:text-ink cursor-pointer"
-            onClick={() => setDetail(null)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <SessionActions appointmentId={detail} />
-      </Crd>
-    ) : undefined;
 
   return (
     <PageShell>
@@ -191,7 +164,21 @@ export function AdminCitas() {
             onClearFilters={clearFilters}
           />
 
-          <SplitView list={listNode} detail={detailNode} detailLabel="Detalle de cita" />
+          {listNode}
+
+          <Modal
+            open={!!selectedCita}
+            onClose={() => setDetail(null)}
+            size="xl"
+            title="Detalle de cita"
+            subtitle={
+              selectedCita
+                ? `${selectedCita.patient} · con ${selectedCita.therapist} · ${selectedCita.date} · ${selectedCita.dur}`
+                : undefined
+            }
+          >
+            {selectedCita && <SessionActions key={selectedCita.id} appointmentId={selectedCita.id} layout="wide" />}
+          </Modal>
         </>
       )}
     </PageShell>

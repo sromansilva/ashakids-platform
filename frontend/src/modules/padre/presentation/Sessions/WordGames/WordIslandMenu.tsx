@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { ArrowRight, Check, Shell, Sparkles, Sprout, Star, Volume2 } from 'lucide-react';
 import { WorldHeader, SaveNotice } from '../shared/WorldJourney';
 import type { CSSProperties } from 'react';
@@ -8,7 +9,7 @@ import './word-island-menu.css';
 
 type Game = ReturnType<typeof selectWordGames>['games'][number];
 type Props = { games:readonly Game[]; visited:readonly WordGameId[]; label:string; age:number|null; mode:WordPlayMode; muted:boolean; volume:number; notice:string; onVolume:(v:number)=>void; onMute:()=>void; onMode:(mode:WordPlayMode)=>void; onBack:()=>void; onSpeak:()=>void; onSelect:(id:WordGameId)=>void; onRef:(id:WordGameId,node:HTMLButtonElement|null)=>void; recommendation?:React.ReactNode; familyDetails?:React.ReactNode; catalog?:boolean; onReturnSelection?:()=>void };
-export function WordIslandMenu({games,visited,label,age,mode,muted,volume,onVolume,onMute,onMode,onBack,onSpeak,onSelect,onRef,recommendation,familyDetails,catalog,onReturnSelection}:Props) {
+export function WordIslandMenu({games,visited,label,age,mode,muted,volume,notice,onVolume,onMute,onMode,onBack,onSpeak,onSelect,onRef,recommendation,familyDetails,catalog,onReturnSelection}:Props) {
  const progress=games.filter(g=>visited.includes(g.id)).length;
  return <section className="island-menu" aria-label="La Isla de las Palabras">
   <WorldHeader variant="immersive" title="La Isla de las Palabras" destination="mundos" onBack={onBack} muted={muted} onMute={onMute} onSpeak={onSpeak}/><label className="island-volume">Volumen <input type="range" aria-label="Volumen general" min="0" max="100" step="5" value={Math.round(volume*100)} onChange={e=>onVolume(Number(e.target.value)/100)}/></label>
@@ -19,6 +20,7 @@ export function WordIslandMenu({games,visited,label,age,mode,muted,volume,onVolu
   <div className="island-save"><SaveNotice state="idle"/></div>
   {recommendation}
   <main className="island-board"><div className="island-grid">{games.map((item,i)=><button key={item.id} ref={node=>onRef(item.id,node)} className="island-card" style={{'--island-card-color':item.color} as CSSProperties} aria-label={`Jugar ${item.title}${visited.includes(item.id)?', completado en esta visita':''}`} onClick={()=>onSelect(item.id)}><span className="island-card-number">{i+1}</span><GameArtwork id={item.id} title={item.title}/><span className="island-card-copy"><span className="island-skill">{item.skill}</span><strong>{item.title}</strong><span className="island-description">{item.detail}</span>{visited.includes(item.id)&&<span className="island-complete"><Check/> Participación registrada en esta visita</span>}<span className="island-action">{item.action} <ArrowRight/></span></span></button>)}</div></main>
+  <NarratorNotice message={notice}/>
   {familyDetails}
  </section>;
 }

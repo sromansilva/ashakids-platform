@@ -100,6 +100,7 @@ export function WordpathGameScreen({ patientId, speech, onBack, onFinish }: {
         {recorder.phase === 'recording' ? <>Te escucho. Di «{target}» y haz una pausa.</> :
           recorder.phase === 'requesting' ? 'Preparando el micrófono…' : recorder.phase === 'processing' ? 'Preparando la transcripción…' :
           recorder.result ? <>Escuché «{recorder.result.transcripcion}». Es una transcripción tentativa. Inténtalo otra vez: «{target}».</> :
+          recorder.phase === 'error' && /micrófono|respuesta está tardando/i.test(recorder.message) ? 'No pudimos usar el micrófono. Puedes seguir con el botón Lo dijo.' :
           recorder.phase === 'error' ? `${recorder.message.replace(/\s*(Puedes seguir con las imágenes\.|o sigue con las imágenes\.|o jugar con las imágenes\.)/gi, '')} Pide ayuda a un adulto y vuelve a tocar la piedra.` : <>Toca «{target}» para hablar. <button type="button" onClick={() => { if (wordVoiceFiles[voiceKey(target)]) narrator.speak(target); else speakWord(target); }}>Escuchar palabra</button></>}
       </div>}
       {!completed && <p>Para el adulto: si ya dijo la palabra, puedes continuar sin grabar. <button type="button" disabled={recorder.busy} onClick={() => { recorder.cancel(); narrator.stop(); speech.stop(); setNext(value => value + 1); setAudioNotice('¡Vamos a la siguiente piedra!'); }}>Lo dijo</button></p>}

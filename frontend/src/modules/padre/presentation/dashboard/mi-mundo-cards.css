@@ -1,0 +1,213 @@
+/* Mi Mundo: catalogo y tarjetas de mundos. */
+.mw-catalog {
+  position: relative;
+  width: min(100%, 1660px);
+  max-width: 1660px;
+  margin: 0 auto;
+}
+.mw-activity-rows { display: grid; gap: clamp(12px, 1.3vw, 22px); }
+.mw-activity-row { display: grid; margin: 0; padding: 0; list-style: none; }
+.mw-activity-row--worlds {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: clamp(12px, 1.8vh, 22px);
+  column-gap: clamp(14px, 1.2vw, 24px);
+  align-items: stretch;
+}
+.mw-activity-row--worlds > li { grid-column: span 2; }
+.mw-activity-row--worlds > li:nth-child(4) { grid-column: 2 / span 2; }
+.mw-activity-row--worlds > li:nth-child(5) { grid-column: 4 / span 2; }
+
+.mw-card {
+  --mw-card-tint: var(--color-violet-50);
+  --mw-card-depth: var(--color-line);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px;
+  border: 2px solid var(--color-line);
+  border-radius: 2rem;
+  background: var(--color-surface);
+  box-shadow: 0 var(--press) 0 var(--mw-card-depth);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+.mw-card--taller-sonidos { --mw-card-tint: var(--color-orange-50); --mw-card-depth: var(--color-orange-200); }
+.mw-card--isla-palabras { --mw-card-tint: var(--color-violet-50); --mw-card-depth: var(--color-violet-200); }
+.mw-card--ritmo-palabras { --mw-card-tint: var(--color-ok-soft); --mw-card-depth: var(--color-ok-soft); }
+.mw-card--estudio-voz { --mw-card-tint: var(--color-teal-50); --mw-card-depth: var(--color-teal-200); }
+.mw-card--laboratorio-gestos { --mw-card-tint: var(--color-pink-world-soft); --mw-card-depth: var(--color-pink-world-soft); }
+.mw-card.is-recommended {
+  border-color: var(--color-orange-500);
+  box-shadow: 0 0 0 4px var(--color-orange-100), 0 var(--press) 0 var(--color-orange-500);
+}
+.mw-card.is-locked .mw-card-art { background: var(--color-surface-2); }
+.mw-card.is-locked .mw-card-image { filter: grayscale(0.75) opacity(0.6); }
+.mw-card.is-locked .mw-card-category { color: var(--color-ink-3); }
+.mw-card.is-locked .mw-card-body { padding-right: 14px; }
+
+.mw-card-art {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--mw-card-tint);
+  isolation: isolate;
+}
+.mw-card-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 6px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mw-recommended {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 2px solid var(--color-orange-600);
+  border-radius: 999px;
+  background: var(--color-orange-500);
+  color: var(--color-surface);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--color-orange-700);
+}
+.mw-discover-badge { margin-top: 2px; }
+.mw-card-body { display: grid; grid-template-rows: auto auto; align-content: center; gap: 3px; min-height: 68px; padding: 8px 118px 8px 14px; }
+.mw-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mw-card-category { color: var(--color-violet-700); font-size: 11px; font-weight: 800; letter-spacing: 0.02em; }
+.mw-card-progress { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--color-line-strong); border-radius: 999px; background: var(--color-surface); color: var(--color-ink-2); font-size: 11px; font-weight: 800; line-height: 1.35; }
+.mw-progress-star { color: var(--color-ink-3); }
+.mw-progress-star.is-filled { color: var(--color-warn); fill: var(--color-warn); }
+.mw-progress-medal { color: var(--color-orange-600); }
+.mw-card-body h2 {
+  font-family: var(--font-display);
+  max-width: none;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(18px, 1.45vw, 26px);
+  font-weight: 700;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.mw-card-status {
+  align-self: end;
+  overflow: hidden;
+  color: var(--color-ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-card-status.is-recommended { color: var(--color-warn-ink); }
+.mw-play-button {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  min-width: 96px;
+  height: 46px;
+  padding: 0 16px;
+  border: 2px solid var(--color-violet-700);
+  border-radius: 999px;
+  background: var(--color-violet-600);
+  box-shadow: 0 var(--press) 0 var(--color-violet-800);
+  color: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 80ms ease;
+}
+.mw-play-button svg { width: 20px; height: 20px; flex-shrink: 0; }
+.mw-play-button:hover:not(:disabled) { background: var(--color-violet-700); }
+.mw-play-button:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+.mw-card:has(button:focus-visible) { z-index: 2; outline: 3px solid var(--color-violet-600); outline-offset: 3px; }
+.mw-card :is(button):focus-visible { outline: 3px solid var(--color-violet-800); outline-offset: 3px; z-index: 2; }
+
+@media (hover: hover) {
+  .mw-card:not(.is-locked):hover { z-index: 1; transform: translateY(-4px); border-color: var(--color-line-strong); box-shadow: 0 calc(var(--press) + 4px) 0 var(--mw-card-depth); }
+  .mw-card.is-recommended:hover { border-color: var(--color-orange-500); box-shadow: 0 0 0 4px var(--color-orange-100), 0 calc(var(--press) + 4px) 0 var(--color-orange-500); }
+  .mw-card:not(.is-locked):hover .mw-card-image { transform: scale(1.04) rotate(-2deg); }
+}
+
+/* Escritorio (>= 1024px): 5 mundos completos sin scroll vertical */
+@media (min-width: 1024px) {
+  .family-center--world-list .mw-catalog,
+  .family-center--world-list .mw-activity-rows { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+  .family-center--world-list .mw-activity-row--worlds { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .family-center--world-list .mw-activity-row--worlds .mw-card { height: 100%; min-height: 0; padding: clamp(4px, 0.6vh, 6px); }
+  .family-center--world-list .mw-activity-row--worlds .mw-card-art { flex: 1 1 0; height: auto; min-height: 0; }
+  .family-center--world-list .mw-activity-row--worlds .mw-card-image { padding: clamp(4px, 0.6vh, 8px); }
+  .family-center--world-list .mw-activity-row--worlds .mw-card-body {
+    flex: 0 0 auto;
+    min-height: clamp(58px, 7.8vh, 84px);
+    padding: clamp(6px, 0.9vh, 10px) clamp(114px, 8.8vw, 136px) clamp(6px, 0.9vh, 10px) clamp(12px, 1.1vw, 18px);
+  }
+  .family-center--world-list .mw-activity-row--worlds .mw-card.is-locked .mw-card-body {
+    padding-right: clamp(12px, 1.1vw, 18px);
+  }
+  .family-center--world-list .mw-activity-row--worlds .mw-card-body h2 { font-size: clamp(18px, min(1.5vw, 2.7vh), 28px); }
+  .family-center--world-list .mw-activity-row--worlds .mw-play-button {
+    right: clamp(10px, 1vw, 16px);
+    bottom: clamp(8px, 1vh, 14px);
+    height: clamp(44px, 5.2vh, 52px);
+  }
+  .family-center--world-list .mw-activity-row--worlds .mw-play-button--playable {
+    min-width: clamp(92px, 7vw, 114px);
+    padding: 0 clamp(12px, 1vw, 16px);
+  }
+  .family-center--world-list .mw-activity-row--worlds .mw-play-button svg { width: clamp(18px, 1.5vw, 22px); height: clamp(18px, 1.5vw, 22px); }
+}
+
+/* Tablet (640px - 1023px): 2 columnas, scroll permitido */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .mw-activity-row--worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .mw-activity-row--worlds > li,
+  .mw-activity-row--worlds > li:nth-child(4) { grid-column: auto; }
+  .mw-activity-row--worlds > li:nth-child(5) { grid-column: 1 / -1; width: min(calc(50% - 8px), 440px); justify-self: center; }
+  .mw-activity-row--worlds .mw-card { min-height: 228px; padding: 5px; border-radius: 1.75rem; }
+  .mw-activity-row--worlds .mw-card-art { flex: none; height: 168px; min-height: 168px; border-radius: 1.25rem; }
+  .mw-activity-row--worlds .mw-card-body { min-height: 72px; padding: 8px 112px 8px 12px; }
+  .mw-activity-row--worlds .mw-card.is-locked .mw-card-body { padding-right: 12px; }
+  .mw-activity-row--worlds .mw-card-body h2 { font-size: clamp(17px, 2.3vw, 22px); }
+  .mw-activity-row--worlds .mw-play-button { right: 10px; bottom: 10px; height: 44px; }
+  .mw-activity-row--worlds .mw-play-button--playable { min-width: 92px; padding: 0 12px; font-size: 15px; }
+}
+
+/* Movil (< 640px): 1 columna, objetivos tactiles >= 44px */
+@media (max-width: 639px) {
+  .mw-activity-row--worlds { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mw-activity-row--worlds > li,
+  .mw-activity-row--worlds > li:nth-child(4),
+  .mw-activity-row--worlds > li:nth-child(5) { grid-column: auto; width: auto; }
+  .mw-activity-row--worlds .mw-card { min-height: 230px; padding: 5px; border-radius: 1.5rem; }
+  .mw-activity-row--worlds .mw-card-art { flex: none; height: clamp(170px, 44vw, 190px); min-height: 170px; border-radius: 1.25rem; }
+  .mw-activity-row--worlds .mw-card-body { min-height: 70px; padding: 6px 60px 6px 10px; }
+  .mw-activity-row--worlds .mw-card.is-locked .mw-card-body { padding-right: 10px; }
+  .mw-activity-row--worlds .mw-card-body h2 { font-size: 19px; }
+  .mw-activity-row--worlds .mw-play-button { right: 8px; bottom: 8px; width: 44px; min-width: 44px; height: 44px; padding: 0; }
+  .mw-activity-row--worlds .mw-play-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .mw-activity-row--worlds .mw-play-button svg { width: 21px; height: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-card, .mw-card-image, .mw-play-button { transition: none; }
+  .mw-card:hover, .mw-card:not(.is-locked):hover .mw-card-image, .mw-play-button:active:not(:disabled) { transform: none; }
+}

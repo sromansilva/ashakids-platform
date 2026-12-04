@@ -1,5 +1,6 @@
 import type { Treatment } from '@/modules/clinica/domain/clinical';
-import { planNarrativeLabels, type PlanNarrativeDraft } from '@/shared/application/planDraft';
+import { useAuth } from '@/modules/auth/application/useAuth';
+import { parseFamilyPlanNarrative, planNarrativeLabels, type PlanNarrativeDraft } from '@/shared/application/planDraft';
 import { areaLabels, predictionDecisionLabels } from './planLabels';
 
 function formatPlanMonth(dateStr?: string | null) {
@@ -14,6 +15,8 @@ export function SavedPlanSummary({ plan, narrative, showPredictionDetails }: {
   narrative: PlanNarrativeDraft;
   showPredictionDetails: boolean;
 }) {
+  const { role } = useAuth();
+  const visibleNarrative = role === 'PADRE' ? parseFamilyPlanNarrative(plan.descripcion) : narrative;
   return <section className="space-y-3 rounded-3xl border-2 border-line bg-surface-2 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="font-display font-semibold text-ink">{plan.nombre_tratamiento} · {plan.estado_tratamiento}</h3>
@@ -36,7 +39,7 @@ export function SavedPlanSummary({ plan, narrative, showPredictionDetails }: {
     )}
     <dl className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
       {Object.entries(planNarrativeLabels).map(([key, label]) => {
-        const value = narrative[key as keyof PlanNarrativeDraft];
+        const value = visibleNarrative[key as keyof PlanNarrativeDraft];
         return value.trim() ? <div key={key}>
           <dt className="text-xs font-bold text-violet-600">{label}</dt>
           <dd className="mt-1 whitespace-pre-wrap text-sm text-ink-2">{value}</dd>

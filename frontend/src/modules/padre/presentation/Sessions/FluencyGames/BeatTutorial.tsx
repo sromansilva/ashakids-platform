@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { FamilyGameNotice } from '../FamilyGameNotice';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, AudioLines, Ear, FastForward, Flower2, Heart, Volume2 } from 'lucide-react';
@@ -58,7 +59,7 @@ export function BeatTutorial({ speech, onBack, onStart }: { speech: ReturnType<t
         </div>
       </div>
       <footer className="beat-footer"><p><Heart fill="currentColor"/> Escucha y disfruta. Puedes hacerlo a tu propio ritmo.</p><div><button className="beat-listen" onClick={() => narrate([instructions], false)}><Volume2/> Escuchar instrucción</button><button className="beat-start" onClick={() => { stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></div></footer>
-      {(unavailable || speech.notice) && <p className="beat-audio-notice" role="status"><AudioLines/> Puedes seguir las instrucciones en pantalla.</p>}
+      <NarratorNotice message={speech.notice}/>{unavailable && <p className="beat-audio-notice" role="status"><AudioLines/> Puedes seguir las instrucciones en pantalla.</p>}
     </section>
   </main>;
 }

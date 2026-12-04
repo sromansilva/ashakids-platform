@@ -24,23 +24,20 @@ const badgeColorMap: Record<string, "green" | "orange" | "red" | "violet"> = {
 export function AdminCitasRow({
   item,
   selected,
-  compact,
   onSelect,
 }: {
   item: AdminCitasRowItem;
   selected: boolean;
-  compact: boolean;
   onSelect: (id: number) => void;
 }) {
   const badgeColor = badgeColorMap[item.status] || "violet";
 
   return (
     <div
-      className={`px-4 py-2 min-h-[56px] flex flex-wrap ${
-        compact ? "2xl:flex-nowrap" : "lg:flex-nowrap"
-      } items-center justify-between gap-2 lg:gap-3 transition-colors ${
+      className={`px-4 py-2 min-h-[56px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 lg:gap-3 transition-colors cursor-pointer ${
         selected ? "bg-violet-50" : "hover:bg-surface-2"
       }`}
+      onClick={() => onSelect(item.id)}
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <Av initials={item.av} color={item.color} size="sm" />
@@ -56,7 +53,7 @@ export function AdminCitasRow({
         </span>
         <Bdg color={item.type === "Virtual" ? "violet" : "gray"}>{item.type}</Bdg>
         <Bdg color={badgeColor}>{reservationStatusLabel(item.status)}</Bdg>
-        <Btn size="sm" variant={selected ? "secondary" : "ghost"} onClick={() => onSelect(item.id)}>
+        <Btn size="sm" variant={selected ? "secondary" : "ghost"} aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); onSelect(item.id); }}>
           Detalle
         </Btn>
       </div>

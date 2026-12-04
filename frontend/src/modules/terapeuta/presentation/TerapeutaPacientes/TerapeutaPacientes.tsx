@@ -2,7 +2,7 @@ import { Eye, Video, Search, Calendar, FileText, X } from 'lucide-react';
 import { useTerapeutaPacientes } from './useTerapeutaPacientes';
 import { PatientClinicalHistory } from './PatientClinicalHistory';
 import { PatientTreatmentStatus } from './PatientTreatmentStatus';
-import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
+import { StateView, remoteErrorMessage } from '@/shared/presentation/components/common/StateView';
 import { Btn } from '@/shared/presentation/components/common/Btn';
 import { Crd } from '@/shared/presentation/components/common/Crd';
 import { Bdg } from '@/shared/presentation/components/common/Bdg';
@@ -25,26 +25,29 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
   } = useTerapeutaPacientes(props);
 
   const p = patientsList.find((row) => row.id === selected);
-  const feedback = (
-    <RemoteFeedback
-      pending={query.isPending}
-      error={query.error || sessions.error || appointments.error}
-      retry={() => {
+  const remoteError = query.error || sessions.error || appointments.error;
+  const feedback = query.isPending ? (
+    <StateView variant="loading" text="Cargando datos…" />
+  ) : remoteError ? (
+    <StateView
+      variant="error"
+      message={remoteErrorMessage(remoteError, remoteError instanceof Error ? remoteError.message : 'No se pudo completar la operación.')}
+      onRetry={() => {
         void query.refetch();
         void sessions.refetch();
         void appointments.refetch();
       }}
     />
-  );
+  ) : null;
 
   const filtered = patientsList.filter((row) => row.name.toLowerCase().includes(search.toLowerCase()));
 
   const listNode = (
     <div className="space-y-2.5">
       {query.isSuccess && !query.error && !filtered.length && (
-        <Crd className="p-8 text-center">
-          <p className="text-sm font-bold text-ink-2">Sin pacientes autorizados que coincidan con la búsqueda.</p>
-        </Crd>
+        search.trim()
+          ? <StateView variant="no-results" onClearFilters={() => setSearch('')} />
+          : <StateView variant="empty" title="Sin pacientes autorizados" description="No tienes pacientes asignados por el momento." />
       )}
 
       {filtered.map((row) => {

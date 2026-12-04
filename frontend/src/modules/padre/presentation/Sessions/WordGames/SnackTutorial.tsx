@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Hand, Play, Volume2 } from 'lucide-react';
 import type { WordSpeech } from './WordParts';
@@ -37,6 +38,6 @@ export function SnackTutorial({ speech, muted, volume, onVolume, onMute, onBack,
       <article className={highlight === 0 ? 'is-speaking' : ''}><b>1</b><h3>Mira cuántos<br /> amigos vienen.</h3><Friends /></article>
       <article className={highlight === 1 ? 'is-speaking' : ''}><b>2</b><h3>Pon una fruta<br /> para cada amigo.</h3><div className="snack-drag"><div className="snack-apple"><img src="/words/island/apple.webp" alt="Manzana" /><Hand aria-hidden="true" /></div><ArrowRight className="snack-drag-arrow" aria-hidden="true" /><div className="snack-target"><Character id="monkey" name="Monito" /></div></div></article>
       <article className={highlight === 2 ? 'is-speaking' : ''}><b>3</b><h3>Comprueba si todos<br /> tienen merienda.</h3><Friends matched /></article>
-    </div><div className="snack-actions"><button type="button" className="snack-listen" disabled={muted} onClick={listen}><Volume2 /> Escuchar instrucción</button><button type="button" className="snack-start" onClick={() => leave(onStart)}><Play fill="currentColor" /> ¡Vamos a jugar!</button></div>{speech.notice && <p className="snack-notice" role="status">{speech.notice}</p>}
+    </div><div className="snack-actions"><button type="button" className="snack-listen" disabled={muted} onClick={listen}><Volume2 /> Escuchar instrucción</button><button type="button" className="snack-start" onClick={() => leave(onStart)}><Play fill="currentColor" /> ¡Vamos a jugar!</button></div><NarratorNotice message={speech.notice}/>
   </WordIslandTutorialShell></div>;
 }

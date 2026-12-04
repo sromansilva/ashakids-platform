@@ -6,6 +6,7 @@ import { getAvatarInfo } from "@/core/config/avatars";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
+import { StateView } from "@/shared/presentation/components/common/StateView";
 
 interface AdminCuentasHijosModalProps {
   modalHijos: boolean;
@@ -16,6 +17,7 @@ interface AdminCuentasHijosModalProps {
   hijoAReactivar: PacienteItem | null;
   reactivando: boolean;
   onClose: () => void;
+  onRetry?: () => void;
   onSelectReactivar: (hijo: PacienteItem) => void;
   onCancelReactivar: () => void;
   onConfirmReactivar: () => void;
@@ -30,6 +32,7 @@ export function AdminCuentasHijosModal({
   hijoAReactivar,
   reactivando,
   onClose,
+  onRetry,
   onSelectReactivar,
   onCancelReactivar,
   onConfirmReactivar,
@@ -62,31 +65,29 @@ export function AdminCuentasHijosModal({
                 Cuenta: {selected.codigo_usuario} · Total: {hijosPadre.length}
               </p>
             </div>
-            <button
+            <Btn
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={onClose}
               aria-label="Cerrar"
-              className="min-h-11 min-w-11 flex items-center justify-center rounded-2xl hover:bg-violet-50 text-ink-4 hover:text-ink transition-colors cursor-pointer"
+              className="min-h-11 min-w-11 !px-0 text-ink-3 hover:text-ink"
             >
               <X size={18} />
-            </button>
+            </Btn>
           </div>
 
           <div className="p-6 overflow-y-auto flex-1 flex flex-col gap-3">
             {loadingHijos ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-3">
-                <Loader2 className="animate-spin text-violet-600" size={28} />
-                <p className="text-sm font-bold text-ink-3">Cargando hijos del padre...</p>
-              </div>
+              <StateView variant="loading" text="Cargando hijos del padre…" />
             ) : errorHijos ? (
-              <div className="p-4 rounded-2xl bg-danger-soft border border-danger/30 text-danger-ink text-sm font-bold">
-                {errorHijos}
-              </div>
+              <StateView variant="error" message={errorHijos} onRetry={onRetry ?? (() => {})} />
             ) : hijosPadre.length === 0 ? (
-              <div className="py-12 text-center text-ink-3">
-                <span className="text-4xl block mb-2">👧</span>
-                <p className="font-extrabold text-sm text-ink">Sin hijos registrados</p>
-                <p className="text-xs text-ink-3 mt-1">Este tutor aún no tiene hijos asociados.</p>
-              </div>
+              <StateView
+                variant="empty"
+                title="Sin hijos registrados"
+                description="Este tutor aún no tiene hijos asociados."
+              />
             ) : (
               hijosPadre.map((hijo) => {
                 const av = getAvatarInfo(hijo.avatar_nombre);
@@ -173,7 +174,7 @@ export function AdminCuentasHijosModal({
                 onClick={onConfirmReactivar}
                 className="flex-1"
               >
-                {reactivando && <Loader2 size={13} className="animate-spin" />}
+                {reactivando && <Loader2 size={13} className="animate-spin motion-reduce:animate-none" />}
                 Sí, reactivar
               </Btn>
             </div>

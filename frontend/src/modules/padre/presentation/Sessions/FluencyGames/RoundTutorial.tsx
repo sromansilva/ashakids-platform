@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { FamilyGameNotice } from '../FamilyGameNotice';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, MessageCircle, RotateCcw, RotateCw, UsersRound, Volume2 } from 'lucide-react';
@@ -37,7 +38,7 @@ export function RoundTutorial({ speech, onBack, onStart }: { speech: ReturnType<
         <div className="beat-guide round-guide"><h3>{intro}</h3><ol>{steps.map((text, index) => <li key={text}><button type="button" className={`beat-step beat-step-${index + 1} ${step === index ? 'is-speaking' : ''}`} aria-pressed={step === index} onClick={() => select(index)}><span className="beat-number">{index + 1}</span><span className="round-step-art" aria-hidden="true"><span className={`round-step-illustration round-step-illustration-${index + 1}`}/></span><span>{text}</span></button></li>)}</ol>
           <div className="round-actions"><button className="beat-listen asha-press asha-press-light" type="button" disabled={step === 0} onClick={() => select(step - 1)}>Atrás</button><button className="beat-listen asha-press asha-press-light" type="button" disabled={step === 2} onClick={() => select(step + 1)}>Siguiente paso <ArrowRight/></button><Btn variant="cta" size="lg" onClick={onStart}>¡Vamos a jugar! <ArrowRight/></Btn></div>
         </div>
-      </div>{speech.notice && <p role="status">{speech.notice}</p>}
+      </div><NarratorNotice message={speech.notice}/>
     </section>
   </main>;
 }

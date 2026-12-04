@@ -55,7 +55,8 @@ it('shows only the five therapy worlds and opens an assigned world by patient ID
   expect(within(catalogue).getByRole('heading',{name:'La Isla de las Palabras'})).toBeInTheDocument();
   expect(within(catalogue).queryByRole('heading',{name:'Aventuras de Voces'})).not.toBeInTheDocument();
   expect(screen.queryByRole('group',{name:'Filtrar actividades por categoría'})).not.toBeInTheDocument();
-  expect(within(catalogue).getByRole('button',{name:'Bloqueado: El Estudio de la Voz'})).toBeDisabled();
+  expect(within(catalogue).queryByRole('button',{name:'Jugar: El Estudio de la Voz'})).not.toBeInTheDocument();
+  expect(within(catalogue).getAllByText('Por descubrir con tu terapeuta').length).toBeGreaterThan(0);
   fireEvent.click(within(catalogue).getByRole('button',{name:'Jugar: La Isla de las Palabras'}));
   await screen.findByRole('button',{name:'Jugar El tesoro de palabras'});
   fireEvent.click(screen.getByRole('button',{name:'Volver a Mi mundo'}));

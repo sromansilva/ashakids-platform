@@ -172,11 +172,12 @@ describe('Coherencia de identidad, permisos y vocabulario', () => {
     expect(screen.getByDisplayValue('Lenguaje')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Dra. Ana Ruiz')).not.toBeInTheDocument();
   });
-  it('ASHI saluda a la identidad conectada y etiqueta sus ejemplos', async () => {
+  it('ASHI saluda a la identidad conectada y muestra su alcance', async () => {
     mockApi(); renderRoute('/terapeuta', 'TERAPEUTA');
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir asistente ASHI' }));
     expect(screen.getByText(/¡Hola, Usuario!/)).toBeInTheDocument();
-    expect(screen.getByText(/Ejemplos ilustrativos/)).toBeInTheDocument();
+    expect(screen.getByText('Ashi orienta sobre el uso de la plataforma; no da diagnósticos.')).toBeInTheDocument();
+    expect(screen.queryByText(/Ejemplos ilustrativos/)).not.toBeInTheDocument();
   });
   it('cuentas reales no reciben el aviso genérico y configuración distingue sus límites', () => {
     expect(capabilityNotice('/admin/cuentas')).toBeNull();

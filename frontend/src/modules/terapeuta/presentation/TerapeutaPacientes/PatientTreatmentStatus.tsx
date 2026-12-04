@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { BarChart3, X } from 'lucide-react';
+import { useState } from 'react';
+import { BarChart3 } from 'lucide-react';
 import { readAllPages } from '@/core/api/readAllPages';
 import { clinicaService, treatmentsService } from '@/modules/clinica/infrastructure/clinicalService';
 import type { Treatment } from '@/modules/clinica/domain/clinical';
 import { useRemote, useWrite } from '@/shared/application/hooks/useRemoteData';
 import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Modal } from '@/shared/presentation/components/common/Modal';
 
 type Outcome = 'ALTA' | 'ABANDONO';
 const outcomeLabels: Record<string, string> = { ACTIVO: 'Plan activo', ALTA: 'Alta terapéutica', ABANDONO: 'Abandono' };
@@ -26,21 +27,9 @@ function CloseTreatmentDialog({ treatment, onClose }: { treatment: Treatment; on
     }),
   );
   const done = close.isSuccess;
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/45" />
-      <section role="dialog" aria-modal="true" aria-labelledby="close-treatment-title" className="relative z-10 w-full max-w-md space-y-4 rounded-3xl border-2 border-line bg-surface p-5">
-        <div className="flex items-center justify-between">
-          <h2 id="close-treatment-title" className="font-display text-lg font-bold text-ink">Cerrar tratamiento</h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl p-1.5 text-ink-2 hover:bg-violet-50 hover:text-ink transition-colors cursor-pointer"><X size={18} /></button>
-        </div>
+    <Modal open onClose={onClose} title="Cerrar tratamiento" size="sm">
+      <div className="space-y-4">
         {done ? (
           <>
             <p role="status" className="text-sm text-ink-2">El tratamiento quedó cerrado ({outcomeLabels[outcome].toLowerCase()}). No puede volver a activarse.</p>
@@ -82,8 +71,8 @@ function CloseTreatmentDialog({ treatment, onClose }: { treatment: Treatment; on
             </div>
           </form>
         )}
-      </section>
-    </div>
+      </div>
+    </Modal>
   );
 }
 

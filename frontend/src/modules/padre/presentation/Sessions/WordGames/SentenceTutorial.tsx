@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Headphones, Play, Square, Volume2 } from 'lucide-react';
 import type { WordSpeech } from './WordParts';
@@ -26,6 +27,6 @@ export function SentenceTutorial({ speech, muted, volume, onVolume, onMute, onBa
     </div>
     <div className="sentence-train" aria-hidden="true"><img className="sentence-engine" src="/illustrations/sound-garden/train-locomotive.png" alt=""/>{['sun','flower','house'].map((item,i)=><div className={`sentence-wagon sentence-wagon--${i}`} key={item}><img src={`/words/island/${item}.webp`} alt=""/><span className="sentence-wheels"/></div>)}</div>
     <div className="sentence-actions"><button type="button" className="sentence-listen" disabled={muted} onClick={listen}>{step === null ? <Volume2/> : <Square/>}{step === null ? 'Escuchar instrucción' : 'Detener narración'}</button><button type="button" className="sentence-start" onClick={()=>{stop();onStart();}}><Play fill="currentColor"/> ¡Vamos a jugar!</button></div>
-    {speech.notice && <p className="sentence-notice" role="status">{speech.notice}</p>}
+    <NarratorNotice message={speech.notice}/>
   </WordIslandTutorialShell></div>;
 }

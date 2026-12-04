@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, MessageCircle, RotateCcw, Volume2 } from 'lucide-react';
 import { SoundToggle } from '../shared/WorldJourney';
@@ -41,7 +42,7 @@ export function EchoGameScreen({ speech, onBack, onFinish }: { speech: ReturnTyp
         <button className="echo-game-listen" type="button" onClick={() => { speech.stop(); narrator.speak(phrase); }}><Volume2/><span className="echo-game-wave" aria-hidden="true">▂▅▇▃▆▂</span> Escucha la frase completa</button>
         <div className="echo-game-actions"><button type="button" onClick={reset}><RotateCcw/> Repetir frase</button><button type="button" disabled={selected < words.length} onClick={() => { speech.stop(); if (round === phrases.length - 1) onFinish(); else { setRound(round + 1); reset(); } }}>{round === phrases.length - 1 ? 'Terminar' : 'Siguiente frase'} <ArrowRight/></button></div>
       </div>
-      {(audioNotice || speech.notice) && <p className="echo-game-notice" role="status">{audioNotice || speech.notice}</p>}
+      <NarratorNotice message={audioNotice || speech.notice}/>
     </section>
   </main>;
 }

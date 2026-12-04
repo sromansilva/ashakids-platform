@@ -1,11 +1,12 @@
 import { FamilyAppointmentDetail } from "@/shared/presentation/components/common/FamilyAppointmentDetail";
 import type { usePadreAgenda } from "@/modules/padre/presentation/Padre/usePadreAgenda";
-import { ChevronLeft, ChevronRight, Plus, CalendarDays, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { isMeetingUrl } from "@/shared/presentation/components/common/VirtualMeeting";
 import { B } from "@/shared/presentation/theme/brand/B";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
+import { StateView } from "@/shared/presentation/components/common/StateView";
 import { Av } from "@/shared/presentation/components/common/Av";
 import { Toast } from "@/modules/padre/presentation/Padre/Toast";
 import { ConfirmModal } from "@/modules/padre/presentation/Padre/ConfirmModal";
@@ -197,27 +198,13 @@ export function PadreAgendaMiAgenda({
 
             {/* List or Empty State */}
             {selectedApts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center">
-                {/* 3D Calendar illustration */}
-                <div className="relative mb-4 flex items-center justify-center">
-                  <div className="w-24 h-24 rounded-3xl bg-violet-50 border-2 border-violet-100 flex items-center justify-center">
-                    <CalendarDays size={44} className="text-violet-600" />
-                  </div>
-                </div>
-                <h4 className="font-display text-xl font-bold text-ink mb-1">Sin citas</h4>
-                <p className="text-sm text-ink-3 font-medium max-w-xs">
-                  No hay citas para este período. ¿Quieres agendar una?
-                </p>
-                <Btn
-                  variant="primary"
-                  size="lg"
-                  onClick={() => setShowNew(true)}
-                  className="mt-5"
-                >
-                  <Plus size={16} />
-                  <span>Agendar cita</span>
-                </Btn>
-              </div>
+              <StateView
+                variant="empty"
+                illustration="/illustrations/ashi-folder.png"
+                title="Aún no hay citas"
+                description="Cuando agendes una cita para este día, la verás aquí."
+                action={{ label: "Agendar cita", onClick: () => setShowNew(true) }}
+              />
             ) : (
               <div className="space-y-3 pr-1 lg:max-h-[min(78vh,760px)] lg:overflow-y-auto">
                 {waitingApts.map((apt) => (
@@ -249,9 +236,10 @@ export function PadreAgendaMiAgenda({
                   const isLive = liveInfo?.estado_sesion === "EN_CURSO";
                   const meetUrl = isLive && isMeetingUrl(liveInfo?.meet_url) ? liveInfo.meet_url : null;
                   return (
-                    <div
+                    <Crd
                       key={apt.id}
-                      className="rounded-3xl border-2 border-line bg-surface overflow-hidden transition-colors hover:border-violet-300"
+                      tone="plain"
+                      className="overflow-hidden transition-colors hover:border-violet-300"
                     >
                       <div className="flex items-center gap-2 pr-3">
                         <button
@@ -333,7 +321,7 @@ export function PadreAgendaMiAgenda({
                           />
                         </div>
                       )}
-                    </div>
+                    </Crd>
                   );
                 })}
               </div>

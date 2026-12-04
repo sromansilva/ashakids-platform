@@ -9,6 +9,7 @@ import React, { useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, CircleAlert, Clock, Loader2, Lock, ShieldCheck, User as UserIcon } from "lucide-react";
 import { Isotipo } from "@/shared/presentation/components/illustrations/Isotipo";
 import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Inp } from "@/shared/presentation/components/common/Inp";
 import { useAuth } from "@/modules/auth/application/useAuth";
 import { SemanticRole } from "@/modules/auth/domain/auth";
@@ -115,8 +116,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       <div className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-10">
         <div className="asha-card rounded-[32px] w-full max-w-4xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-6 lg:gap-10 items-center">
-          <section
-            className="rounded-3xl bg-violet-50 border-2 border-violet-100 p-6 sm:p-7 flex flex-col items-center lg:items-start text-center lg:text-left"
+          <Crd
+            tone="violet"
+            className="p-6 sm:p-7 flex flex-col items-center lg:items-start text-center lg:text-left"
             aria-labelledby="login-welcome-title"
           >
             <img
@@ -145,7 +147,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <span>Monitoreo continuo y reportes de progreso</span>
               </div>
             </div>
-          </section>
+          </Crd>
 
           <section className="w-full" aria-labelledby="login-title">
             <h1 id="login-title" className="font-display text-2xl sm:text-3xl font-semibold text-ink">
@@ -207,17 +209,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   )}
                 </Btn>
 
-                <button
+                <Btn
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setMfaTicket(null);
                     setTwoFactorCode("");
                     setErrorMessage(null);
                   }}
-                  className="w-full min-h-11 mt-1 text-center text-xs font-bold text-violet-600 hover:underline cursor-pointer"
+                  className="w-full mt-1 !text-xs !text-violet-600 hover:underline"
                 >
                   ← Volver a ingresar contraseña
-                </button>
+                </Btn>
               </form>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -235,13 +239,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-ink">Contraseña</span>
                     {onForgotPassword && (
-                      <button
+                      <Btn
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={onForgotPassword}
-                        className="text-xs font-bold text-violet-600 hover:text-violet-700 hover:underline cursor-pointer"
+                        className="!text-xs !text-violet-600 hover:!text-violet-700 hover:underline"
                       >
                         ¿Olvidaste tu contraseña?
-                      </button>
+                      </Btn>
                     )}
                   </div>
                   <Inp

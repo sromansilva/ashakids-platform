@@ -96,13 +96,16 @@ export function AdminCuentasDetalleModal({
                 <Shield size={18} className="text-violet-600" />
                 <h2 id="account-detail-title" className="font-display font-semibold text-base text-ink">Detalle de cuenta</h2>
               </div>
-              <button
+              <Btn
+                type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onClose}
                 aria-label="Cerrar"
-                className="min-h-11 min-w-11 flex items-center justify-center rounded-2xl text-ink-4 hover:bg-violet-50 hover:text-ink transition-colors cursor-pointer"
+                className="min-h-11 min-w-11 !px-0 text-ink-3 hover:text-ink"
               >
                 <X size={18} />
-              </button>
+              </Btn>
             </div>
 
             <div className="px-6 py-5 flex flex-col gap-4">
@@ -291,7 +294,7 @@ export function AdminCuentasDetalleModal({
                 disabled={submitting}
                 className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Sí, suspender"}
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Sí, suspender"}
               </Btn>
             </div>
           </Crd>
@@ -334,7 +337,7 @@ export function AdminCuentasDetalleModal({
                 disabled={submitting}
                 className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Sí, reactivar"}
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Sí, reactivar"}
               </Btn>
             </div>
           </Crd>
@@ -377,7 +380,7 @@ export function AdminCuentasDetalleModal({
                 disabled={submitting}
                 className="flex-1"
               >
-                {submitting ? <Loader2 size={16} className="animate-spin" /> : "Confirmar eliminación"}
+                {submitting ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" /> : "Confirmar eliminación"}
               </Btn>
             </div>
           </Crd>

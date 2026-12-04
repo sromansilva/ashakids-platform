@@ -27,6 +27,7 @@ it('cambia la selección entre franjas sin convertir la edad en un permiso', () 
 it('muestra nueve inicialmente y permite explorar y volver al catálogo orientativo', () => {
   render(<WordWorld birthDate="2022-01-01" back={vi.fn()} legacy={vi.fn()}/>);
   expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(9);
+  fireEvent.click(screen.getByRole('button', { name: /Para la familia.*Conocer más/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Explorar los 11 juegos en familia' }));
   expect(screen.getAllByRole('button', { name: /^Jugar / })).toHaveLength(11);
   fireEvent.click(screen.getByRole('button', { name: 'Volver a mis nueve juegos' }));

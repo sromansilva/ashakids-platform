@@ -17,7 +17,7 @@ export function Sidebar({
   mobile = false,
   collapsed = false,
   hideUserFooter = false,
-  padreUserName = "Laura Gómez",
+  padreUserName = "",
 }: {
   role: Role;
   cur: View;

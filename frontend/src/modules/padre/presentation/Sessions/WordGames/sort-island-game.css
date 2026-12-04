@@ -22,3 +22,5 @@
 .sort-game-next:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
 .sort-game-celebration button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
 @media (prefers-reduced-motion: reduce){.sort-levels button:active:not(:disabled), .sort-game-top button:active:not(:disabled), .sort-game-hint:active:not(:disabled), .sort-game-next:active:not(:disabled), .sort-game-celebration button:active:not(:disabled){transform:none}}
+
+.sort-game-object.is-selected{outline:3px solid var(--color-violet-600);outline-offset:3px}.sort-game button{min-height:44px;min-width:44px}

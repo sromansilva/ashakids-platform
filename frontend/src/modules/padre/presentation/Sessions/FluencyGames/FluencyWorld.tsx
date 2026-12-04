@@ -1,3 +1,5 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
+import { FamilyCorner } from '../shared/FamilyCorner';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Check, Compass, RotateCcw, Shell, Sprout, Volume2 } from 'lucide-react';
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
@@ -127,7 +129,7 @@ function FluencyWorldInner({ back, legacy, birthDate, patientId, muted, onMute }
       <span><Compass/>{game ? game.action : 'Un mundo para compartir a tu ritmo'}</span><button type="button" onClick={() => speech.speak('Hola. Bienvenido al Ritmo de las Palabras. Aquí compartimos ideas a nuestro propio ritmo.')}><Volume2/> Escuchar instrucción</button></nav>
     <header className={`fluency-hero ${active ? 'is-playing' : ''}`}><div><p className="fluency-world-name">Mundo de Fluidez</p><h2 ref={heading} tabIndex={-1}>{game?.title ?? 'Ritmo de las Palabras'}</h2><p>{game?.detail ?? 'Un lugar tranquilo para jugar con palabras, ideas y turnos.'}</p></div>
       {!active && <PublicIllustration src="/illustrations/world-fluidez-v54.png" alt="" width={220} height={150}/>}</header>
-    {speech.notice && <p className="fluency-notice" role="status">{speech.notice}</p>}
+    <NarratorNotice message={speech.notice}/>
     {!active ? <>
       <div className="fluency-welcome"><p><Sprout/> Elige una aventura. Aquí no hay cronómetros ni respuestas sobre cómo debe sonar tu voz.</p>
         <div className="fluency-session-progress"><Shell/><span>Tu ronda de hoy</span><strong>{visitedCount}/{menu.length} juegos visitados</strong></div>
@@ -137,11 +139,9 @@ function FluencyWorldInner({ back, legacy, birthDate, patientId, muted, onMute }
         <span className="fluency-card-number">{visited.includes(item.id) ? <Check/> : index + 1}</span><WordPicture id={item.art} label/><small>{item.action}</small><strong>{item.title}</strong><span>{item.detail}</span><span className="fluency-card-link">¡A jugar! <ArrowRight/></span>
       </button>)}</div>
       <p className="fluency-menu-note">Puedes hacer una pausa, cambiar de juego o volver a intentarlo cuando quieras.</p>
-      <details className="fluency-family"><summary>Para la familia</summary><p>Las actividades proponen turnos, pausas y ritmo en forma de juego. No evalúan fluidez, pronunciación ni desarrollo. Algunos juegos ofrecen el micrófono para transcribir; antes se comprueba el consentimiento, el audio es temporal y siempre hay una opción sin voz. Al completar un juego se registra participación y duración, sin XP ni medallas. La colección se reinicia al salir. Los niveles asignados y su progreso guardado siguen disponibles.</p>
+      <FamilyCorner actions={[{ label: catalog ? 'Mostrar mis nueve juegos' : `Explorar los ${fluencyGames.length} juegos en familia`, onClick: () => setCatalog(value => !value) }, { label: 'Abrir niveles asignados con progreso guardado', onClick: legacy }]}><p>Las actividades proponen turnos, pausas y ritmo en forma de juego. No evalúan fluidez, pronunciación ni desarrollo. Algunos juegos ofrecen el micrófono para transcribir; antes se comprueba el consentimiento, el audio es temporal y siempre hay una opción sin voz. Al completar un juego se registra participación y duración, sin XP ni medallas. La colección se reinicia al salir. Los niveles asignados y su progreso guardado siguen disponibles.</p>
         {selection.age === null && <p>No hay una fecha de nacimiento válida para elegir la colección inicial. Se muestran nueve actividades con apoyo.</p>}
-        <button type="button" className="fluency-secondary" onClick={() => setCatalog(value => !value)}>{catalog ? 'Mostrar mis nueve juegos' : `Explorar los ${fluencyGames.length} juegos en familia`}</button>
-        <button type="button" className="fluency-secondary" onClick={legacy}>Abrir niveles asignados con progreso guardado <ArrowRight/></button>
-      </details>
+      </FamilyCorner>
     </> : <div className="fluency-playground">
       {!started ? <FluencyTutorial game={game!} speech={speech} onStart={() => { speech.stop(); practice.begin(); setStarted(true); }}/>
         : <>

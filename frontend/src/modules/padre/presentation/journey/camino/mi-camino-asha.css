@@ -146,7 +146,7 @@ button.asha-journey-book:hover { transform: translateY(-6px) rotate(var(--book-t
 .asha-journey-empty button:active { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
 .asha-journey-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; overflow-y: auto; place-items: center; padding: 24px; background: rgb(28 17 53 / 75%); backdrop-filter: blur(7px); }
 .asha-journey-dialog { position: relative; width: min(100%, 620px); max-height: min(88vh, 850px); overflow-y: auto; padding: 34px; color: var(--color-ink); border: 2px solid var(--color-line); border-radius: 2rem; background: var(--color-surface); box-shadow: 0 6px 0 var(--color-line-strong); }
-.asha-journey-dialog-close { position: absolute; top: 15px; right: 15px; display: grid; width: 40px; height: 40px; place-items: center; color: var(--color-ink-2); border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-surface); cursor: pointer; }
+.asha-journey-dialog-close { position: absolute; top: 15px; right: 15px; display: grid; width: 44px; height: 44px; place-items: center; color: var(--color-ink-2); border: 2px solid var(--color-line); border-radius: 50%; background: var(--color-surface); cursor: pointer; }
 .asha-journey-dialog-icon { display: grid; width: 50px; height: 50px; margin-bottom: 16px; place-items: center; color: var(--color-surface); border: 3px solid var(--color-surface); border-radius: 50%; background: var(--color-ok); }
 .asha-journey-dialog-icon.is-current { color: var(--color-warn-ink); background: var(--color-warn-soft); }
 .asha-journey-dialog-kicker { margin: 0; color: var(--color-ink-3); font-size: 13px; font-weight: 800; }
@@ -396,7 +396,7 @@ button.asha-journey-book:hover { transform: translateY(-6px) rotate(var(--book-t
   font-weight: 800;
   transform: translateX(-50%);
 }
-.asha-journey-chapters button { display: grid; width: 28px; height: 28px; place-items: center; color: var(--color-violet-600); border: 2px solid var(--color-line-strong); border-radius: 50%; background: var(--color-surface); cursor: pointer; }
+.asha-journey-chapters button { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; color: var(--color-violet-600); border: 2px solid var(--color-line-strong); border-radius: 50%; background: var(--color-surface); cursor: pointer; }
 .asha-journey-chapters button:disabled { color: var(--color-ink-4); cursor: not-allowed; }
 @media (max-width: 1180px) {
   .asha-journey-map { height: auto; min-height: 920px; background: radial-gradient(ellipse at 84% 25%, #a8e477 0 20%, transparent 45%), linear-gradient(180deg, #eeebff 0 185px, #b7e88f 230px, #92d451 400px, #92d451 100%); }

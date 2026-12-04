@@ -2,6 +2,7 @@ import { pool } from '../../../core/database.js';
 import type { AuthenticatedUser } from '../../../core/middleware/auth.middleware.js';
 import { appendPatientScope, canAccessPatient, getTherapistId, isActiveTherapist } from '../../../core/security/clinical-access.js';
 import { PHONEME_AWARENESS_TARGETS, PHONEME_LABYRINTH_TARGETS, PHONEME_NAMING_TARGETS } from '../../juegos/juegos.service.js';
+import { stripFamilyHiddenPlanSections } from '../../clinica/domain/planNarrative.js';
 
 export interface PacienteItem {
   id_paciente: number;
@@ -238,7 +239,7 @@ export class PacientesService {
     }
   }
 
-  async tratamientos(id: number, filters?: { limit?: number; offset?: number }) {
+  async tratamientos(id: number, filters?: { limit?: number; offset?: number; user?: AuthenticatedUser }) {
     try {
       const res = await pool.query(
         `SELECT t.*, CONCAT(p.nombres_paciente, ' ', COALESCE(p.apellidos_paciente, '')) as paciente_nombre,
@@ -266,7 +267,7 @@ export class PacientesService {
         id_paciente: id,
         id_terapeuta: r.id_terapeuta,
         nombre_tratamiento: r.nombre_tratamiento,
-        descripcion: r.descripcion,
+        descripcion: filters?.user?.rol === 'PADRE' ? stripFamilyHiddenPlanSections(r.descripcion) : r.descripcion,
         area: r.area || 'HABLA',
         mundos_asignados: r.mundos_asignados || ['HABLA'],
         sesiones_recomendadas: r.sesiones_recomendadas == null ? null : Number(r.sesiones_recomendadas),

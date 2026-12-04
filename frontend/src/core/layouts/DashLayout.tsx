@@ -26,7 +26,7 @@ export function DashLayout({
   logout,
   children,
   title,
-  padreUserName = "Laura Gómez",
+  padreUserName = "",
 }: {
   role: Role;
   cur: View;

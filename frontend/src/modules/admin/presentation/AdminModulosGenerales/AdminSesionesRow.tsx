@@ -29,7 +29,7 @@ export function AdminSesionesRow({
 }) {
   return (
     <div
-      className={`px-4 py-2 min-h-[56px] flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-2 transition-colors cursor-pointer ${
+      className={`px-4 py-2 min-h-[56px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 transition-colors cursor-pointer ${
         selected ? "bg-violet-50" : "hover:bg-surface-2"
       }`}
       onClick={() => onSelect(item.id)}
@@ -48,14 +48,7 @@ export function AdminSesionesRow({
         </span>
         <Bdg color={item.type === "Virtual" ? "violet" : "gray"}>{item.type}</Bdg>
         <Bdg color={item.status === "activa" ? "green" : "violet"}>{sessionStatusLabel(item.raw)}</Bdg>
-        <Btn
-          size="sm"
-          variant={selected ? "secondary" : "ghost"}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(item.id);
-          }}
-        >
+        <Btn size="sm" variant={selected ? "secondary" : "ghost"} aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); onSelect(item.id); }}>
           {item.status === "activa" && <Activity size={12} />}
           Detalle
         </Btn>

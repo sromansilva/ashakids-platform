@@ -5,6 +5,16 @@ import { HoldSceneSvg, InteractiveDetectiveFace, OptionArtwork, SceneIllustratio
 import './creative-scenes.css';
 import './creative-interactions.css';
 
+function useRoundAdvance(roundId: string, onComplete: () => void) {
+  const guard = useRef({ roundId, advanced: false });
+  if (guard.current.roundId !== roundId) guard.current = { roundId, advanced: false };
+  return () => {
+    if (guard.current.advanced) return;
+    guard.current.advanced = true;
+    onComplete();
+  };
+}
+
 export function HoldBlowActivity({
   round,
   isLast,
@@ -14,6 +24,7 @@ export function HoldBlowActivity({
   isLast: boolean;
   onComplete: () => void;
 }) {
+  const advance = useRoundAdvance(round.id, onComplete);
   const [progress, setProgress] = useState(0);
   const [holding, setHolding] = useState(false);
   const completed = progress >= 100;
@@ -46,8 +57,9 @@ export function HoldBlowActivity({
   }
 
   return (
-    <div className="creative-interactive-block">
-      <div className="creative-scene-box">
+    <div className="creative-interactive-block creative-hold-stage">
+      <div className={`creative-scene-box creative-hold-scene ${completed ? "is-complete" : ""}`}>
+        {completed && <span className="creative-celebration" aria-hidden="true">★ ★ ★</span>}
         <HoldSceneSvg theme={round.holdTheme ?? 'balloon'} progress={progress} />
       </div>
 
@@ -66,6 +78,7 @@ export function HoldBlowActivity({
             onPointerDown={startHold}
             onPointerUp={stopHold}
             onPointerLeave={stopHold}
+            onBlur={stopHold}
             onPointerCancel={stopHold}
             onKeyDown={(e) => {
               if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
@@ -81,7 +94,7 @@ export function HoldBlowActivity({
             }}
             aria-pressed={holding}
           >
-            <Wind size={22} aria-hidden="true" />
+            <Wind size={36} aria-hidden="true" />
             <span>{holding ? '¡Sigue soplando suave!' : round.holdLabel ?? 'Mantén pulsado para soplar'}</span>
           </button>
           <p className="creative-feedback" role="status">
@@ -93,8 +106,8 @@ export function HoldBlowActivity({
           <p className="creative-feedback is-success" role="status">
             <Check size={20} aria-hidden="true" /> ¡Lo lograste! Qué soplo tan suave y bonito.
           </p>
-          <button type="button" className="creative-primary" onClick={onComplete}>
-            <span>{isLast ? 'Terminar juego' : 'Continuar'}</span>
+          <button type="button" className="creative-primary" onClick={advance}>
+            <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
             <ArrowRight size={20} aria-hidden="true" />
           </button>
         </div>
@@ -112,6 +125,7 @@ export function ImitateTimerActivity({
   isLast: boolean;
   onComplete: () => void;
 }) {
+  const advance = useRoundAdvance(round.id, onComplete);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [elapsed, setElapsed] = useState(0);
   const [litStars, setLitStars] = useState<number[]>([]);
@@ -144,9 +158,9 @@ export function ImitateTimerActivity({
   }
 
   return (
-    <div className="creative-interactive-block">
-      <div className="creative-scene-box">
-        <SceneIllustration picture={round.picture} active={phase === 'running' || phase === 'done'} />
+    <div className="creative-interactive-block creative-imitate-stage">
+      <div className="creative-scene-box creative-mirror-scene" style={{ "--timer-progress": `${percent}%` } as React.CSSProperties}>
+        <div className="creative-timer-ring"><SceneIllustration picture={round.picture} active={phase === 'running' || phase === 'done'} /></div>
       </div>
 
       {round.imitateTip && <p className="creative-tip">{round.imitateTip}</p>}
@@ -217,8 +231,8 @@ export function ImitateTimerActivity({
       </p>
 
       {(phase === 'done' || litStars.length > 0) && (
-        <button type="button" className="creative-primary" onClick={onComplete}>
-          <span>{isLast ? 'Terminar juego' : 'Continuar'}</span>
+        <button type="button" className="creative-primary" onClick={advance}>
+          <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       )}
@@ -239,17 +253,22 @@ export function SoundPadsActivity({
   isLast: boolean;
   onComplete: () => void;
 }) {
+  const advance = useRoundAdvance(round.id, onComplete);
   const [playedIds, setPlayedIds] = useState<string[]>([]);
   const [activePad, setActivePad] = useState<string | null>(null);
+  const padTimer = useRef<number | null>(null);
   const pads = round.pads ?? [];
 
   useEffect(() => {
     setPlayedIds([]);
     setActivePad(null);
+    return () => { if (padTimer.current !== null) window.clearTimeout(padTimer.current); };
   }, [round.id]);
 
   function triggerPad(pad: SoundPad) {
     setActivePad(pad.id);
+    if (padTimer.current !== null) window.clearTimeout(padTimer.current);
+    padTimer.current = window.setTimeout(() => setActivePad(null), 700);
     setPlayedIds((prev) => (prev.includes(pad.id) ? prev : [...prev, pad.id]));
     if (!muted) onSpeak(pad.phrase);
   }
@@ -257,7 +276,7 @@ export function SoundPadsActivity({
   const readyToContinue = playedIds.length >= Math.min(2, pads.length);
 
   return (
-    <div className="creative-interactive-block">
+    <div className="creative-interactive-block creative-pads-stage">
       <div className="creative-scene-box">
         <SceneIllustration picture={round.picture} active={Boolean(activePad)} />
       </div>
@@ -285,13 +304,13 @@ export function SoundPadsActivity({
 
       <p className="creative-feedback" role="status">
         {readyToContinue
-          ? '¡Qué bonito sonó! Puedes seguir tocando botones o continuar.'
+          ? '¡Qué bonito sonó! Puedes seguir tocando botones o pulsar ?Siguiente?.'
           : `Toca al menos ${Math.min(2, pads.length)} botones para dar vida a la escena.`}
       </p>
 
       {readyToContinue && (
-        <button type="button" className="creative-primary" onClick={onComplete}>
-          <span>{isLast ? 'Terminar juego' : 'Continuar'}</span>
+        <button type="button" className="creative-primary" onClick={advance}>
+          <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       )}
@@ -312,6 +331,7 @@ export function ChoiceAndFaceActivity({
   isLast: boolean;
   onComplete: () => void;
 }) {
+  const advance = useRoundAdvance(round.id, onComplete);
   const [feedback, setFeedback] = useState('');
   const [tried, setTried] = useState<string[]>([]);
   const [solved, setSolved] = useState(false);
@@ -334,7 +354,7 @@ export function ChoiceAndFaceActivity({
   }
 
   return (
-    <div className="creative-interactive-block">
+    <div className="creative-interactive-block creative-choice-stage">
       <div className="creative-scene-box">
         {round.kind === 'face-tap' ? (
           <InteractiveDetectiveFace
@@ -352,12 +372,12 @@ export function ChoiceAndFaceActivity({
           const isCorrect = solved && option === round.answer;
           const isTried = tried.includes(option);
           return (
-            <div key={option} className={`creative-option-row ${isCorrect ? 'is-correct' : ''}`}>
+            <div key={option} className={`creative-option-row ${isCorrect ? 'is-correct' : ''} ${isTried ? 'is-tried' : ''}`}>
               <button
                 type="button"
                 className="creative-option-btn"
                 onClick={() => choose(option)}
-                disabled={solved || isTried}
+                disabled={solved}
                 aria-pressed={isCorrect}
               >
                 <OptionArtwork option={option} />
@@ -383,8 +403,8 @@ export function ChoiceAndFaceActivity({
       </p>
 
       {solved && (
-        <button type="button" className="creative-primary" onClick={onComplete}>
-          <span>{isLast ? 'Terminar juego' : 'Continuar'}</span>
+        <button type="button" className="creative-primary" onClick={advance}>
+          <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       )}

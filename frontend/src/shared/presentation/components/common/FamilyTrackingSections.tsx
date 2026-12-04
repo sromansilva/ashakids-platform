@@ -15,7 +15,8 @@ import {
   Target,
   User,
 } from "lucide-react";
-import { parsePlanNarrative, planNarrativeLabels } from "@/shared/application/planDraft";
+import { parseFamilyPlanNarrative, parsePlanNarrative, planNarrativeLabels } from "@/shared/application/planDraft";
+import { useAuth } from "@/modules/auth/application/useAuth";
 import type { useFamilyTracking } from "@/modules/padre/application/useFamilyTracking";
 import { ApiError } from "@/core/api/client";
 import { familyDate, familyTime } from "@/modules/padre/application/familyTracking";
@@ -65,7 +66,8 @@ export function ReadError({ error, retry }: { error: unknown; retry: () => void 
 }
 
 export function PlanNarrative({ description }: { description: string }) {
-  const narrative = parsePlanNarrative(description);
+  const { role } = useAuth();
+  const narrative = role === "PADRE" ? parseFamilyPlanNarrative(description) : parsePlanNarrative(description);
   return (
     <dl className="space-y-3">
       {Object.entries(planNarrativeLabels).map(([key, label]) => {

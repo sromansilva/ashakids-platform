@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { ArrowLeft, ChartNoAxesColumnIncreasing, CircleDot, Music2, Play, Sprout, Volume2, VolumeX } from 'lucide-react';
 import type { SoundGame } from './soundGames';
 import './sound-echo-screen.css';
@@ -44,7 +45,8 @@ export function SoundEchoScreen({ adventures, completedIds, muted, challenge, no
         <span className="echo-number" aria-hidden="true">{index + 1}</span><span className="echo-card-art"><img src={item.image} alt=""/>{item.id === 'missing' && <span className="echo-mystery" aria-hidden="true">?</span>}</span>
         <strong className="echo-card-title">{item.title}</strong><span className="echo-description">{descriptions[item.id] ?? item.description}</span><span className="echo-play" aria-hidden="true"><Play fill="currentColor"/> ¡A jugar!</span>
       </button>)}</div>
-      {(notice || practiceState !== 'idle') && <div className="echo-notice" role="status">{notice || (practiceState === 'saving' ? 'Guardando…' : practiceState === 'saved' ? 'Participación registrada.' : 'No se pudo guardar el progreso.')}{practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}</div>}
+      <NarratorNotice message={notice}/>
+      {practiceState !== 'idle' && <div className="echo-notice" role="status">{(practiceState === 'saving' ? 'Guardando…' : practiceState === 'saved' ? 'Participación registrada.' : 'No se pudo guardar el progreso.')}{practiceState === 'error' && <button type="button" onClick={onRetrySave}>Reintentar</button>}</div>}
     </div>
   </section>;
 }

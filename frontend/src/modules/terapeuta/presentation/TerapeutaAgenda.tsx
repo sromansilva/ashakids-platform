@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 import type { AppointmentRequest } from "@/shared/domain/types/AppointmentRequest";
 import { Calendar, ChevronLeft, ChevronRight, Video, X, Clock, Check, MapPin } from "lucide-react";
 import { B } from "@/shared/presentation/theme/brand/B";
@@ -7,12 +7,13 @@ import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Av } from "@/shared/presentation/components/common/Av";
+import { Modal } from "@/shared/presentation/components/common/Modal";
 import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
 import { PageShell } from "@/shared/presentation/components/common/PageShell";
+import { StateView, remoteErrorMessage } from "@/shared/presentation/components/common/StateView";
 import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { useWrite } from "@/shared/application/hooks/useRemoteData";
 import { appointmentsService } from "@/modules/clinica/infrastructure/clinicalService";
-import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { SessionActions } from "@/shared/presentation/components/common/SessionActions";
 
 // ─── Calendar helpers ──────────────────────────────────────────────────────────
@@ -77,22 +78,6 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
   const [requestNotice, setRequestNotice] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<null | { id: number; patient: string; time: string; date: string; type: string }>(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const detailDialog = useRef<HTMLDivElement>(null);
-  const cancelDialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!selectedEvent) return;
-    const previous = document.activeElement as HTMLElement | null;
-    (showCancelModal ? cancelDialog : detailDialog).current?.querySelector<HTMLElement>('button')?.focus();
-    return () => previous?.focus();
-  }, [selectedEvent?.id, showCancelModal]);
-  function dialogKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') { if (showCancelModal) setShowCancelModal(false); else setSelectedEvent(null); return; }
-    if (event.key !== 'Tab') return;
-    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]'));
-    const first = controls[0], last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-  }
   const selectedAppointment = query.error ? undefined : query.data?.find(a => a.id_reserva === selectedEvent?.id);
   const canCancel = !!selectedAppointment && ['PENDIENTE','CONFIRMADA'].includes(selectedAppointment.estado_reserva) && !selectedAppointment.id_sesion;
   const update = useWrite(({ id, state }: { id: number; state: 'CONFIRMADA' | 'CANCELADA' }) => appointmentsService.state(id, state), () => {
@@ -152,10 +137,20 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
     ? formatWeekRange(monday)
     : `${DAY_NAMES_SHORT[selDate.getDay()]}, ${selDate.getDate()} de ${MONTHS_ES_FULL[selDate.getMonth()]} ${selDate.getFullYear()}`;
 
+  const remoteError = query.error || update.error;
+
   return (
     <div className="text-ink">
       <PageShell>
-      <RemoteFeedback pending={query.isPending} error={query.error || update.error} retry={() => void query.refetch()} />
+      {query.isPending ? (
+        <StateView variant="loading" text="Cargando datos…" />
+      ) : remoteError ? (
+        <StateView
+          variant="error"
+          message={remoteErrorMessage(remoteError, remoteError instanceof Error ? remoteError.message : "No se pudo completar la operación.")}
+          onRetry={() => void query.refetch()}
+        />
+      ) : null}
       <PageHeader
         title="Agenda"
         meta={
@@ -171,45 +166,53 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
           </>
         }
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Día / Semana toggle */}
-            <div className="flex rounded-2xl border-2 border-line bg-surface-2 p-1">
-              {(["dia", "semana"] as const).map(v => (
-                <button
-                  key={v}
-                  className={`min-h-11 cursor-pointer rounded-xl px-4 py-1.5 text-xs font-extrabold transition-all ${
-                    agView === v ? "bg-violet-600 text-white asha-press asha-press-violet" : "text-ink-2 hover:text-ink"
-                  }`}
-                  onClick={() => setAgView(v)}
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex items-center justify-between gap-2 sm:justify-start">
+              {/* Día / Semana toggle */}
+              <div className="flex items-center gap-1 rounded-2xl border-2 border-line bg-surface-2 p-1">
+                {(["dia", "semana"] as const).map(v => (
+                  <Btn
+                    key={v}
+                    size="sm"
+                    variant={agView === v ? "primary" : "ghost"}
+                    className="rounded-xl px-3.5 text-xs"
+                    onClick={() => setAgView(v)}
+                  >
+                    {v === "dia" ? "Día" : "Semana"}
+                  </Btn>
+                ))}
+              </div>
+              {/* Prev / Hoy / Next */}
+              <div className="flex items-center gap-1 rounded-2xl border-2 border-line bg-surface p-1">
+                <Btn
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => navigate(-1)}
+                  className="min-w-11 rounded-xl px-0"
+                  aria-label="Anterior"
                 >
-                  {v === "dia" ? "Día" : "Semana"}
-                </button>
-              ))}
+                  <ChevronLeft size={16} />
+                </Btn>
+                <Btn
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelDate(hoyLima())}
+                  className="rounded-xl px-3 text-xs"
+                >
+                  Hoy
+                </Btn>
+                <Btn
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => navigate(1)}
+                  className="min-w-11 rounded-xl px-0"
+                  aria-label="Siguiente"
+                >
+                  <ChevronRight size={16} />
+                </Btn>
+              </div>
             </div>
-            {/* Prev / Hoy / Next */}
-            <div className="flex items-center gap-1 rounded-2xl border-2 border-line bg-surface px-1 py-1">
-              <button
-                onClick={() => navigate(-1)}
-                className="min-h-11 min-w-11 inline-flex cursor-pointer items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-violet-50"
-                aria-label="Anterior"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                onClick={() => setSelDate(hoyLima())}
-                className="min-h-11 cursor-pointer rounded-xl px-3 text-xs font-extrabold text-ink-2 transition-colors hover:bg-violet-50"
-              >
-                Hoy
-              </button>
-              <button
-                onClick={() => navigate(1)}
-                className="min-h-11 min-w-11 inline-flex cursor-pointer items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-violet-50"
-                aria-label="Siguiente"
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-            <Btn size="sm" variant="outline" onClick={() => go("terapeuta/config")}>
+            <Btn size="sm" variant="outline" onClick={() => go("terapeuta/config")} className="self-start sm:self-auto">
               <Clock size={14} className="text-violet-600" />
               Horarios
             </Btn>
@@ -371,96 +374,94 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
       })()}
 
       {/* ── Event detail modal ── */}
-      {selectedEvent && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" />
-          <div ref={detailDialog} role="dialog" aria-modal="true" aria-labelledby="agenda-detail-title" onKeyDown={showCancelModal ? undefined : dialogKeys} className="relative flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border-2 border-line bg-surface">
-            <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-line bg-surface px-5 py-4 sm:px-6">
-              <div>
-                <h3 id="agenda-detail-title" className="font-display font-bold text-ink">Detalle de la atención</h3>
+      <Modal
+        open={!!selectedEvent}
+        onClose={() => { if (!showCancelModal) setSelectedEvent(null); }}
+        title="Detalle de la atención"
+        size="xl"
+      >
+        {selectedEvent && (
+          <>
+            <section className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <Av initials={selectedEvent.patient.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2)} color={B.violet} size="md" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-violet-600">Paciente</p>
+                  <p className="break-words text-base font-extrabold text-ink">{selectedEvent.patient}</p>
+                </div>
               </div>
-              <button onClick={() => setSelectedEvent(null)} aria-label="Cerrar" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl p-2 text-ink-3 transition-colors hover:bg-violet-50 hover:text-violet-600 cursor-pointer"><X size={17} /></button>
-            </div>
-            <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
-              <section className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Av initials={selectedEvent.patient.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2)} color={B.violet} size="md" />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-violet-600">Paciente</p>
-                    <p className="break-words text-base font-extrabold text-ink">{selectedEvent.patient}</p>
-                  </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="rounded-2xl border-2 border-violet-100 bg-surface px-3 py-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-violet-600"><Calendar size={11} aria-hidden="true" /> Fecha</span>
+                  <p className="mt-0.5 text-xs font-extrabold text-ink">{selectedEvent.date}</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="rounded-2xl border-2 border-violet-100 bg-surface px-3 py-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-violet-600"><Calendar size={11} aria-hidden="true" /> Fecha</span>
-                    <p className="mt-0.5 text-xs font-extrabold text-ink">{selectedEvent.date}</p>
-                  </div>
-                  <div className="rounded-2xl border-2 border-orange-100 bg-surface px-3 py-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-orange-600"><Clock size={11} aria-hidden="true" /> Hora</span>
-                    <p className="mt-0.5 text-xs font-extrabold text-ink">{selectedEvent.time}</p>
-                  </div>
-                  <span className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-extrabold ${
-                    selectedEvent.type === "presencial"
-                      ? "bg-violet-50 text-violet-700 border-violet-200"
-                      : "bg-teal-50 text-teal-700 border-teal-200"
-                  }`}>
-                    {selectedEvent.type === "presencial" ? <MapPin size={13} aria-hidden="true" /> : <Video size={13} aria-hidden="true" />}
-                    {selectedEvent.type === "presencial" ? "Presencial" : "Virtual"}
-                  </span>
-                  {canCancel && <Btn
-                    size="sm"
-                    variant="danger"
-                    onClick={() => setShowCancelModal(true)}
-                  >
-                    Cancelar cita
-                  </Btn>}
+                <div className="rounded-2xl border-2 border-orange-100 bg-surface px-3 py-2">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-orange-600"><Clock size={11} aria-hidden="true" /> Hora</span>
+                  <p className="mt-0.5 text-xs font-extrabold text-ink">{selectedEvent.time}</p>
                 </div>
-              </section>
-              <SessionActions
-                appointmentId={selectedEvent.id}
-                compact={true}
-                onGoToReports={() => {
-                  setSelectedEvent(null);
-                  go('terapeuta/reportes');
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Cancel modal ── */}
-      {showCancelModal && selectedEvent && canCancel && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-          <div ref={cancelDialog} role="dialog" aria-modal="true" aria-labelledby="agenda-cancel-title" onKeyDown={dialogKeys} className="relative bg-surface rounded-3xl border-2 border-line w-full max-w-sm overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-              <h3 id="agenda-cancel-title" className="font-display font-bold text-ink">Cancelar cita</h3>
-              <button onClick={() => setShowCancelModal(false)} aria-label="Cerrar" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl hover:bg-surface-2 text-ink-2 cursor-pointer"><X size={16} /></button>
-            </div>
-            <div className="p-6">
-              <p className="text-sm text-ink-2 mb-3">Vas a cancelar la cita de <strong className="text-ink">{selectedEvent.patient}</strong> del <strong className="text-ink">{selectedEvent.date}</strong> a las <strong className="text-ink">{selectedEvent.time}</strong>.</p>
-              <p className="text-xs text-ink-3 mb-4">La cita quedará cancelada y el horario volverá a estar libre en tu agenda. Esta acción no se puede deshacer.</p>
-              <RemoteFeedback error={update.error} />
-              <div className="flex gap-3">
-                <Btn variant="outline" className="flex-1" onClick={() => setShowCancelModal(false)}>
-                  Mantener cita
-                </Btn>
-                <Btn
+                <span className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-xs font-extrabold ${
+                  selectedEvent.type === "presencial"
+                    ? "bg-violet-50 text-violet-700 border-violet-200"
+                    : "bg-teal-50 text-teal-700 border-teal-200"
+                }`}>
+                  {selectedEvent.type === "presencial" ? <MapPin size={13} aria-hidden="true" /> : <Video size={13} aria-hidden="true" />}
+                  {selectedEvent.type === "presencial" ? "Presencial" : "Virtual"}
+                </span>
+                {canCancel && <Btn
+                  size="sm"
                   variant="danger"
-                  className="flex-1"
-                  disabled={update.isPending}
-                  onClick={() => {
-                    void update.submit({ id: selectedEvent.id, state: 'CANCELADA' });
-                  }}
+                  onClick={() => setShowCancelModal(true)}
                 >
                   Cancelar cita
-                </Btn>
+                </Btn>}
               </div>
+            </section>
+            <SessionActions
+              appointmentId={selectedEvent.id}
+              compact={true}
+              onGoToReports={() => {
+                setSelectedEvent(null);
+                go('terapeuta/reportes');
+              }}
+            />
+          </>
+        )}
+      </Modal>
+
+      {/* ── Cancel modal ── */}
+      <Modal
+        open={showCancelModal && !!selectedEvent && canCancel}
+        onClose={() => setShowCancelModal(false)}
+        title="Cancelar cita"
+        size="sm"
+      >
+        {selectedEvent && (
+          <div>
+            <p className="mb-3 text-sm text-ink-2">Vas a cancelar la cita de <strong className="text-ink">{selectedEvent.patient}</strong> del <strong className="text-ink">{selectedEvent.date}</strong> a las <strong className="text-ink">{selectedEvent.time}</strong>.</p>
+            <p className="mb-4 text-xs text-ink-3">La cita quedará cancelada y el horario volverá a estar libre en tu agenda. Esta acción no se puede deshacer.</p>
+            {update.error && (
+              <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
+                {remoteErrorMessage(update.error, update.error instanceof Error ? update.error.message : "No se pudo completar la operación.")}
+              </p>
+            )}
+            <div className="flex gap-3">
+              <Btn variant="outline" className="flex-1" onClick={() => setShowCancelModal(false)}>
+                Mantener cita
+              </Btn>
+              <Btn
+                variant="danger"
+                className="flex-1"
+                disabled={update.isPending}
+                onClick={() => {
+                  void update.submit({ id: selectedEvent.id, state: 'CANCELADA' });
+                }}
+              >
+                Cancelar cita
+              </Btn>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
       </PageShell>
     </div>
   );

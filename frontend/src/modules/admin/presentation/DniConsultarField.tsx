@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { IdCard, Loader2, Search, ShieldCheck, AlertTriangle, ChevronDown, Info } from "lucide-react";
 import { identityService } from "../infrastructure/identityService";
+import { ApiError } from "@/core/api/client";
 import type { TipoDocumento } from "@/modules/auth/domain/auth";
 
 interface DniConsultarFieldProps {
@@ -61,7 +62,14 @@ export function DniConsultarField({
         });
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "No pudimos consultar RENIEC en este momento; puedes completar los datos manualmente.";
+      const code = err instanceof ApiError && err.data && typeof err.data === "object"
+        ? (err.data as { code?: unknown }).code
+        : undefined;
+      const msg = code === "NOT_CONFIGURED"
+        ? "Consulta de DNI no disponible; completa los datos manualmente."
+        : err instanceof Error
+          ? err.message
+          : "No pudimos consultar RENIEC en este momento; puedes completar los datos manualmente.";
       setFeedback({ status: "error", message: msg });
     } finally {
       setSearching(false);

@@ -118,7 +118,7 @@ export function HoldSceneSvg({ theme, progress }: { theme: HoldTheme; progress: 
   const ratio = Math.max(0, Math.min(1, progress / 100));
 
   if (theme === 'balloon') {
-    const scale = 0.55 + ratio * 0.55;
+    const scale = 1 + ratio * 0.35;
     const yOffset = -ratio * 22;
     return (
       <svg viewBox="0 0 240 200" className="creative-scene-svg" aria-hidden="true">
@@ -145,7 +145,7 @@ export function HoldSceneSvg({ theme, progress }: { theme: HoldTheme; progress: 
   }
 
   if (theme === 'bubble') {
-    const r = 24 + ratio * 38;
+    const r = 40 + ratio * 28;
     return (
       <svg viewBox="0 0 240 200" className="creative-scene-svg" aria-hidden="true">
         <rect x="10" y="10" width="220" height="180" rx="28" fill="#E8FBF8" />
@@ -175,7 +175,7 @@ export function HoldSceneSvg({ theme, progress }: { theme: HoldTheme; progress: 
   }
 
   if (theme === 'cloud') {
-    const scale = 0.72 + ratio * 0.34;
+    const scale = 1 + ratio * 0.25;
     return (
       <svg viewBox="0 0 240 200" className="creative-scene-svg" aria-hidden="true">
         <rect x="10" y="10" width="220" height="180" rx="28" fill="#E8FBF8" />
@@ -192,7 +192,7 @@ export function HoldSceneSvg({ theme, progress }: { theme: HoldTheme; progress: 
   }
 
   if (theme === 'pufferfish') {
-    const scale = 0.65 + ratio * 0.45;
+    const scale = 0.95 + ratio * 0.3;
     return (
       <svg viewBox="0 0 240 200" className="creative-scene-svg" aria-hidden="true">
         <rect x="10" y="10" width="220" height="180" rx="28" fill="#FFE4EE" />

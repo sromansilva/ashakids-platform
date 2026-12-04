@@ -92,7 +92,7 @@ pacientesRouter.get('/:key/tratamientos', requireRoles(['ADMIN', 'PADRE', 'TERAP
     await assertPatientAccess(req.user!, key);
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-    const result = await pacientesService.tratamientos(key, { limit, offset });
+    const result = await pacientesService.tratamientos(key, { limit, offset, user: req.user! });
     res.header('X-Total-Count', String(result.total));
     res.json(result.items);
   } catch (err) {

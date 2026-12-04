@@ -85,7 +85,7 @@ export function MundoAshaTrabalenguas({ go }: { go: (v: View) => void }) {
           <div className="grid sm:grid-cols-2 gap-4">
             {items.map(item => (
               <button key={item.id} onClick={() => { setActive(item.id); speakForChild(`Preparados para practicar. ${item.text}`); }}
-                className="rounded-3xl p-6 text-left hover:shadow-lg hover:-translate-y-1 transition-all duration-200 border-2 border-transparent hover:border-teal-300"
+                className="rounded-3xl p-6 text-left border-2 border-line shadow-[0_var(--press)_0_var(--color-line)] hover:border-teal-300 asha-card-interactive"
                 style={{ backgroundColor: item.color }}>
                 <div className="flex items-start justify-between mb-3">
                   <span className="text-3xl">{item.emoji}</span>

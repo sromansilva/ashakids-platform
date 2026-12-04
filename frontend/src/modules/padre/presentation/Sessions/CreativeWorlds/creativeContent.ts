@@ -31,6 +31,7 @@ export type CreativeGame = {
   icon: string;
   badge: string;
   description: string;
+  steps: [string, string, string];
   rounds: CreativeRound[];
 };
 
@@ -42,6 +43,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'wind',
       badge: 'Soplo suave',
       description: 'Mantén pulsado el botón para soplar suave y hacer crecer cada figura.',
+      steps: ['Mira la figura que vamos a inflar.', 'Mantén pulsado mientras soplas suave.', 'Suelta y continúa cuando está lista.'],
       rounds: [
         {
           id: 'breath-balloon',
@@ -87,6 +89,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'star',
       badge: 'Imitar con ritmo',
       description: 'Escucha la frase, imítala a tu manera mientras avanza el reloj visual y toca las estrellas.',
+      steps: ['Escucha la frase de la escena.', 'Imítala a tu manera con el reloj.', 'Toca una estrella y continúa.'],
       rounds: [
         {
           id: 'echo-sun',
@@ -124,6 +127,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'mask',
       badge: 'Elegir frase',
       description: 'Escucha cada escena y elige qué diría nuestro amigo con su voz.',
+      steps: ['Mira y escucha la escena.', 'Elige la frase que mejor encaja.', 'Continúa a la siguiente historia.'],
       rounds: [
         {
           id: 'melody-bear',
@@ -165,6 +169,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'mic',
       badge: 'Tocar y crear',
       description: 'Toca los botones sonoros para darle voz a cada escena del cuento.',
+      steps: ['Observa la escena del cuento.', 'Toca al menos dos botones de sonido.', 'Continúa para descubrir otra escena.'],
       rounds: [
         {
           id: 'story-cat',
@@ -209,6 +214,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'mirror',
       badge: 'Imitar gestos',
       description: 'Observa el gesto en el espejo mágico e imítalo con calma mientras avanza el reloj.',
+      steps: ['Mira el gesto en el espejo.', 'Imítalo con calma usando el reloj.', 'Toca una estrella y continúa.'],
       rounds: [
         {
           id: 'mirror-smile',
@@ -246,6 +252,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'wind',
       badge: 'Inflar y soplar',
       description: 'Mantén pulsado el botón para inflar mejillas y hacer volar sorpresas.',
+      steps: ['Observa la sorpresa de la escena.', 'Mantén pulsado mientras soplas suave.', 'Suelta y continúa cuando está lista.'],
       rounds: [
         {
           id: 'blow-puffer',
@@ -282,6 +289,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'palette',
       badge: 'Emociones',
       description: 'Observa cada expresión diferente y descubre cómo se siente nuestro amigo.',
+      steps: ['Observa la expresión de la carita.', 'Elige cómo crees que se siente.', 'Continúa para descubrir otra emoción.'],
       rounds: [
         {
           id: 'emo-happy',
@@ -323,6 +331,7 @@ export const creativeGames: Record<World, CreativeGame[]> = {
       icon: 'search',
       badge: 'Tocar y descubrir',
       description: 'Toca la parte correcta directamente en la carita o elige la tarjeta.',
+      steps: ['Escucha la pregunta sobre la cara.', 'Toca la parte o elige una tarjeta.', 'Continúa para descubrir otra parte.'],
       rounds: [
         {
           id: 'det-eyes',

@@ -8,9 +8,12 @@ it("The assistant opens and closes with its extracted avatar component", async (
   renderRoute("/padre/agenda", "PADRE"); await loaded();
   fireEvent.click(screen.getByRole("button", { name: "Abrir asistente ASHI" }));
   healthy();
-  expect(screen.getAllByText(/ASHI/).length).toBeGreaterThan(0);
-  const close = screen.getAllByRole("button", { name: /Cerrar asistente ASHI/ })[0];
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByRole("heading", { name: "Hola, soy Ashi" })).toBeInTheDocument();
+  expect(dialog.querySelector('img[src*="ashi-head-v1"]')).toBeInTheDocument();
+  const close = within(dialog).getByRole("button", { name: "Cerrar asistente ASHI" });
   fireEvent.click(close); healthy();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Abrir asistente ASHI" })).toBeInTheDocument();
 });
 it("A therapist can open every section of an assigned patient record", async () => {

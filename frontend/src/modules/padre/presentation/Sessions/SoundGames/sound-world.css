@@ -110,3 +110,25 @@
   .sound-family-details { margin: 18px 16px; } .sound-progress { font-size: 13px; gap: 8px; } .sound-token { min-width: 90px; flex: 1; max-width: 150px; min-height: 100px; padding: 8px; font-size: 14px !important; }
 }
 @media (prefers-reduced-motion: reduce) { .sound-world *, .sound-world *::before, .sound-world *::after { animation: none !important; transition: none !important; } }
+
+/* The garden artwork stays viewport-sized; the family panel follows it in the scroll flow. */
+.sound-garden-viewport {
+  overflow-y: auto;
+  background: url('/illustrations/sound-garden/garden-background-v1.png') center / cover fixed no-repeat;
+}
+.sound-garden-screen { overflow: visible; }
+.sound-garden-screen > .family-corner { position: relative; width: min(960px, calc(100% - 32px)); margin: 20px auto 24px; }
+@media (min-width: 761px) {
+  .sound-garden-screen { display: flow-root; }
+  .sound-garden-screen > .family-corner { margin-top: calc(100dvh + 16px); }
+}
+@media (min-width: 761px) {
+  .sound-garden-screen .sound-garden-heading { top: .2dvh; }
+  .sound-garden-screen .sound-garden-progress { top: 97.9dvh; bottom: auto; transform: translateY(-100%); }
+  .sound-garden-screen .sound-garden-complete { top: 97.3dvh; bottom: auto; transform: translateY(-100%); }
+  .sound-garden-screen .sound-garden-save { top: 98dvh; bottom: auto; transform: translateY(-100%); }
+  .sound-garden-screen .sound-garden-butterfly--one { top: 31dvh; }
+  .sound-garden-screen .sound-garden-butterfly--two { top: 52dvh; }
+  .sound-garden-screen .sound-garden-note--one { top: 72dvh; }
+  .sound-garden-screen .sound-garden-note--two { top: 65dvh; }
+}

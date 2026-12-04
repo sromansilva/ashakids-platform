@@ -26,7 +26,7 @@
 .round-game-dialog-0 { left: 24%; background: var(--color-surface); border-color: var(--color-line-strong); color: var(--color-ink); }
 .round-game-dialog-1 { left: 44%; background: var(--color-surface); border-color: var(--color-line-strong); color: var(--color-ink); }
 .round-game-dialog-2, .round-game-dialog-3 { left: 65%; background: var(--color-surface); border-color: var(--color-line-strong); color: var(--color-ink); }
-.round-game-dialog-name { display: block; font-size: .65em; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.round-game-dialog-name { display: block; font-size: .65em; margin-bottom: 4px; }
 .round-game-dialog button { z-index: 1; border:2px solid var(--color-line-strong); border-bottom-width:2px; background:var(--color-surface); color:var(--color-ink); box-shadow:0 var(--press) 0 var(--color-line-strong); text-shadow:none; transition:transform 80ms ease, box-shadow 80ms ease; }
 .round-game-choices-label { flex: 0 0 100%; max-width: max-content; padding: 6px 14px; border-radius: 20px; color: var(--color-ink); background: var(--color-surface); font-size: clamp(13px, 1vw, 18px); font-weight: 900; text-align: center; }
 .round-game-choices .round-game-spoken { background: var(--color-surface); color: var(--color-ink); }
