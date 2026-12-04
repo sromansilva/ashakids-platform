@@ -14,19 +14,24 @@ import {
   type DniFeedback,
   type Resultado,
 } from "./solicitudes/solicitudesFormat";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
+import { SplitView } from "@/shared/presentation/components/common/SplitView";
 
 type Filtro = "PENDIENTE" | "APROBADA" | "RECHAZADA";
 
-const FILTROS: Array<{ key: Filtro; label: string; tone: string }> = [
-  { key: "PENDIENTE", label: "Pendientes", tone: "#D97706" },
-  { key: "APROBADA", label: "Aprobadas", tone: "#16A34A" },
-  { key: "RECHAZADA", label: "Rechazadas", tone: "#DC2626" },
+const FILTROS: Array<{ key: Filtro; label: string; toneClass: string }> = [
+  { key: "PENDIENTE", label: "Pendientes", toneClass: "text-orange-600" },
+  { key: "APROBADA", label: "Aprobadas", toneClass: "text-ok-ink" },
+  { key: "RECHAZADA", label: "Rechazadas", toneClass: "text-danger-ink" },
 ];
 
 const TONE_CLASS: Record<Resultado["tone"], string> = {
-  ok: "border-green-200 bg-green-50 text-green-800",
-  warn: "border-amber-200 bg-amber-50 text-amber-900",
-  error: "border-red-200 bg-red-50 text-red-800",
+  ok: "border-ok/30 bg-ok-soft text-ok-ink",
+  warn: "border-warn/30 bg-warn-soft text-warn-ink",
+  error: "border-danger/30 bg-danger-soft text-danger-ink",
 };
 
 export function AdminSolicitudes() {
@@ -195,30 +200,29 @@ export function AdminSolicitudes() {
   }
 
   return (
-    <div className="max-w-5xl p-4 sm:p-6" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black text-[#1C1135]">Solicitudes de acceso</h1>
-          <p className="text-sm font-medium text-[#615274]">
-            Familias que pidieron acceso por WhatsApp. La cuenta solo se crea cuando tú apruebas.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void cargar()}
-          disabled={loading}
-          aria-label="Actualizar solicitudes"
-          className="inline-flex items-center gap-2 rounded-2xl border border-[#E8E5F4] bg-white px-3 py-2 text-sm font-bold text-[#6B46FE] shadow-sm hover:bg-[#F8F7FC] disabled:opacity-60"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Actualizar
-        </button>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Solicitudes de acceso"
+        description="Familias que pidieron acceso por WhatsApp. La cuenta solo se crea cuando tú apruebas."
+        actions={
+          <Btn
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={() => void cargar()}
+            disabled={loading}
+            aria-label="Actualizar solicitudes"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Actualizar
+          </Btn>
+        }
+      />
 
       {resultado && (
         <div
           role="status"
           aria-live="polite"
-          className={`mb-5 flex items-start gap-3 rounded-2xl border p-4 text-sm font-semibold ${TONE_CLASS[resultado.tone]}`}
+          className={`flex items-start gap-3 rounded-2xl border p-4 text-sm font-semibold ${TONE_CLASS[resultado.tone]}`}
         >
           {resultado.tone === "ok" ? (
             <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
@@ -230,82 +234,85 @@ export function AdminSolicitudes() {
               <p key={line}>{line}</p>
             ))}
           </div>
-          <button type="button" onClick={() => setResultado(null)} className="text-xs font-bold underline">
+          <button type="button" onClick={() => setResultado(null)} className="text-xs font-bold underline cursor-pointer">
             Cerrar
           </button>
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {FILTROS.map((f) => (
           <button
             key={f.key}
             type="button"
             aria-pressed={filtro === f.key}
             onClick={() => cambiarFiltro(f.key)}
-            className="rounded-2xl border-2 bg-white p-3 text-left shadow-sm transition-all sm:p-4"
-            style={{
-              borderColor: filtro === f.key ? "#6B46FE" : "#E8E5F4",
-              background: filtro === f.key ? "#EDE9FE" : "#fff",
-            }}
+            className={`rounded-3xl border-2 p-3 text-left transition-all sm:p-3.5 cursor-pointer ${
+              filtro === f.key
+                ? "border-violet-600 bg-violet-100 asha-press asha-press-violet"
+                : "border-line bg-white hover:bg-violet-50"
+            }`}
           >
-            <span className="block text-2xl font-black" style={{ color: f.tone }}>
+            <span className={`block font-display text-2xl font-semibold ${f.toneClass}`}>
               {counts[f.key]}
             </span>
-            <span className="text-xs font-bold text-[#615274]">{f.label}</span>
+            <span className="text-xs font-bold text-ink-2">{f.label}</span>
           </button>
         ))}
       </div>
 
       {loadError ? (
-        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center shadow-sm">
-          <p className="mb-3 font-bold text-red-800">{loadError}</p>
-          <button
+        <div role="alert" className="rounded-3xl border-2 border-danger/30 bg-danger-soft p-6 text-center">
+          <p className="mb-3 font-bold text-danger-ink">{loadError}</p>
+          <Btn
             type="button"
+            variant="primary"
+            size="md"
             onClick={() => void cargar()}
-            className="rounded-2xl bg-[#6B46FE] px-4 py-2 text-sm font-extrabold text-white hover:bg-[#5833EA]"
           >
             Reintentar
-          </button>
+          </Btn>
         </div>
       ) : loading && items.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E8E5F4] bg-white p-10 text-sm font-bold text-[#615274] shadow-sm">
+        <Crd className="flex items-center justify-center gap-2 p-10 text-sm font-bold text-ink-2">
           <Loader2 size={18} className="animate-spin" /> Cargando solicitudes…
-        </div>
+        </Crd>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-5">
-          <div className="flex flex-col gap-3 lg:col-span-2">
-            {visibles.length === 0 && (
-              <div className="rounded-2xl border border-[#E8E5F4] bg-white p-8 text-center shadow-sm">
-                <p className="font-extrabold text-[#1C1135]">
-                  No hay solicitudes {FILTROS.find((f) => f.key === filtro)?.label.toLowerCase()}
-                </p>
-                <p className="text-sm font-medium text-[#615274]">
-                  Cuando una familia escriba por WhatsApp, aparecerá aquí.
-                </p>
-              </div>
-            )}
-            {visibles.map((s) => (
-              <SolicitudCard
-                key={s.id_solicitud}
-                solicitud={s}
-                selected={selectedId === s.id_solicitud}
-                onSelect={() => {
-                  setSelectedId(s.id_solicitud);
-                  setConfirmingAprobar(false);
-                  setRejectingSolicitud(null);
-                }}
-              />
-            ))}
-          </div>
-
-          <div className="lg:col-span-3">
-            {!seleccionada ? (
-              <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-[#E8E5F4] bg-white p-10 text-center shadow-sm">
-                <UserCheck size={32} className="mb-3 text-[#6B46FE]" />
-                <p className="mb-1 font-extrabold text-[#1C1135]">Selecciona una solicitud</p>
-                <p className="text-sm font-medium text-[#615274]">Elige una tarjeta para ver los datos y decidir.</p>
-              </div>
+        <SplitView
+          detailLabel="Detalle de la solicitud"
+          list={
+            <div className="flex flex-col gap-2.5">
+              {visibles.length === 0 && (
+                <Crd className="p-8 text-center">
+                  <p className="font-extrabold text-ink">
+                    No hay solicitudes {FILTROS.find((f) => f.key === filtro)?.label.toLowerCase()}
+                  </p>
+                  <p className="text-sm font-medium text-ink-2">
+                    Cuando una familia escriba por WhatsApp, aparecerá aquí.
+                  </p>
+                </Crd>
+              )}
+              {visibles.map((s) => (
+                <SolicitudCard
+                  key={s.id_solicitud}
+                  solicitud={s}
+                  selected={selectedId === s.id_solicitud}
+                  onSelect={() => {
+                    setSelectedId(s.id_solicitud);
+                    setConfirmingAprobar(false);
+                    setRejectingSolicitud(null);
+                  }}
+                />
+              ))}
+            </div>
+          }
+          detail={
+            !seleccionada ? (
+              <Crd className="flex flex-col items-center justify-center p-10 text-center">
+                <UserCheck size={32} className="mb-3 text-violet-600" />
+                <p className="mb-1 font-extrabold text-ink">Selecciona una solicitud</p>
+                <p className="text-sm font-medium text-ink-2">Elige una tarjeta para ver los datos y decidir.</p>
+              </Crd>
             ) : (
               <SolicitudDetalle
                 s={seleccionada}
@@ -325,9 +332,9 @@ export function AdminSolicitudes() {
                 onReenviar={() => void reenviar(seleccionada)}
                 reenviando={reenviando}
               />
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
       )}
 
       {rejectingSolicitud && (
@@ -344,6 +351,6 @@ export function AdminSolicitudes() {
           onConfirm={(motivo) => void ejecutarRechazo(rejectingSolicitud, motivo)}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

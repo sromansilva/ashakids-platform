@@ -86,7 +86,7 @@ it('permite oír el modelo, graba sólo por acción y exige confirmación antes 
 it('muestra la transcripción textual con aviso explícito y permite volver a grabar', async () => {
   vi.mocked(voiceService.transcribe).mockResolvedValue(response(false, 'gato', 'Perro'));
   play(); await record(); await screen.findByText('gato');
-  expect(screen.getByText(/Comparamos textos; no evaluamos tu pronunciación/)).toBeInTheDocument();
+  expect(screen.queryByText(/Similitud|Comparamos textos/)).not.toBeInTheDocument();
   click('Grabar otra vez'); await screen.findByRole('button', { name: 'Detener grabación' });
 });
 

@@ -6,6 +6,14 @@
   src: url('../assets/nunito-latin.woff2') format('woff2');
 }
 
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/fredoka-latin.woff2') format('woff2');
+}
+
 /* ── Global polish ──────────────────────────────────────────────── */
 html, body, #root {
   overflow-x: hidden;
@@ -20,12 +28,12 @@ html, body, #root {
 /* Scrollbar – webkit */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #D4CCEC; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #B5ACDC; }
+::-webkit-scrollbar-thumb { background: var(--color-violet-200, #DDD6FE); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-violet-300, #C4B5FD); }
 
 /* Smooth focus ring */
 *:focus-visible {
-  outline: 2px solid #7C3AED;
+  outline: 2px solid var(--color-violet-600, #6B46FE);
   outline-offset: 2px;
 }
 /* Remove default outline only when focus-visible is applied */

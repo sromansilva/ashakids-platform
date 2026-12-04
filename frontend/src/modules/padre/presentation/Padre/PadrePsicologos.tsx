@@ -4,8 +4,12 @@ import { agendaService } from "@/modules/clinica/infrastructure/clinicalService"
 import { readAllPages } from "@/core/api/readAllPages";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { BookingDialog } from "@/shared/presentation/components/common/BookingDialog";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
 import { useSelectedFamilyPatient } from "@/modules/padre/application/useSelectedFamilyPatient";
-import { ArrowRight, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 
 export function PadrePsicologos() {
   const { patient } = useSelectedFamilyPatient();
@@ -15,20 +19,15 @@ export function PadrePsicologos() {
   const [booking, setBooking] = useState<number | null>(null);
 
   // Avatar pastel backgrounds for therapists
-  const avatarColors = ["bg-[#E8F0FE]", "bg-[#E6F4EA]", "bg-[#FEF7E0]", "bg-[#FCE8E6]", "bg-[#F3E8FD]"];
+  const avatarColors = ["bg-violet-50", "bg-ok-soft", "bg-warn-soft", "bg-pink-world-soft", "bg-teal-50"];
 
   return (
-    <section className="w-full max-w-[1500px] mx-auto p-4 sm:p-8 text-[#1C1135]">
-      {/* Header */}
-      <div className="mb-8">
-        <p className="text-xs font-black uppercase tracking-wider text-[#6B46FE] mb-2 flex items-center gap-1.5">
-          <Sparkles size={14} /> TERAPEUTAS
-        </p>
-        <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">Encuentra a tu terapeuta</h1>
-        <p className="text-sm font-medium text-[#6B5E8A] mt-1.5 max-w-2xl leading-relaxed">
-          Elige un profesional para la introducción o para continuar el plan de tu hijo. Al reservar verás sus horarios disponibles.
-        </p>
-      </div>
+    <PageShell>
+      <PageHeader
+        eyebrow="Terapeutas"
+        title="Encuentra a tu terapeuta"
+        description="Elige un profesional para la introducción o para continuar el plan de tu hijo. Al agendar verás sus horarios disponibles."
+      />
 
       <RemoteFeedback pending={data.isPending} error={data.error} retry={() => void data.refetch()} />
 
@@ -41,63 +40,65 @@ export function PadrePsicologos() {
             const bgClass = avatarColors[idx % avatarColors.length];
 
             return (
-              <div
+              <Crd
                 key={t.id_terapeuta}
-                className="bg-white rounded-3xl border border-[#E8E5F4] p-6 shadow-xs flex flex-col items-center text-center justify-between min-h-[330px] hover:border-violet-300 transition-all"
+                tone="plain"
+                className="p-6 flex flex-col items-center text-center justify-between min-h-[330px]"
               >
                 <div className="flex flex-col items-center w-full">
                   {/* Avatar circle with chat icon badge */}
                   <div className="relative mb-4">
-                    <div className={`w-24 h-24 rounded-full ${bgClass} flex items-center justify-center text-2xl font-black text-[#6B46FE] shadow-inner`}>
+                    <div className={`w-24 h-24 rounded-full ${bgClass} flex items-center justify-center font-display text-2xl font-bold text-violet-600`}>
                       {t.foto_perfil_url
                         ? <img src={t.foto_perfil_url} alt={`Foto de ${t.nombres} ${t.apellidos}`} loading="lazy" className="w-full h-full rounded-full object-cover" />
                         : initials}
                     </div>
-                    <div className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white border border-[#E8E5F4] flex items-center justify-center text-[#6B46FE] shadow-xs">
+                    <div className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-surface border-2 border-line flex items-center justify-center text-violet-600">
                       <MessageCircle size={15} />
                     </div>
                   </div>
 
                   {/* Name */}
-                  <h2 className="text-xl font-black text-[#1C1135] mb-1">
+                  <h2 className="font-display text-xl font-bold text-ink mb-1">
                     {t.nombres} {t.apellidos}
                   </h2>
 
                   {/* Specialty / Bio */}
-                  <p className="text-xs font-semibold text-[#6B5E8A] mb-2">
+                  <p className="text-xs font-semibold text-ink-2 mb-2">
                     {t.especialidad ?? 'Terapia de lenguaje'}
                   </p>
                   {t.descripcion_profesional && (
-                    <p className="text-xs text-[#8C82A8] font-medium leading-relaxed line-clamp-2 px-2">
+                    <p className="text-xs text-ink-3 font-medium leading-relaxed line-clamp-2 px-2">
                       {t.descripcion_profesional}
                     </p>
                   )}
                 </div>
 
                 {/* Booking Button */}
-                <button
-                  type="button"
+                <Btn
+                  variant="primary"
+                  size="lg"
                   onClick={() => setBooking(t.id_terapeuta)}
-                  className="w-full mt-6 flex items-center justify-center gap-2 bg-[#6B46FE] hover:bg-[#5835E5] text-white py-3 px-4 rounded-2xl font-extrabold text-sm shadow-sm shadow-[#6B46FE]/20 transition-all active:scale-[.98]"
+                  className="w-full mt-6"
                 >
-                  <span>Ver horarios y reservar</span>
+                  <span>Ver horarios y agendar cita</span>
                   <ArrowRight size={16} />
-                </button>
-              </div>
+                </Btn>
+              </Crd>
             );
             })}
           </div>
         )}
 
       {data.isSuccess && !data.data.length && (
-        <div className="bg-white rounded-3xl border border-[#E8E5F4] p-8 text-center">
-          <p className="text-base text-[#6B5E8A] font-bold">Por ahora no hay profesionales activos disponibles en el directorio.</p>
-        </div>
+        <Crd tone="plain" className="p-8 text-center">
+          <p className="text-base text-ink-2 font-bold">Por ahora no hay profesionales activos disponibles en el directorio.</p>
+        </Crd>
       )}
 
       </div>
 
       {booking !== null && <BookingDialog patientId={patient?.id_paciente} therapistId={booking} fixedTherapist close={() => setBooking(null)} />}
-    </section>
+    </PageShell>
   );
 }

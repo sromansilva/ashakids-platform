@@ -100,7 +100,7 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
   it('la vista previa muestra campos guardados y no contiene controles de escritura', async () => {
     mockApi(); renderRoute('/terapeuta/reportes', 'TERAPEUTA'); await screen.findByDisplayValue('AUDITORIA guardada');
     fireEvent.click(screen.getByRole('button', { name: 'Vista previa' }));
-    const dialog = screen.getByRole('dialog', { name: 'Vista previa del reporte' });
+    const dialog = screen.getByRole('dialog', { name: 'Reporte de sesión #9' });
     expect(await within(dialog).findByText('AUDITORIA guardada')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Guardar reporte' })).not.toBeInTheDocument();
   });
@@ -110,8 +110,7 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
       if (path === '/citas/45') return response(appointment);
       if (path === '/sesiones/9') return offline ? Promise.reject(new TypeError('Failed to fetch')) : response(session);
     });
-    renderRoute('/padre/reportes', 'PADRE');
-    fireEvent.click(await screen.findByRole('button', { name: /AUDITORIA Paciente/ }));
+    renderRoute('/terapeuta/sesion/45', 'TERAPEUTA');
     await screen.findByRole('button', { name: 'Descargar reporte PDF' });
     offline = true;
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado' }));
@@ -125,7 +124,7 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
 describe('Coherencia de identidad, permisos y vocabulario', () => {
   it('administración consulta sesiones reales sin inventar telemetría', async () => {
     const calls = mockApi(); renderRoute('/admin/sesiones', 'ADMIN');
-    expect(await screen.findByText('ID: 9')).toBeInTheDocument();
+    expect(await screen.findByText('Atención #9')).toBeInTheDocument();
     expect(screen.getByText('AUDITORIA Paciente')).toBeInTheDocument();
     expect(screen.queryByText('SES-2026-0741')).not.toBeInTheDocument();
     expect(screen.queryByText('42 ms')).not.toBeInTheDocument();
@@ -134,7 +133,7 @@ describe('Coherencia de identidad, permisos y vocabulario', () => {
   it('Incidencias sustituye Operación y excluye las sesiones simuladas', async () => {
     mockApi(path => path === '/admin/incidencias' ? response({ items: [], total: 0 }) : undefined);
     renderRoute('/admin/operacion', 'ADMIN');
-    expect(await screen.findByText('No hay incidencias en esta página')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: 'No hay incidencias en esta página' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sesiones y reportes' })).not.toBeInTheDocument();
   });
   it('un terapeuta sin asignaciones no recibe pacientes demostrativos', async () => {
@@ -146,7 +145,7 @@ describe('Coherencia de identidad, permisos y vocabulario', () => {
     const calls = mockApi(path => path === '/pacientes' ? response([{ id_paciente: 12, nombres_paciente: 'AUDITORIA', apellidos_paciente: 'Paciente', fecha_nacimiento: '2020-01-01', activo: true }]) : undefined);
     renderRoute('/terapeuta/pacientes', 'TERAPEUTA');
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir expediente' }));
-    expect(screen.getByText(/Consulta el reporte y el plan de cada atención/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver reportes y planes' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^Sesiones$/ }));
     expect(await screen.findByRole('button', { name: /Sesión #9/ })).toBeInTheDocument();
     expect(calls.mock.calls.some(([url]) => String(url).includes('paciente=12') && String(url).includes('contexto=true'))).toBe(true);
@@ -173,16 +172,18 @@ describe('Coherencia de identidad, permisos y vocabulario', () => {
     expect(screen.getByDisplayValue('Lenguaje')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Dra. Ana Ruiz')).not.toBeInTheDocument();
   });
-  it('ASHI saluda a la identidad conectada y etiqueta sus ejemplos', async () => {
+  it('ASHI saluda a la identidad conectada y muestra su alcance', async () => {
     mockApi(); renderRoute('/terapeuta', 'TERAPEUTA');
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir asistente ASHI' }));
     expect(screen.getByText(/¡Hola, Usuario!/)).toBeInTheDocument();
-    expect(screen.getByText(/Ejemplos ilustrativos/)).toBeInTheDocument();
+    expect(screen.getByText('Ashi orienta sobre el uso de la plataforma; no da diagnósticos.')).toBeInTheDocument();
+    expect(screen.queryByText(/Ejemplos ilustrativos/)).not.toBeInTheDocument();
   });
   it('cuentas reales no reciben el aviso genérico y configuración distingue sus límites', () => {
     expect(capabilityNotice('/admin/cuentas')).toBeNull();
     expect(capabilityNotice('/terapeuta/config')).toContain('La disponibilidad se guarda al publicar');
     expect(capabilityNotice('/terapeuta/config')).toContain('preferencias de notificaciones');
-    expect(capabilityNotice('/mundo-asha/juegos')).toContain('prototipos');
+    expect(capabilityNotice('/mundo-asha/laberinto')).toContain('todavía no está disponible');
+    expect(capabilityNotice('/padre/recompensas')).toContain('No miden progreso clínico');
   });
 });

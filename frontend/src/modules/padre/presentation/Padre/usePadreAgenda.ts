@@ -2,7 +2,7 @@ import { useSelectedFamilyPatient } from "@/modules/padre/application/useSelecte
 import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { useWrite } from "@/shared/application/hooks/useRemoteData";
 import { appointmentsService } from "@/modules/clinica/infrastructure/clinicalService";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { View } from "@/shared/domain/types/navigation";
 
@@ -16,8 +16,16 @@ import { getFirstDayOfWeek } from "@/modules/padre/presentation/Padre/getFirstDa
 export function usePadreAgenda({ go }: { go: (v: View) => void }) {
 const { query: appointmentsQuery, appointments: liveAppointments } = useAppointments();
 const { patients: patientsQuery, children, patient, selectPatient } = useSelectedFamilyPatient();
+const [showAllFamily, setShowAllFamily] = useState(false);
+const hasMultipleChildren = children.length > 1;
 const allowed = new Set((appointmentsQuery.data ?? []).filter(a => a.id_paciente === patient?.id_paciente).map(a => a.id_reserva));
-const apts = appointmentsQuery.error || patientsQuery.error ? [] : liveAppointments.filter(a => allowed.has(a.id));
+const apts = appointmentsQuery.error || patientsQuery.error
+  ? []
+  : (showAllFamily ? liveAppointments : liveAppointments.filter(a => allowed.has(a.id)));
+const liveSessionById = useMemo(
+  () => new Map((appointmentsQuery.data ?? []).map(a => [a.id_reserva, { estado_sesion: a.estado_sesion, meet_url: a.meet_url }])),
+  [appointmentsQuery.data],
+);
 const today = new Date();
 const [year, setYear]     = useState(today.getFullYear());
 const [month, setMonth]   = useState(today.getMonth());
@@ -86,5 +94,5 @@ const confirmedApts = selectedApts.filter((apt) => ["confirmada", "completada", 
 const waitingApts = selectedApts.filter((apt) => apt.status === "por confirmar");
 const cancel = useWrite((id: number) => appointmentsService.state(id, "CANCELADA"), () => { setCancelId(null); void appointmentsQuery.refetch(); setToast("Cita cancelada en el servidor"); });
 const cancelApt = (id: number) => { void cancel.submit(id); };
-return { patientsQuery, children, patient, selectPatient, appointmentsQuery, cancel, go, apts, today, year, month, selDay, setSelDay, showNew, setShowNew, cancelId, setCancelId, toast, setToast, expandedReservationIds, setExpandedReservationIds, daysInMonth, firstDay, aptDays, prevMonth, nextMonth, selectedApts, pendingCount, confirmedApts, waitingApts, cancelApt };
+return { patientsQuery, children, patient, selectPatient, appointmentsQuery, cancel, go, apts, today, year, month, selDay, setSelDay, showNew, setShowNew, cancelId, setCancelId, toast, setToast, expandedReservationIds, setExpandedReservationIds, daysInMonth, firstDay, aptDays, prevMonth, nextMonth, selectedApts, pendingCount, confirmedApts, waitingApts, cancelApt, showAllFamily, setShowAllFamily, hasMultipleChildren, childFirstName: patient?.nombres_paciente ?? "", liveSessionById };
 }

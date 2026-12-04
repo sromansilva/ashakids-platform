@@ -1,8 +1,15 @@
 import { AccountSettings } from '@/modules/auth/presentation/AccountSettings';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
 
 export function SoporteConfig() {
-  return <div className="space-y-6">
-      <header><h1 className="text-3xl font-black">Configuración</h1><p className="mt-2 text-sm text-[#615274]">Consulta tu perfil y administra la seguridad de tu cuenta de soporte.</p></header>
+  return (
+    <PageShell>
+      <PageHeader
+        title="Configuración"
+        description="Consulta tu perfil y administra la seguridad de tu cuenta de soporte."
+      />
       <AccountSettings />
-  </div>;
+    </PageShell>
+  );
 }

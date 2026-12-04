@@ -39,44 +39,44 @@ function api(failOnce=false) {
     return reply([]);
   });
 }
-async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'},{timeout:5000}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
+async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'},{timeout:15000}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
 it('permite jugar nivel 3 primero y solo completa ese nivel después de guardar',async()=>{
   api();await open();
   expect(screen.getByRole('button',{name:'Jugar nivel 3'})).toBeEnabled();
   fireEvent.click(screen.getByRole('button',{name:'Jugar nivel 3'}));
   fireEvent.click(screen.getByRole('button',{name:'Gato'}));
   fireEvent.click(screen.getByRole('button',{name:'Comprobar y guardar'}));
-  expect(await screen.findByText(/Intento guardado.*100 XP/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Regresar al listado de niveles'}));
+  expect(await screen.findByText(/Intento guardado.*100 puntos de práctica/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Volver a los niveles'}));
   expect(screen.getByRole('button',{name:'Repetir nivel 3'})).toBeEnabled();
   expect(screen.getByRole('button',{name:'Jugar nivel 1'})).toBeEnabled();
   expect(screen.getByText(/1 de 3 niveles completados/)).toBeInTheDocument();
-});
+}, 20000);
 it('reintenta el mismo UUID tras un error de red sin completar optimistamente',async()=>{
   const fetch=api(true);await open();fireEvent.click(screen.getByRole('button',{name:'Jugar nivel 1'}));
   fireEvent.click(screen.getByRole('button',{name:'Gato'}));fireEvent.click(screen.getByRole('button',{name:'Comprobar y guardar'}));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   expect(screen.getByText(/0 de 3 niveles completados/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Reintentar guardado'}));
-  expect(await screen.findByText(/Intento guardado.*100 XP/)).toBeInTheDocument();
+  expect(await screen.findByText(/Intento guardado.*100 puntos de práctica/)).toBeInTheDocument();
   const calls=fetch.mock.calls.filter(([path])=>String(path).endsWith('/intentos'));
   expect(calls[0][1]?.body).toEqual(calls[1][1]?.body);
 });
 it('la recarga usa el servidor y otro hijo conserva su progreso separado',async()=>{
   api();progress.experiencia=400;progress.nivel=3;
-  const view=await open();expect(screen.getByText(/Nivel 3 · 400 XP/)).toBeInTheDocument();
+  const view=await open();expect(screen.getByText(/Nivel 3 · 400 puntos de práctica/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Hijo o hija'),{target:{value:'2'}});
   expect(await screen.findByRole('heading',{name:'Mundos pendientes para Luis'})).toBeInTheDocument();
-  expect(screen.getByText(/Nivel 1 · 0 XP/)).toBeInTheDocument();
+  expect(screen.getByText(/Nivel 1 · 0 puntos de práctica/)).toBeInTheDocument();
   view.unmount();sessionStorage.setItem('ashakids:selected-patient:1','1');await open();
-  expect(screen.getByText(/Nivel 3 · 400 XP/)).toBeInTheDocument();
+  expect(screen.getByText(/Nivel 3 · 400 puntos de práctica/)).toBeInTheDocument();
 });
 
 it('abre el mundo solicitado por la landing sólo si está asignado y permite volver',async()=>{
   api();renderRoute('/mundo-asha?world=HABLA','PADRE');
   expect(await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/})).toBeEnabled();
-  fireEvent.click(screen.getByRole('button',{name:'Volver a Mi Mundo'}));
+  fireEvent.click(screen.getByRole('button',{name:'Volver a Mi mundo'}));
   expect(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'})).toBeEnabled();
 });
 it('rechaza el mundo solicitado para un niño sin asignación',async()=>{

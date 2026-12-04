@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Hand, Mic, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { useWordRecorder } from '../WordGames/useWordRecorder';
 import { useFluencySpeech } from './useFluencySpeech';
 import './beat-tutorial.css';
@@ -80,6 +81,7 @@ function Conversation({ question, patientId, speech, onNext, last }: {
         <p role="status">{recorder.phase === 'recording' ? 'Te estoy escuchando…' : recorder.phase === 'processing' ? 'Preparando tu mensaje…' : 'Comparte tu idea a tu ritmo'}</p>
         <div className="turns-game-wave" aria-hidden="true">{recorder.levels.map((level, index) => <i key={index} style={{ height: `${Math.max(5, level * 35)}px` }}/>)}</div>
         {recorder.phase === 'recording' ? <button className="turns-game-action" type="button" onClick={recorder.stop}>Terminar de hablar</button> : <button className="turns-game-action" type="button" disabled={recorder.busy} onClick={onNext}>{last ? 'Terminar la ronda' : 'Siguiente conversación'} <ArrowRight/></button>}
+        {recorder.busy && <button className="turns-game-action" type="button" onClick={() => { recorder.cancel(); onNext(); }}>Seguir sin micrófono <ArrowRight/></button>}
         <small>El micrófono es opcional; cada grabación dura hasta 10 segundos.</small>
       </>}
     </section>
@@ -92,8 +94,8 @@ export function TurnsGameScreen({ patientId, speech, onBack, onFinish }: { patie
   const [round, setRound] = useState(0);
   function reset() { speech.stop(); setIndex(0); setRound(value => value + 1); }
   return <main className="beat-tutorial turns-tutorial turns-game" aria-label="Juego Pasa el turno">
-    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" onClick={() => { speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/> Mundo de Fluidez <Flower2/></div><button type="button" onClick={() => speech.speak('Acompaña una conversación escuchando y esperando tu turno.')}><Volume2/> Escuchar a ASHA</button></nav>
-    <header className="beat-hero turns-game-header"><span className="turns-hero-bubbles" aria-hidden="true"><i>•••</i><i>•••</i></span><div className="turns-game-title"><h1>Pasa el turno</h1><p>Escuchamos y compartimos.</p></div><div className="turns-game-progress"><strong>Conversación {index + 1} de {questions.length}</strong><span aria-label={`${index} conversaciones completadas`}>{questions.map((question, i) => <Star key={question} fill={i <= index ? '#ffc328' : '#c8b2e9'} color={i <= index ? '#e39700' : '#a88bd0'}/>)}</span></div><button className="turns-game-reset" type="button" onClick={reset}><RotateCcw/> Reiniciar</button></header>
+    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" className="asha-press asha-press-light" onClick={() => { speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/> Mundo de Fluidez <Flower2/></div><SoundToggle/><button type="button" className="asha-press asha-press-light" onClick={() => speech.speak('Acompaña una conversación escuchando y esperando tu turno.')}><Volume2/> Escuchar instrucción</button></nav>
+    <header className="beat-hero turns-game-header"><span className="turns-hero-bubbles" aria-hidden="true"><i>•••</i><i>•••</i></span><div className="turns-game-title"><h1 className="font-display">Pasa el turno</h1><p>Escuchamos y compartimos.</p></div><div className="turns-game-progress"><strong>Conversación {index + 1} de {questions.length}</strong><span aria-label={`${index} conversaciones completadas`}>{questions.map((question, i) => <Star key={question} className={i <= index ? 'fill-warn text-warn' : 'fill-violet-200 text-violet-300'}/>)}</span></div><button className="turns-game-reset asha-press asha-press-light" type="button" onClick={reset}><RotateCcw/> Reiniciar</button></header>
     <section className="beat-panel turns-game-panel"><Conversation key={`${round}-${index}`} question={questions[index]} patientId={patientId} speech={speech} last={index === questions.length - 1} onNext={() => { speech.stop(); if (index === questions.length - 1) onFinish(); else setIndex(value => value + 1); }}/></section>
   </main>;
 }

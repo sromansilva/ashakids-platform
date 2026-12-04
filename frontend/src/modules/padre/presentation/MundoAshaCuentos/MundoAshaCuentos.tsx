@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ChevronLeft, Mic, Volume2, Pause, Play, HelpCircle, Flag } from "lucide-react";
 import { View } from "@/shared/domain/types/navigation";
 import { Crd } from "@/shared/presentation/components/common/Crd";
+import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { speakForChild } from "@/modules/padre/presentation/Sessions/speakForChild";
 import { ExitConfirmModal } from "@/modules/padre/presentation/GamesShared";
 
@@ -100,27 +102,27 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
 
   // PRE-GAME
   if (phase === "pre") return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F0FDF4 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="relative overflow-hidden px-4 sm:px-8 pt-8 pb-6" style={{ background: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)" }}>
-        <button onClick={() => go("mundo-asha")} className="flex items-center gap-1.5 text-sm font-bold text-green-200 hover:text-white mb-4 transition-colors">
+    <div className="min-h-screen bg-canvas">
+      <div className="relative overflow-hidden px-4 sm:px-8 pt-8 pb-6 bg-ok-ink rounded-b-[32px]">
+        <button onClick={() => go("mundo-asha")} className="min-h-11 flex items-center gap-1.5 text-sm font-bold text-ok-soft hover:text-white mb-4 transition-colors cursor-pointer">
           <ChevronLeft size={16} /> Mapa del Mundo
         </button>
         <div className="flex items-center gap-5 max-w-2xl mx-auto">
-          <span className="text-7xl">🌳</span>
+          <span className="text-6xl sm:text-7xl">🌳</span>
           <div>
-            <p className="text-xs font-black text-green-300 uppercase tracking-widest mb-1">Mundo 1</p>
-            <h1 className="text-3xl font-black text-white">Bosque de los Cuentos</h1>
+            <p className="text-sm font-bold text-ok-soft mb-1">Mundo 1</p>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white">Bosque de los Cuentos</h1>
             <div className="flex gap-2 mt-2 flex-wrap">
-              <span className="text-xs font-extrabold px-2.5 py-1 rounded-full" style={{ background: "#0D9488", color: "white" }}>✓ Asignada por terapeuta</span>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.2)", color: "white" }}>⏱ ~5 min</span>
+              <Bdg color="teal">✓ Asignada por terapeuta</Bdg>
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/20 text-white">⏱ ~5 min</span>
             </div>
           </div>
         </div>
       </div>
       <div className="max-w-xl mx-auto px-4 py-8 flex flex-col gap-4">
-        <Crd className="p-5">
-          <h2 className="font-extrabold text-[#1C1135] text-lg mb-1">Objetivo informado por el terapeuta</h2>
-          <p className="text-sm text-[#4B4869] font-medium leading-relaxed mb-4">
+        <Crd className="p-6">
+          <h2 className="font-display font-semibold text-ink text-xl mb-2">Objetivo informado por el terapeuta</h2>
+          <p className="text-base text-ink-2 font-medium leading-relaxed max-w-prose mb-4">
             Practicar secuencias narrativas y vocabulario en contexto de historia. El niño elige opciones para completar una historia de 3 escenas.
           </p>
           <div className="flex flex-col gap-2 mb-4">
@@ -129,24 +131,24 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
               { icon: "⏱", label: "Duración estimada: 5 minutos" },
               { icon: "🎤", label: "Disponible con micrófono o con botones" },
             ].map((item, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm text-[#4B4869] font-medium">
+              <div key={i} className="flex items-center gap-2 text-sm text-ink-2 font-medium">
                 <span>{item.icon}</span><span>{item.label}</span>
               </div>
             ))}
           </div>
-          <div className="rounded-xl p-3" style={{ background: "#FFFBEB", border: "1px solid #FDE68A" }}>
-            <p className="text-xs font-bold text-[#92400E] leading-snug">
+          <div className="rounded-2xl p-3.5 bg-warn-soft border border-warn/40">
+            <p className="text-xs font-bold text-warn-ink leading-relaxed">
               🔒 Privacidad: En esta demo no se graba audio real. La simulación de voz no almacena grabaciones reproducibles. El consentimiento para procesamiento de voz es opcional y separado del consentimiento de uso de la plataforma.
             </p>
           </div>
         </Crd>
-        <div className="flex gap-3">
-          <button onClick={() => startGame("mic")} className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-extrabold text-sm text-white transition-all" style={{ background: "linear-gradient(135deg, #16A34A, #0D9488)" }}>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Btn variant="teal" size="lg" className="flex-1" onClick={() => startGame("mic")}>
             <Mic size={16} /> Iniciar con micrófono
-          </button>
-          <button onClick={() => startGame("manual")} className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-extrabold text-sm border border-[#E8E5F4] text-[#1C1135] hover:bg-[#F5F3FF] transition-all bg-white">
+          </Btn>
+          <Btn variant="outline" size="lg" className="flex-1" onClick={() => startGame("manual")}>
             <Flag size={16} /> Continuar sin micrófono
-          </button>
+          </Btn>
         </div>
       </div>
     </div>
@@ -154,69 +156,68 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
 
   // EXIT CONFIRM
   if (phase === "exit-confirm") return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F0FDF4 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-canvas">
       <ExitConfirmModal onStay={() => setPhase("playing")} onExit={() => go("mundo-asha")} />
     </div>
   );
 
   // DONE
   if (phase === "done") return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F0FDF4 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-canvas">
       <div className="max-w-xl mx-auto py-8 px-4">
-        <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-[#E8E5F4]">
+        <Crd className="overflow-hidden">
           {/* Encabezado */}
-          <div className="text-center px-6 pt-6 pb-4" style={{background:"linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%)"}}>
+          <div className="text-center px-6 pt-6 pb-5 bg-violet-600">
             <div className="text-5xl mb-2">🎉</div>
-            <h2 className="text-xl font-black text-white mb-1">¡Actividad completada!</h2>
-            <p className="text-white/90 font-bold text-sm">El osito viajero</p>
-            <p className="text-white/70 text-xs">Bosque de los Cuentos</p>
+            <h2 className="font-display text-2xl font-semibold text-white mb-1">¡Actividad completada!</h2>
+            <p className="text-white/95 font-bold text-sm">El osito viajero</p>
+            <p className="text-violet-100 text-xs">Bosque de los Cuentos</p>
           </div>
 
           {/* Stars reward */}
-          <div className={`text-center py-4 mx-6 mt-4 rounded-2xl ${isRepeat ? "bg-gray-50 border border-gray-200" : "border-2 border-yellow-300"}`}
-            style={isRepeat ? {} : {background:"linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)"}}>
+          <div className={`text-center py-4 mx-6 mt-4 rounded-2xl ${isRepeat ? "bg-surface-2 border-2 border-line" : "bg-warn-soft border-2 border-warn/40"}`}>
             {isRepeat ? (
               <>
-                <p className="text-2xl font-black text-gray-400">+0 ⭐</p>
-                <p className="text-xs font-bold text-gray-500 mt-1">Recompensa obtenida anteriormente</p>
-                <p className="text-xs text-gray-400 mt-1">Tu nuevo resultado sí quedó registrado</p>
+                <p className="font-display text-2xl font-semibold text-ink-3">+0 ⭐</p>
+                <p className="text-xs font-bold text-ink-2 mt-1">Recompensa obtenida anteriormente</p>
+                <p className="text-xs text-ink-3 mt-1">Tu nuevo resultado sí quedó registrado</p>
               </>
             ) : (
               <>
                 <div className="text-4xl mb-1">⭐</div>
-                <p className="text-3xl font-black" style={{color:"#D97706"}}>+{starsEarned} estrellas</p>
-                <p className="text-xs font-bold text-amber-700 mt-1">¡Primera finalización completada!</p>
+                <p className="font-display text-3xl font-semibold text-warn-ink">+{starsEarned} estrellas</p>
+                <p className="text-xs font-bold text-warn-ink mt-1">¡Primera finalización completada!</p>
               </>
             )}
           </div>
 
           {/* Stats cards */}
           <div className="px-6 mt-4">
-            <p className="text-xs font-extrabold text-[#9E95B7] uppercase tracking-wide mb-2">Tu participación</p>
-            <div className="grid grid-cols-2 gap-2">
+            <p className="text-xs font-extrabold text-ink-3 mb-2">Tu participación</p>
+            <div className="grid grid-cols-2 gap-2.5">
               {[
                 { icon: "📝", label: "Escenas", val: `${scenes.length} de ${scenes.length}` },
                 { icon: "✅", label: "Correctas", val: `${correctAnswers} de ${scenes.length}` },
                 { icon: "❌", label: "Errores", val: String(Math.max(0, attempts - correctAnswers)) },
                 { icon: "⏱️", label: "Duración", val: `${Math.floor(Math.max(1, elapsedSec) / 60)}:${String(Math.max(1, elapsedSec) % 60).padStart(2, "0")} min` },
               ].map(s => (
-                <div key={s.label} className="rounded-2xl border border-[#E8E5F4] p-3 text-center bg-white">
+                <Crd key={s.label} className="p-3 text-center">
                   <p className="text-xl mb-0.5">{s.icon}</p>
-                  <p className="text-base font-extrabold text-[#1C1135]">{s.val}</p>
-                  <p className="text-[10px] text-[#9E95B7] font-medium">{s.label}</p>
-                </div>
+                  <p className="font-display text-lg font-semibold text-ink">{s.val}</p>
+                  <p className="text-xs text-ink-3 font-medium">{s.label}</p>
+                </Crd>
               ))}
             </div>
             {/* Best result */}
-            <div className="mt-2 rounded-2xl p-3 border border-[#E8E5F4] bg-white flex justify-between items-center">
-              <span className="text-xs font-bold text-[#7C6F9A]">Mejor resultado</span>
-              <span className="text-sm font-extrabold text-green-600">{Math.round((correctAnswers / scenes.length) * 100)}% ⭐</span>
+            <div className="mt-2.5 rounded-2xl p-3 border-2 border-line bg-surface flex justify-between items-center">
+              <span className="text-xs font-bold text-ink-2">Mejor resultado</span>
+              <span className="text-sm font-extrabold text-ok-ink">{Math.round((correctAnswers / scenes.length) * 100)}% ⭐</span>
             </div>
           </div>
 
           {/* Feedback message by world + performance */}
           <div className="px-6 mt-4">
-            <div className="rounded-2xl p-4" style={{background:"#F5F0FF"}}>
+            <div className="rounded-2xl p-4 bg-violet-50 border border-violet-200">
               <p className="text-sm font-bold text-violet-800 leading-relaxed">
                 {performanceFeedback}
               </p>
@@ -225,75 +226,72 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
 
           {/* Disclaimer */}
           <div className="px-6 mt-3">
-            <div className="rounded-xl p-2 bg-[#FFF7ED] border border-[#FED7AA]">
-              <p className="text-[10px] text-orange-700 text-center">Este resumen refleja tu participación, no un resultado clínico. El análisis del avance corresponde únicamente al terapeuta.</p>
+            <div className="rounded-2xl p-2.5 bg-orange-50 border border-orange-200">
+              <p className="text-xs text-orange-800 text-center">Este resumen refleja tu participación, no un resultado clínico. El análisis del avance corresponde únicamente al terapeuta.</p>
             </div>
           </div>
 
           {/* Action buttons */}
-          <div className="px-6 mt-4 pb-6 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => { setIsRepeat(true); setPhase("pre"); setScene(0); setAttempts(0); setCorrectAnswers(0); setHintsUsed(0); }}
-                className="py-3 rounded-2xl font-extrabold text-white text-sm" style={{background:"#7C3AED"}}>
+          <div className="px-6 mt-4 pb-6 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Btn variant="primary" className="w-full" onClick={() => { setIsRepeat(true); setPhase("pre"); setScene(0); setAttempts(0); setCorrectAnswers(0); setHintsUsed(0); }}>
                 Volver a jugar
-              </button>
-              <button onClick={() => go("mundo-asha")} className="py-3 rounded-2xl font-bold text-sm border-2 border-[#E8E5F4] text-[#7C6F9A] hover:bg-gray-50">
+              </Btn>
+              <Btn variant="outline" className="w-full" onClick={() => go("mundo-asha")}>
                 Elegir otra
-              </button>
+              </Btn>
             </div>
-            <button onClick={() => go("mundo-asha")} className="w-full py-2.5 rounded-2xl font-bold text-sm border border-[#E8E5F4] text-[#9E95B7] hover:bg-gray-50">
-              Volver al mapa
-            </button>
+            <Btn variant="ghost" className="w-full" onClick={() => go("mundo-asha")}>
+              Volver a Mi mundo
+            </Btn>
           </div>
-        </div>
+        </Crd>
       </div>
     </div>
   );
 
   // PLAYING / PAUSED
   return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #F0FDF4 0%, #FAFAF9 100%)", fontFamily: '"Nunito", system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-canvas">
       {showAbandonConfirm && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-          <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 text-center">
+          <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm" />
+          <Crd className="relative w-full max-w-sm p-6 text-center">
             <div className="text-4xl mb-3">🎮</div>
-            <h3 className="font-extrabold text-[#1C1135] text-lg mb-2">¿Quieres salir de la actividad?</h3>
-            <p className="text-sm text-[#7C6F9A] leading-relaxed mb-5">
+            <h3 className="font-display font-semibold text-ink text-xl mb-2">¿Quieres salir de la actividad?</h3>
+            <p className="text-sm text-ink-2 leading-relaxed mb-5">
               Guardaremos tu avance para que puedas continuar después.
             </p>
-            <div className="space-y-2">
-              <button onClick={() => setShowAbandonConfirm(false)}
-                className="w-full py-3 rounded-2xl font-extrabold text-white text-sm" style={{background:"#7C3AED"}}>
+            <div className="space-y-2.5">
+              <Btn variant="primary" className="w-full" onClick={() => setShowAbandonConfirm(false)}>
                 Seguir jugando
-              </button>
-              <button onClick={() => { setShowAbandonConfirm(false); go("mundo-asha"); }}
-                className="w-full py-2.5 rounded-2xl font-bold text-sm border-2 border-[#E8E5F4] text-[#7C6F9A] hover:bg-gray-50">
+              </Btn>
+              <Btn variant="outline" className="w-full" onClick={() => { setShowAbandonConfirm(false); go("mundo-asha"); }}>
                 Salir y guardar
-              </button>
+              </Btn>
             </div>
-          </div>
+          </Crd>
         </div>
       )}
       {/* Header */}
-      <div className="relative overflow-hidden px-4 sm:px-8 pt-5 pb-4" style={{ background: "linear-gradient(135deg, #16A34A 0%, #15803D 100%)" }}>
+      <div className="relative overflow-hidden px-4 sm:px-8 pt-5 pb-4 bg-ok-ink">
         <div className="flex items-center justify-between max-w-2xl mx-auto">
           <button onClick={() => setShowAbandonConfirm(true)}
             aria-label="Salir de la actividad" title="Salir de la actividad"
-            className="flex items-center gap-1.5 text-sm font-bold text-green-200 hover:text-white transition-colors">
+            className="min-h-11 flex items-center gap-1.5 text-sm font-bold text-ok-soft hover:text-white transition-colors cursor-pointer">
             <ChevronLeft size={16} /> Salir
           </button>
           <div className="flex items-center gap-2">
             {scenes.map((_, i) => (
-              <div key={i} className="w-2 h-2 rounded-full" style={{ background: i < scene ? "white" : i === scene ? "#86EFAC" : "rgba(255,255,255,0.3)" }} />
+              <div key={i} className={`w-2.5 h-2.5 rounded-full ${i < scene ? "bg-white" : i === scene ? "bg-ok-soft" : "bg-white/30"}`} />
             ))}
-            <span className="text-xs font-bold text-green-200 ml-1">Escena {scene + 1}/{scenes.length}</span>
+            <span className="text-xs font-bold text-ok-soft ml-1">Escena {scene + 1}/{scenes.length}</span>
           </div>
           <button
             onClick={() => { if (phase === "playing") setPhase("paused"); else setPhase("playing"); }}
             aria-label={phase === "playing" ? "Pausar actividad" : "Reanudar actividad"}
             title={phase === "playing" ? "Pausar actividad" : "Reanudar actividad"}
-            className="p-2 rounded-xl text-green-200 hover:text-white transition-colors">
+            className="min-w-11 min-h-11 flex items-center justify-center p-2 rounded-xl text-ok-soft hover:text-white transition-colors cursor-pointer">
             {phase === "paused" ? <Play size={18} /> : <Pause size={18} />}
           </button>
         </div>
@@ -302,54 +300,53 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
       {phase === "paused" && (
         <div className="max-w-xl mx-auto px-4 py-8 text-center">
           <div className="text-5xl mb-4">⏸</div>
-          <h3 className="font-extrabold text-[#1C1135] text-xl mb-2">Actividad pausada</h3>
-          <p className="text-sm text-[#7C6F9A] font-medium mb-5">Cuando estés listo, continúa desde donde lo dejaste.</p>
+          <h3 className="font-display font-semibold text-ink text-2xl mb-2">Actividad pausada</h3>
+          <p className="text-sm text-ink-2 font-medium mb-5">Cuando estés listo, continúa desde donde lo dejaste.</p>
           <div className="flex gap-3 justify-center">
-            <button onClick={() => setPhase("playing")} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-white" style={{ background: "#16A34A" }}>
+            <Btn variant="teal" onClick={() => setPhase("playing")}>
               <Play size={15} /> Continuar
-            </button>
-            <button onClick={() => go("mundo-asha")} className="flex items-center gap-2 px-5 py-2.5 rounded-2xl font-extrabold text-sm border border-[#E8E5F4] text-[#1C1135] hover:bg-[#F5F3FF]">
+            </Btn>
+            <Btn variant="outline" onClick={() => go("mundo-asha")}>
               Salir
-            </button>
+            </Btn>
           </div>
         </div>
       )}
 
       {phase === "playing" && (
-        <div className="max-w-xl mx-auto px-4 py-6">
-          <Crd className="p-5 mb-4">
-            <div className="text-center mb-4">
+        <div className="max-w-2xl mx-auto px-4 py-6">
+          <Crd className="p-6 sm:p-8 mb-4">
+            <div className="text-center mb-5">
               <div className="text-6xl mb-3">{current.art}</div>
-              <h3 className="font-extrabold text-[#1C1135] text-lg mb-2">{current.title}</h3>
-              <p className="text-sm text-[#4B4869] font-medium leading-relaxed">{current.text}</p>
+              <h3 className="font-display font-semibold text-ink text-2xl mb-3">{current.title}</h3>
+              <p className="text-[18px] text-ink-2 font-medium leading-relaxed max-w-prose mx-auto">{current.text}</p>
             </div>
-            <button onClick={() => speakForChild(current.text)}
+            <Btn variant="outline" size="sm" onClick={() => speakForChild(current.text)}
               aria-label="Escuchar consigna en voz alta" title="Escuchar consigna en voz alta"
-              className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold mb-4 hover:bg-green-50 transition-colors" style={{ color: "#16A34A", border: "1px solid #BBF7D0" }}>
+              className="w-full mb-5 text-ok-ink">
               <Volume2 size={14} /> Escuchar consigna
-            </button>
-            <p className="text-xs font-extrabold text-[#9E95B7] uppercase tracking-wider mb-2">Elige una opción:</p>
-            <div className="flex flex-col gap-2">
+            </Btn>
+            <p className="text-xs font-extrabold text-ink-3 mb-2.5">Elige una opción:</p>
+            <div className="flex flex-col gap-2.5">
               {current.options.map((opt) => (
                 <button key={opt.key} onClick={() => choose(opt.key)}
-                  className="w-full py-3 px-4 rounded-2xl font-extrabold text-sm text-left border-2 border-transparent hover:border-green-300 hover:bg-green-50 transition-all bg-[#F5F3FF] text-[#1C1135]">
+                  className="w-full min-h-12 py-3.5 px-4 rounded-2xl font-extrabold text-base text-left border-2 border-line-strong hover:border-ok/60 hover:bg-ok-soft transition-colors bg-violet-50 text-ink asha-press asha-press-light cursor-pointer">
                   {opt.label}
                 </button>
               ))}
             </div>
             {inputMode === "mic" && (
-              <div className="mt-4">
-                <p className="text-xs text-[#9E95B7] font-medium text-center mb-2">— o responde con voz —</p>
-                <button onClick={simulateMic} disabled={micSim !== "idle"}
+              <div className="mt-5">
+                <p className="text-xs text-ink-3 font-medium text-center mb-2">— o responde con voz —</p>
+                <Btn variant={micSim === "listening" ? "danger" : "teal"} size="lg" onClick={simulateMic} disabled={micSim !== "idle"}
                   aria-label={micSim === "listening" ? "Escuchando respuesta de voz…" : "Responder con voz (simulado)"}
                   title="Simulación de voz · No se graba audio real"
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl font-extrabold text-sm text-white transition-all disabled:opacity-60"
-                  style={{ background: micSim === "listening" ? "#DC2626" : "#16A34A" }}>
-                  <Mic size={15} className={micSim === "listening" ? "animate-pulse" : ""} />
+                  className="w-full">
+                  <Mic size={15} />
                   {micSim === "idle" ? "Responder con voz (simulado)" : micSim === "listening" ? "Escuchando…" : "Voz detectada ✓"}
-                </button>
+                </Btn>
                 {micSim === "listening" && (
-                  <p className="text-xs text-center font-medium text-[#9E95B7] mt-1">En esta demo no se graba audio real.</p>
+                  <p className="text-xs text-center font-medium text-ink-3 mt-1.5">En esta demo no se graba audio real.</p>
                 )}
               </div>
             )}
@@ -357,7 +354,7 @@ export function MundoAshaCuentos({ go }: { go: (v: View) => void }) {
           <button onClick={() => { setHintsUsed(h => h + 1); speakForChild(`Pista: la palabra clave es ${current.keyword}.`); }}
             aria-label={`Pedir pista. ${hintsUsed} pistas usadas hasta ahora`}
             title="Pedir pista de la escena actual"
-            className="flex items-center gap-1.5 text-xs font-bold text-[#9E95B7] hover:text-[#1C1135] transition-colors">
+            className="min-h-11 flex items-center gap-1.5 text-xs font-bold text-ink-3 hover:text-ink transition-colors cursor-pointer">
             <HelpCircle size={13} /> Pedir pista ({hintsUsed} usadas)
           </button>
         </div>

@@ -1,38 +1,79 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ChevronDown, Info } from 'lucide-react';
 import type { View } from '@/shared/domain/types/navigation';
 import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelectedFamilyPatient';
-import { FamilyConsentManager } from '@/shared/presentation/components/common/FamilyConsentManager';
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Crd } from '@/shared/presentation/components/common/Crd';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
+import { ChildConsentCard } from './ChildConsentCard';
 
 export function PadreConsentimiento(_props: { go: (view: View) => void }) {
   const navigate = useNavigate();
   const { patients, children } = useSelectedFamilyPatient();
+  const [infoOpen, setInfoOpen] = useState(false);
+
   return (
-    <section className="mx-auto max-w-4xl space-y-5 p-4 text-[#1C1135] sm:p-6">
-      <header>
-        <h1 className="text-2xl font-black">Privacidad y consentimientos</h1>
-        <p className="mt-2 text-base leading-relaxed text-[#4B4264]">
-          Revisa y cambia, por separado para cada hijo, el permiso opcional para procesar audio con reconocimiento de voz en actividades clínicas y juegos de voz. La atención y las actividades sin micrófono siguen disponibles si no autorizas o si revocas el permiso.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Privacidad y consentimientos"
+        description="Revisa y cambia, por separado para cada hijo, el permiso opcional para procesar audio con reconocimiento de voz en actividades clínicas y juegos de voz."
+      />
+
+      <Crd tone="violet" className="p-4 sm:p-5">
+        <button
+          type="button"
+          onClick={() => setInfoOpen((open) => !open)}
+          aria-expanded={infoOpen}
+          aria-controls="consent-audio-info"
+          className="flex min-h-11 w-full items-center justify-between gap-3 text-left font-display text-base font-semibold text-ink cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <Info size={18} className="shrink-0 text-violet-600" aria-hidden="true" />
+            <span>Cómo usamos el audio</span>
+          </span>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-violet-600 transition-transform ${infoOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+        {infoOpen && (
+          <div id="consent-audio-info" className="mt-3 max-w-[75ch] space-y-2 border-t border-violet-200 pt-3 text-sm leading-relaxed text-ink-2">
+            <p>
+              La atención y las actividades sin micrófono siguen disponibles si no autorizas o si revocas el permiso. El permiso se guarda por hijo y puede revocarse en cualquier momento.
+            </p>
+            <p>
+              El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una sesión clínica, la transcripción tentativa queda pendiente de revisión del terapeuta y no se comparte hasta que el profesional la confirme; en los juegos no se registra como resultado clínico. Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
+            </p>
+          </div>
+        )}
+      </Crd>
+
       <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />
+
       {patients.isSuccess && !patients.error && children.length === 0 && (
-        <div className="rounded-2xl border border-[#E8E5F4] bg-white p-5">
-          <p className="text-sm text-[#4B4264]">Aún no hay perfiles infantiles activos en esta cuenta.</p>
-          <Btn className="mt-4" onClick={() => navigate('/padre/config?tab=hijos')}>Gestionar hijos</Btn>
+        <Crd tone="plain" className="p-6">
+          <p className="text-sm text-ink-2">Aún no hay perfiles infantiles activos en esta cuenta.</p>
+          <Btn size="lg" className="mt-4" onClick={() => navigate('/padre/config?tab=hijos')}>
+            Gestionar hijos
+          </Btn>
+        </Crd>
+      )}
+
+      {children.length > 0 && (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {children.map((child) => (
+            <ChildConsentCard
+              key={child.id_paciente}
+              patientId={child.id_paciente}
+              patientName={`${child.nombres_paciente} ${child.apellidos_paciente ?? ''}`.trim()}
+            />
+          ))}
         </div>
       )}
-      {children.map((child) => (
-        <FamilyConsentManager
-          key={child.id_paciente}
-          patientId={child.id_paciente}
-          patientName={`${child.nombres_paciente} ${child.apellidos_paciente ?? ''}`.trim()}
-        />
-      ))}
-      <p className="text-xs leading-relaxed text-[#615274]">
-        El permiso se guarda por hijo y puede revocarse en cualquier momento. La aplicación no guarda la grabación como archivo. En una sesión clínica, la transcripción tentativa queda pendiente de revisión del terapeuta; no se comparte con la familia hasta que el profesional la confirme. Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
-      </p>
-    </section>
+    </PageShell>
   );
 }

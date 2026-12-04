@@ -27,9 +27,9 @@ export function ScheduledSessionLaunchGate() {
   const launchStarted = useRef(false);
   const mounted = useRef(true);
   const startMs = Date.parse(appointment.data?.fecha_hora_inicio ?? '');
-  // El terapeuta puede iniciar unos minutos antes: en ese caso no hay que esperar a la hora exacta.
-  const alreadyRunning = appointment.data?.estado_sesion === 'EN_CURSO';
-  const ready = Number.isFinite(startMs) && (now >= startMs || alreadyRunning);
+  const endMs = Date.parse(appointment.data?.fecha_hora_fin ?? '');
+  // No hay inicio automático: esta pestaña continúa solo cuando el terapeuta inicia la sesión de forma explícita.
+  const ready = Number.isFinite(startMs) && appointment.data?.estado_sesion === 'EN_CURSO';
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -61,7 +61,7 @@ export function ScheduledSessionLaunchGate() {
       }
       if (!mounted.current) return;
       const running = current.estado_sesion === 'EN_CURSO';
-      if (current.estado_reserva !== 'CONFIRMADA' || (!running && Date.parse(current.fecha_hora_inicio) > Date.now())) {
+      if (current.estado_reserva !== 'CONFIRMADA' || !running) {
         throw new Error('appointment-not-ready');
       }
       if (destination === 'meet') {
@@ -78,9 +78,8 @@ export function ScheduledSessionLaunchGate() {
   }, [appointment.data, appointmentId, destination, navigate, ready, role, validId]);
 
   const timeLabel = Number.isFinite(startMs)
-    ? new Date(startMs).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(startMs).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' })
     : null;
-  const remainingSeconds = Number.isFinite(startMs) ? Math.max(0, Math.ceil((startMs - now) / 1000)) : 0;
   const title = destination === 'meet' ? 'Google Meet' : 'Panel clínico';
   const agendaPath = role === 'ADMIN' ? '/admin/citas' : '/terapeuta/agenda';
 
@@ -88,7 +87,7 @@ export function ScheduledSessionLaunchGate() {
     return <LaunchMessage title="No se pudo preparar la sesión" message="La cita o el destino de inicio no son válidos." agendaPath={agendaPath} />;
   }
   if (appointment.isPending) {
-    return <LaunchMessage title="Preparando la sesión" message="Estamos comprobando la cita y su hora de inicio." agendaPath={agendaPath} />;
+    return <LaunchMessage title="Preparando la sesión" message="Estamos comprobando la cita." agendaPath={agendaPath} />;
   }
   if (appointment.error || !appointment.data || !Number.isFinite(startMs)) {
     return <LaunchMessage title="No se pudo preparar la sesión" message="No pudimos comprobar la cita. Vuelve a la agenda e inténtalo de nuevo." agendaPath={agendaPath} />;
@@ -97,23 +96,21 @@ export function ScheduledSessionLaunchGate() {
     return <LaunchMessage title="La cita necesita revisión" message={launchError} agendaPath={agendaPath} />;
   }
 
-  const minutes = Math.floor(remainingSeconds / 60);
-  const seconds = remainingSeconds % 60;
+  if (!ready && Number.isFinite(endMs) && now >= endMs) {
+    return <LaunchMessage title="La cita ya terminó" message="Ya no se puede iniciar la sesión desde esta cita. Vuelve a la agenda para revisar su estado." agendaPath={agendaPath} />;
+  }
   return (
-    <main className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" aria-live="polite">
-      <section className="w-full max-w-lg rounded-3xl border border-[#E8E5F4] bg-white p-7 text-center shadow-sm">
-        <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Ashakids · inicio programado</p>
-        <h1 className="mt-3 text-2xl font-black">{title} se abrirá a la hora de la cita</h1>
-        <p className="mt-3 text-sm text-[#615274]">
-          La pestaña está lista. {timeLabel ? `La sesión está programada para las ${timeLabel}.` : 'Esperamos la hora programada.'}
+    <main data-portal="pro" className="grid min-h-screen place-items-center bg-canvas-pro p-5 text-ink" aria-live="polite">
+      <section className="w-full max-w-lg asha-card p-7 text-center">
+        <h1 className="font-display text-2xl font-bold">{title} se abrirá cuando inicies la sesión</h1>
+        <p className="mt-3 text-sm text-ink-2">
+          {timeLabel ? `La cita es a las ${timeLabel} (Hora de Lima). ` : ''}Inicia la sesión desde la agenda o desde el panel clínico: puedes hacerlo desde 5 minutos antes de la cita y hasta su fin. Esta pestaña continuará sola.
         </p>
-        {remainingSeconds > 0 && (
-          <p className="mt-6 rounded-2xl bg-violet-50 px-4 py-3 text-lg font-black tabular-nums" role="status">
-            {minutes}:{String(seconds).padStart(2, '0')} para el inicio
-          </p>
-        )}
-        {remainingSeconds === 0 && <p className="mt-6 text-sm font-bold text-violet-800" role="status">Comprobando que la cita siga confirmada…</p>}
-        <a className="mt-6 inline-flex rounded-xl px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50" href={agendaPath}>Volver a la agenda</a>
+        <p className="mt-3 text-sm text-ink-2">Al iniciar la sesión, la familia podrá entrar a la reunión.</p>
+        <p className="mt-6 text-sm font-bold text-violet-800" role="status">
+          {ready ? 'Sesión iniciada. Abriendo…' : 'Esperando que inicies la sesión…'}
+        </p>
+        <a className="mt-6 inline-flex min-h-11 items-center rounded-2xl px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50" href={agendaPath}>Volver a la agenda</a>
       </section>
     </main>
   );
@@ -121,11 +118,11 @@ export function ScheduledSessionLaunchGate() {
 
 function LaunchMessage({ title, message, agendaPath }: { title: string; message: string; agendaPath: string }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#F8F7FC] p-5 text-[#1C1135]" role="alert">
-      <section className="w-full max-w-lg rounded-3xl border border-[#E8E5F4] bg-white p-7 text-center shadow-sm">
-        <h1 className="text-xl font-black">{title}</h1>
-        <p className="mt-3 text-sm text-[#615274]">{message}</p>
-        <a className="mt-5 inline-flex rounded-xl bg-violet-700 px-4 py-2 text-sm font-bold text-white" href={agendaPath}>Abrir agenda</a>
+    <main data-portal="pro" className="grid min-h-screen place-items-center bg-canvas-pro p-5 text-ink" role="alert">
+      <section className="w-full max-w-lg asha-card p-7 text-center">
+        <h1 className="font-display text-xl font-bold">{title}</h1>
+        <p className="mt-3 text-sm text-ink-2">{message}</p>
+        <a className="mt-5 inline-flex min-h-11 items-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-700 asha-press asha-press-violet" href={agendaPath}>Abrir agenda</a>
       </section>
     </main>
   );

@@ -126,8 +126,8 @@ export function SoundTutorial({
   const startAction = (
     <div className="sound-tutorial-start-row">
       <p>{finished ? 'Cuando quieras, puedes jugar.' : 'Explora y escucha a tu ritmo.'}</p>
-      <button type="button" className="sound-tutorial-start" onClick={onStart}>
-        <Play size={26} fill="currentColor" aria-hidden="true" />
+      <button type="button" className="sound-tutorial-start asha-press asha-press-violet" onClick={onStart}>
+        <Play size={22} fill="currentColor" aria-hidden="true" />
         ¡Vamos a jugar!
       </button>
     </div>
@@ -138,7 +138,7 @@ export function SoundTutorial({
       <div className="sound-tutorial-landscape" aria-hidden="true" />
       {(gameId === 'explore' || gameId === 'same' || gameId === 'memory') && <img className="sound-tutorial-owl" src={gameId === 'memory' ? '/illustrations/sound-garden/echo-owl-reference.png' : '/illustrations/sound-garden/owl-stump-tutorial-v1.png'} alt="" aria-hidden="true"/>}
 
-      <button type="button" className="sound-tutorial-back" onClick={onBack}>
+      <button type="button" className="sound-tutorial-back asha-press asha-press-light" onClick={onBack}>
         <ArrowLeft size={20} aria-hidden="true" />
         Volver a los juegos
       </button>
@@ -146,13 +146,13 @@ export function SoundTutorial({
       <div className="sound-tutorial-audio" aria-label="Control de sonido">
         <button
           type="button"
-          className="sound-tutorial-audio-toggle"
-          aria-pressed={muted}
-          aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+          className="sound-tutorial-audio-toggle asha-press asha-press-light"
+          aria-pressed={!muted}
+          aria-label={muted ? 'Sonido desactivado' : 'Sonido activado'}
           onClick={onToggleMuted}
         >
           {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-          <span>Sonido: {muted ? 'Desactivado' : 'Activado'}</span>
+          <span>Sonido {muted ? 'desactivado' : 'activado'}</span>
         </button>
         <label className="sound-tutorial-volume">
           <span>Volumen</span>
@@ -173,13 +173,13 @@ export function SoundTutorial({
         <div className="sound-tutorial-plaque">
           <img src="/illustrations/sound-garden/title-plaque-v1.png" alt="" aria-hidden="true" />
           {gameId === 'explore' && <img className="sound-tutorial-plaque-instrument" src="/illustrations/sound-garden/xylophone-v1.png" alt="" aria-hidden="true"/>}
-          <h1>{gameId === 'memory' ? <>Parejas que<br/>se escuchan</> : title}</h1>
+          <h1 className="font-display">{gameId === 'memory' ? <>Parejas que<br/>se escuchan</> : title}</h1>
         </div>
         <div className="sound-tutorial-subtitle">
           {gameId === 'explore' && <Star className="sound-tutorial-subtitle-star" size={24} fill="currentColor" aria-hidden="true"/>}
           {gameId === 'identify' && <Music2 className="sound-tutorial-identify-note" size={24} fill="currentColor" aria-hidden="true"/>}
           <p>{subtitles[gameId]}</p>
-          <button type="button" onClick={onSpeak} aria-label="Repetir instrucciones" title="Repetir instrucciones">
+          <button type="button" onClick={onSpeak} aria-label="Escuchar instrucción" title="Escuchar instrucción">
             <Volume2 size={18} aria-hidden="true" />
           </button>
           {gameId === 'explore' && <Star className="sound-tutorial-subtitle-star" size={24} fill="currentColor" aria-hidden="true"/>}

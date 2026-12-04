@@ -2,30 +2,24 @@
 .professional-toolbar { display: none; }
 
 .asha-professional {
-  color: #1c1135;
-  background:
-    radial-gradient(ellipse at 85% 2%, rgb(237 233 254 / 62%), transparent 44%),
-    radial-gradient(ellipse at 12% 88%, rgb(255 237 213 / 52%), transparent 42%),
-    #f7f8fc !important;
+  color: var(--color-ink);
+  background: var(--color-canvas-pro) !important;
 }
 
 @media (min-width: 768px) {
   .asha-professional {
-    color: #1C1135;
-    background:
-      radial-gradient(ellipse at 90% 4%, rgb(237 233 254 / 52%), transparent 40%),
-      radial-gradient(ellipse at 10% 92%, rgb(255 237 213 / 44%), transparent 38%),
-      #F8F7FC !important;
+    color: var(--color-ink);
+    background: var(--color-canvas-pro) !important;
   }
   .asha-professional ::selection {
-    background: #EDE9FE;
-    color: #4C1D95;
+    background: var(--color-violet-100);
+    color: var(--color-violet-900);
   }
   .asha-professional :is(input, textarea) {
-    caret-color: #6B46FE;
+    caret-color: var(--color-violet-600);
   }
   .asha-professional :is(button, a, input, textarea, select):focus-visible {
-    outline: 2px solid #6B46FE;
+    outline: 2px solid var(--color-violet-600);
     outline-offset: 2px;
   }
   .professional-content {
@@ -34,7 +28,7 @@
   .professional-content > :is(section, div) { scroll-margin-top: 84px; }
   .professional-content .overflow-y-auto {
     scrollbar-width: thin;
-    scrollbar-color: #D1D5DB transparent;
+    scrollbar-color: var(--color-violet-200) transparent;
   }
 }
 
@@ -45,7 +39,7 @@
     height: 100vh;
     margin: 0;
     border: 0;
-    border-right: 1px solid #e8e5f4;
+    border-right: 2px solid var(--color-line);
     border-radius: 0;
     box-shadow: none;
     transition: width .32s cubic-bezier(.22,.61,.36,1), flex-basis .32s cubic-bezier(.22,.61,.36,1);
@@ -69,13 +63,13 @@
     box-sizing: border-box;
     align-items: center;
     padding: 18px !important;
-    border-bottom: 1px solid #e8e5f4;
-    background: rgb(255 255 255 / 88%);
+    border-bottom: 2px solid var(--color-line);
+    background: var(--color-surface);
   }
   .asha-professional > aside.therapist-sidebar nav,
   aside.therapist-sidebar nav { padding-inline: 12px; }
   .asha-professional > aside.therapist-sidebar nav button,
-  aside.therapist-sidebar nav button { min-height: 46px; border-radius: 15px; }
+  aside.therapist-sidebar nav button { min-height: 46px; border-radius: 16px; }
   .asha-professional > aside.therapist-sidebar.sidebar--collapsed > div:first-child,
   aside.therapist-sidebar.sidebar--collapsed > div:first-child { padding-inline: 18px !important; }
   .asha-professional > aside.therapist-sidebar.sidebar--collapsed > div:first-child > div,
@@ -168,14 +162,19 @@
     transition: flex-basis .32s cubic-bezier(.22,.61,.36,1), max-width .32s cubic-bezier(.22,.61,.36,1), opacity .18s ease;
   }
   .asha-professional > aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-confirm,
-  aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-confirm { position: fixed; left: 96px; bottom: 14px; z-index: 70; width: 210px; box-shadow: 0 12px 32px rgb(48 33 87 / 16%); }
+  aside.therapist-sidebar.sidebar--collapsed .sidebar-logout-confirm {
+    position: fixed; left: 96px; bottom: 14px; z-index: 70; width: 210px;
+    border: 2px solid var(--color-line);
+    box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
+  }
 
   :is(.asha-professional > aside, aside).therapist-sidebar.sidebar--collapsed:is(:hover, :has(:focus-visible)) {
     width: 264px !important;
     flex: 0 0 264px !important;
     flex-basis: 264px !important;
     overflow-x: hidden;
-    box-shadow: 12px 0 34px rgb(40 28 74 / 14%);
+    border-right: 2px solid var(--color-line-strong);
+    box-shadow: var(--press) 0 0 var(--color-line);
   }
   :is(.asha-professional > aside, aside).therapist-sidebar.sidebar--collapsed:is(:hover, :has(:focus-visible)) > div:first-child { padding-inline: 18px !important; }
   :is(.asha-professional > aside, aside).therapist-sidebar.sidebar--collapsed:is(:hover, :has(:focus-visible)) > div:first-child > div { justify-content: flex-start; gap: 10px; }
@@ -221,41 +220,43 @@
   }
 
   .asha-professional > aside nav button[aria-current="page"] {
-    background: linear-gradient(125deg, #6b46fe, #824eff);
-    box-shadow: 0 8px 18px rgb(107 70 254 / 20%);
+    background: var(--color-violet-600);
+    color: var(--color-surface);
+    box-shadow: 0 var(--press) 0 var(--color-violet-800);
   }
 
   .asha-professional > main > header {
     min-height: 72px;
-    background: rgb(255 255 255 / 96%);
+    background: var(--color-surface);
     margin: 0;
     border: 0;
-    border-bottom: 1px solid #e8e5f4;
+    border-bottom: 2px solid var(--color-line);
     border-radius: 0;
     box-shadow: none;
   }
 }
 
 .professional-content :is(.bg-white.rounded-2xl.border, .bg-white.rounded-3xl.border, .rounded-2xl.bg-white.border, .rounded-3xl.bg-white.border) {
-  border-color: #e8e5f4;
-  box-shadow: 0 8px 24px rgb(48 33 87 / 5%);
+  border-width: 2px;
+  border-color: var(--color-line);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 
 .professional-content :is(input, select, textarea) {
-  border-color: #ded8ec;
-  border-radius: 12px;
-  background-color: #fff;
+  border-color: var(--color-line);
+  border-radius: 16px;
+  background-color: var(--color-surface);
 }
 
 .professional-content :is(input, select, textarea):focus {
-  border-color: #9c85f7;
-  box-shadow: 0 0 0 4px rgb(107 70 254 / 10%);
+  border-color: var(--color-violet-600);
+  box-shadow: 0 0 0 3px var(--color-violet-100);
 }
 
-.professional-content table thead { background: #f8f6ff; }
-.professional-content table th { color: #615274; font-weight: 800; }
+.professional-content table thead { background: var(--color-surface-2); }
+.professional-content table th { color: var(--color-ink-2); font-weight: 800; }
 .professional-content table tbody tr { transition: background-color .16s ease; }
-.professional-content table tbody tr:hover { background: #faf9ff; }
+.professional-content table tbody tr:hover { background: var(--color-violet-50); }
 
 @media (max-width: 767px) {
   .professional-content { padding: 0; }
@@ -268,11 +269,11 @@
 .asha-professional .operational-dashboard__workspace { order: 3; }
 .asha-professional .operational-dashboard__hero {
   min-height: 220px;
-  background: linear-gradient(115deg, #fff 0%, #fbf9ff 58%, #fff7ed 100%);
-  border-color: #e8def8;
+  background: var(--color-surface);
+  border-color: var(--color-line);
 }
-.asha-professional .operational-dashboard__hero h1 { font-size: clamp(32px, 3.1vw, 46px); line-height: 1.12; }
-.asha-professional .operational-dashboard__metrics > div { min-height: 142px; border-radius: 26px; }
+.asha-professional .operational-dashboard__hero h1 { font-family: var(--font-display); font-size: clamp(28px, 2.2vw, 34px); line-height: 1.15; }
+.asha-professional .operational-dashboard__metrics > div { min-height: 142px; border-radius: 24px; }
 .asha-professional .operational-dashboard__actions > button { min-height: 126px; border-radius: 24px; }
 .asha-professional .operational-dashboard__workspace > div { min-height: 320px; }
 
@@ -295,7 +296,7 @@
     padding: 22px 30px;
   }
   .asha-professional .operational-dashboard--therapist .operational-dashboard__hero h1 {
-    font-size: clamp(30px, 2.2vw, 42px);
+    font-size: clamp(26px, 2vw, 32px);
   }
   .asha-professional .operational-dashboard--therapist .operational-dashboard__hero > div:last-child {
     width: clamp(190px, 14vw, 240px);
@@ -310,7 +311,7 @@
   .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div {
     min-height: 108px;
     padding: 18px;
-    border-radius: 22px;
+    border-radius: 24px;
   }
   .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div > div:first-child > div:first-child {
     width: 52px;
@@ -328,7 +329,7 @@
   .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button {
     min-height: 98px;
     padding: 16px 18px;
-    border-radius: 20px;
+    border-radius: 24px;
   }
   .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace {
     gap: 20px;
@@ -339,85 +340,41 @@
   }
 }
 
-@keyframes therapist-page-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes therapist-soft-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-@keyframes therapist-chart-grow {
-  from { opacity: .4; transform: scaleY(.35); }
-  to { opacity: 1; transform: scaleY(1); }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .professional-content > .therapist-page,
-  .professional-content > .messages-center--therapist,
-  .professional-content > .operational-dashboard--therapist {
-    animation: therapist-page-enter .38s cubic-bezier(.2,.75,.25,1) both;
-  }
-
-  .therapist-page .therapist-animate {
-    animation: therapist-page-enter .42s cubic-bezier(.2,.75,.25,1) both;
-  }
-
-  .therapist-page .therapist-animate:nth-child(2) { animation-delay: .045s; }
-  .therapist-page .therapist-animate:nth-child(3) { animation-delay: .09s; }
-  .therapist-page .therapist-animate:nth-child(4) { animation-delay: .135s; }
-
   .therapist-page .therapist-hover-card {
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
   }
 
   .therapist-page .therapist-hover-card:hover {
     transform: translateY(-2px);
-    border-color: #c4b5fd;
-    box-shadow: 0 12px 26px rgb(48 33 87 / 9%);
+    border-color: var(--color-line-strong);
   }
-
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__hero,
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div,
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button,
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace > div {
-    animation: therapist-page-enter .42s cubic-bezier(.2,.75,.25,1) both;
-  }
-
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div:nth-child(2),
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:nth-child(2) { animation-delay: .05s; }
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__metrics > div:nth-child(3),
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:nth-child(3) { animation-delay: .1s; }
-  .asha-professional .operational-dashboard--therapist .operational-dashboard__workspace > div:nth-child(2) { animation-delay: .08s; }
 
   .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button {
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
   }
 
   .asha-professional .operational-dashboard--therapist .operational-dashboard__actions > button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 28px rgb(48 33 87 / 9%);
-  }
-
-  .asha-professional .messages-center--therapist .message-welcome > img {
-    animation: therapist-soft-float 4.8s ease-in-out infinite;
   }
 
   .asha-professional .messages-center--therapist .messages-contact-card,
   .asha-professional .messages-center--therapist .message-welcome-quick-card {
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .2s ease;
+    transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease;
   }
 
   .asha-professional .messages-center--therapist .messages-contact-card:hover,
   .asha-professional .messages-center--therapist .message-welcome-quick-card:hover:not(:disabled) {
     transform: translateY(-2px);
   }
+}
 
-  .asha-professional .therapist-chart-bar {
-    transform-origin: bottom;
-    animation: therapist-chart-grow .55s cubic-bezier(.2,.75,.25,1) both;
+@media (prefers-reduced-motion: reduce) {
+  .asha-professional *,
+  .asha-professional *::before,
+  .asha-professional *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -436,11 +393,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  border: 1px solid #ddd6fe;
-  border-radius: 20px;
+  border: 2px solid var(--color-violet-200);
+  border-radius: 24px;
   padding: 20px;
-  background: linear-gradient(135deg, #f8f5ff 0%, #ffffff 62%, #fff7ed 100%);
-  box-shadow: 0 8px 22px rgb(48 33 87 / 5%);
+  background: var(--color-surface);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 
 .session-actions--agenda .session-actions__clinical {
@@ -460,4 +417,4 @@
   margin-top: 0;
 }
 
-
+.professional-content > :is(section, div) { max-width: 1600px; margin-inline: auto; }

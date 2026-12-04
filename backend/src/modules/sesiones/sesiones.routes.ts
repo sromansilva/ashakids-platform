@@ -46,7 +46,14 @@ sesionesRouter.get('/:key/evaluacion-fonema/capturas-familia/pendiente', require
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
-    await assertSessionReadAccess(req.user!, key);
+    try {
+      await assertSessionReadAccess(req.user!, key);
+    } catch (error) {
+      if (error instanceof Error && 'status' in error && error.status === 404) {
+        return res.status(403).json({ error: 'No tienes acceso a esta sesión.' });
+      }
+      throw error;
+    }
     const capture = await sesionesService.obtenerCapturaFamiliarPendiente(key, req.user!.id_usuario);
     res.json(capture);
   } catch (err) {

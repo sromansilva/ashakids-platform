@@ -10,15 +10,15 @@ export function LandingElApoyoQue() {
         <h1>Cada palabra,<br/><span className="landing-title-line">un pequeño <span>gran paso.</span></span></h1>
         <p className="landing-intro">Un espacio para conectar a familias y terapeutas,<br className="landing-desktop-break"/> acompañar su desarrollo y aprender jugando.</p>
         <div className="landing-hero-actions">
-          <a href={ACCOUNT_REQUEST_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="asha-btn asha-btn--lg landing-primary" aria-label="Solicitar información de cuenta por WhatsApp">
-            Solicitar cuenta <ArrowRight size={20}/>
+          <a href={ACCOUNT_REQUEST_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="asha-btn asha-btn--lg landing-primary" aria-label="Solicitar acceso por WhatsApp">
+            Solicitar acceso <ArrowRight size={20}/>
           </a>
           <a className="asha-btn asha-btn--outline asha-btn--lg" href="#landing-specialists">Explorar terapeutas</a>
         </div>
       </div>
       <div className="landing-ashi-scene">
         <PublicIllustration className="landing-ashi-hero" sizes="(max-width: 1023px) 100vw, 620px" src="/illustrations/ashi-hero-v1.png" alt="Ashi, robot blanco y violeta con sonrisa luminosa y corazón verde agua, saluda junto a bloques de letras." fetchPriority="high"/>
-        <div className="landing-ashi-bubble"><strong>¡Hola! Soy Ashi</strong><span>Tu asistente de IA</span></div>
+        <div className="landing-ashi-bubble"><strong>¡Hola! Soy Ashi</strong><span>Pregúntame cómo funciona</span></div>
         <AudioLines className="landing-voice-decoration" size={40} strokeWidth={2.2} aria-hidden="true"/>
       </div>
     </div>

@@ -5,22 +5,31 @@
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-plaque img { object-fit:contain; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-plaque h1 { font-weight:1000; font-size:clamp(27px,3vw,47px); line-height:1; max-width:75%; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-subtitle { width:min(100%,660px); margin-top:-8px; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-board { grid-row:2; display:grid; grid-template-rows:auto minmax(0,1fr) minmax(0,.8fr); align-items:center; gap:1vh; width:min(82vw,1400px); height:100%; min-height:0; padding:2vh 3vw; border:7px solid white; border-bottom:10px solid #ad82d4; border-radius:clamp(30px,4vw,65px); background:#f6effff2; box-shadow:inset 0 0 0 3px #dbc1ef,0 8px 0 #8e60b6,0 12px 20px #401b5555; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-board-title { position:static; justify-self:center; transform:none; min-width:240px; min-height:48px; margin-top:-35px; border:4px solid #ffdc30; border-bottom:7px solid #bb820a; border-radius:999px; background:linear-gradient(#a83bed,#7307bd); color:white; font-size:clamp(20px,2vw,31px); text-align:center; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-board { grid-row:2; display:grid; grid-template-rows:auto minmax(0,1fr) minmax(0,.8fr); align-items:center; gap:1vh; width:min(82vw,1400px); height:100%; min-height:0; padding:2vh 3vw; border: 2px solid var(--color-line); border-bottom: 10px solid var(--color-line); border-radius:clamp(30px,4vw,65px); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line); }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-board-title { position:static; justify-self:center; transform:none; min-width:240px; min-height:48px; margin-top:-35px; border: 2px solid var(--color-violet-700); border-bottom: 2px solid var(--color-violet-700); border-radius:999px; background: var(--color-violet-600); color: var(--color-surface); font-size:clamp(20px,2vw,31px); text-align:center; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3vw; width:100%; height:100%; min-height:0; margin:0; padding:0; list-style:none; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; height:100%; padding:8px; border:4px solid #fff; border-bottom:7px solid #b79cd1; border-radius:30px; box-shadow:0 4px 8px #572c7933; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step.is-active { border-color:#ffe044; box-shadow:0 0 0 3px #ffe45088,0 4px 8px #572c7933; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step.is-complete .sound-tutorial-step-number { background:#34b74c; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:0; height:100%; padding:8px; border: 2px solid var(--color-line); border-bottom: 2px solid var(--color-line); border-radius:30px; box-shadow: 0 var(--press) 0 var(--color-line); }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step.is-active { border-color: var(--color-line); box-shadow: 0 var(--press) 0 var(--color-line); }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step.is-complete .sound-tutorial-step-number { background: var(--color-ok-soft); }
 .sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art { flex:1; min-height:0; height:auto; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-practice { display:grid; place-items:center; align-content:center; min-height:0; padding:8px; border:3px dashed #b080ed; border-radius:26px; background:#e8d8fbad; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-practice { display:grid; place-items:center; align-content:center; min-height:0; padding:8px; border: 2px dashed var(--color-line); border-radius:26px; background: var(--color-surface); }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory { display:grid; justify-items:center; align-content:center; gap:5px; width:100%; height:100%; min-height:0; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-grid { height:min(12vh,110px); width:min(100%,500px); }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-owl { position:absolute; z-index:2; bottom:0; left:1vw; width:clamp(100px,13vw,215px); height:34vh; object-fit:contain; object-position:bottom; pointer-events:none; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start { grid-row:3; justify-self:center; }
 @media(max-width:700px){.sound-tutorial-screen[data-game-id="memory"] { display:flex; height:100dvh; padding:55px 10px 20px; gap:20px; overflow:auto; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-heading { width:100%; height:auto; flex:none; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-board { width:100%; height:auto; min-height:0; display:flex; flex-direction:column; padding:20px 12px; gap:12px; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-steps { height:auto; grid-template-columns:1fr; gap:10px; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step { min-height:170px; }.sound-tutorial-screen[data-game-id="memory"] .memory-tutorial-art { height:100px; flex:none; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-practice { width:100%; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-grid { height:auto; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-owl { display:none; } }
+@media(max-width:700px){
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-heading { display:flex; flex-direction:column; aspect-ratio:auto; margin:0 0 20px; }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-plaque { width:100%; height:110px; }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-plaque h1 { max-width:75%; font-size:clamp(24px,7vw,34px); }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-subtitle { position:relative; top:auto; left:auto; transform:none; margin:0; }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-steps { grid-template-rows:none; }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step { height:auto; }
+ .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-practice { flex:none; }
+}
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start-row { grid-row:3; display:flex; align-items:center; justify-content:center; width:100%; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start-row > p { display:none; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start { min-width:clamp(250px,30vw,460px); border:4px solid #ffda28; border-bottom:7px solid #c58b0c; border-radius:999px; background:linear-gradient(#a83bed,#6e00be); color:white; box-shadow:0 5px 0 #a9750a,0 9px 12px #32114c55; font-weight:1000; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start { min-width:clamp(250px,30vw,460px); border: 2px solid var(--color-violet-700); border-bottom: 2px solid var(--color-violet-700); border-radius:999px; background: var(--color-violet-600); color: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-violet-800); font-weight:1000; }
 /* Mantiene los pasos y la práctica en filas independientes. */
 @media (min-width: 701px) {
  .sound-tutorial-screen[data-game-id="memory"] { grid-template-rows: 24% minmax(0,1fr) 10%; gap: 1vh; }
@@ -37,8 +46,8 @@
  .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-auto-cue { display:none; }
 }
 .sound-tutorial-screen[data-game-id="memory"] .memory-practice-prompt { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
-.sound-tutorial-screen[data-game-id="memory"] .memory-practice-prompt b { padding:5px 16px; border:2px solid #ffe87c; border-bottom:4px solid #d59806; border-radius:999px; background:linear-gradient(#fff067,#ffc400); color:#44106c; font-size:clamp(13px,1.1vw,19px); }
-.sound-tutorial-screen[data-game-id="memory"] .memory-practice-prompt p { margin:0; color:#351064; font-weight:900; text-align:center; }
+.sound-tutorial-screen[data-game-id="memory"] .memory-practice-prompt b { padding:5px 16px; border: 2px solid var(--color-line); border-bottom: 2px solid var(--color-line); border-radius:999px; background: var(--color-surface); color: var(--color-ink); font-size:clamp(13px,1.1vw,19px); }
+.sound-tutorial-screen[data-game-id="memory"] .memory-practice-prompt p { margin:0; color: var(--color-ink); font-weight:900; text-align:center; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .memory-front img { width:85%; height:85%; max-width:85%; max-height:85%; object-fit:contain; }
 @media (min-width:701px) {
  .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-plaque h1 { max-width:64%; font-size:clamp(25px,2.6vw,42px); line-height:.95; }
@@ -46,9 +55,9 @@
  .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start-row { min-height:0; height:100%; margin:0; }
  .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-start { min-height:0; height:min(100%,58px); padding:5px 24px; }
 }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step:nth-child(3) .memory-tutorial-art img { width:44%; height:90%; padding:3%; border:3px solid #6ed8eb; border-radius:20px; background:linear-gradient(#e4fcff,#9be1ed); box-shadow:0 4px 0 #59adbd; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-step:nth-child(3) .memory-tutorial-art img { width:44%; height:90%; padding:3%; border: 3px solid var(--color-line-strong); border-radius:20px; background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line-strong); }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .sound-tutorial-memory-grid { grid-template-columns:repeat(2,minmax(0,1fr)) minmax(24px,.45fr) repeat(2,minmax(0,1fr)); align-items:center; }
-.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-grid::before { content:'➜'; grid-column:3; grid-row:1; color:#8121d3; text-align:center; font-size:clamp(24px,3vw,44px); font-weight:900; text-shadow:0 2px white; }
+.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-grid::before { content:'➜'; grid-column:3; grid-row:1; color: var(--color-orange-500); text-align:center; font-size:clamp(24px,3vw,44px); font-weight:900; text-shadow:0 2px white; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-card:nth-child(1) { grid-column:1; grid-row:1; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-card:nth-child(2) { grid-column:2; grid-row:1; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-card:nth-child(3) { grid-column:4; grid-row:1; }.sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-memory-card:nth-child(4) { grid-column:5; grid-row:1; }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .sound-tutorial-memory-grid { width:min(100%,65vh,720px); }
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .sound-tutorial-memory-card { width:100%; max-width:none; }
@@ -63,3 +72,9 @@
 .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .memory-front img { width:90%; height:90%; max-width:90%; max-height:90%; object-fit:contain; }
 @media (prefers-reduced-motion:reduce) { .sound-tutorial-screen[data-game-id="memory"] .sound-tutorial-demo-memory .memory-face { transition:none; } }
 
+
+[data-game-id='memory'] .sound-tutorial-listen:active:not(:disabled), [data-game-id='memory'] .sound-tutorial-answer:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+@media (prefers-reduced-motion: reduce) { [data-game-id='memory'] button:active { transform: none; } }
+
+.sound-tutorial-screen .sound-tutorial-start:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+@media (prefers-reduced-motion: reduce) { .sound-tutorial-screen .sound-tutorial-start:active { transform: none; } }

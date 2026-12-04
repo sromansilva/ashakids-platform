@@ -4,15 +4,15 @@ import { expect, it, vi } from 'vitest';
 import { WordpathGameScreen } from '../../frontend/src/modules/padre/presentation/Sessions/FluencyGames/WordpathGameScreen';
 import type { useFluencySpeech } from '../../frontend/src/modules/padre/presentation/Sessions/FluencyGames/useFluencySpeech';
 
-const mockVoice = vi.hoisted(() => ({ transcript: '', patientId: 0, autoStop: false }));
+const mockVoice = vi.hoisted(() => ({ transcript: '', patientId: 0, autoStop: false, fail: false }));
 vi.mock('../../frontend/src/modules/padre/presentation/Sessions/WordGames/useWordRecorder', () => ({
   useWordRecorder: (_target: string, _stop: () => void, patientId: number, options?: { autoStopAfterSpeech?: boolean }) => {
     mockVoice.patientId = patientId;
     mockVoice.autoStop = options?.autoStopAfterSpeech === true;
     const [phase, setPhase] = useState('ready');
     const [result, setResult] = useState<{ transcripcion: string } | null>(null);
-    return { phase, busy: phase === 'recording', result, message: '',
-      start: () => { setResult({ transcripcion: mockVoice.transcript }); setPhase('result'); },
+    return { phase, busy: phase === 'recording', result, message: phase === 'error' ? 'La respuesta está tardando. Puedes volver a intentar.' : '',
+      start: () => { if (mockVoice.fail) { setPhase('error'); return; } setResult({ transcripcion: mockVoice.transcript }); setPhase('result'); },
       stop: () => { setResult({ transcripcion: mockVoice.transcript }); setPhase('result'); },
       cancel: () => { setResult(null); setPhase('ready'); },
     };
@@ -54,4 +54,15 @@ it('completa los ocho caminos solo después de decir cada palabra', () => {
     fireEvent.click(screen.getByRole('button', { name: index === 7 ? /Llegué a mi ritmo/ : /Siguiente camino/ }));
   });
   expect(finish).toHaveBeenCalledTimes(1);
+});
+
+it('explica cómo continuar cuando falla el micrófono', () => {
+  mockVoice.fail = true;
+  try {
+    render(<WordpathGameScreen patientId={17} speech={speech} onBack={vi.fn()} onFinish={vi.fn()}/>);
+    fireEvent.click(screen.getByRole('button', { name: /La, siguiente piedra/ }));
+    expect(screen.getByText('No pudimos usar el micrófono. Puedes seguir con el botón Lo dijo.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Lo dijo' }));
+    expect(screen.getByText('1 de 4 piedras recorridas')).toBeTruthy();
+  } finally { mockVoice.fail = false; }
 });

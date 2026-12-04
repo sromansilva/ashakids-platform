@@ -43,13 +43,13 @@ it('guía cada juego con voz completa y una escena de práctica propia', async (
   expect(screen.getByRole('region', { name: 'Tutorial: Toca y descubre' })).toBeInTheDocument();
 
   expect(screen.getByText('¡Explora, toca y escucha todos los sonidos!')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Repetir instrucciones' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Escuchar instrucción' }));
 
   fireEvent.click(screen.getByRole('button', { name: 'Tocar a la vaca para escucharla' }));
   expect(player.src).toContain('/cow.mp3');
   await endSound();
   fireEvent.click(screen.getByRole('button', { name: '¡Vamos a jugar!' }));
-  expect(screen.getByRole('button', { name: /Repetir instrucciones/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Escuchar instrucción/ })).toBeInTheDocument();
 });
 
 it('crea cinco rondas con dos opciones aleatorias y evita respuestas consecutivas repetidas', () => {
@@ -97,7 +97,7 @@ it('presenta tres zonas y conecta cada una con sus tres aventuras', () => {
     for (const title of zone.adventures) {
       expect(within(menu).getByRole('button', { name: `Jugar ${title}` })).toBeInTheDocument();
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al mapa del taller' }));
   }
 });
 
@@ -108,7 +108,7 @@ it('presenta la Estación Musical y conecta sus controles con las aventuras exis
 
   expect(screen.getByRole('heading', { name: /La Estación Musical/ })).toBeInTheDocument();
   expect(screen.getByRole('progressbar', { name: 'Aventuras de la estación completadas' })).toHaveAttribute('aria-valuemax', '3');
-  expect(screen.getByRole('button', { name: 'Silenciar' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Sonido activado' })).toBeInTheDocument();
   expect(screen.getByLabelText('Volumen general')).toBeInTheDocument();
 
 
@@ -174,7 +174,7 @@ it('cuenta audios terminados, permite repetir y limpia audio al salir', async ()
   for (const name of ['Vaca', 'Perro', 'Pollito']) { fireEvent.click(screen.getByRole('button', { name })); await endSound(); }
   expect(screen.getByRole('heading', { name: '¡Ya conoces sus sonidos!' })).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Otra vez' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Jugar otra vez' }));
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   fireEvent.click(screen.getByRole('button', { name: 'Vaca' }));
   const pause = vi.spyOn(player, 'pause');
@@ -190,10 +190,10 @@ it('un error o el silencio no completa actividades y se puede reintentar', async
   await act(async () => { fireEvent.error(player); });
   expect(screen.getByRole('alert')).toHaveTextContent('reintentar');
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-  fireEvent.click(screen.getByRole('button', { name: 'Silenciar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sonido activado' }));
   fireEvent.click(screen.getByRole('button', { name: 'Vaca' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Activa el sonido');
-  fireEvent.click(screen.getByRole('button', { name: 'Activar sonido' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sonido desactivado' }));
   fireEvent.click(screen.getByRole('button', { name: 'Vaca' })); await endSound();
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   const pause = vi.spyOn(player, 'pause'); view.unmount(); expect(pause).toHaveBeenCalled();
@@ -219,7 +219,7 @@ it('identifica cinco sonidos aleatorios, reintenta sin penalización y avanza au
   await waitFor(() => expect(screen.getByRole('heading', { name: '¡Qué buenos oídos!' })).toBeInTheDocument(), { timeout: 1500 });
   expect(screen.getAllByLabelText('Juego completado')).toHaveLength(1);
   expect(document.querySelectorAll('.sound-identify-celebration-stars svg')).toHaveLength(5);
-  fireEvent.click(screen.getByRole('button', { name: 'Volver a jugar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Jugar otra vez' }));
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
 });
 
@@ -262,7 +262,7 @@ it.each([2, 3] as const)('relaciona %i parejas en su propio juego y reinicia sin
   if (count === 2) expect(screen.queryByLabelText('Fichas de sonido')).not.toBeInTheDocument();
   expect(seenAnimalCombos.size).toBe(count === 3 ? 4 : 0);
   if (count === 3) expect(document.querySelectorAll('.sound-pairs3-celebration-stars svg.lucide-star')).toHaveLength(4);
-  fireEvent.click(screen.getByRole('button', { name: count === 3 ? '¡Jugar otra vez!' : 'Otra vez' }));
+  fireEvent.click(screen.getByRole('button', { name: count === 3 ? '¡Jugar otra vez!' : 'Jugar otra vez' }));
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   expect(within(screen.getByLabelText('Fichas de sonido')).getAllByRole('button')).toHaveLength(count);
 });
@@ -289,10 +289,10 @@ it('evita completar por clics rápidos, al silenciar, reiniciar o desmontar', as
   fireEvent.click(screen.getByRole('button', { name: correct.name }));
   expect(screen.getByText('Primero escucha el sonido.')).toBeInTheDocument();
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-  fireEvent.click(screen.getByRole('button', { name: 'Silenciar sonido' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sonido activado' }));
   await act(async () => { fireEvent.ended(player); });
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
-  fireEvent.click(screen.getByRole('button', { name: 'Activar sonido' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sonido desactivado' }));
   view.unmount(); expect(player.getAttribute('src')).toBeNull();
 });
 
@@ -318,9 +318,9 @@ it('mantiene las aventuras del jardín independientes, vuelve al menú y restaur
   for (const animal of animals) {
     fireEvent.click(screen.getByRole('button', { name: animal.name })); await endSound();
   }
-  fireEvent.click(screen.getByRole('button', { name: 'Elegir otro juego' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Volver a los juegos' }));
   expect(screen.getByRole('button', { name: 'Jugar Toca y descubre' })).toHaveFocus();
-  fireEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Volver al mapa del taller' }));
   expect(screen.getByRole('progressbar', { name: 'Aventuras completadas en esta visita' })).toHaveAttribute('aria-valuenow', '1');
   openZone();
   fireEvent.click(screen.getByRole('button', { name: 'Jugar El reto de tres parejas' }));

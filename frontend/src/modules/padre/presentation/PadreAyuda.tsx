@@ -1,26 +1,58 @@
 import { useState } from "react";
-import { ChevronDown, HelpCircle } from "lucide-react";
-import { B } from "@/shared/presentation/theme/brand/B";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { View } from "@/shared/domain/types/navigation";
 import { Btn } from "@/shared/presentation/components/common/Btn";
+import { Crd } from "@/shared/presentation/components/common/Crd";
+import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
+import { PageShell } from "@/shared/presentation/components/common/PageShell";
 
 export function PadreAyuda({ go }: { go: (v: View) => void }) {
   const [open, setOpen] = useState<number | null>(0);
   const items = [
-    ["¿Cómo funcionan las terapias virtuales?", "El padre agenda y acompaña al paciente; el terapeuta conduce la sesión virtual y comparte el seguimiento desde AshaKids."],
-    ["¿Dónde veo mis próximas sesiones?", "En Agenda y sesiones encontrarás horarios, enlaces de acceso y opciones para revisar cada cita."],
-    ["¿Cómo reviso el progreso de mi hijo?", "Mi Camino ASHA reúne los reportes y avances que el terapeuta comparte con tu familia."],
+    ["¿Cómo funcionan las terapias virtuales?", "Agendas la cita y eliges la modalidad virtual. El día de la cita, cuando el terapeuta inicia la sesión, aparece el botón «Entrar a la reunión» dentro de esa cita en Agenda. No enviamos el enlace por correo ni antes de que la sesión comience."],
+    ["¿Dónde veo mis próximas citas?", "En Agenda encontrarás los horarios de cada cita. En las citas virtuales, el botón «Entrar a la reunión» se muestra cuando el terapeuta inicia la sesión. Si pasó la hora y aún no aparece, escríbele por Mensajes."],
+    ["¿Cómo reviso el progreso de mi hijo?", "Mi camino ASHA reúne los reportes y avances que el terapeuta comparte con tu familia. Un reporte aparece cuando el profesional lo firma y autoriza compartirlo."],
+    ["¿Debo autorizar la prueba de voz para agendar?", "No. La prueba de voz es opcional y no afecta tu cita. Puedes decidir, y cambiar tu decisión, cuando quieras en Privacidad y consentimientos."],
   ];
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <section className="rounded-3xl p-6 sm:p-8 text-white overflow-hidden relative" style={{ background: `linear-gradient(135deg, ${B.violetDeep}, #5B21B6)` }}>
-        <div className="relative z-10 max-w-2xl"><p className="text-violet-200 text-xs font-extrabold uppercase tracking-[.16em] mb-2">Centro Familiar</p><h1 className="text-2xl sm:text-3xl font-black mb-3">¿Cómo podemos ayudarte?</h1><p className="text-sm sm:text-base font-medium text-violet-100 leading-relaxed">Encuentra orientación para usar tu dashboard sin salir de tu espacio familiar.</p></div>
-        <HelpCircle className="absolute -right-5 -bottom-6 text-white/10" size={150} />
-      </section>
-      <div className="grid lg:grid-cols-[1.35fr_.65fr] gap-5 mt-6">
-        <section className="bg-white rounded-3xl border border-[#E8E5F4] p-5 sm:p-6"><h2 className="font-black text-xl text-[#1C1135] mb-4">Preguntas frecuentes</h2><div className="divide-y divide-[#E8E5F4]">{items.map(([question, answer], index) => <div key={question}><button onClick={() => setOpen(open === index ? null : index)} className="w-full flex justify-between items-center text-left py-4 gap-4 font-extrabold text-sm text-[#1C1135]">{question}<ChevronDown size={17} className={`shrink-0 text-violet-600 transition-transform ${open === index ? "rotate-180" : ""}`} /></button>{open === index && <p className="pb-4 text-sm font-medium leading-relaxed text-[#7C6F9A]">{answer}</p>}</div>)}</div></section>
-        <aside className="bg-[#F5F3FF] rounded-3xl border border-[#E8E5F4] p-5 sm:p-6"><span className="text-3xl">💬</span><h2 className="font-black text-lg text-[#1C1135] mt-3 mb-2">Accesos rápidos</h2><p className="text-sm text-[#7C6F9A] font-medium leading-relaxed mb-5">Ve directamente a la sección que necesitas.</p><div className="flex flex-col gap-2"><Btn variant="primary" onClick={() => go("padre/agenda")} className="justify-center">Ver agenda</Btn><Btn variant="outline" onClick={() => go("padre/mensajes")} className="justify-center">Abrir mensajes</Btn></div></aside>
+    <PageShell>
+      <PageHeader
+        eyebrow="Centro familiar"
+        title="¿Cómo podemos ayudarte?"
+        description="Encuentra orientación para usar tu panel sin salir de tu espacio familiar."
+      />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_0.9fr] items-start">
+        <Crd className="p-5 sm:p-6">
+          <h2 className="font-display font-bold text-xl text-ink mb-4">Preguntas frecuentes</h2>
+          <div className="divide-y divide-line">
+            {items.map(([question, answer], index) => (
+              <div key={question}>
+                <button
+                  type="button"
+                  aria-expanded={open === index}
+                  onClick={() => setOpen(open === index ? null : index)}
+                  className="w-full min-h-11 flex justify-between items-center text-left py-4 gap-4 font-extrabold text-sm text-ink cursor-pointer"
+                >
+                  <span>{question}</span>
+                  <ChevronDown size={17} className={`shrink-0 text-violet-600 transition-transform ${open === index ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+                {open === index && <p className="pb-4 max-w-[75ch] text-sm font-medium leading-relaxed text-ink-2">{answer}</p>}
+              </div>
+            ))}
+          </div>
+        </Crd>
+        <Crd tone="violet" className="p-5 sm:p-6">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface text-violet-600 border border-line">
+            <MessageCircle size={24} aria-hidden="true" />
+          </span>
+          <h2 className="font-display font-bold text-lg text-ink mt-3 mb-2">Accesos rápidos</h2>
+          <p className="text-sm text-ink-2 font-medium leading-relaxed mb-5">Ve directamente a la sección que necesitas.</p>
+          <div className="flex flex-col gap-3">
+            <Btn variant="primary" onClick={() => go("padre/agenda")} className="justify-center">Ver agenda</Btn>
+            <Btn variant="outline" onClick={() => go("padre/mensajes")} className="justify-center">Abrir mensajes</Btn>
+          </div>
+        </Crd>
       </div>
-    </div>
+    </PageShell>
   );
 }

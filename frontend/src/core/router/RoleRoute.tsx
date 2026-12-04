@@ -24,10 +24,10 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FAFAF9]" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
+      <div className="flex h-screen items-center justify-center bg-canvas-pro" style={{ fontFamily: 'var(--font-family)' }}>
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#7C3AED] border-t-transparent" />
-          <p className="text-sm font-semibold text-[#6B5E8A]">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-violet-600 border-t-transparent" />
+          <p className="text-sm font-semibold text-ink-2">
             Verificando permisos de acceso...
           </p>
         </div>
@@ -40,22 +40,29 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({
   }
 
   if (role !== allowedRole) {
-    const homePath = role === "ADMIN" ? "/admin" : role === "TERAPEUTA" ? "/terapeuta" : "/padre";
+    const homePath =
+      role === "ADMIN"
+        ? "/admin"
+        : role === "TERAPEUTA"
+          ? "/terapeuta"
+          : role === "SOPORTE_TECNICO"
+            ? "/soporte"
+            : "/padre";
     return (
       fallback || (
-        <div className="flex h-screen items-center justify-center p-6 text-center bg-[#FAFAF9]" style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-          <div className="max-w-md rounded-3xl border border-[#E8E5F4] bg-white p-8 shadow-sm">
-            <span className="text-4xl">🚫</span>
-            <h2 className="mt-3 text-xl font-black text-[#1C1135]">
-              Acceso Restringido
+        <div className="flex h-screen items-center justify-center p-6 text-center bg-canvas-pro" style={{ fontFamily: 'var(--font-family)' }}>
+          <div className="asha-card max-w-md p-8">
+            <span className="text-4xl" aria-hidden="true">🚫</span>
+            <h2 className="mt-3 font-display text-xl font-semibold text-ink">
+              Acceso restringido
             </h2>
-            <p className="mt-2 text-sm font-semibold text-[#6B5E8A]">
+            <p className="mt-2 text-sm font-semibold text-ink-2">
               Tu rol actual ({role || "Sin sesión"}) no tiene autorización para acceder a la sección de {allowedRole}.
             </p>
             <div className="mt-6 flex justify-center">
               <Link
                 to={homePath}
-                className="inline-flex items-center justify-center rounded-xl bg-[#7C3AED] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#6D28D9] transition-all"
+                className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-700 asha-press asha-press-violet"
               >
                 Ir a mi panel principal
               </Link>

@@ -39,14 +39,14 @@ it('allows choosing any recommended phoneme and preserves the selected target ac
   fireEvent.click(doubleR);
   expect(singleR).toHaveAttribute('aria-pressed', 'false');
   expect(doubleR).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByText('⭐ Recomendada para /rr/')).toBeInTheDocument();
+  expect(screen.getByText('Recomendada para /rr/')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Entrar al laberinto' }));
   expect(screen.getByText('El perro de Roque no tiene rabo')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
   fireEvent.click(screen.getByRole('button', { name: 'Practicar /tr/ recomendado esta semana' }));
-  expect(screen.getByText('⭐ Recomendada para /tr/')).toBeInTheDocument();
+  expect(screen.getByText('Recomendada para /tr/')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Entrar al laberinto' }));
   expect(screen.getByText('El tren atraviesa el puente')).toBeInTheDocument();
 });

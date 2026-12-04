@@ -21,7 +21,7 @@ import { LandingWorlds } from './LandingWorlds';
 const stepIcons = [ClipboardPenLine, Search, CalendarDays];
 const stepArt = ['step-account-v54', 'step-specialist-v54', 'step-session-v54'];
 export function Landing(props: Parameters<typeof useLanding>[0]) {
-  const { go, faqOpen, setFaqOpen, email, setEmail, newsletterConsent, setNewsletterConsent, newsletterSubmitting, newsletterMessage, newsletterError, submitNewsletter, services, steps, testimonials, faqs } = useLanding(props);
+  const { go, faqOpen, setFaqOpen, email, setEmail, newsletterConsent, setNewsletterConsent, newsletterSubmitting, newsletterMessage, newsletterError, submitNewsletter, services, steps, familyJourney, faqs } = useLanding(props);
   useEffect(() => {
     const canonical = document.createElement('link');
     canonical.rel = 'canonical'; canonical.href = `${window.location.origin}/`;
@@ -55,7 +55,7 @@ export function Landing(props: Parameters<typeof useLanding>[0]) {
         </div>)}</div>
       </div></section>
       <LandingTerapiasEspecializadas services={services} go={go}/>
-      <LandingComoUnaFamiliaPodria testimonials={testimonials}/>
+      <LandingComoUnaFamiliaPodria familyJourney={familyJourney}/>
       <LandingConsejosDeTerapia email={email} setEmail={setEmail} newsletterConsent={newsletterConsent} setNewsletterConsent={setNewsletterConsent} newsletterSubmitting={newsletterSubmitting} newsletterMessage={newsletterMessage} newsletterError={newsletterError} submitNewsletter={submitNewsletter}/>
     </main><PublicFooter go={go} landing/>
     <AshhiFloat role={null} appearance="landing"/>

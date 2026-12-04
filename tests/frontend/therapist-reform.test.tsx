@@ -87,7 +87,7 @@ it('the family can rate an old attended appointment from its calendar and reload
   vi.setSystemTime(new Date('2020-01-06T18:00:00Z'));
   try {
   renderRoute('/padre/agenda','PADRE');
-  const item = await screen.findByRole('button', { name: /6 Ene 2020.*Completada/ });
+  const item = await screen.findByRole('button', { name: /6 Ene 2020.*Finalizada/ });
   fireEvent.click(item);
   await screen.findByRole('radio',{name:'4 estrellas'});
   fireEvent.click(screen.getByRole('radio',{name:'4 estrellas'}));
@@ -110,6 +110,6 @@ it('activity data renders server analytics without invented content', async () =
 
 it('stories hides invented content', async () => {
   api(); renderRoute('/mundo-asha/cuentos','PADRE');
-  await screen.findByRole('heading',{name:'Próximamente'});
+  await waitFor(() => expect(screen.queryByRole('heading',{name:'Próximamente'})).not.toBeInTheDocument());
   expect(screen.queryByText(/Módulo de demostración|ASHA-A3F1/)).not.toBeInTheDocument();
 });

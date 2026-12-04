@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { DecolectaService } from '../../backend/dist/infrastructure/decolecta/decolecta.service.js';
+import { settings } from '../../backend/dist/core/config.js';
 
 describe('Decolecta DNI RENIEC & SUNAT RUC Integration Tests (TypeScript)', () => {
   it('1. Detects configuration mode gracefully without throwing exceptions', () => {
@@ -81,5 +82,57 @@ describe('Decolecta DNI RENIEC & SUNAT RUC Integration Tests (TypeScript)', () =
     assert.equal(resDni.success, false);
     const resRuc = await DecolectaService.consultarRuc('   ');
     assert.equal(resRuc.success, false);
+  });
+
+  it('7. Returns NOT_CONFIGURED error without mock data in production when token is missing', async () => {
+    const prevEnv = settings.ENVIRONMENT;
+    const prevToken = settings.DECOLECTA_TOKEN;
+    settings.ENVIRONMENT = 'production';
+    settings.DECOLECTA_TOKEN = '';
+    try {
+      const resDni = await DecolectaService.consultarDni('70854321');
+      assert.equal(resDni.success, false);
+      assert.equal(resDni.code, 'NOT_CONFIGURED');
+      assert.equal(resDni.data, undefined);
+      assert.equal(resDni.simulated, undefined);
+      assert.ok(resDni.message);
+      assert.match(resDni.message, /no está configurado/i);
+
+      const resRuc = await DecolectaService.consultarRuc('20100070970');
+      assert.equal(resRuc.success, false);
+      assert.equal(resRuc.code, 'NOT_CONFIGURED');
+      assert.equal(resRuc.data, undefined);
+      assert.equal(resRuc.simulated, undefined);
+      assert.ok(resRuc.message);
+      assert.match(resRuc.message, /no está configurado/i);
+    } finally {
+      settings.ENVIRONMENT = prevEnv;
+      settings.DECOLECTA_TOKEN = prevToken;
+    }
+  });
+
+  it('8. Returns clearly marked simulated mock data in development when token is missing', async () => {
+    const prevEnv = settings.ENVIRONMENT;
+    const prevToken = settings.DECOLECTA_TOKEN;
+    settings.ENVIRONMENT = 'development';
+    settings.DECOLECTA_TOKEN = '';
+    try {
+      const resDni = await DecolectaService.consultarDni('70854321');
+      assert.equal(resDni.success, true);
+      assert.equal(resDni.code, 'NOT_CONFIGURED');
+      assert.equal(resDni.simulated, true);
+      assert.ok(resDni.data);
+      assert.equal(resDni.data.fuente, 'MOCK_DESARROLLO');
+
+      const resRuc = await DecolectaService.consultarRuc('20100070970');
+      assert.equal(resRuc.success, true);
+      assert.equal(resRuc.code, 'NOT_CONFIGURED');
+      assert.equal(resRuc.simulated, true);
+      assert.ok(resRuc.data);
+      assert.equal(resRuc.data.fuente, 'MOCK_DESARROLLO');
+    } finally {
+      settings.ENVIRONMENT = prevEnv;
+      settings.DECOLECTA_TOKEN = prevToken;
+    }
   });
 });

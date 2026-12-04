@@ -1,5 +1,8 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
+import { FamilyGameNotice } from '../FamilyGameNotice';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, AudioLines, Ear, FastForward, Flower2, Heart, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { useFluencySpeech } from './useFluencySpeech';
 import './beat-tutorial.css';
 
@@ -37,7 +40,7 @@ export function BeatTutorial({ speech, onBack, onStart }: { speech: ReturnType<t
     <nav className="beat-nav" aria-label="Navegación del mundo">
       <button onClick={() => { stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div>
-      <button onClick={() => narrate([welcome], false)}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button onClick={() => narrate([welcome], false)}><Volume2/> Escuchar instrucción</button>
     </nav>
     <header className="beat-hero">
       <img className="beat-hero-drum" src={drum} alt=""/>
@@ -45,6 +48,7 @@ export function BeatTutorial({ speech, onBack, onStart }: { speech: ReturnType<t
       <img className="beat-hero-puppy" src={puppy} alt="Perrito explorador saludando"/>
     </header>
     <section className="beat-panel" aria-labelledby="beat-heading">
+      <FamilyGameNotice optional/>
       <header className="beat-panel-heading"><span>Antes de empezar</span><h2 id="beat-heading">Así se juega: Tambor de sílabas</h2></header>
       <div className="beat-content">
         <div className="beat-art">
@@ -54,8 +58,8 @@ export function BeatTutorial({ speech, onBack, onStart }: { speech: ReturnType<t
           <ol>{steps.map((step, index) => <li key={step} className={`beat-step beat-step-${index + 1} ${activeStep === index ? 'is-speaking' : ''}`}><span className="beat-number">{index + 1}</span><span className="beat-icon" aria-hidden="true">{index === 0 ? <Ear/> : index === 1 ? <img src={drum} alt=""/> : <FastForward/>}</span><span>{step}</span></li>)}</ol>
         </div>
       </div>
-      <footer className="beat-footer"><p><Heart fill="currentColor"/> Escucha y disfruta. Puedes hacerlo a tu propio ritmo.</p><div><button className="beat-listen" onClick={() => narrate([instructions], false)}><Volume2/> Escuchar cómo jugar</button><button className="beat-start" onClick={() => { stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></div></footer>
-      {(unavailable || speech.notice) && <p className="beat-audio-notice" role="status"><AudioLines/> Puedes seguir las instrucciones en pantalla.</p>}
+      <footer className="beat-footer"><p><Heart fill="currentColor"/> Escucha y disfruta. Puedes hacerlo a tu propio ritmo.</p><div><button className="beat-listen" onClick={() => narrate([instructions], false)}><Volume2/> Escuchar instrucción</button><button className="beat-start" onClick={() => { stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></div></footer>
+      <NarratorNotice message={speech.notice}/>{unavailable && <p className="beat-audio-notice" role="status"><AudioLines/> Puedes seguir las instrucciones en pantalla.</p>}
     </section>
   </main>;
 }

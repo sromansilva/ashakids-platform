@@ -198,7 +198,7 @@ export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: Vi
             <header className="asha-journey-titlebar">
               <img className="asha-journey-title-art" src="/illustrations/optimized/family-storybook-v88-640-384ae4ef06.webp" alt="" width="116" height="108" />
               <div>
-                <h1 ref={titleRef}>Mi Camino ASHA</h1>
+                <h1 ref={titleRef} className="font-display">Mi camino ASHA</h1>
                 <p>Sigue el camino de tus sesiones de terapia.<br />Cada librito guarda los avances y observaciones de {patient?.nombres_paciente ?? "tu hijo"}.</p>
               </div>
             </header>
@@ -209,7 +209,7 @@ export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: Vi
           {!data.pending && !data.error && !patient && (
             <section className="asha-journey-empty">
               <BookOpen size={38} aria-hidden="true" />
-              <h2>Aún no hay un perfil infantil</h2>
+              <h2 className="font-display">Aún no hay un perfil infantil</h2>
               <p>Cuando registres a tu hijo o hija, aquí podrás seguir su camino terapéutico.</p>
               <button type="button" onClick={() => go("padre/config")}>Gestionar perfiles <ArrowRight size={16} /></button>
             </section>
@@ -226,8 +226,8 @@ export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: Vi
           <div className="asha-journey-greeting">
             <img src="/illustrations/optimized/family-ashi-wave-v88-640-7b2299d9a4.webp" alt="" width="210" height="235" />
             <div>
-              <h2>¡Vamos, {patient.nombres_paciente}!</h2>
-              <p>Aquí encontrarás tus sesiones, avances y logros con tu terapeuta. <span>💜</span></p>
+              <h2 className="font-display">¡Vamos, {patient.nombres_paciente}!</h2>
+              <p>Aquí encontrarás tus sesiones, avances y logros con tu terapeuta.</p>
             </div>
           </div>
 

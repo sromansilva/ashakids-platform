@@ -1,5 +1,7 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, MessageCircle, RotateCcw, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { useFluencySpeech } from './useFluencySpeech';
 import { createGameNarrator } from '../gameNarrator';
 import { wordVoiceFiles } from '../WordGames/wordVoiceIndex';
@@ -30,7 +32,7 @@ export function EchoGameScreen({ speech, onBack, onFinish }: { speech: ReturnTyp
   }
   function reset() { narrator.stop(); speech.stop(); setSelected(0); setHint('¡Sigue el eco tocando cada burbuja en orden!'); }
   return <main className="beat-tutorial echo-game" aria-label="Juego Eco de palabras">
-    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" onClick={() => { narrator.stop(); speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/> Mundo de Fluidez <Flower2/></div><button type="button" onClick={() => { narrator.stop(); speech.speak('Toca cada burbuja en orden.'); }}><Volume2/> Escuchar a ASHA</button></nav>
+    <nav className="beat-nav" aria-label="Navegación del mundo"><button type="button" onClick={() => { narrator.stop(); speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><div className="beat-sign"><Flower2/> Mundo de Fluidez <Flower2/></div><SoundToggle/><button type="button" onClick={() => { narrator.stop(); speech.speak('Toca cada burbuja en orden.'); }}><Volume2/> Escuchar instrucción</button></nav>
     <header className="beat-hero echo-game-hero"><div className="echo-game-icon" aria-hidden="true"><MessageCircle/><MessageCircle/></div><div><h1>Eco de palabras</h1><p>Una frase salta de burbuja en burbuja.</p></div></header>
     <section className="echo-game-panel" aria-label={`Frase ${round + 1} de ${phrases.length}`}>
       <div className="echo-game-progress" aria-label={`Frase ${round + 1} de ${phrases.length}`}>{phrases.map((_, i) => <span key={i} className={i === round ? 'active' : ''}>{i + 1}</span>)}</div>
@@ -40,7 +42,7 @@ export function EchoGameScreen({ speech, onBack, onFinish }: { speech: ReturnTyp
         <button className="echo-game-listen" type="button" onClick={() => { speech.stop(); narrator.speak(phrase); }}><Volume2/><span className="echo-game-wave" aria-hidden="true">▂▅▇▃▆▂</span> Escucha la frase completa</button>
         <div className="echo-game-actions"><button type="button" onClick={reset}><RotateCcw/> Repetir frase</button><button type="button" disabled={selected < words.length} onClick={() => { speech.stop(); if (round === phrases.length - 1) onFinish(); else { setRound(round + 1); reset(); } }}>{round === phrases.length - 1 ? 'Terminar' : 'Siguiente frase'} <ArrowRight/></button></div>
       </div>
-      {(audioNotice || speech.notice) && <p className="echo-game-notice" role="status">{audioNotice || speech.notice}</p>}
+      <NarratorNotice message={audioNotice || speech.notice}/>
     </section>
   </main>;
 }

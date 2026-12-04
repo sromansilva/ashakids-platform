@@ -7,6 +7,7 @@ export interface TicketSoporte {
   id_incidencia: number;
   ticket: string;
   tipo: string;
+  titulo: string;
   descripcion: string;
   rol_solicitante: string;
   prioridad: number;

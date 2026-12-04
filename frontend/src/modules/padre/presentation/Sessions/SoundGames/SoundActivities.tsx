@@ -57,11 +57,11 @@ export function ExploreSounds({ audio, next, onComplete, muted, practiceState, o
         type="button"
         className="sound-explore-audio-toggle"
         aria-pressed={!muted}
-        aria-label={muted ? 'Activar sonido' : 'Silenciar'}
+        aria-label={muted ? 'Sonido desactivado' : 'Sonido activado'}
         onClick={onToggleMuted}
       >
         {muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
-        <span>Sonido: {muted ? 'Desactivado' : 'Activado'}</span>
+        <span>Sonido {muted ? 'desactivado' : 'activado'}</span>
       </button>
 
       <header className="sound-explore-heading">
@@ -97,12 +97,12 @@ export function ExploreSounds({ audio, next, onComplete, muted, practiceState, o
 
       <div className="sound-explore-actions">
         <button type="button" className="sound-explore-action" onClick={restart}><RotateCcw size={21} aria-hidden="true" /> Empezar otra vez</button>
-        <button type="button" className="sound-explore-action" disabled={muted} onClick={onReplayInstructions}><Volume2 size={21} aria-hidden="true" /> Repetir instrucciones</button>
+        <button type="button" className="sound-explore-action" disabled={muted} onClick={onReplayInstructions}><Volume2 size={21} aria-hidden="true" /> Escuchar instrucción</button>
       </div>
 
       {audio.error && <p className="sound-explore-error" role="alert">{audio.error}</p>}
       {practiceState === 'error' && <p className="sound-explore-save-error" role="alert">No se pudo guardar la participación. <button type="button" onClick={onRetrySave}>Reintentar</button></p>}
-      {practiceState === 'saving' && <p className="sound-explore-save-status" role="status">Guardando tu participación…</p>}
+      {practiceState === 'saving' && <p className="sound-explore-save-status" role="status">Guardando…</p>}
 
       {celebrate && <div className="sound-explore-celebration-backdrop">
         <section className="sound-explore-celebration" role="dialog" aria-modal="true" aria-labelledby="sound-explore-celebration-title">
@@ -110,12 +110,12 @@ export function ExploreSounds({ audio, next, onComplete, muted, practiceState, o
           <p className="sound-explore-celebration-kicker">¡Cuatro sonidos descubiertos!</p>
           <h2 id="sound-explore-celebration-title" ref={celebrationHeading} tabIndex={-1}>¡Ya conoces sus sonidos!</h2>
           <p>Tus cuatro amigos te esperan cuando quieras volver.</p>
-          {practiceState === 'saving' && <p className="sound-explore-celebration-save" role="status">Guardando tu participación…</p>}
-          {practiceState === 'saved' && <p className="sound-explore-celebration-save" role="status">Tu participación quedó guardada.</p>}
+          {practiceState === 'saving' && <p className="sound-explore-celebration-save" role="status">Guardando…</p>}
+          {practiceState === 'saved' && <p className="sound-explore-celebration-save" role="status">Participación registrada.</p>}
           {practiceState === 'error' && <p className="sound-explore-celebration-save is-error" role="alert">No se pudo guardar la participación. <button type="button" onClick={onRetrySave}>Reintentar</button></p>}
           <div className="sound-explore-celebration-actions">
-            <button type="button" className="sound-explore-action is-primary" onClick={restart}><RotateCcw size={20} aria-hidden="true" /> Otra vez</button>
-            <button type="button" className="sound-explore-action" onClick={next}>Elegir otro juego <ArrowRight size={20} aria-hidden="true" /></button>
+            <button type="button" className="sound-explore-action is-primary" onClick={restart}><RotateCcw size={20} aria-hidden="true" /> Jugar otra vez</button>
+            <button type="button" className="sound-explore-action" onClick={next}>Volver a los juegos <ArrowRight size={20} aria-hidden="true" /></button>
           </div>
         </section>
       </div>}
@@ -287,11 +287,11 @@ export function MatchSounds({ audio, next, count, onComplete, presentation }: Ac
       type="button"
       className="sound-pairs3-audio-toggle"
       aria-pressed={!presentation.muted}
-      aria-label={presentation.muted ? 'Activar sonido' : 'Silenciar sonido'}
+      aria-label={presentation.muted ? 'Sonido desactivado' : 'Sonido activado'}
       onClick={presentation.onToggleMuted}
     >
       {presentation.muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
-      <span>Sonido: {presentation.muted ? 'Desactivado' : 'Activado'}</span>
+      <span>Sonido {presentation.muted ? 'desactivado' : 'activado'}</span>
     </button>
 
     <header className="sound-pairs3-heading">
@@ -302,7 +302,7 @@ export function MatchSounds({ audio, next, count, onComplete, presentation }: Ac
     <div className="sound-pairs3-subtitle">
       <Music2 className="sound-pairs3-note" size={27} aria-hidden="true" />
       <p>Escucha con calma y encuentra cada pareja.</p>
-      <button type="button" aria-label="Repetir instrucciones" onClick={presentation.onRepeatInstructions}>
+      <button type="button" aria-label="Escuchar instrucción" onClick={presentation.onRepeatInstructions}>
         <Volume2 size={23} aria-hidden="true" />
       </button>
     </div>

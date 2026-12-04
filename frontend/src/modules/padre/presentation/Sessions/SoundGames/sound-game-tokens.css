@@ -1,8 +1,8 @@
 /* Shared visual vocabulary for the immersive sound adventures. */
 :where(.count-game, .train-game, .same-game, .sound-identify-game) {
-  --asha-game-font: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
-  --asha-game-ink: #351064;
-  --asha-game-lilac: #d8b9f1;
-  --asha-game-shadow: 0 7px 14px #4d236533;
+  --asha-game-font: var(--font-family, 'Nunito', system-ui, sans-serif);
+  --asha-game-ink: var(--color-ink);
+  --asha-game-lilac: var(--color-violet-200);
+  --asha-game-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
   --asha-game-easing: cubic-bezier(.2,.7,.3,1);
 }

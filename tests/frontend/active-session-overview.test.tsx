@@ -39,7 +39,7 @@ it('shows patient, therapist, session type, scheduled time, status, and remainin
   expect(panel).toHaveTextContent('Terapeuta de prueba');
   expect(panel).toHaveTextContent('Sesión #9 · Introductoria');
   expect(panel).toHaveTextContent('Estado: En curso');
-  expect(panel).toHaveTextContent('Tiempo programado restante 30:00');
+  expect(panel).toHaveTextContent('Hasta el fin de la cita 30:00');
 });
 
 it('does not show the raw EN_CURSO status', () => {
@@ -47,20 +47,19 @@ it('does not show the raw EN_CURSO status', () => {
   expect(screen.getByRole('region', { name: 'Información de la sesión' })).not.toHaveTextContent('EN_CURSO');
 });
 
-it('counts the scheduled duration from the real start when the session began before the scheduled time', () => {
+it('counts until the reserved end when the session began before the scheduled time', () => {
   const early = { ...session, fecha_hora_inicio_real: '2026-11-02T16:50:00Z' };
   render(<ActiveSessionOverview appointment={appointment} session={early} now={Date.parse('2026-11-02T16:55:00Z')} />);
-  // 40 min programados desde 16:50: quedan 35 min, no los 45 que daría la hora programada.
-  expect(screen.getByRole('region', { name: 'Información de la sesión' })).toHaveTextContent('Tiempo programado restante 35:00');
+  expect(screen.getByRole('region', { name: 'Información de la sesión' })).toHaveTextContent('Hasta el fin de la cita 45:00');
 });
 
 it('never shows thousands of minutes for a test session started days before the scheduled time', () => {
   const early = { ...session, fecha_hora_inicio_real: '2026-10-29T10:00:00Z' };
   const { container } = render(<ActiveSessionOverview appointment={appointment} session={early} now={Date.parse('2026-10-29T10:05:00Z')} />);
-  expect(container).toHaveTextContent('Tiempo programado restante 35:00');
+  expect(container).toHaveTextContent('Hasta el fin de la cita 4 d');
   const range = { start: Date.parse(appointment.fecha_hora_inicio), end: Date.parse(appointment.fecha_hora_fin), now: Date.parse('2026-10-29T12:00:00Z') };
-  expect(remainingScheduledTime({ ...range, realStart: Date.parse('2026-10-29T10:00:00Z') })).toEqual({ kind: 'ended' });
-  expect(remainingScheduledTime({ ...range, realStart: NaN })).toEqual({ kind: 'unknown' });
+  expect(remainingScheduledTime({ ...range, realStart: Date.parse('2026-10-29T10:00:00Z') })).toEqual({ kind: 'running', ms: Date.parse(appointment.fecha_hora_fin) - range.now });
+  expect(remainingScheduledTime({ ...range, realStart: NaN })).toEqual({ kind: 'running', ms: Date.parse(appointment.fecha_hora_fin) - range.now });
 });
 
 it('says the scheduled time ended without closing the session', () => {

@@ -4,14 +4,14 @@
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { flex:1 0 auto; width:min(80vw,1340px); min-height:440px; max-height:none; margin:24px auto 0; padding:40px 3% 18px; gap:18px; overflow:visible; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-steps { flex:1 1 200px; min-height:190px; gap:4%; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step { min-width:0; padding:10px; transition:box-shadow .25s, transform .25s; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(1) { background:linear-gradient(#fffce9,#ffe995); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(2) { background:linear-gradient(#f9f2ff,#e4d3ff); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(3) { background:linear-gradient(#fff2fb,#ffd3e7); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step.is-active { border-color:#ffc72b; box-shadow:0 0 0 4px #ffe65e,0 7px 12px #80522a40; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(1) { background: var(--color-surface); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(2) { background: var(--color-surface); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step:nth-child(3) { background: var(--color-surface); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step.is-active { border-color: var(--color-line); box-shadow: 0 var(--press) 0 var(--color-line); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--friends { display:flex; flex-direction:row; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--friends > img { width:min(45%,130px); height:100%; max-height:145px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--game > img { max-height:145px; width:min(85%,230px); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { flex:0 0 auto; width:100%; min-height:0; padding:12px; border:2px dashed #bc8eea; border-radius:25px; background:#f5eaff; overflow:visible; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { flex:0 0 auto; width:100%; min-height:0; padding:12px; border: 2px dashed var(--color-line); border-radius:25px; background: var(--color-surface); overflow:visible; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-height:none; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same .sound-tutorial-auto-cue { display:none; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-prompt { grid-column:1/-1; text-align:center; font-size:clamp(14px,1.2vw,19px); font-weight:900; }
@@ -19,7 +19,7 @@
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer { flex:1 1 0; min-width:0; min-height:64px; font-size:clamp(13px,1.1vw,17px); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen span { display:grid; text-align:left; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen img { width:48px; height:48px; object-fit:contain; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-reset { margin:8px auto 0; padding:6px 14px; border:2px solid #c5a2e9; border-radius:999px; background:#fff; color:#5214a0; font:inherit; font-weight:900; cursor:pointer; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-reset { margin:8px auto 0; padding:6px 14px; border: 2px solid var(--color-line-strong); border-radius:999px; background: var(--color-surface); color: var(--color-violet-800); font:inherit; font-weight:900; cursor:pointer; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-congratulations { animation:same-celebrate .5s ease-out; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-start-row { margin:10px auto 0; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-owl { position:fixed; left:0; bottom:2%; width:min(13vw,220px); max-height:40vh; object-fit:contain; pointer-events:none; }
@@ -29,9 +29,9 @@
 @media(prefers-reduced-motion:reduce) { .sound-tutorial-screen[data-game-id='same'] * { animation:none !important; transition:none !important; } }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { margin-top:40px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { display:block; text-align:center; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:8px; border:3px solid #d4bced; border-bottom:5px solid #a684c7; border-radius:24px; background:linear-gradient(#fff,#f6ecff); color:#3c126f; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer { border:3px solid #b9dbb8; border-bottom:5px solid #7aaf83; border-radius:999px; background:#e3f8e4; color:#176323; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { border-color:#cca9ed; border-bottom-color:#9c75c9; background:#f1e1ff; color:#5614a7; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:8px; border: 2px solid var(--color-line-strong); border-bottom: 2px solid var(--color-line-strong); border-radius:24px; background: var(--color-violet-50); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer { border: 2px solid var(--color-line-strong); border-bottom: 2px solid var(--color-line-strong); border-radius:999px; background: var(--color-violet-50); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { border-color: var(--color-line-strong); border-bottom-color: var(--color-line-strong); background: var(--color-violet-50); color: var(--color-violet-800); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:disabled { opacity:.55; }
 @media(max-width:850px) { .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { margin-top:38px; } }
 @media(min-width:851px) { .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-heading { height:clamp(125px,19vh,180px); } .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { flex:1 1 auto; min-height:390px; } .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-steps { min-height:160px; } }
@@ -40,14 +40,14 @@
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same { display:flex; flex-direction:column; align-items:center; gap:7px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-sound-pair, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-answer-row { width:min(100%,700px); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer { min-height:48px; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { border-color:#d4c5e4; border-bottom-color:#aa96c4; background:linear-gradient(#fff,#f3eef8); color:#48296d; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct { border-color:#8ed293; border-bottom-color:#4e9a5b; background:#dff8de; color:#176323; animation:same-celebrate .5s ease-out; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-incorrect { border-color:#edc4a9; background:#fff1e8; color:#87472c; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen .same-sound-waves { color:#18a8dc; opacity:.5; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { border-color: var(--color-line-strong); border-bottom-color: var(--color-line-strong); background: var(--color-violet-50); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct { border-color: var(--color-ok); border-bottom-color: var(--color-ok); background: var(--color-ok-soft); color: var(--color-ok-ink); animation:same-celebrate .5s ease-out; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-incorrect { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger-ink); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen .same-sound-waves { color: var(--color-violet-800); opacity:.5; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen.is-playing .same-sound-waves { opacity:1; animation:same-wave .7s ease-in-out infinite alternate; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-speakers { gap:12px; color:#8125d2; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--game > img { max-height:180px; width:min(100%,280px); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-start { font-family:inherit; font-weight:1000; font-size:clamp(22px,2.3vw,32px); text-shadow:0 2px 2px #48107d; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-start { font-family:inherit; font-weight:1000; font-size:clamp(22px,2.3vw,32px); text-shadow: none; }
 @keyframes same-wave { from { transform:scale(.82); } to { transform:scale(1.12); } }
 @media (min-width:851px) { .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { height:clamp(440px,60vh,570px); gap:8px; } .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { padding:8px 12px; } }
 @media (prefers-reduced-motion:reduce) { .sound-tutorial-screen[data-game-id='same'] * { animation:none !important; transition:none !important; } }
@@ -65,28 +65,34 @@
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen img { flex:0 0 auto; width:clamp(42px,4vw,60px); height:clamp(42px,4vw,60px); object-fit:contain; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--friends > img { width:min(45%,145px); max-height:155px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--friends.has-waves > img { width:min(50%,145px); max-height:155px; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:first-child { background:linear-gradient(#f1fff0,#d6f5dc); border-color:#b9dbb8; border-bottom-color:#7aaf83; color:#176323; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { background:linear-gradient(#fff,#efddff); border-color:#cca9ed; border-bottom-color:#9c75c9; color:#5614a7; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct { background:#dff8de; border-color:#8ed293; border-bottom-color:#4e9a5b; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:first-child { background: var(--color-violet-50); border-color: var(--color-line-strong); border-bottom-color: var(--color-line-strong); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { background: var(--color-violet-50); border-color: var(--color-line-strong); border-bottom-color: var(--color-line-strong); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct { background: var(--color-ok-soft); border-color: var(--color-ok); border-bottom-color: var(--color-ok); }
 @media (max-width: 600px) { .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-listen img { width:32px; height:32px; } .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen > span { font-size:11px; } }
 /* Tarjetas y demostración de ¿Suenan igual? */
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-landscape { background-image:url('/illustrations/sound-garden/sound-station-background-v1.png'); }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step { border:4px solid #fff; border-bottom:7px solid #dfd0ed; border-radius:36px; box-shadow:inset 0 3px #ffffffd9,0 7px 0 #7b5a9740,0 12px 18px #3e205b25; overflow:hidden; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step.is-active { border-color:#ffe34c; box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #ffc42d,0 9px 18px #d5a32a55; animation:same-active-glow 2.5s ease-in-out infinite; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step { border: 2px solid var(--color-line); border-bottom: 2px solid var(--color-line); border-radius:36px; box-shadow: 0 var(--press) 0 var(--color-line); overflow:hidden; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step.is-active { border-color: var(--color-line); box-shadow: 0 var(--press) 0 var(--color-line); animation:same-active-glow 2.5s ease-in-out infinite; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-headphones img { width:min(75%,190px); height:100%; max-height:165px; object-fit:contain; filter:drop-shadow(0 6px 4px #3f235433); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-step-art--friends.has-waves > img { width:min(55%,180px); max-height:165px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-comparison { display:flex; align-items:center; justify-content:center; gap:4px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-comparison img { width:38%; height:100%; max-height:160px; object-fit:contain; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-comparison > span { flex:0 0 auto; color:#8a29d8; font-size:clamp(20px,2vw,32px); font-weight:1000; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-same-comparison > span { flex:0 0 auto; color: var(--color-ink); font-size:clamp(20px,2vw,32px); font-weight:1000; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-arrow { width:26px; height:26px; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { border:2px solid #eee2fa; background:linear-gradient(145deg,#faf5ff,#efe3fb); box-shadow:inset 0 2px 5px #8c65a819; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { border: 2px solid var(--color-line); background: var(--color-surface); box-shadow: 0 var(--press) 0 var(--color-line); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same { display:flex; flex-direction:column; align-items:center; gap:6px; }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-sound-pair, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-answer-row { width:min(100%,720px); }
 .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-listen, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer { min-height:46px; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:first-child, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { background:linear-gradient(#fff,#f2ebfa); border-color:#d4c5e4; border-bottom-color:#a58bc1; color:#48296d; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct:last-child { background:#dff8de; border-color:#8ed293; border-bottom-color:#4e9a5b; color:#176323; }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-incorrect:first-child { background:#fff1e8; border-color:#edc4a9; color:#87472c; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:first-child, .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer:last-child { background: var(--color-violet-50); border-color: var(--color-line-strong); border-bottom-color: var(--color-line-strong); color: var(--color-violet-800); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-correct:last-child { background: var(--color-ok-soft); border-color: var(--color-ok); border-bottom-color: var(--color-ok); color: var(--color-ok-ink); }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo .sound-tutorial-answer.is-incorrect:first-child { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger-ink); }
 @keyframes same-active-glow { 0%,100% { filter:brightness(1); } 50% { filter:brightness(1.04); } }
 @media(min-width:851px) { .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-board { height:clamp(440px,60vh,570px); gap:8px; } .sound-tutorial-screen[data-game-id='same'] .sound-tutorial-practice { padding:7px 12px; } }
 @media(prefers-reduced-motion:reduce) { .sound-tutorial-screen[data-game-id='same'] * { animation:none!important; transition:none!important; } }
-.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same .sound-tutorial-answer-row button.sound-tutorial-answer.is-correct { background:#dff8de; border-color:#8ed293; border-bottom-color:#4e9a5b; color:#176323; box-shadow:0 0 0 3px #b8eab9,0 5px 10px #46855335; }
+.sound-tutorial-screen[data-game-id='same'] .sound-tutorial-demo-same .sound-tutorial-answer-row button.sound-tutorial-answer.is-correct { background: var(--color-ok-soft); border-color: var(--color-ok); border-bottom-color: var(--color-ok); color: var(--color-ok-ink); box-shadow: 0 var(--press) 0 var(--color-ok-ink); }
+
+[data-game-id='same'] .sound-tutorial-listen:active:not(:disabled), [data-game-id='same'] .sound-tutorial-answer:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-line-strong); }
+@media (prefers-reduced-motion: reduce) { [data-game-id='same'] button:active { transform: none; } }
+
+.sound-tutorial-screen .sound-tutorial-start:active:not(:disabled) { transform: translateY(calc(var(--press) - 1px)); box-shadow: 0 1px 0 var(--color-violet-800); }
+@media (prefers-reduced-motion: reduce) { .sound-tutorial-screen .sound-tutorial-start:active { transform: none; } }

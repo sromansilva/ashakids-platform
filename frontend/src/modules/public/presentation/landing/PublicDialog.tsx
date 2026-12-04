@@ -21,7 +21,7 @@ export function PublicDialog({ title, onClose, children }: { title: string; onCl
       previous?.focus();
     };
   }, []);
-  return <dialog ref={ref} className="landing-dialog" aria-labelledby="public-dialog-title" onCancel={onClose} onKeyDown={e => {
+  return <dialog ref={ref} role="dialog" aria-modal="true" className="landing-dialog" aria-labelledby="public-dialog-title" onCancel={onClose} onKeyDown={e => {
     if (e.key !== 'Tab') return;
     const controls = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')];
     const first = controls[0], last = controls.at(-1);

@@ -37,6 +37,6 @@ export function MessageAttachment({ conversation, attachment }: { conversation: 
     {url && attachment.mime_type.startsWith('image/') && <img src={url} alt={attachment.nombre_archivo} className="max-w-full max-h-64 rounded-xl object-contain"/>}
     {url && attachment.mime_type.startsWith('audio/') && <audio controls src={url} aria-label={attachment.nombre_archivo} className="w-full"/>}
     {url && attachment.mime_type.startsWith('video/') && <video controls src={url} aria-label={attachment.nombre_archivo} className="max-w-full max-h-72"/>}
-    {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
   </div>;
 }

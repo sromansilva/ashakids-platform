@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TreasureCelebration } from '../../frontend/src/modules/padre/presentation/Sessions/WordGames/TreasureCelebration';
 
@@ -10,7 +10,7 @@ describe('Celebración del tesoro', () => {
     expect(screen.getByRole('img', { name: 'Perro' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Manzana' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Otra vez/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Elegir otro juego/i }));
+    fireEvent.click(within(screen.getByLabelText('Juego completado')).getByRole('button', { name: /Volver a los juegos/i }));
     fireEvent.click(screen.getByRole('button', { name: /Reintentar/i }));
     expect(again).toHaveBeenCalledOnce(); expect(back).toHaveBeenCalledOnce(); expect(retry).toHaveBeenCalledOnce();
   });

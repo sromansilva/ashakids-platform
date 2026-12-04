@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, AudioLines, Check, Hand, PawPrint, Play, RotateCcw, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 import { animals, shuffled, type SoundAnimal } from './soundContent';
 import type { SoundAudio } from './useSoundAudio';
 import './sound-tutorial-pairs3.css';
@@ -91,9 +92,9 @@ export function SoundPairsTutorial({
     </button>
 
     <div className="sound-tutorial-audio" aria-label="Control de sonido">
-      <button type="button" className="sound-tutorial-audio-toggle" aria-pressed={audio.muted} aria-label={audio.muted ? 'Activar sonido' : 'Silenciar sonido'} onClick={onToggleMuted}>
+      <button type="button" className="sound-tutorial-audio-toggle" aria-pressed={!audio.muted} aria-label={audio.muted ? 'Sonido desactivado' : 'Sonido activado'} onClick={onToggleMuted}>
         {audio.muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-        <span>Sonido: {audio.muted ? 'Desactivado' : 'Activado'}</span>
+        <span>Sonido {audio.muted ? 'desactivado' : 'activado'}</span>
       </button>
       <label className="sound-tutorial-volume">
         <span>Volumen</span>
@@ -112,7 +113,7 @@ export function SoundPairsTutorial({
     <div className="sound-tutorial-subtitle sound-pairs3-subtitle">
       <Sparkles className="sound-pairs3-subtitle-sparkle" size={22} fill="currentColor" aria-hidden="true" />
       <p>Escucha con calma y encuentra cada pareja.</p>
-      <button type="button" onClick={onSpeak} aria-label="Repetir instrucciones" title="Repetir instrucciones"><Volume2 size={19} aria-hidden="true" /></button>
+      <button type="button" onClick={onSpeak} aria-label="Escuchar instrucción" title="Escuchar instrucción"><Volume2 size={19} aria-hidden="true" /></button>
     </div>
 
     <main className="sound-pairs3-board" aria-label={`Pasos para jugar: ${title}`}>
@@ -166,9 +167,9 @@ export function SoundPairsTutorial({
     <img className="sound-pairs3-owl" src="/illustrations/sound-garden/owl-stump-tutorial-v1.png" alt="Búho guía del jardín" />
 
     <div className="sound-pairs3-footer">
-      <button type="button" className="sound-pairs3-start" onClick={onStart}>
-        <Play size={28} fill="currentColor" aria-hidden="true" /> ¡Vamos a jugar!
-      </button>
+      <Btn variant="cta" size="lg" onClick={onStart}>
+        <Play size={22} fill="currentColor" aria-hidden="true" /> ¡Vamos a jugar!
+      </Btn>
     </div>
   </div>;
 }

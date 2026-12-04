@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { ArrowLeft, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
+import { ArrowLeft, Volume2 } from 'lucide-react';
+import { SoundToggle, WorldCelebration } from '../shared/WorldJourney';
 import type { FluencyGameId } from './fluencyContent';
 import { useFluencySpeech } from './useFluencySpeech';
 import './fluency-celebration.css';
@@ -25,16 +26,27 @@ export function FluencyCelebration({ gameId, speech, saveState, onRetry, onRepla
 }) {
   const item = celebration[gameId];
   useEffect(() => { speech.speak(voice); return () => speech.stop(); }, [speech.speak, speech.stop]);
-  const status = saveState === 'saving' ? 'Guardando tu participación…' : saveState === 'saved' ? 'Tu participación fue guardada.' : saveState === 'error' ? 'No pudimos guardar tu participación. Puedes intentarlo otra vez.' : '';
   return <main className="fluency-finish" aria-label="Celebración de la actividad">
-    <nav className="fluency-finish-nav"><button type="button" onClick={onBack}><ArrowLeft/> Volver a los juegos</button><img src="/illustrations/fluency-menu/chat-world-sign.png" alt="Mundo de Fluidez"/><button type="button" onClick={() => speech.speak(voice)}><Volume2/> Escuchar a ASHA</button></nav>
-    <section className="fluency-finish-panel" aria-labelledby="fluency-finish-title">
-      <div className="fluency-finish-top"><span>Ritmo de las Palabras</span><h1 id="fluency-finish-title">¡Buena ronda!</h1><p>¡Lo hiciste genial! Cada palabra es una nueva aventura.</p></div>
-      <div className="fluency-finish-content"><div className="fluency-finish-puppy"><div className="fluency-finish-bubble">{item.message}</div><img src="/illustrations/fluency-menu/puppy-explorer.png" alt="Perrito explorador celebrando"/></div>
-        <div className="fluency-finish-center"><span className="fluency-finish-tag">Actividad completada</span><div className="fluency-finish-emblem" aria-hidden="true"><Sparkles/><Star/><Sparkles/></div><h2>{item.message}</h2><p>Gracias por compartir a tu propio ritmo.</p><button type="button" className="fluency-finish-listen" onClick={() => speech.speak(voice)}><Volume2/> Escuchar felicitación</button><span className="fluency-finish-spoken">«Todos comparten una idea»</span></div>
-        <div className="fluency-finish-art"><img src={`/illustrations/fluency-menu/${item.art}`} alt=""/></div></div>
-      <p className="fluency-finish-status" role="status">{status}</p>{saveState === 'error' && <button type="button" className="fluency-finish-retry" onClick={onRetry}>Reintentar guardado</button>}
-      <div className="fluency-finish-actions"><button type="button" onClick={onReplay}><RotateCcw/> Volver a jugar</button><button type="button" onClick={onBack}><ArrowLeft/> Volver a los juegos</button></div>
-    </section>
+    <nav className="fluency-finish-nav" aria-label="Navegación de celebración">
+      <button type="button" className="fluency-finish-back" onClick={onBack} aria-label="Volver a los juegos"><ArrowLeft aria-hidden="true"/><span className="fluency-finish-back-full">Volver a los juegos</span><span className="fluency-finish-back-short" aria-hidden="true">Volver</span></button>
+      <img src="/illustrations/fluency-menu/chat-world-sign.png" alt="Mundo de Fluidez"/>
+      <div className="fluency-finish-nav-sound">
+        <SoundToggle/>
+        <button type="button" className="fluency-finish-nav-listen" onClick={() => speech.speak(voice)} aria-label="Escuchar instrucción" title="Escuchar instrucción"><Volume2 aria-hidden="true"/><span className="fluency-finish-nav-label">Escuchar instrucción</span></button>
+      </div>
+    </nav>
+    <WorldCelebration
+      title="¡Buena ronda!"
+      message={item.message}
+      subtitle="Gracias por compartir a tu propio ritmo."
+      state={saveState}
+      retry={onRetry}
+      replay={onReplay}
+      back={onBack}
+      extras={<>
+        <div className="fluency-finish-art"><img src={`/illustrations/fluency-menu/${item.art}`} alt=""/></div>
+        <button type="button" className="fluency-finish-listen asha-press asha-press-light" onClick={() => speech.speak(voice)}><Volume2/> Escuchar felicitación</button>
+      </>}
+    />
   </main>;
 }

@@ -1,6 +1,7 @@
 import { MessageCircle, Clock, ShieldCheck, ArrowRight } from "lucide-react";
 import type { View } from "@/shared/domain/types/navigation";
 import { ACCOUNT_REQUEST_WHATSAPP_URL } from "@/shared/domain/contact";
+import { Crd } from "@/shared/presentation/components/common/Crd";
 import { PublicPageShell } from "./PublicPageShell";
 
 export function PublicContacto({ go }: { go: (view: View) => void }) {
@@ -21,12 +22,7 @@ export function PublicContacto({ go }: { go: (view: View) => void }) {
               href={ACCOUNT_REQUEST_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="asha-btn asha-btn--lg"
-              style={{
-                background: "linear-gradient(180deg, #25D366, #16A34A)",
-                borderColor: "transparent",
-                boxShadow: "inset 0 -4px 0 #15803D, 0 6px 18px rgb(22 163 74 / 24%)",
-              }}
+              className="inline-flex items-center justify-center gap-2 min-h-12 px-7 rounded-2xl bg-ok hover:bg-ok-ink text-white font-display font-extrabold text-base asha-press [--edge:var(--color-ok-ink)] transition-colors"
             >
               <MessageCircle size={20} /> Solicitar información por WhatsApp
             </a>
@@ -40,30 +36,24 @@ export function PublicContacto({ go }: { go: (view: View) => void }) {
       <section className="asha-public-section asha-public-section--tinted">
         <div className="landing-container">
           <div className="grid sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-            <article className="asha-card asha-glass">
-              <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center mb-3"
-                style={{ background: "var(--asha-lavender)", color: "var(--asha-primary-dark)" }}
-              >
+            <Crd tone="violet" className="p-6">
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-3 bg-violet-100 text-violet-700">
                 <Clock size={20} aria-hidden="true" />
               </div>
-              <h3 className="text-base font-extrabold text-[#1C1135] mb-1.5">Atención personalizada</h3>
-              <p className="text-sm text-[#615274] font-medium">
+              <h3 className="font-display text-base font-semibold text-ink mb-1.5">Atención personalizada</h3>
+              <p className="text-sm text-ink-2 font-medium">
                 Te orientamos sobre el proceso de alta familiar, evaluación inicial y sesiones virtuales de 40 minutos.
               </p>
-            </article>
-            <article className="asha-card asha-glass">
-              <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center mb-3"
-                style={{ background: "var(--asha-teal-soft)", color: "var(--asha-teal)" }}
-              >
+            </Crd>
+            <Crd tone="teal" className="p-6">
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-3 bg-teal-100 text-teal-700">
                 <ShieldCheck size={20} aria-hidden="true" />
               </div>
-              <h3 className="text-base font-extrabold text-[#1C1135] mb-1.5">Acceso seguro y verificado</h3>
-              <p className="text-sm text-[#615274] font-medium">
+              <h3 className="font-display text-base font-semibold text-ink mb-1.5">Acceso seguro y verificado</h3>
+              <p className="text-sm text-ink-2 font-medium">
                 Cada cuenta familiar se activa mediante un enlace temporal privado enviado directamente a tu correo.
               </p>
-            </article>
+            </Crd>
           </div>
         </div>
       </section>

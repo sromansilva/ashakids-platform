@@ -62,8 +62,34 @@ it('con la sesión en curso la familia puede entrar a la reunión', () => {
   expect(screen.queryByText('Tu terapeuta aún no inicia la reunión.')).not.toBeInTheDocument();
 });
 
+it('sigue consultando cuando la sesión está en curso sin enlace y se detiene al recibirlo', () => {
+  vi.useFakeTimers();
+  const onRefresh = vi.fn();
+  const client = new QueryClient();
+  const tree = (meet_url: string | null) => <QueryClientProvider client={client}><VirtualMeeting appointment={{ ...appointment, estado_sesion: 'EN_CURSO', meet_url }} professional={false} onRefresh={onRefresh} /></QueryClientProvider>;
+  const view = render(tree(null));
+  expect(screen.getByText(/el botón para entrar aparecerá aquí/)).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(FAMILY_MEETING_REFRESH_MS); });
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  view.rerender(tree(MEET));
+  expect(screen.getByRole('link', { name: 'Entrar a la reunión' })).toHaveAttribute('href', MEET);
+  act(() => { vi.advanceTimersByTime(FAMILY_MEETING_REFRESH_MS); });
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
 it('con la sesión finalizada la familia ve que la reunión terminó y no hay enlace', () => {
   family({ estado_sesion: 'FINALIZADA', estado_reserva: 'COMPLETADA', meet_url: MEET });
   expect(screen.getByText('Esta reunión ya terminó.')).toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
+it.each([
+  [{ meet_url: null }, 'Agregar enlace de Meet'],
+  [{ meet_url: MEET, meet_origen: 'MANUAL' as const }, 'Cambiar enlace'],
+  [{ meet_url: MEET, meet_origen: 'AUTOMATICA' as const }, 'Usar otro enlace'],
+])('ofrece la acción adecuada al enlace profesional', (value, label) => {
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, ...value }} professional /></QueryClientProvider>);
+  expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+  expect(screen.getByText('La familia verá el botón para entrar cuando inicies la sesión.')).toBeInTheDocument();
+  expect(screen.queryByText(/configurado|en este entorno/i)).not.toBeInTheDocument();
 });

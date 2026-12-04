@@ -21,13 +21,13 @@ it('permite silenciar, volver y comunica cuando la voz no está disponible', () 
   const mute = vi.fn(), back = vi.fn(), speak = vi.fn();
   const props = { adventures: soundGames.filter(item => ['memory','missing','odd'].includes(item.id)), completedIds: [] as string[], muted: false, volume: 0.7, challenge: false, notice: '', practiceState: 'idle' as const, onBack: back, onToggleMuted: mute, onVolumeChange: vi.fn(), onChallengeChange: vi.fn(), onSpeak: speak, onSelectAdventure: vi.fn(), onAdventureButtonRef: vi.fn(), onRetrySave: vi.fn() };
   const view = render(<SoundEchoScreen {...props}/>);
-  fireEvent.click(screen.getByRole('button', {name:'Silenciar'}));
+  fireEvent.click(screen.getByRole('button', {name:'Sonido activado'}));
   expect(mute).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('button', {name:'Volver al mapa'}));
+  fireEvent.click(screen.getByRole('button', {name:'Volver al mapa del taller'}));
   expect(back).toHaveBeenCalledOnce();
   view.rerender(<SoundEchoScreen {...props} muted notice="La voz no está disponible."/>);
   expect(screen.getByRole('button', {name:'Escuchar voz de ASHA'})).toBeDisabled();
-  expect(screen.getByRole('button', {name:'Activar sonido'})).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', {name:'Sonido desactivado'})).toHaveAttribute('aria-pressed', 'false');
   expect(screen.getByRole('status')).toHaveTextContent('La voz no está disponible.');
   expect(speak).not.toHaveBeenCalled();
 });

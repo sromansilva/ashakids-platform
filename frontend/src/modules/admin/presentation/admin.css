@@ -1,30 +1,28 @@
 .asha-admin {
-  --admin-ink: #1c1135;
-  --admin-muted: #615274;
-  --admin-border: #e8e5f4;
-  --admin-violet: #6b46fe;
-  background:
-    radial-gradient(ellipse at 86% 6%, rgb(237 233 254 / 60%), transparent 42%),
-    #f7f8fc !important;
-  color: #1c1135;
+  --admin-ink: var(--color-ink);
+  --admin-muted: var(--color-ink-2);
+  --admin-border: var(--color-line);
+  --admin-violet: var(--color-violet-600);
+  background: var(--color-canvas-pro) !important;
+  color: var(--color-ink);
 }
 
 .asha-admin ::selection {
-  color: #2d1b69;
-  background: #ddd6fe;
+  color: var(--color-violet-900);
+  background: var(--color-violet-200);
 }
 
 .asha-admin :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid #6b46fe;
+  outline: 2px solid var(--color-violet-600);
   outline-offset: 2px;
 }
 
 .asha-admin :is(input, textarea) {
-  caret-color: #6b46fe;
+  caret-color: var(--color-violet-600);
 }
 
 .asha-admin button {
-  transition-duration: 0.18s;
+  transition-duration: 80ms;
 }
 
 .asha-admin button:disabled {
@@ -36,11 +34,11 @@
 }
 
 .admin-content {
-  padding: 20px clamp(16px, 2vw, 34px) 44px;
+  padding: 20px clamp(16px, 2vw, 32px) 44px;
 }
 
 .admin-content > :is(div, section):not([role="note"]) {
-  max-width: 1320px;
+  max-width: 1600px;
   margin-inline: auto;
 }
 
@@ -55,12 +53,12 @@
 }
 
 .asha-admin ::-webkit-scrollbar-thumb {
-  background: #d8cfea;
+  background: var(--color-violet-200);
   border-radius: 9999px;
 }
 
 .asha-admin ::-webkit-scrollbar-thumb:hover {
-  background: #b8a9d8;
+  background: var(--color-violet-300);
 }
 
 @media (min-width: 768px) {
@@ -69,7 +67,7 @@
     height: 100vh;
     margin: 0;
     border: 0;
-    border-right: 1px solid #e8e5f4;
+    border-right: 2px solid var(--color-line);
     border-radius: 0;
     box-shadow: none;
     transition: width .32s cubic-bezier(.22,.61,.36,1), flex-basis .32s cubic-bezier(.22,.61,.36,1);
@@ -90,8 +88,8 @@
     box-sizing: border-box;
     align-items: center;
     padding: 18px !important;
-    border-bottom: 1px solid #e8e5f4;
-    background: rgb(255 255 255 / 88%);
+    border-bottom: 2px solid var(--color-line);
+    background: var(--color-surface);
   }
   .asha-admin > aside.admin-sidebar.sidebar--collapsed > div:first-child { padding-inline: 18px !important; }
   .asha-admin > aside.admin-sidebar.sidebar--collapsed > div:first-child > div { justify-content: flex-start; gap: 10px; }
@@ -138,7 +136,8 @@
     width: 264px !important;
     flex-basis: 264px;
     overflow-x: hidden;
-    box-shadow: 12px 0 34px rgb(40 28 74 / 14%);
+    border-right: 2px solid var(--color-line-strong);
+    box-shadow: var(--press) 0 0 var(--color-line);
   }
   .asha-admin > aside.admin-sidebar.sidebar--collapsed:hover > div:first-child { padding-inline: 18px !important; }
   .asha-admin > aside.admin-sidebar.sidebar--collapsed:hover > div:first-child > div {
@@ -170,10 +169,11 @@
 
   .asha-admin > aside.admin-sidebar > div:first-child { padding: 22px 18px 18px; }
   .asha-admin > aside.admin-sidebar nav { padding-inline: 12px; }
-  .asha-admin > aside.admin-sidebar nav button { min-height: 46px; border-radius: 15px; }
+  .asha-admin > aside.admin-sidebar nav button { min-height: 46px; border-radius: 16px; }
   .asha-admin > aside.admin-sidebar nav button[aria-current="page"] {
-    background: linear-gradient(125deg, #6b46fe, #824eff);
-    box-shadow: 0 8px 18px rgb(107 70 254 / 20%);
+    background: var(--color-violet-600);
+    color: var(--color-surface);
+    box-shadow: 0 var(--press) 0 var(--color-violet-800);
   }
 
   .asha-admin > .contents > main > header {
@@ -181,31 +181,33 @@
     min-height: 72px;
     box-sizing: border-box;
     padding-block: 0;
-    background: rgb(255 255 255 / 88%);
-    box-shadow: 0 3px 16px rgb(48 33 87 / 3%);
+    border-bottom: 2px solid var(--color-line);
+    background: var(--color-surface);
+    box-shadow: none;
   }
 }
 
 .admin-content :is(.bg-white.rounded-2xl.border, .bg-white.rounded-3xl.border, .rounded-2xl.bg-white.border, .rounded-3xl.bg-white.border) {
-  border-color: #e8e5f4;
-  box-shadow: 0 8px 24px rgb(48 33 87 / 5%);
+  border-width: 2px;
+  border-color: var(--color-line);
+  box-shadow: 0 calc(var(--press) - 1px) 0 var(--color-line);
 }
 
 .admin-content :is(input, select, textarea) {
-  border-color: #ded8ec;
-  border-radius: 12px;
-  background-color: #fff;
+  border-color: var(--color-line);
+  border-radius: 16px;
+  background-color: var(--color-surface);
 }
 
 .admin-content :is(input, select, textarea):focus {
-  border-color: #9c85f7;
-  box-shadow: 0 0 0 4px rgb(107 70 254 / 10%);
+  border-color: var(--color-violet-600);
+  box-shadow: 0 0 0 3px var(--color-violet-100);
 }
 
-.admin-content table thead { background: #f8f6ff; }
-.admin-content table th { color: #615274; font-weight: 800; }
+.admin-content table thead { background: var(--color-surface-2); }
+.admin-content table th { color: var(--color-ink-2); font-weight: 800; }
 .admin-content table tbody tr { transition: background-color .16s ease; }
-.admin-content table tbody tr:hover { background: #faf9ff; }
+.admin-content table tbody tr:hover { background: var(--color-violet-50); }
 
 @media (max-width: 767px) {
   .admin-content { padding: 14px 14px 30px; }
@@ -216,14 +218,20 @@
 .asha-admin .operational-dashboard__actions { order: 1; }
 .asha-admin .operational-dashboard__metrics { order: 2; }
 .asha-admin .operational-dashboard__workspace { order: 3; }
-.asha-admin .operational-dashboard__hero { min-height: 220px; background: linear-gradient(115deg, #fff 0%, #fff 60%, #fbf9ff 100%); }
-.asha-admin .operational-dashboard__hero h1 { font-size: clamp(32px, 3.1vw, 46px); line-height: 1.12; }
-.asha-admin .operational-dashboard__metrics > div { min-height: 132px; border-radius: 26px; }
-.asha-admin .operational-dashboard__actions > button { min-height: 98px; border-radius: 22px; }
+.asha-admin .operational-dashboard__hero { min-height: 220px; background: var(--color-surface); }
+.asha-admin .operational-dashboard__hero h1 { font-family: var(--font-display); font-size: clamp(28px, 2.5vw, 36px); line-height: 1.15; }
+.asha-admin .operational-dashboard__metrics > div { min-height: 132px; border-radius: 24px; }
+.asha-admin .operational-dashboard__actions > button { min-height: 98px; border-radius: 24px; }
 .asha-admin .operational-dashboard__workspace > div { min-height: 300px; }
 
 @media (max-width: 767px) {
   .asha-admin .operational-dashboard__hero { min-height: 0; }
   .asha-admin .operational-dashboard__metrics > div { min-height: 102px; }
   .asha-admin .operational-dashboard__actions > button { min-height: 72px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asha-admin button,
+  .asha-admin > aside.admin-sidebar,
+  .asha-admin > aside.admin-sidebar * { transition: none !important; }
 }

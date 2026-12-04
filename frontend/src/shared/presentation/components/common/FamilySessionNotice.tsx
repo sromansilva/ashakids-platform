@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Mic, Video } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { sessionsService } from '@/modules/clinica/infrastructure/clinicalService';
 import type { Appointment } from '@/modules/clinica/domain/clinical';
-import { isMeetingUrl } from './VirtualMeeting';
+import { Btn } from './Btn';
 
 type NoticeAppointment = Pick<Appointment, 'id_reserva' | 'id_sesion' | 'estado_sesion' | 'meet_url' | 'paciente_nombre' | 'terapeuta_nombre'>;
-
-const actionClass = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-extrabold transition';
 
 /**
  * Aviso destacado para la familia: sesión en curso y/o muestra de voz pendiente. Se muestra solo
@@ -28,7 +26,6 @@ export function FamilySessionNotice({ appointment, onOpen }: {
   if (!live) return null;
   const request = pending.data;
   const sampleRequested = request?.estado === 'SOLICITADA' || request?.estado === 'EN_CAPTURA';
-  const meet = isMeetingUrl(appointment.meet_url) ? appointment.meet_url : null;
   const goToRecorder = () => {
     const node = document.getElementById(`family-capture-${sessionId}`);
     node?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -37,38 +34,34 @@ export function FamilySessionNotice({ appointment, onOpen }: {
 
   return (
     <div role="status" aria-live="polite" data-testid="family-session-notice"
-      className="rounded-3xl border border-[#6B46FE]/30 bg-[#F8F7FC] p-4 shadow-sm sm:p-5">
-      <p className="text-xs font-black uppercase tracking-wide text-[#6B46FE]">
+      className="rounded-3xl border-2 border-violet-200 bg-surface-2 p-4 sm:p-5">
+      <p className="text-xs font-bold text-violet-600">
         {sampleRequested ? 'Tu terapeuta te pidió una muestra' : 'Sesión en curso'}
       </p>
-      <h2 className="mt-1 text-lg font-black text-[#1C1135]">
+      <h2 className="mt-1 font-display text-lg font-semibold text-ink">
         {sampleRequested
           ? `Graba la palabra «${request && 'palabra_objetivo' in request ? request.palabra_objetivo : ''}»`
           : `${appointment.terapeuta_nombre} inició la sesión de ${appointment.paciente_nombre}`}
       </h2>
-      <p className="mt-1 text-sm text-[#615274]">
+      <p className="mt-1 text-sm text-ink-2">
         {sampleRequested
           ? 'Son 2 a 3 segundos desde el micrófono de este dispositivo. El audio no se guarda y tu terapeuta revisa el resultado.'
-          : 'Ya puedes entrar a la reunión desde AshaKids.'}
+          : 'Ya puedes entrar a la reunión desde el botón de abajo.'}
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {meet && (
-          <a className={`${actionClass} bg-[#6B46FE] text-white shadow-sm hover:bg-[#5833EA]`} href={meet} target="_blank" rel="noopener noreferrer">
-            <Video size={16} /> Entrar a la reunión
-          </a>
-        )}
-        {sampleRequested && (
-          <button type="button" className={`${actionClass} border border-[#6B46FE] bg-white text-[#6B46FE] hover:bg-[#EDE9FE]`}
-            onClick={onOpen ?? goToRecorder}>
-            <Mic size={16} /> Grabar ahora
-          </button>
-        )}
-        {!sampleRequested && onOpen && (
-          <button type="button" className={`${actionClass} border border-[#E8E5F4] bg-white text-[#594A6F] hover:bg-[#EDE9FE]`} onClick={onOpen}>
-            Ver la cita
-          </button>
-        )}
-      </div>
+      {(sampleRequested || onOpen) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {sampleRequested && (
+            <Btn variant="outline" onClick={onOpen ?? goToRecorder}>
+              <Mic size={16} /> Grabar ahora
+            </Btn>
+          )}
+          {!sampleRequested && onOpen && (
+            <Btn variant="outline" onClick={onOpen}>
+              Ver la cita
+            </Btn>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Video, Calendar, FileText, Clock, ArrowRight } from 'lucide-react';
@@ -6,6 +7,11 @@ import { sessionsService, appointmentsService } from '@/modules/clinica/infrastr
 import { readAllPages } from '@/core/api/readAllPages';
 import { SessionActions } from '@/shared/presentation/components/common/SessionActions';
 import { isMeetingUrl } from '@/shared/presentation/components/common/VirtualMeeting';
+import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Crd } from '@/shared/presentation/components/common/Crd';
+import { Bdg } from '@/shared/presentation/components/common/Bdg';
+import { PageShell } from '@/shared/presentation/components/common/PageShell';
+import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
 import type { View } from '@/shared/domain/types/navigation';
 import type { Appointment, Session } from '@/modules/clinica/domain/clinical';
 
@@ -56,6 +62,22 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
     ? (activeSession.cita?.id_reserva ?? activeSession.id_reserva)
     : activeAppointment?.id_reserva;
 
+  const [trackedAppointmentId, setTrackedAppointmentId] = useState<number | null>(null);
+  useEffect(() => {
+    if (activeAppointmentId) {
+      setTrackedAppointmentId(activeAppointmentId);
+    }
+  }, [activeAppointmentId]);
+
+  const displayAppointmentId = activeAppointmentId ?? trackedAppointmentId;
+  const trackedSession = displayAppointmentId
+    ? sessions.find((s) => (s.cita?.id_reserva ?? s.id_reserva) === displayAppointmentId)
+    : undefined;
+  const trackedAppointment = displayAppointmentId
+    ? appointments.find((a) => a.id_reserva === displayAppointmentId)
+    : undefined;
+  const isFinalizedSession = trackedSession?.estado_sesion === 'FINALIZADA';
+
   // Filtrar citas de hoy para el terapeuta
   const todayLima = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Lima',
@@ -69,99 +91,128 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
     return aptDate === todayLima && apt.estado_reserva !== 'CANCELADA';
   });
 
-  // Si hay una sesión activa en desarrollo, mostrar el espacio de trabajo activo
-  if (activeAppointmentId) {
-    const currentAppointment = activeSession?.cita ?? activeAppointment;
+  // Si hay una sesión activa o recién finalizada, mostrar el espacio de trabajo
+  if (displayAppointmentId && (activeAppointmentId || isFinalizedSession)) {
+    const currentAppointment = activeSession?.cita ?? trackedSession?.cita ?? activeAppointment ?? trackedAppointment;
     const patientName = currentAppointment?.paciente_nombre ?? 'el paciente';
     const meetUrl = currentAppointment?.meet_url;
     const isVirtual = currentAppointment?.modalidad === 'VIRTUAL';
 
     return (
-      <main className="mx-auto max-w-5xl space-y-5 p-4 text-[#1C1135] sm:p-8">
-        <header className="rounded-3xl border border-violet-100 bg-white p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" /> Sesión en curso
-              </span>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-violet-700">Espacio profesional</p>
-            </div>
-            <h1 className="mt-2 text-2xl font-black">Panel clínico de sesión activa</h1>
-            <p className="mt-1 text-sm text-[#615274]">
-              Reunión con <strong className="text-[#1C1135]">{patientName}</strong>. Aquí tienes el control de la reunión, captura fonológica y reporte clínico.
-            </p>
-          </div>
-          {isVirtual && isMeetingUrl(meetUrl) && (
-            <a
-              href={meetUrl!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1A73E8] px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1557B0]"
-            >
-              <Video size={16} /> Abrir Google Meet
-            </a>
-          )}
-        </header>
+      <PageShell>
+        <PageHeader
+          title="Panel de sesión activa"
+          meta={
+            isFinalizedSession ? (
+              <Bdg color="orange">Sesión finalizada</Bdg>
+            ) : (
+              <Bdg color="green">
+                <span className="inline-block h-2 w-2 rounded-full bg-ok animate-pulse" /> Sesión en curso
+              </Bdg>
+            )
+          }
+          description={
+            isFinalizedSession
+              ? `Sesión con ${patientName} finalizada. Completa y firma el reporte.`
+              : `Sesión con ${patientName}. Control de la atención, captura fonológica y reporte clínico.`
+          }
+          actions={
+            <>
+              {isFinalizedSession && (
+                <>
+                  <Btn variant="cta" onClick={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}>
+                    <FileText size={16} /> Ir al editor de reportes <ArrowRight size={15} />
+                  </Btn>
+                  <Btn variant="outline" onClick={() => setTrackedAppointmentId(null)}>
+                    Volver al inicio
+                  </Btn>
+                </>
+              )}
+              {!isFinalizedSession && isVirtual && isMeetingUrl(meetUrl) && (
+                <a
+                  href={meetUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-teal-500 px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-teal-600 asha-press asha-press-teal"
+                >
+                  <Video size={16} /> Abrir Google Meet
+                </a>
+              )}
+            </>
+          }
+        />
 
-        <SessionActions appointmentId={activeAppointmentId} activeSessionPanel />
-      </main>
+        <SessionActions
+          appointmentId={displayAppointmentId}
+          activeSessionPanel
+          layout="wide"
+          onGoToReports={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}
+        />
+      </PageShell>
     );
   }
 
   // En caso de no haber sesión activa (o estar finalizada), mostrar anuncio
   return (
-    <main className="mx-auto max-w-4xl p-4 sm:p-8 space-y-6">
-      <div className="rounded-3xl border border-violet-100 bg-white p-6 sm:p-10 shadow-sm text-center space-y-6">
-        <div className="flex justify-center">
-          <div className="relative">
+    <PageShell>
+      <PageHeader
+        title="No tienes una reunión activa en este momento"
+        meta={<Bdg color="violet"><Video size={13} /> En espera</Bdg>}
+        description="El espacio profesional se abre cuando inicias una cita programada. Google Meet se abrirá en otra pestaña."
+        actions={
+          <>
+            <Btn variant="cta" onClick={() => goTo('terapeuta/agenda', '/terapeuta/agenda')}>
+              <Calendar size={16} /> Ir a mi agenda para iniciar sesión <ArrowRight size={15} />
+            </Btn>
+            <Btn variant="secondary" onClick={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}>
+              <FileText size={16} /> Ver historial de reportes
+            </Btn>
+          </>
+        }
+      />
+
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:items-start">
+        <Crd className="space-y-5 p-6">
+          <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
             <img
               src="/illustrations/calendar-in-progress.png"
               alt="Sin reunión activa"
-              className="w-32 h-32 sm:w-40 sm:h-40 object-contain drop-shadow-sm mx-auto"
+              className="h-28 w-28 shrink-0 object-contain"
             />
+            <p className="max-w-[75ch] text-sm leading-relaxed text-ink-2">
+              Cuando inicies una cita desde tu agenda, aquí aparecerán el control de asistencia, la captura fonológica opcional con consentimiento vigente y el editor del reporte clínico.
+            </p>
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3.5 py-1.5 text-xs font-black tracking-wide text-violet-700">
-            <Video size={14} /> Espacio profesional · En espera
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#1C1135]">
-            No tienes una reunión activa en este momento
-          </h1>
-          <p className="text-sm text-[#615274] max-w-xl mx-auto leading-relaxed">
-            El <strong>Espacio Profesional</strong> se activa de forma automática cuando inicias una sesión clínica programada con un paciente. Cuando la reunión esté en curso, aquí verás la videollamada, el evaluador de fonemas con apoyo de IA y la redacción del reporte en paralelo.
-          </p>
-        </div>
-
-        {/* Pasos explicativos */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2 max-w-2xl mx-auto">
-          <div className="rounded-2xl border border-violet-200/70 bg-violet-50/55 p-4">
-            <p className="text-[11px] font-black uppercase text-[#6B46FE]">Paso 1</p>
-            <p className="font-extrabold text-xs text-[#1C1135] mt-1">Revisa tu agenda</p>
-            <p className="text-[11px] text-[#615274] mt-0.5">Consulta tus citas confirmadas para el día de hoy.</p>
-          </div>
-          <div className="rounded-2xl border border-orange-200/70 bg-orange-50/55 p-4">
-            <p className="text-[11px] font-black uppercase text-orange-600">Paso 2</p>
-            <p className="font-extrabold text-xs text-[#1C1135] mt-1">Inicia la reunión</p>
-            <p className="text-[11px] text-[#615274] mt-0.5">Presiona &quot;Iniciar reunión&quot; en la agenda o notificación.</p>
-          </div>
-          <div className="rounded-2xl border border-violet-200/70 bg-violet-50/55 p-4">
-            <p className="text-[11px] font-black uppercase text-[#6B46FE]">Paso 3</p>
-            <p className="font-extrabold text-xs text-[#1C1135] mt-1">Trabaja en paralelo</p>
-            <p className="text-[11px] text-[#615274] mt-0.5">El panel clínico cargará de inmediato en esta vista.</p>
-          </div>
-        </div>
-
-        {/* Lista de citas programadas para hoy */}
-        {todayAppointments.length > 0 && (
-          <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4 sm:p-5 text-left space-y-3 max-w-2xl mx-auto">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black uppercase tracking-wider text-violet-900 flex items-center gap-1.5">
-                <Clock size={14} /> Citas programadas para hoy ({todayAppointments.length})
-              </h2>
-              <span className="text-[11px] text-violet-700 font-bold">Hora local</span>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border-2 border-violet-200 bg-violet-50 p-4">
+              <p className="text-xs font-extrabold text-violet-600">Paso 1</p>
+              <p className="mt-1 text-xs font-extrabold text-ink">Revisa tu agenda</p>
+              <p className="mt-0.5 text-xs text-ink-2">Consulta tus citas confirmadas para hoy.</p>
             </div>
+            <div className="rounded-2xl border-2 border-orange-200 bg-orange-50 p-4">
+              <p className="text-xs font-extrabold text-orange-600">Paso 2</p>
+              <p className="mt-1 text-xs font-extrabold text-ink">Inicia la sesión</p>
+              <p className="mt-0.5 text-xs text-ink-2">Abre la cita en la agenda y pulsa Iniciar.</p>
+            </div>
+            <div className="rounded-2xl border-2 border-violet-200 bg-violet-50 p-4">
+              <p className="text-xs font-extrabold text-violet-600">Paso 3</p>
+              <p className="mt-1 text-xs font-extrabold text-ink">Registra el reporte</p>
+              <p className="mt-0.5 text-xs text-ink-2">El panel clínico aparecerá mientras dure la sesión.</p>
+            </div>
+          </div>
+        </Crd>
+
+        <Crd className="space-y-3 p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display flex items-center gap-1.5 text-base font-semibold text-ink">
+              <Clock size={16} className="text-violet-600" /> Citas programadas para hoy ({todayAppointments.length})
+            </h2>
+            <span className="text-xs font-bold text-ink-3">Hora de Lima</span>
+          </div>
+          {todayAppointments.length === 0 ? (
+            <p className="text-sm text-ink-2">No tienes citas programadas para hoy.</p>
+          ) : (
             <ul className="space-y-2">
               {todayAppointments.map((apt) => {
                 const start = formatLimaTime(apt.fecha_hora_inicio);
@@ -170,53 +221,31 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
                 return (
                   <li
                     key={apt.id_reserva}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white p-3.5 rounded-xl border border-violet-100 shadow-xs"
+                    className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-surface-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black text-[#1C1135]">{apt.paciente_nombre}</span>
-                        {isCompleted && (
-                          <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
-                            Finalizada
-                          </span>
-                        )}
+                        <span className="truncate text-sm font-extrabold text-ink">{apt.paciente_nombre}</span>
+                        {isCompleted && <Bdg color="violet">Finalizada</Bdg>}
                       </div>
-                      <p className="text-[11px] text-[#615274] mt-0.5">
+                      <p className="mt-0.5 text-xs text-ink-2">
                         {start && end ? `${start} - ${end}` : 'Horario programado'} · {apt.modalidad === 'VIRTUAL' ? 'Virtual (Meet)' : 'Presencial'}
                       </p>
                     </div>
-                    <button
-                      type="button"
+                    <Btn
+                      size="sm"
                       onClick={() => goTo('terapeuta/agenda', '/terapeuta/agenda')}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-violet-700 self-start sm:self-auto"
+                      className="self-start sm:self-auto"
                     >
                       <Calendar size={13} /> {isCompleted ? 'Ver en agenda' : 'Abrir cita'}
-                    </button>
+                    </Btn>
                   </li>
                 );
               })}
             </ul>
-          </div>
-        )}
-
-        {/* Botones de acción */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => goTo('terapeuta/agenda', '/terapeuta/agenda')}
-            className="inline-flex items-center gap-2 rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-extrabold text-white shadow-sm shadow-orange-200 transition-all hover:bg-orange-600 active:scale-[.98] cursor-pointer"
-          >
-            <Calendar size={16} /> Ir a mi Agenda para iniciar reunión <ArrowRight size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}
-            className="inline-flex items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-5 py-3.5 text-sm font-extrabold text-[#6B46FE] transition-all hover:bg-violet-100 cursor-pointer"
-          >
-            <FileText size={16} /> Ver historial de reportes
-          </button>
-        </div>
+          )}
+        </Crd>
       </div>
-    </main>
+    </PageShell>
   );
 }

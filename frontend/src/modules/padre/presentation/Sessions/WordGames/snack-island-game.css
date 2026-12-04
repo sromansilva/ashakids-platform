@@ -5,12 +5,12 @@
 .snack-game .island-tutorial-panel{display:flex;flex-direction:column;gap:0;width:min(88vw,1500px);height:min(75vh,760px);padding:clamp(8px,1vh,14px) clamp(16px,2vw,32px) 8px;overflow:visible}
 .snack-game .island-tutorial-parrot{z-index:4;right:calc(100% - 5vw);bottom:10%;width:clamp(135px,17vw,285px);animation:picnic-sway 4s ease-in-out infinite;transform-origin:bottom}
 .picnic-top{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:10px;width:100%;z-index:2}
-.picnic-top .picnic-level,.picnic-counter,.picnic-top h2,.picnic-name,.picnic-fruit-section p{border:3px solid white;border-bottom:5px solid #bd99db;border-radius:999px;background:linear-gradient(#fff,#f3e9ff);box-shadow:0 3px 7px #47236844;color:#351064}
+.picnic-top .picnic-level,.picnic-counter,.picnic-top h2,.picnic-name,.picnic-fruit-section p{border:3px solid white;border-bottom:5px solid var(--color-line-strong);border-radius:999px;background:var(--color-surface);box-shadow:0 calc(var(--press) - 1px) 0 var(--color-line-strong);color:var(--color-ink)}
 .picnic-level,.picnic-counter{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 10px;font-size:clamp(11px,1.1vw,20px)}
-.picnic-level strong{padding:4px 12px;border-radius:999px;background:linear-gradient(#fff292,#ffc91e)}
-.picnic-counter svg{width:clamp(20px,2.4vw,38px);height:auto;color:#d99a00;flex:none}
+.picnic-level strong{padding:4px 12px;border-radius:999px;background:var(--color-surface)}
+.picnic-counter svg{width:clamp(20px,2.4vw,38px);height:auto;color:var(--color-ink);flex:none}
 .picnic-top h2{margin:0;padding:8px 12px;text-align:center;text-shadow:none;font-size:clamp(14px,1.6vw,26px);line-height:1.1}
-.picnic-title{text-align:center;font-size:clamp(11px,1vw,16px);color:#5c2383;margin:2px 0}
+.picnic-title{text-align:center;font-size:clamp(11px,1vw,16px);color:var(--color-ink);margin:2px 0}
 .picnic-scene{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;border-radius:30px;background:linear-gradient(#b6f6f733,#adf2de44)}
 .picnic-table{position:absolute;left:5%;right:5%;bottom:0;height:31%;border:5px solid #e6a7a9;border-radius:28px 28px 9px 9px;background-color:#fef0e6;background-image:linear-gradient(90deg,#f2556370 50%,transparent 50%),linear-gradient(#f2556370 50%,transparent 50%);background-size:70px 70px;box-shadow:0 6px 0 #be687b}
 .picnic-guests{position:absolute;inset:0 6% 0;display:flex;align-items:end;justify-content:center;gap:clamp(3px,1.8vw,30px)}
@@ -20,7 +20,7 @@
 .picnic-guest.has-fruit .picnic-character,.picnic-guest.has-fruit .picnic-animal{animation:picnic-cheer .55s ease}
 .picnic-plate{position:relative;z-index:1;display:grid;place-items:center;width:min(100%,220px);height:clamp(48px,8.5vh,98px);margin-top:-4px;border:5px solid white;border-radius:50%;background:#f1e8ff;box-shadow:inset 0 0 0 3px #b89ae0,0 5px 0 #8e55c0,0 8px 6px #512b5833}
 .picnic-plate:after{content:'';position:absolute;inset:9px;border:3px dashed #a047d8;border-radius:50%;pointer-events:none}
-.picnic-plate.is-available,.picnic-plate.is-hovered{box-shadow:inset 0 0 0 3px #caa7e8,0 0 0 5px #fce75f,0 0 25px #ffe047}
+.picnic-plate.is-available,.picnic-plate.is-hovered{box-shadow:0 0 0 3px var(--color-orange-400)}
 .picnic-empty-plate,.picnic-placed-fruit{position:absolute;inset:0;z-index:2;width:100%;height:100%;border:0;border-radius:50%;background:transparent;cursor:pointer}
 .picnic-placed-fruit{display:grid;place-items:center;touch-action:none}.picnic-placed-fruit img,.picnic-placed-fruit .picnic-fruit-sprite{width:65%;height:95%;object-fit:contain}
 .picnic-name{z-index:2;width:min(90%,180px);padding:3px;text-align:center;font-size:clamp(11px,1.1vw,19px)}
@@ -30,9 +30,9 @@
 .picnic-fruits{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,15px);min-height:0;flex:1;width:100%}
 .picnic-fruit{display:grid;place-items:center;flex:1;max-width:120px;height:90%;min-width:0;padding:4px;border:3px solid #d3a6ed;border-bottom:5px solid #ae7bcf;border-radius:22px;background:linear-gradient(#fff,#f3e8ff);touch-action:none;transition:transform .2s,box-shadow .2s}
 .picnic-fruit img,.picnic-fruit-sprite{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.picnic-fruit-sprite{background-image:url('/words/island/snack-fruits.png');background-repeat:no-repeat;background-size:200% 100%;background-position:0 center}.picnic-fruit-sprite--strawberry{background-position:100% center}
-.picnic-fruit:disabled{opacity:.3}.picnic-fruit.is-selected{box-shadow:0 0 0 5px #ffdb3d;transform:scale(1.05)}
-.picnic-primary{width:23%;min-width:130px}.picnic-primary button{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:12px 8px;border:5px solid #ffe133;border-bottom:8px solid #bd8b08;border-radius:999px;background:linear-gradient(#c03cf2,#7700c3);color:#fff;text-shadow:0 2px #471173;font-size:clamp(13px,1.4vw,22px);line-height:1.1;box-shadow:0 4px 8px #49167155}.picnic-primary svg{flex:none}
-.picnic-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px}.picnic-controls button,.picnic-save button{display:flex;align-items:center;gap:4px;padding:4px 10px;border:2px solid #d1a7ee;border-radius:999px;background:#fff;color:#512075;font-size:clamp(10px,.75vw,14px)}.picnic-controls svg{width:15px;height:15px}
+.picnic-fruit:disabled{opacity:.3}.picnic-fruit.is-selected{box-shadow:0 0 0 3px var(--color-orange-400);transform:scale(1.05)}
+.picnic-primary{width:23%;min-width:130px}.picnic-primary button{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:12px 8px;border-bottom:8px solid var(--color-line-strong);border-radius:999px;font-size:clamp(13px,1.4vw,22px);line-height:1.1;border:2px solid var(--color-violet-600);border-bottom-width:2px;background:var(--color-violet-600);color:var(--color-surface);box-shadow:0 var(--press) 0 var(--color-violet-800);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.picnic-primary svg{flex:none}
+.picnic-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px}.picnic-controls button,.picnic-save button{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:clamp(10px,.75vw,14px);border:2px solid var(--color-line-strong);border-bottom-width:2px;background:var(--color-surface);color:var(--color-ink);box-shadow:0 var(--press) 0 var(--color-line-strong);text-shadow:none;transition:transform 80ms ease, box-shadow 80ms ease}.picnic-controls svg{width:15px;height:15px}
 .picnic-message,.picnic-save{min-height:1.2em;margin:2px;text-align:center;font-size:clamp(10px,.85vw,15px)}.picnic-confetti{position:absolute;top:20%;left:20%;right:20%;z-index:6;text-align:center;pointer-events:none;color:#ffcc18;font-size:45px;animation:picnic-cheer 1s ease infinite}
 .picnic-drag-ghost{position:fixed;z-index:1000;width:90px;height:90px;pointer-events:none;transform:translate(-50%,-50%) scale(1.1);filter:drop-shadow(0 8px 7px #3e1c5688)}.picnic-drag-ghost img{width:100%;height:100%;object-fit:contain}
 @keyframes picnic-cheer{50%{transform:translateY(-10px) scale(1.04)}}@keyframes picnic-sway{50%{transform:rotate(2deg)}}
@@ -46,8 +46,8 @@
  .snack-game .island-tutorial-sign:before{content:'';position:absolute;left:3%;bottom:8%;width:15%;height:74%;background:url('/words/island/apple.webp') center/contain no-repeat}
  .snack-game .island-tutorial-sign span{font-size:clamp(22px,2.5vw,41px)}
  .snack-game .island-tutorial-sign h1{font-size:clamp(28px,3.1vw,53px)}
- .snack-game .island-tutorial-sign h1{color:#830bc4;-webkit-text-fill-color:#830bc4;-webkit-text-stroke:3px white;text-shadow:0 4px 0 #4a0873,0 6px 5px #38114d99}
- .snack-game .island-tutorial-panel{background:linear-gradient(#f8efff55,#eee3f4d9);height:min(75vh,760px)}
+ .snack-game .island-tutorial-sign h1{color:var(--color-ink);-webkit-text-fill-color:#830bc4;-webkit-text-stroke:3px white;text-shadow:none}
+ .snack-game .island-tutorial-panel{background:var(--color-surface);height:min(75vh,760px)}
  .snack-game .island-tutorial-parrot{left:-6%;right:auto;bottom:9%;width:clamp(190px,20vw,330px);max-height:49vh}
  .picnic-scene{background:transparent}
  .picnic-character,.picnic-animal{max-height:76%}
@@ -59,7 +59,7 @@
 .picnic-basket-fruits .picnic-fruit-sprite{height:auto;aspect-ratio:1.5}
 /* Composición del picnic con personajes y platos sobre la mesa. */
 @media (min-width:901px){
- .snack-game .island-tutorial-panel{width:min(88vw,1500px);height:min(76vh,760px);padding:10px 3% 8px;background:linear-gradient(180deg,#d9faff99 0%,#e3f7ff88 60%,#f4e6f5dd 100%)}
+ .snack-game .island-tutorial-panel{width:min(88vw,1500px);height:min(76vh,760px);padding:10px 3% 8px;background:var(--color-surface)}
  .snack-game .island-tutorial-parrot{left:-7%;bottom:15%;width:clamp(200px,21vw,340px);max-height:50vh}
  .picnic-top{grid-template-columns:1fr 2fr 1fr;gap:clamp(10px,2vw,30px)}
  .picnic-top h2{font-size:clamp(17px,1.8vw,30px);font-weight:900;padding:10px 12px}
@@ -121,3 +121,12 @@
 .snack-game .picnic-placed-fruit img,.snack-game .picnic-placed-fruit .picnic-fruit-sprite{position:absolute;left:50%;top:50%;display:block;width:min(64%,90px);height:90%;max-width:none;max-height:none;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none}
 .snack-game .picnic-drag-ghost img,.snack-game .picnic-drag-ghost .picnic-fruit-sprite{display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:600px){.snack-game .picnic-fruit{flex:0 1 75px;width:clamp(52px,15vw,75px);height:clamp(52px,15vw,75px)}}
+.picnic-controls button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.picnic-save button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-line-strong)}
+.picnic-primary button:active:not(:disabled){transform:translateY(calc(var(--press) - 1px));box-shadow:0 1px 0 var(--color-violet-800)}
+@media (prefers-reduced-motion: reduce){
+.picnic-controls button:active:not(:disabled), .picnic-save button:active:not(:disabled), .picnic-primary button:active:not(:disabled){transform:none}}
+
+.picnic-placed-fruit.is-selected{outline:3px solid var(--color-violet-600);outline-offset:2px}.snack-game button{min-height:44px;min-width:44px}
+
+@media (prefers-reduced-motion: reduce){.picnic-fruit.is-selected{transform:none}}

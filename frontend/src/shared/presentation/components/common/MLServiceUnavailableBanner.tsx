@@ -1,4 +1,5 @@
 import { AlertTriangle, RefreshCw, X } from 'lucide-react';
+import { Btn } from './Btn';
 
 interface MLServiceUnavailableBannerProps {
   visible: boolean;
@@ -11,8 +12,8 @@ interface MLServiceUnavailableBannerProps {
 
 export function MLServiceUnavailableBanner({
   visible,
-  title = 'Servicio de IA Fonológica en Pausa Temporal',
-  message = 'El motor de transcripción fonológica experimental no está disponible en este momento. La sesión clínica continúa con total normalidad; puedes registrar tus observaciones y completar el reporte clínico de forma manual.',
+  title = 'Transcripción no disponible ahora',
+  message = 'Puedes seguir la sesión y redactar el reporte a mano.',
   onRetry,
   onDismiss,
   className = '',
@@ -22,7 +23,7 @@ export function MLServiceUnavailableBanner({
   return (
     <div
       role="status"
-      className={`rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50/80 via-[#FAF8FF] to-purple-50/60 p-4 shadow-sm ${className}`}
+      className={`rounded-3xl border-2 border-violet-200 bg-violet-50 p-4 ${className}`}
     >
       <div className="flex items-start gap-3">
         <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-700">
@@ -30,38 +31,35 @@ export function MLServiceUnavailableBanner({
         </div>
         <div className="flex-1">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black uppercase tracking-wide text-violet-900">
+            <h4 className="font-display text-xs font-semibold text-violet-900">
               {title}
             </h4>
             {onDismiss && (
               <button
                 type="button"
                 onClick={onDismiss}
-                className="text-[#9E95B7] hover:text-[#1C1135]"
+                className="text-ink-4 hover:text-ink"
                 aria-label="Cerrar aviso"
               >
                 <X size={14} />
               </button>
             )}
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-[#615274]">
+          <p className="mt-1 text-xs leading-relaxed text-ink-2">
             {message}
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-violet-700 border border-violet-100">
+            <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-violet-700 border border-violet-100">
               ✓ Atención clínica ininterrumpida
             </span>
-            <span className="inline-flex items-center rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-[#615274] border border-[#E8E5F4]">
+            <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 text-[11px] font-bold text-ink-2 border border-line">
               ✓ Reporte manual habilitado
             </span>
+            {onRetry && <span className="text-xs text-ink-2">Esta acción activará el micrófono.</span>}
             {onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-700"
-              >
-                <RefreshCw size={11} /> Reintentar conexión
-              </button>
+              <Btn size="sm" onClick={onRetry}>
+                <RefreshCw size={11} /> Grabar otra muestra
+              </Btn>
             )}
           </div>
         </div>

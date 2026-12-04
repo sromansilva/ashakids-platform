@@ -3,7 +3,7 @@ const reservation: Record<string, string> = {
   PENDIENTE: 'Por confirmar',
   CONFIRMADA: 'Confirmada',
   CANCELADA: 'Cancelada',
-  COMPLETADA: 'Completada',
+  COMPLETADA: 'Finalizada',
 };
 const session: Record<string, string> = {
   PROGRAMADA: 'Programada',
@@ -27,4 +27,4 @@ function label(map: Record<string, string>, value?: string | null, fallback = ''
 
 export const reservationStatusLabel = (value?: string | null) => label(reservation, value);
 export const sessionStatusLabel = (value?: string | null) => label(session, value);
-export const attendanceLabel = (value?: string | null, fallback = 'Asistencia pendiente') => label(attendance, value, fallback);
+export const attendanceLabel = (value?: string | null, fallback = 'Asistencia por registrar') => label(attendance, value, fallback);

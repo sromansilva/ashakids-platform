@@ -15,7 +15,7 @@ beforeEach(() => sessionStorage.clear());
 
 it("Landing account request opens the official WhatsApp channel", () => {
   render(<LandingElApoyoQue />);
-  expect(screen.getByRole("link", { name: "Solicitar información de cuenta por WhatsApp" }))
+  expect(screen.getByRole("link", { name: "Solicitar acceso por WhatsApp" }))
     .toHaveAttribute("href", expect.stringContaining("https://wa.me/51986309426"));
 });
 
@@ -52,7 +52,7 @@ function api(options: { error?: boolean; pending?: boolean; children?: Patient[]
 it.each(["/register", "/register/padre", "/register/terapeuta", "/register/verify", "/register/terapeuta/success", "/onboarding"])("%s explains real access without invented credentials, email or success", async path => {
   renderRoute(path, null);
   await screen.findByRole("button", { name: "Ir al inicio de sesión" });
-  expect(screen.getByRole("link", { name: /(Contactar|Pedir ayuda) por WhatsApp/i })).toHaveAttribute("href", expect.stringContaining("wa.me/51986309426"));
+  expect(screen.getByRole("link", { name: /(Contactar|Pedir ayuda|Solicitar acceso) por WhatsApp/i })).toHaveAttribute("href", expect.stringContaining("wa.me/51986309426"));
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(screen.queryByText(/Correo reenviado|Contraseña actualizada|Solicitud enviada|ana@email.com|Ya verifiqué/)).not.toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
@@ -75,7 +75,9 @@ it("Consent is scoped to each child and records the tutor's explicit choice", as
   api(); renderRoute("/padre/consentimiento", "PADRE");
   await screen.findByRole("heading", { name: "Privacidad y consentimientos" });
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-  expect(await screen.findAllByText("Consentimiento para evaluación asistida por IA")).toHaveLength(2);
+  expect(await screen.findByText("Alex Uno")).toBeInTheDocument();
+  expect(screen.getByText("Alex Dos")).toBeInTheDocument();
+  expect(await screen.findAllByText("Sin autorización")).toHaveLength(2);
   const authorizeButtons = await screen.findAllByRole("button", { name: "Autorizar uso de IA fonológica" });
   fireEvent.click(authorizeButtons[0]);
   await screen.findByText("Consentimiento otorgado con éxito para evaluaciones fonológicas asistidas.");
@@ -122,7 +124,7 @@ it("A failed patient create keeps form values and never announces success", asyn
 it("Family directory displays active professionals before a treatment is assigned", async () => {
   api(); renderRoute("/padre/psicologos", "PADRE");
   await screen.findByRole('heading', { name: 'Profesional Uno' });
-  expect(screen.getByRole("button", { name: 'Ver horarios y reservar' })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: 'Ver horarios y agendar cita' })).toBeInTheDocument();
   expect(screen.queryByText(/Dra. Ana Ruiz|Solicitud enviada|Pago/)).not.toBeInTheDocument();
   expect(screen.queryByText('Tratamiento autorizado')).not.toBeInTheDocument();
 });
@@ -159,7 +161,7 @@ it("Dashboard failure hides aggregates and can be retried", async () => {
   api({ error: true }); renderRoute("/terapeuta", "TERAPEUTA");
   await screen.findByText("No pudimos actualizar los registros.");
   expect(screen.queryByLabelText("Resumen de registros")).not.toBeInTheDocument();
-  api(); fireEvent.click(screen.getByRole("button", { name: "Reintentar panel" }));
+  api(); fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
   await screen.findByText("Profesional Uno · Confirmada");
 });
 it("Mundo ASHA consulta el plan del hijo seleccionado y no inventa asignación", async () => {
@@ -177,14 +179,14 @@ it("Mundo ASHA has an honest empty family state", async () => {
   await screen.findByText(/Aún no tienes hijos registrados/);
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
-it.each(["/mundo-asha/academia", "/mundo-asha/retos"])("%s remains pending", async path => {
+it.each(["/mundo-asha/retos"])("%s remains pending", async path => {
   renderRoute(path, "PADRE");
   await screen.findByRole('heading', { name: 'Próximamente' });
   expect(screen.queryByText(/Mateo|47|80%|60%|100%/)).not.toBeInTheDocument();
 });
 it.each(["/mundo-asha/insignias", "/mundo-asha/perfil"])("%s displays persisted profile counters", async path => {
   api(); renderRoute(path, "PADRE");
-  await screen.findByText(/Nivel 1 · 0 XP · 0 medallas/);
+  await screen.findByText(/Nivel 1 · 0 puntos de práctica · 0 medallas/);
   expect(screen.getByText(/0 intentos/)).toBeInTheDocument();
   expect(screen.queryByText(/Mateo|80%|60%|100%/)).not.toBeInTheDocument();
 });
@@ -207,6 +209,6 @@ it("Oral production levels require professional validation, not a server quiz pa
 it("Unreviewed extensions and session prototypes stay explicitly labelled", () => {
   expect(capabilityNotice("/padre/mensajes")).toBeNull();
   expect(capabilityNotice("/terapeuta/mensajes")).toBeNull();
-  expect(capabilityNotice("/mundo-asha/cuentos")).toMatch(/prototipos/);
+  expect(capabilityNotice("/mundo-asha/retos")).toMatch(/todavía no está disponible/);
   expect(capabilityNotice("/padre/camino")).toBeNull();
 });

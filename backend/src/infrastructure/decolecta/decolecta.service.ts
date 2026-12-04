@@ -15,6 +15,7 @@ export interface DecolectaResponse {
   data?: DniConsultaResult;
   message?: string;
   code?: 'NOT_FOUND' | 'UNAUTHORIZED' | 'TIMEOUT' | 'NOT_CONFIGURED' | 'INVALID' | 'ERROR';
+  simulated?: boolean;
 }
 
 export interface RucConsultaResult {
@@ -34,6 +35,8 @@ export interface DecolectaRucResponse {
   success: boolean;
   data?: RucConsultaResult;
   message?: string;
+  code?: DecolectaResponse['code'];
+  simulated?: boolean;
 }
 
 function toTitleCase(str: string): string {
@@ -69,7 +72,14 @@ export class DecolectaService {
     }
 
     if (!this.isConfigured()) {
-      return { ...this.mockConsultaDni(cleanDni), code: 'NOT_CONFIGURED' };
+      if (settings.ENVIRONMENT === 'production') {
+        return {
+          success: false,
+          code: 'NOT_CONFIGURED',
+          message: 'El servicio de consulta de DNI no está configurado en este entorno.',
+        };
+      }
+      return { ...this.mockConsultaDni(cleanDni), code: 'NOT_CONFIGURED', simulated: true };
     }
 
     try {
@@ -193,7 +203,14 @@ export class DecolectaService {
     }
 
     if (!this.isConfigured()) {
-      return this.mockConsultaRuc(cleanRuc);
+      if (settings.ENVIRONMENT === 'production') {
+        return {
+          success: false,
+          code: 'NOT_CONFIGURED',
+          message: 'El servicio de consulta de RUC no está configurado en este entorno.',
+        };
+      }
+      return { ...this.mockConsultaRuc(cleanRuc), code: 'NOT_CONFIGURED', simulated: true };
     }
 
     try {

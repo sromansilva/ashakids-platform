@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Mic, Pause, Play, Square, Star, UserRound, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
 import { useWordRecorder } from '../WordGames/useWordRecorder';
 import { useFluencySpeech } from './useFluencySpeech';
 import './beat-tutorial.css';
@@ -20,16 +21,18 @@ const friendClips = [
 const friends = ['Conejito', 'Zorrito', 'Tortuguita', 'Tú'];
 
 function ChildTurn({ patientId, stopSpeech, onShared }: { patientId: number; stopSpeech: () => void; onShared: () => void }) {
-  const recorder = useWordRecorder('', stopSpeech, patientId);
+  const recorder = useWordRecorder('', stopSpeech, patientId, { fallbackHint: 'Puedes continuar sin grabar.' });
   const transcript = recorder.result?.transcripcion.trim();
   return <div className="round-game-record" aria-label="Tu turno para hablar">
-    <p>¡Es tu turno! Pulsa el micrófono y cuéntanos tu idea.</p>
-    {recorder.phase === 'recording' ? <button type="button" onClick={recorder.stop}><Square/> Terminé de hablar</button> : <button type="button" disabled={recorder.busy} onClick={() => void recorder.start()}><Mic/> {recorder.phase === 'result' ? 'Grabar otra vez' : 'Hablar'}</button>}
+    <p>¡Es tu turno! Pulsa el micrófono y cuéntanos tu idea, o continúa sin grabar.</p>
+    <div className="flex flex-wrap justify-center gap-3">
+      {recorder.phase === 'recording' ? <button type="button" className="asha-press asha-press-light" onClick={recorder.stop}><Square/> Terminé de hablar</button> : <button type="button" className="asha-press asha-press-light" disabled={recorder.busy} onClick={() => void recorder.start()}><Mic/> {recorder.phase === 'result' ? 'Grabar otra vez' : 'Hablar'}</button>}
+      {!transcript && <button type="button" className="asha-press asha-press-light" disabled={recorder.busy} onClick={onShared}>Continuar sin grabar</button>}
+    </div>
     {recorder.phase === 'recording' && <span role="status">Te estamos escuchando… {recorder.elapsed} s</span>}
     {(recorder.phase === 'requesting' || recorder.phase === 'processing') && <span role="status">{recorder.phase === 'requesting' ? 'Preparando micrófono…' : 'Preparando lo que dijiste…'}</span>}
     {recorder.message && <span role="status">{recorder.message}</span>}
-    {transcript && <><p className="round-game-transcript"><strong>Escuché:</strong> {transcript}</p><small>El texto es una transcripción tentativa.</small><button type="button" onClick={onShared}>Compartir mi idea</button></>}
-    {recorder.phase === 'error' && <button type="button" onClick={onShared}>Continuar sin grabar</button>}
+    {transcript && <><p className="round-game-transcript"><strong>Escuché:</strong> {transcript}</p><small>El texto es una transcripción tentativa.</small><button type="button" className="asha-press asha-press-violet" onClick={onShared}>Compartir mi idea</button></>}
   </div>;
 }
 
@@ -104,8 +107,8 @@ export function RoundGameScreen({ patientId, speech, onBack, onFinish }: { patie
     else onFinish();
   };
   return <main className="round-game" aria-label="Juego Ronda de amigos">
-    <nav className="round-game-nav"><button type="button" onClick={() => { stopAudio(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><img src="/illustrations/fluency-menu/chat-world-sign.png" alt="Mundo de Fluidez"/><button type="button" onClick={() => speak(phrase, turn === 3 ? 2 : turn, turn < 3)}><Volume2/> Escuchar a ASHA</button></nav>
-    <header className="round-game-header"><div className="round-game-round"><Flower2 aria-hidden="true"/> <span>Ronda {round + 1} de 3<br/><strong>{current.title}</strong></span></div><h1>Ronda de amigos</h1><div className="round-game-stars" aria-label={`${round} de 3 rondas completadas`}>{rounds.map((item, i) => <Star key={item.title} className={i < round ? 'filled' : ''}/>)}</div></header>
+    <nav className="round-game-nav"><button type="button" className="asha-press asha-press-light" onClick={() => { stopAudio(); onBack(); }}><ArrowLeft/> Volver a los juegos</button><img src="/illustrations/fluency-menu/chat-world-sign.png" alt="Mundo de Fluidez"/><SoundToggle/><button type="button" className="asha-press asha-press-light" onClick={() => speak(phrase, turn === 3 ? 2 : turn, turn < 3)}><Volume2/> Escuchar instrucción</button></nav>
+    <header className="round-game-header"><div className="round-game-round"><Flower2 aria-hidden="true"/> <span>Ronda {round + 1} de 3<br/><strong>{current.title}</strong></span></div><h1 className="font-display">Ronda de amigos</h1><div className="round-game-stars" aria-label={`${round} de 3 rondas completadas`}>{rounds.map((item, i) => <Star key={item.title} className={i < round ? 'filled' : ''}/>)}</div></header>
     <div className="round-game-body"><section className="round-game-scene" aria-label="Amigos en el jardín">
       <img className="round-game-art" src="/illustrations/fluency-menu/round-garden-new.png" alt="Perrito explorador con un conejo, un zorro y una tortuga en una ronda en el jardín"/>
       <div className="round-game-center-star" aria-hidden="true"><Star/></div>

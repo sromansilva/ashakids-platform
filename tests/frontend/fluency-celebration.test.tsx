@@ -11,10 +11,11 @@ describe('Celebración de Ritmo de las Palabras', () => {
     const onReplay = vi.fn(); const onBack = vi.fn(); const onRetry = vi.fn();
     const { unmount } = render(<FluencyCelebration gameId={game.id} speech={speech} saveState="error" onRetry={onRetry} onReplay={onReplay} onBack={onBack}/>);
     expect(screen.getByRole('heading', { name: '¡Buena ronda!' })).toBeTruthy();
-    expect(screen.getByText('Actividad completada')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Juego completado' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Ashi celebrando contigo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /siguiente nivel/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar guardado' }));
-    fireEvent.click(screen.getByRole('button', { name: /Volver a jugar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Jugar otra vez/ }));
     fireEvent.click(screen.getAllByRole('button', { name: /Volver a los juegos/ })[0]);
     expect(onRetry).toHaveBeenCalledOnce(); expect(onReplay).toHaveBeenCalledOnce(); expect(onBack).toHaveBeenCalledOnce();
     expect(speech.speak).toHaveBeenCalledWith('Todos comparten una idea.');

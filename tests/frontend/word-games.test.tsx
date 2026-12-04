@@ -40,12 +40,12 @@ it('conserva el catálogo familiar, bienvenida, restauración de foco y limpieza
 it('enlaza cualquier fonema recomendado con el Laberinto y solo muestra el enlace si hay foco clínico', () => {
   const openLabyrinth = vi.fn();
   const view = render(<WordWorld back={vi.fn()} legacy={vi.fn()} patientId={1} focusedPhonemes={['/rr/']} focusedWordLevels={[{ wordId: 'dog', phoneme: '/rr/', level: 4 }]} openLabyrinth={openLabyrinth} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ir al Laberinto de Trabalenguas recomendado' }));
-  expect(openLabyrinth).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('button', { name: 'Ir al Laberinto de Trabalenguas recomendado' })).not.toBeInTheDocument();
+  expect(openLabyrinth).not.toHaveBeenCalled();
   view.rerender(<WordWorld back={vi.fn()} legacy={vi.fn()} patientId={1} focusedPhonemes={['/s/']} focusedWordLevels={[{ wordId: 'sun', phoneme: '/s/', level: 11 }]} openLabyrinth={openLabyrinth} />);
   expect(screen.getByText(/aparecerán palabras como Sol/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Ir al Laberinto de Trabalenguas recomendado' }));
-  expect(openLabyrinth).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('button', { name: 'Ir al Laberinto de Trabalenguas recomendado' })).not.toBeInTheDocument();
+  expect(openLabyrinth).not.toHaveBeenCalled();
   view.rerender(<WordWorld back={vi.fn()} legacy={vi.fn()} patientId={1} focusedPhonemes={[]} focusedWordLevels={[]} openLabyrinth={openLabyrinth} />);
   expect(screen.queryByRole('button', { name: 'Ir al Laberinto de Trabalenguas recomendado' })).not.toBeInTheDocument();
 });

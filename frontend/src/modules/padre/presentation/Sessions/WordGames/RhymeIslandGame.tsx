@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useState } from 'react';
 import { Check, Lightbulb, RotateCcw, Volume2 } from 'lucide-react';
 import { choiceWords, pickRounds, rhymes, words, type WordId, type WordPlayMode } from './wordContent';
@@ -26,6 +27,6 @@ export function RhymeIslandGame({ speech, mode, muted, volume, onVolume, onMute,
     <div className="rhyme-target"><img src={target.image} alt=""/><strong>{target.name}</strong></div>
     <div className="rhyme-options">{orders[index].map(id => <div className="rhyme-option" key={id}><button type="button" className={`rhyme-option-card${selected === id ? ' is-selected' : ''}${solved && id === round.answer ? ' is-correct' : ''}`} aria-label={`Elegir ${words[id].name}`} aria-pressed={selected === id} disabled={solved} onClick={() => { setSelected(id); setMessage(''); speak(words[id].name); }}><img src={words[id].image} alt=""/><strong>{words[id].name}</strong></button><button type="button" className="rhyme-option-listen" aria-label={`Escuchar ${words[id].name}`} disabled={muted} onClick={() => speak(words[id].name)}><Volume2/> Escuchar</button></div>)}</div>
     <div className="rhyme-game-actions"><button type="button" className="rhyme-hint" onClick={() => { setHint(true); speak(pair); }}><Lightbulb/> Dame una pista</button>{solved ? <button type="button" className="rhyme-confirm" onClick={next}>{index === rounds.length - 1 ? 'Terminar juego' : 'Continuar'}</button> : <button type="button" className="rhyme-confirm" disabled={!selected} onClick={check}><Check/> ¡Estas riman!</button>}</div>
-    <p className="rhyme-game-message" role="status">{message || (hint ? pair : '')}</p>{speech.notice && <p className="rhyme-game-message" role="status">{speech.notice}</p>}
+    <p className="rhyme-game-message" role="status">{message || (hint ? pair : '')}</p><NarratorNotice message={speech.notice}/>
   </WordIslandTutorialShell></div>;
 }

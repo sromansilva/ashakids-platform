@@ -18,6 +18,6 @@ export function SortTutorial({speech,muted,volume,onVolume,onMute,onBack,onStart
    <article><b>3</b><h3>Toca la cesta<br/> o arrastra el dibujo.</h3><div className="sort-art sort-move"><AppleCard/><span className="sort-arrow" aria-hidden="true">↘</span><Baskets/></div></article>
   </div>
   <p className="sort-note"><Lightbulb aria-hidden="true"/> Sin prisa. Puedes pedir una pista cuando quieras.</p>
-  <div className="sort-actions"><button type="button" className="sort-listen" onClick={()=>speech.speak(instructions)} disabled={muted}><Volume2/> Escuchar cómo jugar</button><button type="button" className="sort-start" onClick={onStart}>¡Vamos a jugar! <ArrowRight/></button></div>
+  <div className="sort-actions"><button type="button" className="sort-listen" onClick={()=>speech.speak(instructions)} disabled={muted}><Volume2/> Escuchar instrucción</button><button type="button" className="sort-start" onClick={onStart}>¡Vamos a jugar! <ArrowRight/></button></div>
  </WordIslandTutorialShell></div>;
 }

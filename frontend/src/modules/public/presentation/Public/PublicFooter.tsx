@@ -48,11 +48,11 @@ export function PublicFooter({ go, landing = false }: { go: (v: View) => void; l
             type="button"
             onClick={() => go("landing")}
             className="flex items-center gap-2 mb-3 landing-footer-brand text-left"
-            aria-label="Ir al inicio de ASHAKids"
+            aria-label="Ir al inicio de AshaKids"
           >
             <Isotipo size={96} />
-            <span className="landing-wordmark" aria-label="ASHAKids">
-              <span>ASHA</span>
+            <span className="landing-wordmark" aria-label="AshaKids">
+              <span>Asha</span>
               <span>Kids</span>
             </span>
           </button>
@@ -89,7 +89,7 @@ export function PublicFooter({ go, landing = false }: { go: (v: View) => void; l
         ))}
       </div>
       <div className="border-t border-white/10 px-6 py-4 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs opacity-50">
-        <span>© 2026 ASHAKids. Todos los derechos reservados.</span>
+        <span>© 2026 AshaKids. Todos los derechos reservados.</span>
         <span>Hecho con ❤️ para las familias</span>
       </div>
     </footer>

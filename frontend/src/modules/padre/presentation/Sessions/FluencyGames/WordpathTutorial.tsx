@@ -1,5 +1,9 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
+import { FamilyGameNotice } from '../FamilyGameNotice';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flower2, Footprints, Hand, Smile, Volume2 } from 'lucide-react';
+import { SoundToggle } from '../shared/WorldJourney';
+import { Btn } from '@/shared/presentation/components/common/Btn';
 import { useFluencySpeech } from './useFluencySpeech';
 import './beat-tutorial.css';
 import './wordpath-tutorial.css';
@@ -22,18 +26,19 @@ export function WordpathTutorial({ speech, onBack, onStart }: {
   const selectStep = (index: number) => { setStep(index); speech.speak(steps[index]); };
   return <main className="beat-tutorial wordpath-tutorial" aria-label="Tutorial de Camino de palabras">
     <nav className="beat-nav" aria-label="Navegación del mundo">
-      <button type="button" onClick={() => { speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
+      <button type="button" className="asha-press asha-press-light" onClick={() => { speech.stop(); onBack(); }}><ArrowLeft/> Volver a los juegos</button>
       <div className="beat-sign"><Flower2/><span>Mundo de Fluidez</span><Flower2/></div>
-      <button type="button" onClick={() => speech.speak(`${goal} ${steps.join(' ')}`)}><Volume2/> Escuchar a ASHA</button>
+      <SoundToggle/><button type="button" className="asha-press asha-press-light" onClick={() => speech.speak(`${goal} ${steps.join(' ')}`)}><Volume2/> Escuchar instrucción</button>
     </nav>
     <header className="beat-hero wordpath-hero">
       <img className="wordpath-hero-stone" src={`${art}wordpath.webp`} alt=""/>
-      <div><h1>Camino de palabras</h1><p>Un paso lleva a otro, a tu manera.</p></div>
+      <div><h1 className="font-display">Camino de palabras</h1><p>Un paso lleva a otro, a tu manera.</p></div>
       <img className="beat-hero-puppy" src={`${art}puppy-explorer.png`} alt=""/>
     </header>
     <section className="beat-panel wordpath-panel" aria-labelledby="wordpath-title">
-      <header className="wordpath-heading"><div className="beat-panel-heading"><span>Antes de empezar</span><h2 id="wordpath-title">Así se juega: Camino de palabras</h2></div>
-        <button type="button" className="beat-listen" onClick={() => speech.speak(`${goal} ${steps.join(' ')}`)}><Volume2/> Escuchar instrucciones</button>
+      <FamilyGameNotice optional fallback/>
+      <header className="wordpath-heading"><div className="beat-panel-heading"><span>Antes de empezar</span><h2 id="wordpath-title" className="font-display">Así se juega: Camino de palabras</h2></div>
+        <button type="button" className="beat-listen asha-press asha-press-light" onClick={() => speech.speak(`${goal} ${steps.join(' ')}`)}><Volume2/> Escuchar instrucción</button>
       </header>
       <div className="wordpath-content">
         <div className="wordpath-example">
@@ -47,10 +52,10 @@ export function WordpathTutorial({ speech, onBack, onStart }: {
         </div>
         <div className="wordpath-guide beat-guide"><h3>{goal}</h3>
           <ol>{steps.map((text, index) => <li key={text}><button type="button" className={`beat-step beat-step-${index + 1} ${step === index ? 'is-speaking' : ''}`} aria-pressed={step === index} onClick={() => selectStep(index)}><span className="beat-number">{index + 1}</span><span className="beat-icon" aria-hidden="true">{index === 0 ? <Footprints/> : index === 1 ? <Hand/> : <Smile/>}</span><span>{text}</span></button></li>)}</ol>
-          <div className="wordpath-actions"><button type="button" className="beat-listen" disabled={step === 0} onClick={() => selectStep(step - 1)}>Atrás</button><button type="button" className="beat-listen" disabled={step === steps.length - 1} onClick={() => selectStep(step + 1)}>Siguiente paso <ArrowRight/></button><button type="button" className="beat-start" onClick={() => { speech.stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></button></div>
+          <div className="wordpath-actions"><button type="button" className="beat-listen asha-press asha-press-light" disabled={step === 0} onClick={() => selectStep(step - 1)}>Atrás</button><button type="button" className="beat-listen asha-press asha-press-light" disabled={step === steps.length - 1} onClick={() => selectStep(step + 1)}>Siguiente paso <ArrowRight/></button><Btn variant="cta" size="lg" onClick={() => { speech.stop(); onStart(); }}>¡Vamos a jugar! <ArrowRight/></Btn></div>
         </div>
       </div>
-      {speech.notice && <p className="beat-audio-notice" role="status">{speech.notice}</p>}
+      <NarratorNotice message={speech.notice}/>
     </section>
   </main>;
 }

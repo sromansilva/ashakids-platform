@@ -8,6 +8,7 @@ import {
   incidenciasService,
 } from '@/modules/comunicacion/infrastructure/incidenciasService';
 import type { Incidencia, RolIncidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
+import { Btn } from './Btn';
 
 export function getAutomaticAreaForTipo(
   tipo: string,
@@ -42,6 +43,7 @@ interface IncidentFormProps {
   submitButtonText?: string;
   title?: string;
   subtitle?: string;
+  hideHeader?: boolean;
   className?: string;
   onSuccess?: (inc: Incidencia) => void;
 }
@@ -52,6 +54,7 @@ export function IncidentForm({
   submitButtonText = 'Enviar solicitud',
   title = 'Reportar incidencia',
   subtitle = 'Cuéntanos qué problema encontraste. El área correspondiente atenderá tu solicitud.',
+  hideHeader = false,
   className = '',
   onSuccess,
   submitIncident = incidenciasService.crear,
@@ -73,7 +76,7 @@ export function IncidentForm({
   const [therapistLookupDone, setTherapistLookupDone] = useState(role !== 'PADRE');
 
   const fieldStyle =
-    'block w-full rounded-2xl border border-[#E8E5F4] bg-white px-4 py-3.5 text-sm text-[#1C1135] placeholder:text-[#9E95B7] focus:outline-hidden focus:border-[#6B46FE] focus:ring-3 focus:ring-[#6B46FE]/15 disabled:opacity-60 transition-all';
+    'block w-full min-h-11 rounded-2xl border-2 border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-4 focus:outline-hidden focus:border-violet-600 focus:ring-4 focus:ring-violet-100 disabled:opacity-60 transition-all';
 
   useEffect(() => {
     if (role !== 'PADRE') {
@@ -117,28 +120,30 @@ export function IncidentForm({
     !waitingForTherapist;
 
   return (
-    <section className={`${className ? 'w-full max-w-[1320px]' : 'w-full max-w-5xl'} mx-auto p-4 sm:p-8 ${className}`} style={{ fontFamily: '"Nunito", system-ui, sans-serif' }}>
-      <div className="mb-6">
-        <h1 className="text-3xl font-black text-[#1C1135] tracking-tight">{title}</h1>
-        <p className="text-sm font-medium text-[#6B5E8A] mt-1.5 max-w-2xl leading-relaxed">{subtitle}</p>
-      </div>
+    <section className={`w-full ${className}`}>
+      {!hideHeader && (
+        <div className="mb-4">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-ink tracking-tight">{title}</h2>
+          <p className="text-sm font-medium text-ink-2 mt-1 max-w-[75ch] leading-relaxed">{subtitle}</p>
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-8 items-start">
-        <div className="bg-white rounded-3xl border border-[#E8E5F4] p-6 sm:p-8 shadow-xs">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <div className="asha-card p-5 sm:p-6">
           {sent !== null ? (
-            <div role="status" className="rounded-2xl bg-emerald-50 border border-emerald-200 p-6 text-emerald-900">
-              <CheckCircle size={28} className="text-emerald-600 mb-2" aria-hidden="true" />
-              <h2 className="font-black text-xl">
+            <div role="status" className="rounded-2xl bg-ok-soft border-2 border-ok/25 p-5 text-ok-ink">
+              <CheckCircle size={26} className="text-ok mb-2" aria-hidden="true" />
+              <h3 className="font-display font-semibold text-xl">
                 {sentTicket ? `Ticket ${sentTicket} registrado` : `Reporte #${sent} enviado`}
-              </h2>
-              <p className="text-sm mt-1 text-emerald-800">
+              </h3>
+              <p className="text-sm mt-1 text-ok-ink">
                 {role === 'SOPORTE_TECNICO'
                   ? 'La solicitud de acceso se envió a Administración para su revisión. No aparecerá en la bandeja de Soporte Técnico.'
                   : 'Tu solicitud ha sido registrada exitosamente y asignada al área correspondiente. Puedes seguir su estado en tu historial.'}
               </p>
               <button
                 type="button"
-                className="mt-5 font-bold text-sm text-[#6B46FE] underline hover:text-[#5835E5]"
+                className="min-h-11 mt-4 font-bold text-sm text-violet-600 underline hover:text-violet-700 cursor-pointer"
                 onClick={() => {
                   setSent(null);
                   setSentTicket('');
@@ -154,7 +159,7 @@ export function IncidentForm({
             </div>
           ) : (
             <form
-              className="space-y-6"
+              className="space-y-4"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (sending || !isValid) return;
@@ -180,8 +185,8 @@ export function IncidentForm({
               }}
             >
               <div>
-                <label htmlFor="incident-category" className="block text-xs font-bold text-[#1C1135] mb-2">
-                  Tipo general de incidencia
+                <label htmlFor="incident-category" className="block text-xs font-bold text-ink mb-2">
+                  ¿Qué tipo de problema es?
                 </label>
                 <select
                   id="incident-category"
@@ -196,7 +201,7 @@ export function IncidentForm({
                   }}
                 >
                   <option value="" disabled>
-                    Selecciona el área del problema
+                    Selecciona una opción
                   </option>
                   {categoriasDisponibles.map((category) => (
                     <option key={category} value={category}>
@@ -208,8 +213,8 @@ export function IncidentForm({
 
               {!!categoria && (
                 <div>
-                  <label htmlFor="incident-type" className="block text-xs font-bold text-[#1C1135] mb-2">
-                    Variedad de incidencia
+                  <label htmlFor="incident-type" className="block text-xs font-bold text-ink mb-2">
+                    ¿Qué pasa exactamente?
                   </label>
                   <select
                     id="incident-type"
@@ -222,7 +227,7 @@ export function IncidentForm({
                       changed();
                     }}
                   >
-                    <option value="" disabled>Selecciona la variedad que describe el problema</option>
+                    <option value="" disabled>Elige la opción que mejor lo describe</option>
                     {variedades.map((variedad) => <option key={variedad.value} value={variedad.value}>{variedad.label}</option>)}
                   </select>
                 </div>
@@ -230,8 +235,8 @@ export function IncidentForm({
 
               {/* Mostrar el destinatario antes de enviar; el backend decide y valida la asignación. */}
               {!!tipo && (
-                <div className="bg-[#FAF9FD] border border-[#E8E5F4] p-4 rounded-2xl space-y-3">
-                  <label htmlFor="incident-destination-area" className="block text-xs font-bold text-[#1C1135] mb-2">
+                <div className="bg-surface-2 border-2 border-line p-4 rounded-2xl space-y-3">
+                  <label htmlFor="incident-destination-area" className="block text-xs font-bold text-ink mb-2">
                     Área de destino
                   </label>
                   <input
@@ -240,9 +245,9 @@ export function IncidentForm({
                     readOnly
                     disabled
                     value={waitingForTherapist ? 'Consultando destino…' : resolvedArea === 'SOPORTE_TECNICO' ? 'Soporte Técnico' : resolvedArea === 'ADMINISTRACION' ? 'Administración' : 'Terapeuta relacionado'}
-                    className={`${fieldStyle} bg-[#F4F2FA] text-[#1C1135] font-bold cursor-not-allowed border-[#DDD8EE] select-none`}
+                    className={`${fieldStyle} bg-surface-2 text-ink font-bold cursor-not-allowed border-line-strong select-none`}
                   />
-                  <p className="text-[11px] text-[#6B5E8A] font-medium mt-1.5">
+                  <p className="text-[11px] text-ink-2 font-medium mt-1.5">
                     {waitingForTherapist && 'Estamos identificando al terapeuta que atenderá la consulta.'}
                     {!waitingForTherapist && resolvedArea === 'SOPORTE_TECNICO' && 'Asignación automática: recibirá el reporte Soporte Técnico.'}
                     {!waitingForTherapist && resolvedArea === 'ADMINISTRACION' && 'Asignación automática: recibirá el reporte Administración.'}
@@ -252,7 +257,7 @@ export function IncidentForm({
               )}
 
               <div>
-                <label htmlFor="incident-title" className="block text-xs font-bold text-[#1C1135] mb-2">
+                <label htmlFor="incident-title" className="block text-xs font-bold text-ink mb-2">
                   Título
                 </label>
                 <input
@@ -271,14 +276,14 @@ export function IncidentForm({
               </div>
 
               <div>
-                <label htmlFor="incident-description" className="block text-xs font-bold text-[#1C1135] mb-2">
+                <label htmlFor="incident-description" className="block text-xs font-bold text-ink mb-2">
                   Descripción breve
                 </label>
                 <textarea
                   id="incident-description"
                   required
                   maxLength={600}
-                  rows={5}
+                  rows={3}
                   disabled={sending}
                   value={descripcion}
                   className={`${fieldStyle} resize-y`}
@@ -289,88 +294,102 @@ export function IncidentForm({
                     changed();
                   }}
                 />
-                <div className="flex items-center justify-between text-xs text-[#8C82A8] mt-2 font-medium">
+                <div className="flex items-center justify-between text-xs text-ink-3 mt-1.5 font-medium">
                   <span id="incident-help">Hasta 600 caracteres. Evita incluir contraseñas o información clínica.</span>
                   <span>{descripcion.length}/600</span>
                 </div>
               </div>
 
               {error && (
-                <p role="alert" className="text-sm text-red-800 bg-red-50 border border-red-200 p-4 rounded-2xl">
+                <p role="alert" className="text-sm text-danger-ink bg-danger-soft border-2 border-danger/25 p-4 rounded-2xl">
                   {error} Tu borrador se conserva.
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={sending || !isValid}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm text-white transition-all shadow-md active:scale-[.98] disabled:bg-[#C8C2DC] disabled:shadow-none bg-[#6B46FE] hover:bg-[#5835E5] shadow-[#6B46FE]/20"
-              >
-                {sending ? 'Enviando…' : submitButtonText}
-              </button>
+              <div className="space-y-2">
+                <Btn
+                  type="submit"
+                  disabled={sending || !isValid}
+                  className="w-full sm:w-auto px-8"
+                >
+                  {sending ? 'Enviando…' : submitButtonText}
+                </Btn>
+                {!sending && !isValid && (
+                  <p className="text-xs font-medium text-ink-3">
+                    {!categoria
+                      ? 'Elige qué tipo de problema es para continuar.'
+                      : !tipo
+                      ? 'Elige qué pasa exactamente para habilitar el envío.'
+                      : waitingForTherapist
+                      ? 'Consultando el destinatario…'
+                      : 'Completa el título y la descripción para poder enviar.'}
+                  </p>
+                )}
+              </div>
             </form>
           )}
         </div>
 
-        {/* Guía informativa lateral */}
-        <div className="bg-gradient-to-b from-[#FFF7EE] to-white rounded-3xl border border-[#FFE8D1] p-6 sm:p-7 shadow-xs">
-          <div className="flex justify-center mb-2">
+        {/* Guía informativa lateral compacta */}
+        <aside className="bg-orange-50 rounded-3xl border-2 border-orange-200 p-5">
+          <div className="flex items-center gap-3.5 mb-4">
             <img
               src="/illustrations/optimized/step-account-v54-640-9a7c8a92d7.webp"
               alt="Ayuda"
-              className="w-40 h-auto object-contain drop-shadow-sm select-none"
+              className="w-16 h-16 object-contain select-none shrink-0"
             />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold text-ink leading-tight">¡Nos ayudas a mejorar!</h2>
+              <p className="text-xs text-ink-2 font-medium mt-0.5 leading-snug">
+                Cuéntanos un poco más para revisar tu reporte.
+              </p>
+            </div>
           </div>
 
-          <h2 className="text-xl font-black text-[#1C1135] text-center mb-1">¡Nos ayudas a mejorar!</h2>
-          <p className="text-xs text-[#6B5E8A] text-center font-medium mb-6">
-            Cuéntanos un poco más para que podamos revisar tu reporte.
-          </p>
-
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-[#F0EEF8] p-3.5 flex items-start gap-3 shadow-2xs">
-              <div className="w-8 h-8 rounded-xl bg-violet-100 text-[#6B46FE] flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
+          <ol className="bg-surface rounded-2xl border-2 border-line divide-y divide-line px-3.5 py-1">
+            <li className="py-2.5 flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
                 1
-              </div>
-              <div>
-                <p className="font-extrabold text-xs text-[#1C1135] flex items-center gap-1.5">
-                  <FileText size={14} className="text-[#6B46FE]" /> Indica la sección
+              </span>
+              <div className="min-w-0">
+                <p className="font-extrabold text-xs text-ink flex items-center gap-1.5">
+                  <FileText size={13} className="text-violet-600 shrink-0" /> Indica la sección
                 </p>
-                <p className="text-[11px] text-[#6B5E8A] font-medium mt-0.5 leading-snug">
+                <p className="text-xs text-ink-2 font-medium mt-0.5 leading-snug">
                   Menciona en qué parte de la plataforma ocurrió el problema.
                 </p>
               </div>
-            </div>
+            </li>
 
-            <div className="bg-white rounded-2xl border border-[#F0EEF8] p-3.5 flex items-start gap-3 shadow-2xs">
-              <div className="w-8 h-8 rounded-xl bg-teal-100 text-[#0D9488] flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
+            <li className="py-2.5 flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
                 2
-              </div>
-              <div>
-                <p className="font-extrabold text-xs text-[#1C1135] flex items-center gap-1.5">
-                  <Target size={14} className="text-[#0D9488]" /> ¿Qué esperabas?
+              </span>
+              <div className="min-w-0">
+                <p className="font-extrabold text-xs text-ink flex items-center gap-1.5">
+                  <Target size={13} className="text-teal-700 shrink-0" /> ¿Qué esperabas?
                 </p>
-                <p className="text-[11px] text-[#6B5E8A] font-medium mt-0.5 leading-snug">
+                <p className="text-xs text-ink-2 font-medium mt-0.5 leading-snug">
                   Ayúdanos a entender el comportamiento que consideras correcto.
                 </p>
               </div>
-            </div>
+            </li>
 
-            <div className="bg-white rounded-2xl border border-[#F0EEF8] p-3.5 flex items-start gap-3 shadow-2xs">
-              <div className="w-8 h-8 rounded-xl bg-amber-100 text-[#D97706] flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
+            <li className="py-2.5 flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-lg bg-warn-soft text-warn-ink flex items-center justify-center font-black text-xs shrink-0 mt-0.5">
                 3
-              </div>
-              <div>
-                <p className="font-extrabold text-xs text-[#1C1135] flex items-center gap-1.5">
-                  <Settings size={14} className="text-[#D97706]" /> Asignación automática
+              </span>
+              <div className="min-w-0">
+                <p className="font-extrabold text-xs text-ink flex items-center gap-1.5">
+                  <Settings size={13} className="text-warn-ink shrink-0" /> Asignación automática
                 </p>
-                <p className="text-[11px] text-[#6B5E8A] font-medium mt-0.5 leading-snug">
-                  Tu reporte llegará directamente a Administración, Terapeuta o Soporte Técnico.
+                <p className="text-xs text-ink-2 font-medium mt-0.5 leading-snug">
+                  Tu reporte llegará directo a Administración, Terapeuta o Soporte Técnico.
                 </p>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ol>
+        </aside>
       </div>
     </section>
   );

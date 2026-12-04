@@ -12,7 +12,9 @@ it('permite reintentar y completar los cuatro niveles sin duplicar aciertos',()=
  for(let level=0;level<4;level++){
   for(let i=0;i<4+2*level;i++){
    const object=screen.getByRole('button',{name:/Escuchar o arrastrar/});const name=object.getAttribute('aria-label')!.replace('Escuchar o arrastrar ','');const id=(Object.keys(words) as WordId[]).find(key=>words[key].name===name)!;
+   fireEvent.click(object);expect(object).toHaveAttribute('aria-pressed','true');
    if(level===0&&i===0){const wrong=words[id].category==='animal'?'Frutas':'Animales';fireEvent.click(screen.getByRole('button',{name:new RegExp(`^${wrong}`)}));act(()=>vi.advanceTimersByTime(450));expect(screen.getByText(/Dibujos ordenados: 0\s*\/\s*4/)).toBeInTheDocument();}
+   if(level===0&&i===0) fireEvent.click(object);
    fireEvent.click(screen.getByRole('button',{name:new RegExp(`^${labels[words[id].category]}`)}));act(()=>vi.advanceTimersByTime(650));
   }
   if(level<3)fireEvent.click(screen.getByRole('button',{name:/Siguiente nivel/}));

@@ -5,6 +5,8 @@ import { useRemote } from '@/shared/application/hooks/useRemoteData';
 import { learningGames } from '@/modules/mundo_asha/infrastructure/learningGames';
 import { PublicIllustration } from '@/shared/presentation/components/illustrations/PublicIllustration';
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
+import { Btn } from '@/shared/presentation/components/common/Btn';
+import { Crd } from '@/shared/presentation/components/common/Crd';
 import type { View } from '@/shared/domain/types/navigation';
 import type { WorldArea } from '@/modules/clinica/domain/clinical';
 import { FamilyImmersionContext } from '@/core/layouts/FamilyImmersionContext';
@@ -37,8 +39,9 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
   useEffect(() => {
     const destination = `${section ?? ''}:${world ?? ''}`;
     if (previousSection.current !== destination) {
-      heading.current?.focus({ preventScroll: true });
-      heading.current?.closest('.family-center')?.scrollIntoView({ block: 'start' });
+      const target = heading.current ?? document.querySelector<HTMLElement>('.family-center h1');
+      target?.focus({ preventScroll: true });
+      target?.closest('.family-center')?.scrollIntoView({ block: 'start' });
     }
     previousSection.current = destination;
   }, [section, world]);
@@ -55,21 +58,39 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
   }
 
   const navigate = (view: View) => (view === 'mundo-asha' ? open('world') : go(view));
-  const showWelcome = section !== 'journey' && !(section === 'world' && Boolean(world) && soundImmersionActive);
+  const showWelcome = section === 'world' && !(Boolean(world) && soundImmersionActive);
+  const childFirstName = patient?.nombres_paciente?.trim().split(/\s+/)[0];
 
   return (
     <section className={`family-center${section === 'world' ? (world ? ' family-center--world-open' : ' family-center--world-list') : ''}${section === 'journey' ? ' family-center--journey' : ''}`}>
       {showWelcome && <div className={`fc-welcome fc-welcome--small${section === 'world' && !world ? ' mw-world-hero' : ''}`}>
         {section === 'world' && !world && <img className="mw-hero-child" src="/illustrations/mi-mundo-asha/nino-brazos-abiertos-3d-v1.webp" alt="" />}
-        <PublicIllustration
-          src="/illustrations/family-ashi-wave-v88.png"
-          alt=""
-          width={160}
-          height={180}
-          className={`fc-ashi${section === 'world' && !world ? ' mw-hero-ashi' : ''}`}
-        />
+        {section === 'world' && !world ? (
+          <div className="mw-hero-ashi-group">
+            <PublicIllustration
+              src="/illustrations/family-ashi-wave-v88.png"
+              alt=""
+              width={160}
+              height={180}
+              className="fc-ashi mw-hero-ashi"
+            />
+            <span className="mw-hero-bubble">
+              {childFirstName
+                ? `¡Hola, ${childFirstName}! ¿A qué mundo vamos hoy?`
+                : '¡Hola! ¿A qué mundo vamos hoy?'}
+            </span>
+          </div>
+        ) : (
+          <PublicIllustration
+            src="/illustrations/family-ashi-wave-v88.png"
+            alt=""
+            width={160}
+            height={180}
+            className="fc-ashi"
+          />
+        )}
         <div className={section === 'world' && !world ? 'mw-hero-copy' : undefined}>
-          <h1 ref={heading} tabIndex={-1}>
+          <h1 ref={heading} tabIndex={-1} className="font-display">
             {sectionTitles[section]}
           </h1>
           <p>
@@ -101,19 +122,20 @@ export function FamilyCenter({ go, familyName }: { go: (view: View) => void; fam
         />
       )}
       {!patient && !patients.error && !patients.isPending && section === 'journey' && (
-        <div className="fc-empty my-6 mx-auto max-w-xl rounded-3xl border border-[#E8E5F4] bg-white p-8 text-center shadow-sm sm:p-12">
-          <h2 className="text-2xl font-black text-[#1C1135]">Aún no hay un perfil registrado</h2>
-          <p className="mt-2 text-[#615274]">
+        <Crd tone="plain" className="fc-empty my-6 mx-auto max-w-xl p-8 text-center sm:p-12">
+          <h2 className="font-display text-2xl font-bold text-ink">Aún no hay un perfil registrado</h2>
+          <p className="mt-2 text-ink-2">
             Registra el perfil de tu hijo o hija para comenzar su camino y seguir su evolución.
           </p>
-          <button
-            type="button"
-            className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#6B46FE] px-6 py-3 font-bold text-white shadow-sm transition hover:bg-[#5833EA]"
+          <Btn
+            variant="primary"
+            size="lg"
+            className="mt-6"
             onClick={() => routerNavigate('/padre/config?tab=hijos')}
           >
             Añadir a mi hijo o hija
-          </button>
-        </div>
+          </Btn>
+        </Crd>
       )}
       {!patients.error && section === 'family' && (
         <FamilyAdultArea

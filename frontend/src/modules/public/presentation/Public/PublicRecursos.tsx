@@ -120,19 +120,18 @@ export function PublicRecursos({ go }: { go: (v: View) => void }) {
                 key={r.title}
                 type="button"
                 onClick={() => setSelectedResource(r)}
-                className="asha-card asha-glass asha-card--interactive w-full text-left flex items-start gap-4"
+                className="asha-card asha-card-interactive p-5 w-full text-left flex items-start gap-4 cursor-pointer"
               >
                 <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
-                  style={{ background: "var(--asha-lavender)" }}
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-violet-100"
                   aria-hidden="true"
                 >
                   {r.icon}
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-[#7C3AED] mb-1">{r.cat}</span>
-                  <h3 className="text-base font-extrabold text-[#1C1135] mb-2 leading-snug">{r.title}</h3>
-                  <p className="mt-auto text-xs text-[#615274] font-semibold">
+                  <span className="text-xs font-extrabold text-violet-600 mb-1">{r.cat}</span>
+                  <h3 className="font-display text-base font-semibold text-ink mb-2 leading-snug">{r.title}</h3>
+                  <p className="mt-auto text-xs text-ink-2 font-semibold">
                     {r.author} · {r.mins} de lectura
                   </p>
                 </div>
@@ -143,20 +142,17 @@ export function PublicRecursos({ go }: { go: (v: View) => void }) {
           {selectedResource && (
             <PublicDialog title={selectedResource.title} onClose={() => setSelectedResource(null)}>
               <div className="flex items-center justify-between gap-3 mt-2 mb-4">
-                <span
-                  className="text-xs font-extrabold px-3 py-1 rounded-full"
-                  style={{ background: "var(--asha-lavender)", color: "var(--asha-primary-dark)" }}
-                >
+                <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-violet-100 text-violet-800">
                   {selectedResource.cat}
                 </span>
-                <span className="text-xs font-bold text-[#615274]">
+                <span className="text-xs font-bold text-ink-2">
                   {selectedResource.author} · {selectedResource.mins}
                 </span>
               </div>
               <p>{selectedResource.summary}</p>
-              <div className="rounded-2xl p-4 mb-6" style={{ background: "var(--asha-lavender-soft)" }}>
-                <p className="!m-0 text-sm font-bold text-[#5B21B6]">Consejo práctico</p>
-                <p className="!mt-1 !mb-0 text-sm text-[#615274]">{selectedResource.tip}</p>
+              <div className="rounded-2xl p-4 mb-6 bg-violet-50 border-2 border-violet-100">
+                <p className="!m-0 text-sm font-bold text-violet-800">Consejo práctico</p>
+                <p className="!mt-1 !mb-0 text-sm text-ink-2">{selectedResource.tip}</p>
               </div>
               <div className="landing-dialog-actions">
                 <button

@@ -4,6 +4,7 @@ import { clinicaService, type PhoneticSupportIndicators } from '@/modules/clinic
 import type { ReviewedArticulationResult } from '@/shared/application/articulationReportEntries';
 import { PHONETIC_TARGETS } from '@/shared/application/audio/phoneticCaptureConstants';
 import { PhoneticAttemptFields, PhoneticSupportIndicatorsPanel } from '@/shared/presentation/components/common/PhoneticSupportIndicatorsPanel';
+import { Btn } from './Btn';
 
 /** Evaluación pendiente de revisión (PENDIENTE_REVISION) de la sesión actual. */
 export interface PendingPhoneticReview {
@@ -16,7 +17,7 @@ export interface PendingPhoneticReview {
   origen: string;
 }
 
-const field = 'mt-1 block w-full rounded-lg border border-[#E8E5F4] bg-white p-2 text-sm';
+const field = 'mt-1 block w-full rounded-2xl border-2 border-line bg-surface p-2 text-sm text-ink';
 
 /**
  * Revisión de una muestra: el terapeuta corrige la transcripción tentativa y confirma (con
@@ -24,7 +25,7 @@ const field = 'mt-1 block w-full rounded-lg border border-[#E8E5F4] bg-white p-2
  */
 export function PhoneticReviewCard({ item, onDone, onConfirmResult }: {
   item: PendingPhoneticReview;
-  onDone: () => void;
+  onDone: (discarded: boolean) => void;
   onConfirmResult?: (result: ReviewedArticulationResult) => void;
 }) {
   const [transcript, setTranscript] = useState(item.transcripcion_tentativa);
@@ -70,7 +71,7 @@ export function PhoneticReviewCard({ item, onDone, onConfirmResult }: {
           ...(item.indicadores_apoyo ? { similitud_apoyo: item.indicadores_apoyo.similitud_texto_porcentaje } : {}),
         });
       }
-      onDone();
+      onDone(discard);
     } catch {
       setError('No se pudo guardar la revisión. La sesión o la evaluación pueden haber cambiado.');
     } finally {
@@ -79,18 +80,18 @@ export function PhoneticReviewCard({ item, onDone, onConfirmResult }: {
   };
 
   return (
-    <li className="space-y-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3" data-testid="pending-phonetic-review">
-      <p className="text-xs font-black text-[#1C1135]">Palabra: {item.palabra_esperada} · pendiente de revisión</p>
-      <p className="text-xs font-semibold text-[#615274]">
+    <li className="space-y-3 rounded-3xl border-2 border-violet-100 bg-violet-50 p-3" data-testid="pending-phonetic-review">
+      <p className="text-xs font-black text-ink">Palabra: {item.palabra_esperada} · pendiente de revisión</p>
+      <p className="text-xs font-semibold text-ink-2">
         Transcripción automática preliminar. Los indicadores de apoyo se calculan solo desde el texto, no miden acústica ni establecen un diagnóstico; requieren revisión y confirmación del terapeuta.
       </p>
       {item.indicadores_apoyo && <PhoneticSupportIndicatorsPanel indicators={item.indicadores_apoyo} />}
       <PhoneticAttemptFields attempts={attempts} note={quickNote} onAttempts={setAttempts} onNote={setQuickNote} />
-      <label className="block text-xs font-bold text-[#1C1135]">
+      <label className="block text-xs font-bold text-ink">
         Transcripción tentativa (edítala según lo escuchado)
         <input value={transcript} onChange={(event) => setTranscript(event.target.value)} maxLength={500} className={field} />
       </label>
-      <label className="block text-xs font-bold text-[#1C1135]">
+      <label className="block text-xs font-bold text-ink">
         Observación del terapeuta
         <textarea
           value={note}
@@ -101,7 +102,7 @@ export function PhoneticReviewCard({ item, onDone, onConfirmResult }: {
           placeholder="Describe lo observado, sin convertir la transcripción automática en diagnóstico."
         />
       </label>
-      <label className="block text-xs font-bold text-[#1C1135]">
+      <label className="block text-xs font-bold text-ink">
         Resultado del objetivo observado por el terapeuta
         <select value={outcome} onChange={(event) => setOutcome(event.target.value)} className={field}>
           <option value="">Seleccionar resultado</option>
@@ -109,16 +110,16 @@ export function PhoneticReviewCard({ item, onDone, onConfirmResult }: {
           <option value="EN_PROCESO">En proceso</option>
           <option value="REQUIERE_APOYO">Requiere apoyo</option>
         </select>
-        <span className="mt-1 block font-normal text-[#615274]">Describe esta muestra revisada; no es una conclusión automática ni un diagnóstico.</span>
+        <span className="mt-1 block font-normal text-ink-2">Describe esta muestra revisada; no es una conclusión automática ni un diagnóstico.</span>
       </label>
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800"><AlertCircle size={15} />{error}</p>}
+      {error && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-xs font-semibold text-warn-ink"><AlertCircle size={15} />{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => void review(false)} className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+        <Btn size="sm" disabled={busy} onClick={() => void review(false)}>
           Confirmar y pegar en el informe
-        </button>
-        <button type="button" disabled={busy} onClick={() => void review(true)} className="rounded-xl border border-[#E8E5F4] px-3 py-2 text-xs font-bold text-[#615274] disabled:opacity-50">
+        </Btn>
+        <Btn size="sm" variant="outline" disabled={busy} onClick={() => void review(true)}>
           Descartar transcripción
-        </button>
+        </Btn>
       </div>
     </li>
   );

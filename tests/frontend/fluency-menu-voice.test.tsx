@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { FluencyMenu } from '../../frontend/src/modules/padre/presentation/Sessions/FluencyGames/FluencyMenu';
 import { BeatTutorial } from '../../frontend/src/modules/padre/presentation/Sessions/FluencyGames/BeatTutorial';
@@ -27,6 +27,6 @@ it('usa clips de ASHA para las instrucciones de los juegos y el tambor', () => {
   const speech = { speak, stop: vi.fn(), setVolume: vi.fn(), notice: '' } as ReturnType<typeof useFluencySpeech>;
   render(<BeatTutorial speech={speech} onBack={vi.fn()} onStart={vi.fn()}/>);
   expect(fluencyVoiceFiles[voiceKey(speak.mock.calls[0][0])]).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Escuchar cómo jugar' }));
+  fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Escuchar instrucción' }));
   expect(wordVoiceFiles[voiceKey(speak.mock.calls.at(-1)![0])]).toBeTruthy();
 });

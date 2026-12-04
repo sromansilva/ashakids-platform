@@ -1,3 +1,4 @@
+import { NarratorNotice } from '../shared/NarratorNotice';
 import { useEffect, useState } from 'react';
 import { Music2, Play, Volume2 } from 'lucide-react';
 import type { WordSpeech } from './WordParts';
@@ -24,8 +25,8 @@ export function RhymeTutorial({ speech, muted, volume, onVolume, onMute, onBack,
         <article className={`rhyme-step rhyme-step--options${step === 1 ? ' is-active' : ''}`}><b>2</b><h3>Escucha<br/>las opciones</h3><div className="rhyme-art rhyme-pictures"><img src="/words/island/star.webp" alt=""/><img src="/words/island/moon.webp" alt=""/><Volume2 className="rhyme-sound rhyme-sound--left" aria-hidden="true"/><Volume2 className="rhyme-sound rhyme-sound--right" aria-hidden="true"/></div><p>Escucha las palabras de los dibujos.</p></article>
         <article className={`rhyme-step rhyme-step--match${step === 2 ? ' is-active' : ''}`}><b>3</b><h3>Encuentra<br/>la rima</h3><div className="rhyme-art rhyme-pictures rhyme-match"><div><img src="/words/island/cat.webp" alt="Gato"/><span>Gato</span></div><Music2 className="rhyme-notes" aria-hidden="true"/><div><img src="/words/island/shoe.webp" alt="Zapato"/><span>Zapato</span></div></div><p>Elige la palabra que termina parecido.</p></article>
       </div>
-      <div className="rhyme-actions"><button type="button" className="rhyme-listen" disabled={muted} onClick={listen}><Volume2/> Escuchar cómo jugar</button><button type="button" className="rhyme-start" onClick={onStart}><Play fill="currentColor" aria-hidden="true"/> ¡Vamos a jugar!</button></div>
-      {speech.notice && <p className="rhyme-notice" role="status">{speech.notice}</p>}
+      <div className="rhyme-actions"><button type="button" className="rhyme-listen" disabled={muted} onClick={listen}><Volume2/> Escuchar instrucción</button><button type="button" className="rhyme-start" onClick={onStart}><Play fill="currentColor" aria-hidden="true"/> ¡Vamos a jugar!</button></div>
+      <NarratorNotice message={speech.notice}/>
     </WordIslandTutorialShell>
   </div>;
 }

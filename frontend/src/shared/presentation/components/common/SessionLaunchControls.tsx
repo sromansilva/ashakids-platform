@@ -20,8 +20,8 @@ export function limaClock(ms: number): string {
 export function startBlockReason(appointment: Pick<Appointment, 'estado_reserva' | 'fecha_hora_inicio' | 'fecha_hora_fin'>, now: number): string | null {
   const startMs = Date.parse(appointment.fecha_hora_inicio);
   const endMs = Date.parse(appointment.fecha_hora_fin);
-  if (appointment.estado_reserva !== 'CONFIRMADA') return 'La cita debe estar confirmada para iniciar la reunión.';
-  if (Number.isFinite(endMs) && now >= endMs) return 'La cita ya terminó; ya no se puede iniciar la reunión.';
+  if (appointment.estado_reserva !== 'CONFIRMADA') return 'La cita debe estar confirmada para iniciar la sesión.';
+  if (Number.isFinite(endMs) && now >= endMs) return 'La cita ya terminó; ya no se puede iniciar la sesión.';
   if (Number.isFinite(startMs) && now < startMs - EARLY_START_MINUTES * 60_000) {
     return `Se habilita a las ${limaClock(startMs - EARLY_START_MINUTES * 60_000)}, ${EARLY_START_MINUTES} minutos antes de la cita.`;
   }
@@ -36,7 +36,7 @@ export function SessionLaunchControls({ appointment, session, now, panelMode = f
   appointment: Appointment;
   session?: Session;
   now: number;
-  /** En el panel clínico ya abierto solo se ofrece el modo prueba, sin redirigir. */
+  /** En el panel clínico ya abierto no se redirige al iniciar. */
   panelMode?: boolean;
   disabled?: boolean;
 }) {
@@ -79,16 +79,15 @@ export function SessionLaunchControls({ appointment, session, now, panelMode = f
 
   return (
     <div className="w-full space-y-2">
-      {!panelMode && (
-        <div className="flex flex-wrap items-center gap-2">
+      <p className="text-xs text-ink-2">Puedes iniciar la sesión desde 5 minutos antes de la cita y hasta su fin. Al iniciarla, la familia podrá entrar a la reunión si tiene enlace.</p>
+      <div className="flex flex-wrap items-center gap-2">
           <Btn variant="cta" disabled={busy || reason !== null} onClick={() => open(false)}>
-            {launch.isPending ? 'Iniciando…' : appointment.modalidad === 'VIRTUAL' ? 'Iniciar reunión' : 'Iniciar sesión'}
+            {launch.isPending ? 'Iniciando…' : 'Iniciar sesión'}
           </Btn>
-        </div>
-      )}
-      {!panelMode && reason && (
-        <p role="status" className="flex w-full items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs font-bold text-amber-800">
-          <Clock size={14} className="shrink-0 text-amber-600" />
+      </div>
+      {reason && (
+        <p role="status" className="flex w-full items-center gap-1.5 rounded-2xl border border-warn/30 bg-warn-soft p-2.5 text-xs font-bold text-warn-ink">
+          <Clock size={14} className="shrink-0 text-warn-ink" />
           <span>{reason}</span>
         </p>
       )}
@@ -98,15 +97,15 @@ export function SessionLaunchControls({ appointment, session, now, panelMode = f
             type="button"
             disabled={busy}
             onClick={() => open(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-warn/40 bg-warn-soft px-4 py-2 text-xs font-bold text-warn-ink asha-press asha-press-light hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FlaskConical size={14} /> Iniciar ahora (modo prueba)
           </button>
-          <p className="mt-1 text-[11px] font-medium text-amber-800">Solo para pruebas: ignora el horario.</p>
+          <p className="mt-1 text-[11px] font-medium text-warn-ink">Solo para pruebas: ignora el horario.</p>
         </div>
       )}
       {opened && (
-        <p role="status" className="text-xs font-medium text-[#615274]">
+        <p role="status" className="text-xs font-medium text-ink-2">
           {opened.test
             ? `Redirigiendo al espacio profesional${opened.meet ? ' y abriendo Google Meet' : ''} (modo prueba)…`
             : `Redirigiendo al espacio profesional${opened.meet ? ' y preparando Google Meet' : ''}…`}

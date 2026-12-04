@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertTriangle, Loader2, Save, UserCog } from "lucide-react";
 import type { ActualizarCuentaPayload, CuentaItem } from "@/modules/auth/domain/auth";
+import { Btn } from "@/shared/presentation/components/common/Btn";
 import { AdminFormDialog, adminFormInputClass, adminFormLabelClass } from "./AdminFormDialog";
 
 interface AdminCuentasEditarModalProps {
@@ -30,14 +31,14 @@ export function AdminCuentasEditarModal({ isOpen, selected, errorBanner, editFor
       icon={UserCog}
       onClose={onClose}
       footer={<>
-        <button type="button" onClick={onClose} disabled={submitting} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DDD6FE] px-5 text-sm font-black text-violet-700 transition hover:bg-[#F5F3FF] disabled:opacity-50">Cancelar</button>
-        <button form="edit-account-form" type="submit" disabled={submitting} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-700 px-6 text-sm font-black text-white shadow-md transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}Guardar cambios</button>
+        <Btn type="button" variant="outline" onClick={onClose} disabled={submitting}>Cancelar</Btn>
+        <button form="edit-account-form" type="submit" disabled={submitting} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-violet-600 hover:bg-violet-700 px-6 text-sm font-extrabold text-white asha-press asha-press-violet transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">{submitting ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}Guardar cambios</button>
       </>}
     >
       <form id="edit-account-form" autoComplete="off" onSubmit={(event) => { event.preventDefault(); onGuardar(); }} className="space-y-5">
-        <div><h3 className="text-xl font-black text-[#1C1135]">Datos de la cuenta</h3><p className="mt-1 text-sm font-medium text-[#6B5E8A]">Revisa los campos antes de guardar.</p></div>
-        {errorBanner && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800"><AlertTriangle size={17} className="mt-0.5 shrink-0" />{errorBanner}</div>}
-        <div className="rounded-[20px] bg-white p-4 shadow-sm sm:p-5">
+        <div><h3 className="font-display text-xl font-semibold text-ink">Datos de la cuenta</h3><p className="mt-1 text-sm font-medium text-ink-2">Revisa los campos antes de guardar.</p></div>
+        {errorBanner && <div role="alert" className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger-soft p-3 text-sm font-bold text-danger-ink"><AlertTriangle size={17} className="mt-0.5 shrink-0" />{errorBanner}</div>}
+        <div className="rounded-3xl border-2 border-line bg-surface p-4 sm:p-5">
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
             <label className={adminFormLabelClass}>Nombres<input required maxLength={60} disabled={submitting} value={editForm.nombres || ""} onChange={event => update("nombres", event.target.value)} className={adminFormInputClass} /></label>
             <label className={adminFormLabelClass}>Apellidos<input required maxLength={80} disabled={submitting} value={editForm.apellidos || ""} onChange={event => update("apellidos", event.target.value)} className={adminFormInputClass} /></label>

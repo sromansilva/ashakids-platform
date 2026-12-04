@@ -1,13 +1,35 @@
-import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
+import { useNavigate } from "react-router-dom";
+import { StateView, getRemoteState } from "@/shared/presentation/components/common/StateView";
 import { usePadreReportes } from "@/modules/padre/presentation/reports/usePadreReportes";
-import { PadreReportesundefined } from "@/modules/padre/presentation/reports/PadreReportesundefined";
-
+import { PadreReportesView } from "@/modules/padre/presentation/reports/PadreReportesView";
 
 export function PadreReportes() {
-const { sessionsQuery, openSession, setOpenSession, sessions } = usePadreReportes();
-return (
-    <><RemoteFeedback pending={sessionsQuery.isPending} error={sessionsQuery.error} retry={() => void sessionsQuery.refetch()} />
-    <PadreReportesundefined sessions={sessions} setOpenSession={setOpenSession} openSession={openSession} ready={sessionsQuery.isSuccess} /></>
+  const { openSession, setOpenSession, sessions, childName, hasChild, isLoading, error, retry } = usePadreReportes();
+  const navigate = useNavigate();
+  const state = getRemoteState(
+    { isLoading, error, data: isLoading || error ? undefined : sessions },
+    {
+      onRetry: retry,
+      errorMessage: "No pudimos cargar los reportes. Intenta nuevamente.",
+      empty: {
+        title: hasChild ? `Aún no hay sesiones de ${childName}` : "Aún no hay un hijo o hija registrado",
+        description: hasChild
+          ? "Cuando haya una sesión atendida, aparecerá aquí. El reporte se muestra cuando el profesional lo firma y autoriza compartirlo con tu familia."
+          : "Registra a tu hijo o hija para ver aquí sus sesiones y reportes.",
+        action: hasChild
+          ? { label: "Ir a la agenda", onClick: () => navigate("/padre/agenda") }
+          : { label: "Registrar hijo o hija", onClick: () => navigate("/padre/config?tab=hijos") },
+      },
+      isEmpty: (items) => items.length === 0,
+    },
   );
-
+  return (
+    <PadreReportesView
+      sessions={sessions}
+      setOpenSession={setOpenSession}
+      openSession={openSession}
+      childName={childName}
+      state={state ? <StateView {...state} /> : null}
+    />
+  );
 }

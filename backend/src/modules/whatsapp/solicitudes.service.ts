@@ -291,6 +291,8 @@ export async function verificarDniSolicitud(id: number, adminId?: number) {
         // Se exige el primer nombre y todos los apellidos en el mismo orden; no se infiere identidad por coincidencias parciales.
         estado = nombres[0] && nombres[0] === nombresReniec[0] && apellidos && apellidos === apellidosReniec ? 'COINCIDE' : 'NO_COINCIDE';
         nombreReniec = result.data.nombreCompleto;
+      } else if (result.code === 'NOT_CONFIGURED') {
+        estado = 'NO_CONFIGURADO';
       } else {
         estado = result.code === 'NOT_FOUND' ? 'NO_ENCONTRADO' : 'ERROR';
       }

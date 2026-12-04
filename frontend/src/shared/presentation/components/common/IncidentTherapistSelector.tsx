@@ -20,8 +20,8 @@ export function IncidentTherapistSelector({
   fieldStyle,
 }: IncidentTherapistSelectorProps) {
   return (
-    <div className="pt-3 border-t border-[#E8E5F4] space-y-2">
-      <label htmlFor="incident-therapist" className="block text-xs font-bold text-[#1C1135]">
+    <div className="pt-3 border-t border-line space-y-2">
+      <label htmlFor="incident-therapist" className="block text-xs font-bold text-ink">
         Terapeuta asignado
       </label>
       {terapeutasPrevios.length > 0 ? (
@@ -55,7 +55,7 @@ export function IncidentTherapistSelector({
 
           {terapeutaMode === 'OTRO' && (
             <div className="pt-2">
-              <span className="block text-xs font-semibold text-[#6B5E8A] mb-1.5">
+              <span className="block text-xs font-semibold text-ink-2 mb-1.5">
                 Selecciona un especialista registrado:
               </span>
               <select
@@ -91,7 +91,7 @@ export function IncidentTherapistSelector({
               ))
             )}
           </select>
-          <span className="block text-[11px] text-[#6B5E8A] font-medium mt-1">
+          <span className="block text-[11px] text-ink-2 font-medium mt-1">
             Selecciona el terapeuta registrado al que deseas remitir esta incidencia.
           </span>
         </div>

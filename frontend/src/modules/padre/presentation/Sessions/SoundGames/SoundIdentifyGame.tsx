@@ -216,12 +216,12 @@ export function SoundIdentifyGame({
         <button
           type="button"
           className="sound-identify-audio-toggle"
-          aria-label={audio.muted ? 'Activar sonido' : 'Silenciar sonido'}
-          aria-pressed={audio.muted}
+          aria-label={audio.muted ? 'Sonido desactivado' : 'Sonido activado'}
+          aria-pressed={!audio.muted}
           onClick={onToggleMuted}
         >
           {audio.muted ? <VolumeX size={21} aria-hidden="true" /> : <Volume2 size={21} aria-hidden="true" />}
-          <span>Sonido: {audio.muted ? 'Desactivado' : 'Activado'}</span>
+          <span>Sonido {audio.muted ? 'desactivado' : 'activado'}</span>
         </button>
         <label className="sound-identify-volume">
           <span>Volumen</span>
@@ -251,7 +251,7 @@ export function SoundIdentifyGame({
       <p>Encontraste a los amigos que hicieron los cinco sonidos.</p>
       <div className="sound-identify-celebration-stars" aria-hidden="true">{Array.from({ length: TOTAL_ROUNDS }, (_, index) => <Star key={index} size={43} fill="currentColor" />)}</div>
       <div className="sound-identify-celebration-actions">
-        <button type="button" className="sound-identify-primary" onClick={replayGame}><RotateCcw size={21} aria-hidden="true" /> Volver a jugar</button>
+        <button type="button" className="sound-identify-primary" onClick={replayGame}><RotateCcw size={21} aria-hidden="true" /> Jugar otra vez</button>
         <button type="button" className="sound-identify-secondary" onClick={onBack}>Volver a los juegos</button>
       </div>
     </section> : <>

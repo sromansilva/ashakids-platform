@@ -13,7 +13,7 @@ it('muestra espera y permite continuar sin inventar una transcripción',()=>{
   const speech={speak:vi.fn(),stop:vi.fn(),notice:''} as unknown as WordSpeech;
   render(<NamingIslandRound target="dog" speech={speech} muted={false} patientId={1} saving={false} solved={false} onFinish={next} onAdvance={()=>{}}/>);
   expect(screen.getByText('Tu transcripción aparecerá aquí')).toBeInTheDocument();
-  expect(screen.getByText('Esperando tu grabación')).toBeInTheDocument();
+  expect(screen.getByText('Puedes jugar a tu ritmo.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:/Siguiente palabra/}));
   expect(next).toHaveBeenCalledWith(false);
 });
