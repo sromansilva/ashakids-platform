@@ -658,7 +658,7 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 - [x] Suite backend completa: **226/231 aprobadas, 0 fallidas y 5 omitidas** por requerir PostgreSQL aislado; se ejecutó con entorno local seguro y endpoint de prueba inválido. Meet, WhatsApp, Gemini y Gmail usaron dependencias simuladas. No se conectó a producción ni a proveedores.
 - [x] En esta iteración: tests focales Meet/paneles **19/19** y Playwright headed Chromium **116/116**; el recorrido E2E volvió a pasar tras aclarar los estados de Meet.
 - [x] `git diff --check` sin errores de whitespace; Git solo advierte conversión LF/CRLF.
-- [x] GitHub: PR #178 ya está fusionado a `dev`; PR #180 de `feat/sroman` a `dev` está abierto. El incremento de Meet se publicó en `897871f`; sus comprobaciones de CI están pendientes. El commit inicial del PR mostró backend, frontend, ML y contenedor exitosos, con deploy-production omitido.
+- [x] GitHub: PR #178 ya está fusionado a `dev`; PR #180 de `feat/sroman` a `dev` está abierto. El incremento de Meet se publicó en `897871f`; el run más reciente que lo incluye pasó backend, frontend, ML y contenedor, con deploy-production omitido.
 
 ### Trabajo pendiente del objetivo integral
 
