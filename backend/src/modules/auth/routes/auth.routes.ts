@@ -7,6 +7,15 @@ export const authRouter = Router();
 const loginLimit = rateLimit(20, 15 * 60_000);
 const mfaLimit = rateLimit(20, 15 * 60_000);
 const forgotLimit = rateLimit(10, 15 * 60_000);
+const forgotIdentifierLimit = rateLimit(3, 60 * 60_000, {
+  scope: (req) => {
+    const body = req.body as Record<string, unknown> | undefined;
+    const raw = body?.email || body?.codigo_usuario;
+    if (typeof raw !== 'string') return null;
+    const normalized = raw.trim().toLowerCase();
+    return normalized ? `forgot:${normalized}` : null;
+  },
+});
 const createLimit = rateLimit(20, 15 * 60_000);
 const resendActivationIpLimit = rateLimit(10, 15 * 60_000);
 const resendActivationIdentifierLimit = rateLimit(3, 60 * 60_000, {
@@ -34,7 +43,7 @@ authRouter.post('/register', (_req, res) => {
 });
 authRouter.get('/me', authenticate, (req, res) => authController.me(req, res));
 authRouter.post('/logout', (req, res, next) => authController.logout(req, res, next));
-authRouter.post('/forgot-password', forgotLimit, (req, res, next) => authController.forgotPassword(req, res, next));
+authRouter.post('/forgot-password', forgotLimit, forgotIdentifierLimit, (req, res, next) => authController.forgotPassword(req, res, next));
 authRouter.post('/create-password', createLimit, (req, res, next) => authController.createPassword(req, res, next));
 authRouter.post('/reset-password', createLimit, (req, res, next) => authController.createPassword(req, res, next));
 authRouter.post(

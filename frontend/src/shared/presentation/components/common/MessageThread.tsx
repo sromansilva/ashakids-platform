@@ -15,11 +15,12 @@ export type SharedAttachmentItem = {
   attachment: Attachment;
 };
 
-export function MessageThread({ id, conversationSummary, draft, setDraft, onBack, showDetails, onToggleDetails, onSharedFilesChange }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void; onSharedFilesChange?: (state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => void }) {
+export type MessageAttachmentDraft = { file: File | null; fileError: string; requestKey: string | null };
+
+export function MessageThread({ id, conversationSummary, draft, setDraft, attachmentDraft, setAttachmentDraft, onBack, showDetails, onToggleDetails, onSharedFilesChange }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; attachmentDraft: MessageAttachmentDraft; setAttachmentDraft: (patch: Partial<MessageAttachmentDraft>) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void; onSharedFilesChange?: (state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => void }) {
   const { user } = useAuth();
   const [confirmed, setConfirmed] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState('');
+  const { file, fileError, requestKey } = attachmentDraft;
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -28,12 +29,16 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
   const emojiPickerRef = useRef<HTMLDivElement>(null);
   const attachButtonRef = useRef<HTMLButtonElement>(null);
   const attachDialogRef = useRef<HTMLDivElement>(null);
-  const key = useRef<string | null>(null);
   const conversation = useRemote(['conversation', id], signal => messagingService.get(id, signal));
   const history = useInfiniteQuery({ queryKey: [user?.id_usuario, 'messages', id], initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam, signal }) => messagingService.messages(id, pageParam, signal),
     getNextPageParam: page => page.next_before_id ?? undefined, enabled: !!user, retry: false });
-  const send = useWrite((text: string) => file ? messagingService.attach(id, file, text, key.current ??= crypto.randomUUID()) : messagingService.send(id, text), () => { setDraft(''); setFile(null); key.current = null; if (input.current) input.current.value = ''; setConfirmed(true); });
+  const send = useWrite((text: string) => {
+    if (!file) return messagingService.send(id, text);
+    const idempotencyKey = requestKey ?? crypto.randomUUID();
+    if (!requestKey) setAttachmentDraft({ requestKey: idempotencyKey });
+    return messagingService.attach(id, file, text, idempotencyKey);
+  }, () => { setDraft(''); setAttachmentDraft({ file: null, fileError: '', requestKey: null }); if (input.current) input.current.value = ''; setConfirmed(true); });
   const rows = history.isError || conversation.isError ? [] : [...new Map(history.data?.pages.flatMap(page => page.items).map(row => [row.id_mensaje, row]) ?? []).values()].sort((a, b) => a.id_mensaje - b.id_mensaje);
   const view = conversation.isError || history.isError ? undefined : conversation.data;
   const name = user?.id_usuario === view?.id_usuario_tutor ? view?.terapeuta_nombre : view?.tutor_nombre;
@@ -124,7 +129,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
     const next = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`;
     if (next.length > 4000) return;
     setDraft(next);
-    key.current = null;
+    setAttachmentDraft({ requestKey: null });
     setConfirmed(false);
     setShowEmojiPicker(false);
     requestAnimationFrame(() => {
@@ -173,7 +178,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
     <form className="message-composer shrink-0" onSubmit={event => { event.preventDefault(); if (!canSend || (!draft.trim() && !file) || !!fileError || send.isPending) return; setConfirmed(false); void send.submit(draft.trim()); }}>
       <div className="message-composer-heading"><label htmlFor={`message-${id}`} className="font-bold text-base text-ink block">Escribir mensaje</label><span><ShieldCheck size={14} aria-hidden="true" /> Mensaje privado</span></div>
       <div className="message-composer-bar">
-        <textarea ref={textareaRef} id={`message-${id}`} value={draft} maxLength={4000} disabled={!canSend || send.isPending} onChange={event => { setDraft(event.target.value); key.current = null; setConfirmed(false); }} rows={1}
+        <textarea ref={textareaRef} id={`message-${id}`} value={draft} maxLength={4000} disabled={!canSend || send.isPending} onChange={event => { setDraft(event.target.value); setAttachmentDraft({ requestKey: null }); setConfirmed(false); }} rows={1}
           placeholder="Escribe aquí tu mensaje…" className="message-composer-input" />
         <button ref={emojiButtonRef} type="button" className="message-composer-tool" aria-label="Insertar emoji" aria-expanded={showEmojiPicker} aria-haspopup="dialog" disabled={!canSend || send.isPending} onClick={() => setShowEmojiPicker(open => {
           const next = !open;
@@ -206,13 +211,14 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
         </div>
       )}
       <div className="message-composer-meta"><span>{draft.length}/4000 caracteres</span><span>Hasta 10 MB · JPG, PNG, PDF, audio o video</span></div>
-      {file && <div className="message-file-pill"><Paperclip size={14} aria-hidden="true" /><span className="break-all">{file.name}</span><button type="button" aria-label="Quitar archivo" disabled={send.isPending} onClick={() => { setFile(null); setFileError(''); key.current = null; if (input.current) input.current.value = ''; }}><X size={14} aria-hidden="true" /></button></div>}
+      {file && <div className="message-file-pill"><Paperclip size={14} aria-hidden="true" /><span className="break-all">{file.name}</span><button type="button" aria-label="Quitar archivo" disabled={send.isPending} onClick={() => { setAttachmentDraft({ file: null, fileError: '', requestKey: null }); if (input.current) input.current.value = ''; }}><X size={14} aria-hidden="true" /></button></div>}
       {fileError && <p role="alert" className="text-sm text-danger-ink">{fileError}</p>}
       <RemoteFeedback error={failure} />
       {confirmed && <p role="status" className="text-sm text-ink-2">Mensaje guardado en el servidor.</p>}
       <input ref={input} id={`attachment-${id}`} type="file" aria-hidden="true" tabIndex={-1} accept=".jpg,.jpeg,.png,.gif,.webp,.mp3,.wav,.ogg,.mp4,.webm,.pdf,.txt" disabled={!canSend || send.isPending} className="sr-only" onChange={event => {
-        const selected = event.target.files?.[0] ?? null; setFile(selected); key.current = null; setConfirmed(false);
-        setFileError(selected && (selected.size === 0 || selected.size > 10 * 1024 * 1024) ? 'Selecciona un archivo no vacío de hasta 10 MB.' : '');
+        const selected = event.target.files?.[0] ?? null;
+        setAttachmentDraft({ file: selected, requestKey: null, fileError: selected && (selected.size === 0 || selected.size > 10 * 1024 * 1024) ? 'Selecciona un archivo no vacío de hasta 10 MB.' : '' });
+        setConfirmed(false);
       }}/>
       {showAttachmentModal && <div className="message-attachment-modal" role="presentation"><button type="button" className="message-attachment-backdrop" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal} /><div ref={attachDialogRef} tabIndex={-1} className="message-attachment-dialog" role="dialog" aria-modal="true" aria-labelledby={`attachment-title-${id}`} aria-describedby={`attachment-desc-${id}`}><div className="message-attachment-dialog-heading"><div><p className="messages-panel-kicker">Conversación</p><h3 id={`attachment-title-${id}`} className="font-display">Compartir un archivo</h3></div><button type="button" className="message-modal-close" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal}><X size={18} aria-hidden="true" /></button></div><p id={`attachment-desc-${id}`} className="message-attachment-dialog-copy">Selecciona un archivo para enviarlo junto con tu mensaje.</p><button type="button" className="message-attachment-picker" disabled={!canSend || send.isPending} onClick={() => input.current?.click()}><Paperclip size={20} aria-hidden="true" /><span><strong>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</strong><small>JPG, PNG, PDF, audio o video · máximo 10 MB</small></span></button>{file && <div className="message-modal-file">{file.name}<span>{Math.ceil(file.size / 1024)} KB</span></div>}{fileError && <p role="alert" className="text-sm text-danger-ink mt-3">{fileError}</p>}<div className="message-attachment-dialog-actions"><Btn type="button" variant="ghost" onClick={closeAttachmentModal}>Cancelar</Btn><Btn type="button" disabled={!file || !!fileError} onClick={closeAttachmentModal}>Usar archivo</Btn></div></div></div>}
     </form>

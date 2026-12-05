@@ -35,11 +35,12 @@ test.describe("Login mobile layout hierarchy", () => {
     await page.goto("/login", { waitUntil: "domcontentloaded" });
 
     const usernameInput = page.locator('input[autocomplete="username"]');
-    const passwordInput = page.locator('input[autocomplete="current-password"]');
+    const passwordInput = page.getByLabel("Contraseña", { exact: true });
     const submitButton = page.getByRole("button", { name: /iniciar sesión/i });
 
     await expect(usernameInput).toBeVisible();
     await expect(passwordInput).toBeVisible();
+    await expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
     await expect(submitButton).toBeVisible();
 
     const submitBox = await submitButton.boundingBox();

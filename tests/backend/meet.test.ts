@@ -109,6 +109,21 @@ describe('Google Meet & Calendar Integration Tests (TypeScript)', () => {
     assertSyntheticCalendarRequests(requests, 1);
   });
 
+  it('does not publish a malformed room URL returned by Calendar', async (t) => {
+    const requests = mockMeetCreation(t, [{
+      id: 'calendar-event-without-valid-room-code',
+      hangoutLink: 'https://meet.google.com/',
+    }]);
+    const result = await MeetService.createMeeting({
+      topic: 'Cita de prueba',
+      startTime: '2030-10-31T11:00:00Z',
+      durationMinutes: 40,
+    });
+
+    assert.deepEqual(result, { id: 'calendar-event-without-valid-room-code', status: 'ACCEPTED_WITHOUT_URL' });
+    assertSyntheticCalendarRequests(requests, 1);
+  });
+
   it('preserves an accepted event when the Meet conference request is pending', async (t) => {
     const requests = mockMeetCreation(t, [{
       id: 'calendar-event-pending',

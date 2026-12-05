@@ -13,6 +13,11 @@ function mockApi(read: (path: string, init: RequestInit) => Response | undefined
 
 it('accepts only HTTPS Google Meet links without custom ports or embedded credentials', () => {
   expect(isMeetingUrl('https://meet.google.com/abc-defg-hij')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/ABC-1234-xyz?hs=122')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/abc-defg-hij/')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/')).toBe(false);
+  expect(isMeetingUrl('https://meet.google.com/abc')).toBe(false);
+  expect(isMeetingUrl('https://meet.google.com/abc-defg-hij/extra')).toBe(false);
   expect(isMeetingUrl('https://meet.google.com.evil.example/abc')).toBe(false);
   expect(isMeetingUrl('https://user:pass@meet.google.com/abc')).toBe(false);
   expect(isMeetingUrl('https://meet.google.com:8443/abc')).toBe(false);

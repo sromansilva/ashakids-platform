@@ -1,9 +1,12 @@
 import { pool } from '../../core/database.js';
+import { settings } from '../../core/config.js';
 import { purgeStaleData } from './whatsapp.conversation.js';
+import { processWhatsAppQueueOnce } from './whatsapp.queue.js';
 
 const SCHEDULER_LOCK_A = 8612;
 const SCHEDULER_LOCK_B = 4;
 const POLL_MS = 60 * 60 * 1000; // 1 hora
+const DELIVERY_POLL_MS = 2_000;
 
 /**
  * Planificador periódico de purga y retención de datos de WhatsApp:
@@ -17,19 +20,29 @@ const POLL_MS = 60 * 60 * 1000; // 1 hora
  */
 export class WhatsAppRetentionScheduler {
   private timer: ReturnType<typeof setInterval> | null = null;
+  private deliveryTimer: ReturnType<typeof setInterval> | null = null;
   private inFlight: Promise<void> | null = null;
+  private deliveryInFlight: Promise<void> | null = null;
 
   start(): void {
-    if (this.timer) return;
-    void this.runOnce();
-    this.timer = setInterval(() => void this.runOnce(), POLL_MS);
-    this.timer.unref?.();
+    if (!this.timer) {
+      void this.runOnce();
+      this.timer = setInterval(() => void this.runOnce(), POLL_MS);
+      this.timer.unref?.();
+    }
+    if (!this.deliveryTimer && settings.WHATSAPP_ENABLED) {
+      void this.runDeliveryOnce();
+      this.deliveryTimer = setInterval(() => void this.runDeliveryOnce(), DELIVERY_POLL_MS);
+      this.deliveryTimer.unref?.();
+    }
   }
 
   async stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    if (this.deliveryTimer) clearInterval(this.deliveryTimer);
     this.timer = null;
-    await this.inFlight;
+    this.deliveryTimer = null;
+    await Promise.all([this.inFlight, this.deliveryInFlight]);
   }
 
   runOnce(): Promise<void> | null {
@@ -45,6 +58,22 @@ export class WhatsAppRetentionScheduler {
         this.inFlight = null;
       });
     return this.inFlight;
+  }
+
+  runDeliveryOnce(): Promise<void> | null {
+    if (this.deliveryInFlight) return this.deliveryInFlight;
+    this.deliveryInFlight = processWhatsAppQueueOnce()
+      .catch((error) => {
+        const code = (error as { code?: unknown } | null)?.code;
+        const safeCode = typeof code === 'string' && /^[A-Z0-9_-]{1,32}$/i.test(code)
+          ? code
+          : 'QUEUE_ERROR';
+        console.error('[WhatsAppQueue] Falló un ciclo de entrega', safeCode);
+      })
+      .finally(() => {
+        this.deliveryInFlight = null;
+      });
+    return this.deliveryInFlight;
   }
 
   private async execute(): Promise<void> {

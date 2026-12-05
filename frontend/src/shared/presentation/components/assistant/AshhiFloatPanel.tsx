@@ -202,7 +202,7 @@ export function AshhiFloatPanel({
       {role !== null && (
         <div className="shrink-0 border-t-2 border-line bg-surface p-3">
           <div role="note" className="mb-2 rounded-xl border border-warn bg-warn-soft px-3 py-2 text-xs leading-snug text-warn-ink">
-            Las preguntas generales pueden enviarse a Google Gemini. No incluyas nombres, datos de contacto o identificación ni detalles clínicos de niños. El filtro puede bloquear mensajes sensibles; revisa el texto antes de enviarlo.
+            Los mensajes libres se responden localmente. Gemini recibe solo consultas generales de temas predefinidos, nunca el texto que escribes. No compartas nombres, datos de contacto o identificación ni detalles clínicos de niños.
           </div>
           <div className="flex items-end gap-2 rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 focus-within:border-violet-600">
             <textarea

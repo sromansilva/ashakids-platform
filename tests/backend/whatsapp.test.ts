@@ -19,6 +19,7 @@ const { WhatsAppService } = await import('../../backend/dist/infrastructure/what
 const { app } = await import('../../backend/dist/app.js');
 const { pool } = await import('../../backend/dist/core/database.js');
 const { verifyMetaSignature, extractIncomingMessages } = await import('../../backend/dist/modules/whatsapp/whatsapp.routes.js');
+const { persistIncomingMessages, processWhatsAppQueueOnce } = await import('../../backend/dist/modules/whatsapp/whatsapp.queue.js');
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const configModuleUrl = new URL('../../backend/dist/core/config.js', import.meta.url).href;
@@ -201,7 +202,7 @@ describe('Extracción de eventos WhatsApp', () => {
             {
               value: {
                 metadata: { phone_number_id: settings.WHATSAPP_PHONE_NUMBER_ID },
-                messages: [{ id: 'wamid.correcto', from: '51999999999', type: 'text', text: { body: 'hola' } }],
+                messages: [{ id: 'wamid.correcto', from: '51999999999', timestamp: '1793880000', type: 'text', text: { body: 'hola' } }],
               },
             },
             {
@@ -221,6 +222,7 @@ describe('Extracción de eventos WhatsApp', () => {
     };
 
     assert.deepEqual(extractIncomingMessages(payload).map((message) => message.wamid), ['wamid.correcto']);
+    assert.equal(extractIncomingMessages(payload)[0].receivedAt, new Date(1793880000 * 1000).toISOString());
   });
 });
 
@@ -266,6 +268,82 @@ describe('Webhook HTTP', () => {
     assert.equal((await post(statusOnly, { 'X-Hub-Signature-256': sign(statusOnly) })).status, 200);
   });
 
+  it('bloquea GET y POST con 503 si se omitió el bootstrap', async (t) => {
+    stubWebhookRateLimit(t);
+    const client = {
+      async query() { return { rows: [], rowCount: 1 }; },
+      release() {},
+    };
+    let connectCalls = 0;
+    t.mock.method(pool, 'connect', async () => { connectCalls += 1; return client; });
+    const previous = settings.DEVELOPMENT_SKIP_BOOTSTRAP;
+    const body = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ value: {
+        metadata: { phone_number_id: settings.WHATSAPP_PHONE_NUMBER_ID },
+        messages: [{ id: 'wamid.bootstrap-skipped', from: '51999999999', type: 'text', text: { body: 'hola' } }],
+      } }] }],
+    });
+    settings.DEVELOPMENT_SKIP_BOOTSTRAP = true;
+    try {
+      assert.equal((await fetch(url('?hub.mode=subscribe&hub.verify_token=verify-de-prueba&hub.challenge=abc'))).status, 503);
+      assert.equal((await post(body, { 'X-Hub-Signature-256': sign(body) })).status, 503);
+      assert.equal(connectCalls, 0, 'el webhook no intenta confirmar sin el worker/bootstrap');
+    } finally {
+      settings.DEVELOPMENT_SKIP_BOOTSTRAP = previous;
+    }
+  });
+
+  it('guarda el inbox firmado antes de devolver 200 y tolera un wamid repetido', async (t) => {
+    stubWebhookRateLimit(t);
+    const statements: Array<{ sql: string; params?: unknown[] }> = [];
+    const client = {
+      async query(sql: string, params?: unknown[]) {
+        statements.push({ sql, params });
+        return { rows: [], rowCount: 1 };
+      },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+
+    const body = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ value: {
+        metadata: { phone_number_id: settings.WHATSAPP_PHONE_NUMBER_ID },
+        messages: [{ id: 'wamid.durable', from: '51999999999', timestamp: '1793880000', type: 'text', text: { body: 'hola' } }],
+      } }] }],
+    });
+    const response = await post(body, { 'X-Hub-Signature-256': sign(body) });
+
+    assert.equal(response.status, 200);
+    assert.equal(statements[0].sql.trim(), 'BEGIN;');
+    assert.match(statements[1].sql, /INSERT INTO public\.whatsapp_webhook_inbox/i);
+    assert.match(statements[1].sql, /ON CONFLICT \(wamid\) DO NOTHING/i);
+    assert.equal(JSON.parse(String(statements[1].params?.[0]))[0].wamid, 'wamid.durable');
+    assert.equal(statements[2].sql.trim(), 'COMMIT;');
+  });
+
+  it('responde 503 y deja que Meta reintente si no logra persistir el inbox', async (t) => {
+    stubWebhookRateLimit(t);
+    const client = {
+      async query(sql: string) {
+        if (/INSERT INTO public\.whatsapp_webhook_inbox/i.test(sql)) throw new Error('db unavailable');
+        return { rows: [], rowCount: 1 };
+      },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+    const body = JSON.stringify({
+      object: 'whatsapp_business_account',
+      entry: [{ changes: [{ value: {
+        metadata: { phone_number_id: settings.WHATSAPP_PHONE_NUMBER_ID },
+        messages: [{ id: 'wamid.persist-failure', from: '51999999999', type: 'text', text: { body: 'hola' } }],
+      } }] }],
+    });
+
+    assert.equal((await post(body, { 'X-Hub-Signature-256': sign(body) })).status, 503);
+  });
+
   it('POST con firma inválida o ausente responde 401', async (t) => {
     stubWebhookRateLimit(t);
     assert.equal((await post(statusOnly, { 'X-Hub-Signature-256': sign('otro cuerpo') })).status, 401);
@@ -306,6 +384,269 @@ describe('Webhook HTTP', () => {
     } finally {
       settings.WHATSAPP_ENABLED = true;
     }
+  });
+});
+
+describe('Scheduler WhatsApp', () => {
+  it('mantiene la purga horaria y no sondea la cola si WhatsApp está deshabilitado', async (t) => {
+    const { WhatsAppRetentionScheduler } = await import('../../backend/dist/modules/whatsapp/whatsapp.scheduler.js');
+    const previous = settings.WHATSAPP_ENABLED;
+    settings.WHATSAPP_ENABLED = false;
+    const client = {
+      async query() { return { rows: [{ locked: false }], rowCount: 1 }; },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+    const queueQueries: string[] = [];
+    t.mock.method(pool, 'query', async (sql: string) => {
+      queueQueries.push(sql);
+      return { rows: [], rowCount: 0 };
+    });
+    const scheduler = new WhatsAppRetentionScheduler();
+    const state = scheduler as unknown as { timer: unknown; deliveryTimer: unknown };
+    try {
+      scheduler.start();
+      assert.notEqual(state.timer, null, 'la purga horaria sigue activa');
+      assert.equal(state.deliveryTimer, null, 'el polling de entrega queda apagado');
+      await scheduler.stop();
+      assert.equal(queueQueries.length, 0, 'no se consultan las colas mientras WhatsApp está deshabilitado');
+    } finally {
+      await scheduler.stop();
+      settings.WHATSAPP_ENABLED = previous;
+    }
+  });
+});
+
+describe('Cola durable WhatsApp (transacciones sintéticas, sin BD)', () => {
+  it('procesa el inbox aunque venció la ventana de respuesta y conserva la solicitud', async (t) => {
+    const previousEnabled = settings.WHATSAPP_ENABLED;
+    settings.WHATSAPP_ENABLED = false;
+    const receivedAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    const phone = '51999999991';
+    const queueQueries: string[] = [];
+    const transactionQueries: Array<{ sql: string; params?: unknown[] }> = [];
+    let returnedMessage = false;
+
+    t.mock.method(pool, 'query', async (sql: string) => {
+      queueQueries.push(sql);
+      if (/WITH candidate AS/i.test(sql) && /FROM public\.whatsapp_webhook_inbox item/i.test(sql)) {
+        if (returnedMessage) return { rows: [], rowCount: 0 };
+        returnedMessage = true;
+        return {
+          rows: [{
+            wamid: 'wamid.delayed-confirmation', telefono: phone, texto: 'SI',
+            recibido_en: receivedAt, intentos: 1,
+          }],
+          rowCount: 1,
+        };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+
+    const client = {
+      async query(sql: string, params?: unknown[]) {
+        transactionQueries.push({ sql, params });
+        if (/INSERT INTO public\.whatsapp_mensajes_procesados/i.test(sql)) {
+          return { rows: [{ wamid: 'wamid.delayed-confirmation' }], rowCount: 1 };
+        }
+        if (/SELECT estado, datos, ultimo_mensaje_en FROM public\.whatsapp_conversaciones/i.test(sql)) {
+          return {
+            rows: [{
+              estado: 'CONFIRMAR',
+              datos: {
+                consentimiento_en: new Date(receivedAt.getTime() - 5 * 60_000).toISOString(),
+                nombres: 'Ana', apellidos: 'Prueba', dni: '12345678', email: 'ana@example.test',
+              },
+              ultimo_mensaje_en: new Date(receivedAt.getTime() - 10 * 60_000),
+            }],
+            rowCount: 1,
+          };
+        }
+        if (/SELECT estado FROM public\.solicitudes_acceso_familia/i.test(sql)) return { rows: [], rowCount: 0 };
+        if (/INSERT INTO public\.solicitudes_acceso_familia/i.test(sql)) {
+          return { rows: [{ id_solicitud: 991 }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 1 };
+      },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+
+    try {
+      await persistIncomingMessages([{
+        wamid: 'wamid.delayed-confirmation', from: phone, text: 'SI', receivedAt: receivedAt.toISOString(),
+      }]);
+      await processWhatsAppQueueOnce();
+
+      const inboxInsert = transactionQueries.find(({ sql }) => /INSERT INTO public\.whatsapp_webhook_inbox/i.test(sql));
+      assert.ok(inboxInsert);
+      assert.match(inboxInsert!.sql, /'infinity'::timestamptz/i, 'el inbox no comparte la expiración de la respuesta');
+      assert.ok(transactionQueries.some(({ sql }) => /INSERT INTO public\.solicitudes_acceso_familia/i.test(sql)));
+      const outboxInsert = transactionQueries.find(({ sql }) => /INSERT INTO public\.whatsapp_delivery_outbox/i.test(sql));
+      assert.ok(outboxInsert, 'la respuesta se guarda en outbox junto con la solicitud');
+      assert.ok(new Date(outboxInsert!.params![3] as Date).getTime() < Date.now(), 'la ventana de respuesta ya venció');
+      assert.ok(queueQueries.some((sql) => /SET estado = 'PROCESADO'.*telefono = NULL/s.test(sql)));
+
+      const inboxExpiryUpdate = queueQueries.find((sql) =>
+        /UPDATE public\.whatsapp_webhook_inbox\s+SET estado\s*=\s*'EXPIRADO'/i.test(sql));
+      assert.equal(inboxExpiryUpdate, undefined, 'el worker no descarta inbox por la ventana de 24 h');
+      const claimSql = queueQueries.find((sql) => /WITH candidate AS/i.test(sql) && /FROM public\.whatsapp_webhook_inbox item/i.test(sql));
+      assert.ok(claimSql);
+      assert.doesNotMatch(claimSql!, /item\.expira_en\s*>\s*now\(\)/i);
+    } finally {
+      settings.WHATSAPP_ENABLED = previousEnabled;
+    }
+  });
+
+  it('persiste el orden original del lote y usa secuencia DB para reclamar', async (t) => {
+    const previousEnabled = settings.WHATSAPP_ENABLED;
+    settings.WHATSAPP_ENABLED = false;
+    const insertQueries: Array<{ sql: string; params?: unknown[] }> = [];
+    const queueQueries: string[] = [];
+    const client = {
+      async query(sql: string, params?: unknown[]) {
+        insertQueries.push({ sql, params });
+        return { rows: [], rowCount: 1 };
+      },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+    t.mock.method(pool, 'query', async (sql: string) => {
+      queueQueries.push(sql);
+      return { rows: [], rowCount: 0 };
+    });
+
+    const receivedAt = '2026-12-05T12:00:00.000Z';
+    try {
+      await persistIncomingMessages([
+        { wamid: 'wamid.z-primero', from: '51999999992', text: 'primero', receivedAt },
+        { wamid: 'wamid.a-segundo', from: '51999999992', text: 'segundo', receivedAt },
+      ]);
+      await processWhatsAppQueueOnce();
+
+      const insert = insertQueries.find(({ sql }) => /INSERT INTO public\.whatsapp_webhook_inbox/i.test(sql));
+      assert.ok(insert);
+      assert.match(insert!.sql, /ORDER BY incoming\.orden_lote/i);
+      assert.deepEqual(JSON.parse(String(insert!.params![0])).map((row: { orden_lote: number }) => row.orden_lote), [0, 1]);
+
+      const claimSql = queueQueries.find((sql) => /WITH candidate AS/i.test(sql) && /FROM public\.whatsapp_webhook_inbox item/i.test(sql));
+      assert.ok(claimSql);
+      assert.match(claimSql!, /earlier\.recibido_secuencia < item\.recibido_secuencia/i);
+      assert.match(claimSql!, /ORDER BY item\.recibido_secuencia/i);
+      assert.doesNotMatch(claimSql!, /ORDER BY item\.recibido_en|earlier\.wamid|earlier\.recibido_en/i);
+    } finally {
+      settings.WHATSAPP_ENABLED = previousEnabled;
+    }
+  });
+
+  it('pasa a FALLIDO al octavo fallo, libera el lease y no registra datos del mensaje', async (t) => {
+    const previousEnabled = settings.WHATSAPP_ENABLED;
+    settings.WHATSAPP_ENABLED = false;
+    const phone = '51999999993';
+    const wamid = 'wamid.poison-message';
+    const privateText = 'contenido privado de prueba';
+    const queueQueries: Array<{ sql: string; params?: unknown[] }> = [];
+    const errorLogs: string[] = [];
+    let claims = 0;
+
+    t.mock.method(pool, 'query', async (sql: string, params?: unknown[]) => {
+      queueQueries.push({ sql, params });
+      if (/WITH candidate AS/i.test(sql) && /FROM public\.whatsapp_webhook_inbox item/i.test(sql)) {
+        claims += 1;
+        if (claims === 1) {
+          return {
+            rows: [{ wamid, telefono: phone, texto: privateText, recibido_en: NOW, intentos: 8 }],
+            rowCount: 1,
+          };
+        }
+        return { rows: [], rowCount: 0 };
+      }
+      if (/WHERE wamid = \$1 AND estado = 'PROCESANDO' AND intentos = \$3/i.test(sql)) {
+        return { rows: [{ '?column?': 1 }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+
+    const syntheticFailure = Object.assign(new Error('no incluir este texto en logs'), { code: 'DB_SYNTHETIC' });
+    const client = {
+      async query(sql: string) {
+        if (/INSERT INTO public\.whatsapp_mensajes_procesados/i.test(sql)) throw syntheticFailure;
+        return { rows: [], rowCount: 1 };
+      },
+      release() {},
+    };
+    t.mock.method(pool, 'connect', async () => client);
+    t.mock.method(console, 'error', (...args: unknown[]) => { errorLogs.push(args.map(String).join(' ')); });
+
+    try {
+      await processWhatsAppQueueOnce();
+
+      const failedUpdate = queueQueries.find(({ sql }) =>
+        /UPDATE public\.whatsapp_webhook_inbox\s+SET estado = 'FALLIDO'/i.test(sql)
+        && /WHERE wamid = \$1 AND estado = 'PROCESANDO' AND intentos = \$3/i.test(sql));
+      assert.ok(failedUpdate, 'el octavo intento fallido se mueve a FALLIDO');
+      assert.match(failedUpdate!.sql, /bloqueado_hasta = NULL/i, 'el lease se libera');
+      assert.doesNotMatch(failedUpdate!.sql, /telefono\s*=\s*NULL|texto\s*=\s*NULL/i, 'se conserva el payload dentro de la retención actual');
+      assert.deepEqual(failedUpdate!.params, [wamid, 'DB_SYNTHETIC', 8]);
+      assert.equal(claims, 2, 'el siguiente ciclo no vuelve a reclamar el mensaje FALLIDO');
+      assert.ok(errorLogs.some((line) => /FALLIDO.*DB_SYNTHETIC/.test(line)), 'se registra el estado final con código seguro');
+      assert.doesNotMatch(errorLogs.join(' '), new RegExp(`${phone}|${wamid}|${privateText}|no incluir este texto`));
+    } finally {
+      settings.WHATSAPP_ENABLED = previousEnabled;
+    }
+  });
+
+  it('mantiene monotónica la actividad si llega un webhook con timestamp anterior', async (t) => {
+    const { applyIncomingMessage } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const later = new Date('2026-12-05T14:00:00.000Z');
+    const earlier = new Date('2026-12-05T13:00:00.000Z');
+    const scenarios: Array<'PENDIENTE' | null> = ['PENDIENTE', null];
+    const writesByScenario: string[][] = [[], []];
+    let connectionIndex = -1;
+
+    t.mock.method(pool, 'connect', async () => {
+      connectionIndex += 1;
+      const scenarioIndex = connectionIndex;
+      return {
+        async query(sql: string) {
+          if (/INSERT INTO public\.whatsapp_mensajes_procesados/i.test(sql)) {
+            return { rows: [{ wamid: `wamid.delayed-${scenarioIndex}` }], rowCount: 1 };
+          }
+          if (/SELECT estado, datos, ultimo_mensaje_en FROM public\.whatsapp_conversaciones/i.test(sql)) {
+            return { rows: [{ estado: 'INICIO', datos: {}, ultimo_mensaje_en: later }], rowCount: 1 };
+          }
+          if (/SELECT estado FROM public\.solicitudes_acceso_familia/i.test(sql)) {
+            return scenarios[scenarioIndex]
+              ? { rows: [{ estado: scenarios[scenarioIndex] }], rowCount: 1 }
+              : { rows: [], rowCount: 0 };
+          }
+          if (/UPDATE public\.(whatsapp_conversaciones|solicitudes_acceso_familia)/i.test(sql)) {
+            writesByScenario[scenarioIndex].push(sql);
+          }
+          return { rows: [], rowCount: 1 };
+        },
+        release() {},
+      };
+    });
+
+    for (let index = 0; index < scenarios.length; index += 1) {
+      await applyIncomingMessage({
+        wamid: `wamid.delayed-${index}`,
+        from: `5199999999${index + 4}`,
+        text: 'hola',
+        receivedAt: earlier.toISOString(),
+      }, earlier);
+    }
+
+    assert.ok(writesByScenario[0].some((sql) => /UPDATE public\.solicitudes_acceso_familia/i.test(sql)
+      && /ultimo_mensaje_en\s*=\s*GREATEST\(ultimo_mensaje_en,\s*\$2\)/i.test(sql)),
+    'la última actividad de una solicitud no retrocede');
+    assert.ok(writesByScenario[0].some((sql) => /UPDATE public\.whatsapp_conversaciones/i.test(sql)
+      && /ultimo_mensaje_en\s*=\s*GREATEST\(ultimo_mensaje_en,\s*\$2\)/i.test(sql)),
+    'la conversación activa no retrocede');
+    assert.ok(writesByScenario[1].some((sql) => /UPDATE public\.whatsapp_conversaciones/i.test(sql)
+      && /ultimo_mensaje_en\s*=\s*GREATEST\(ultimo_mensaje_en,\s*\$4\)/i.test(sql)),
+    'la actualización normal de conversación no retrocede');
   });
 });
 
@@ -362,6 +703,31 @@ describe('WhatsAppService (fetch simulado)', () => {
   });
 });
 
+describe('Migración de permisos WhatsApp (inspección SQL, sin BD)', () => {
+  it('habilita RLS y concede DML al runtime y acceso a la secuencia identity', async (t) => {
+    const { migrateWhatsApp } = await import('../../backend/dist/modules/whatsapp/whatsapp.migration.js');
+    const statements: string[] = [];
+    const client = {
+      query: async (sql: string) => { statements.push(sql); return { rows: [], rowCount: 0 }; },
+      release: () => {},
+    } as unknown as import('pg').PoolClient;
+    t.mock.method(pool, 'connect', async () => client);
+
+    await migrateWhatsApp();
+    const sql = statements.join('\n');
+    for (const table of ['whatsapp_webhook_inbox', 'whatsapp_delivery_outbox']) {
+      assert.match(sql, new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, 'i'));
+      assert.match(sql, new RegExp(
+        `IF NOT EXISTS \\(\\s*SELECT 1 FROM pg_policies\\s*WHERE schemaname = 'public' AND tablename = '${table}'\\s*AND policyname = 'ashakids_runtime_${table}'\\s*\\) THEN\\s*CREATE POLICY ashakids_runtime_${table}`,
+        'i',
+      ));
+      assert.match(sql, new RegExp(`GRANT SELECT, INSERT, UPDATE, DELETE ON public\\.${table} TO ashakids_runtime`, 'i'));
+    }
+    assert.match(sql, /pg_get_serial_sequence\('public\.whatsapp_webhook_inbox', 'recibido_secuencia'\)/i);
+    assert.match(sql, /GRANT USAGE, SELECT ON SEQUENCE %s TO ashakids_runtime/i);
+  });
+});
+
 describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
   it('confirma todas las operaciones y libera el cliente', async (t) => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
@@ -377,8 +743,34 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
     t.mock.method(pool, 'connect', async () => client);
 
     await purgeStaleData(30);
-    assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'UPDATE', 'COMMIT']);
+    assert.deepEqual(calls, [
+      'BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'UPDATE', 'DELETE', 'UPDATE', 'DELETE',
+      'DELETE', 'DELETE', 'UPDATE', 'COMMIT',
+    ]);
     assert.equal(releaseCount, 1);
+  });
+
+  it('preserva el contexto de conversación mientras tenga inbox activo', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const conversationStatements: string[] = [];
+    const client = {
+      query: async (sql: string) => {
+        if (/^(UPDATE|DELETE FROM)\s+public\.whatsapp_conversaciones/i.test(sql.trim())) {
+          conversationStatements.push(sql);
+        }
+        return { rows: [], rowCount: 0 };
+      },
+      release: () => {},
+    } as unknown as import('pg').PoolClient;
+    t.mock.method(pool, 'connect', async () => client);
+
+    await purgeStaleData(30);
+    assert.equal(conversationStatements.length, 3);
+    for (const sql of conversationStatements) {
+      assert.match(sql, /NOT EXISTS\s*\(\s*SELECT 1 FROM public\.whatsapp_webhook_inbox pending_inbox/i);
+      assert.match(sql, /pending_inbox\.telefono = wc\.telefono/i);
+      assert.match(sql, /pending_inbox\.estado IN \('PENDIENTE', 'PROCESANDO', 'REINTENTO'\)/i);
+    }
   });
 
   it('revierte y libera el cliente cuando falla una operación', async (t) => {
@@ -650,6 +1042,7 @@ describe('Aprobación de solicitudes (BD aislada)', { skip: skipDb }, () => {
       assert.equal(await count(), 0, 'CANCELAR borra la solicitud pendiente');
     } finally {
       await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE telefono = $1;`, [phone]);
+      await pool.query(`DELETE FROM public.whatsapp_delivery_outbox WHERE telefono = $1;`, [phone]);
       await pool.query(`DELETE FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [phone]);
       await pool.query(`DELETE FROM public.whatsapp_mensajes_procesados WHERE wamid LIKE $1;`, [`${prefix}.%`]);
     }

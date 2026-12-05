@@ -69,7 +69,16 @@ test('endurecimiento de acceso con base local aislada', { skip: skipDb }, async 
   assert.equal(setup.status,200);
   assert.equal((await call('/2fa/verify-setup',{code:generateTotpCode(setup.data.secret)},session.token)).status,200);
   assert.equal((await pool.query('SELECT revocado FROM sesiones_autenticacion WHERE token_hash=$1',[other.tokenHash])).rows[0].revocado,true);
-  const existing = await call('/forgot-password',{codigo_usuario:code}); const missing = await call('/forgot-password',{codigo_usuario:`${code}-absent`}); assert.equal(existing.status,missing.status); assert.deepEqual(existing.data,missing.data);
+  assert.equal((await call('/forgot-password',{})).status,400);
+  assert.equal((await call('/forgot-password',{codigo_usuario:code,email:`${code}@example.invalid`})).status,400);
+  assert.equal((await call('/forgot-password',{codigo_usuario:'   '})).status,400);
+  const existing = await call('/forgot-password',{codigo_usuario:code});
+  const missingCode = `${code}-absent`;
+  const missing = await call('/forgot-password',{codigo_usuario:missingCode});
+  assert.equal(existing.status,missing.status); assert.deepEqual(existing.data,missing.data);
+  assert.equal((await call('/forgot-password',{codigo_usuario:missingCode.toUpperCase()})).status,200);
+  assert.equal((await call('/forgot-password',{codigo_usuario:missingCode.toLowerCase()})).status,200);
+  assert.equal((await call('/forgot-password',{codigo_usuario:missingCode.toUpperCase()})).status,429);
   await pool.query("UPDATE sesiones_autenticacion SET ultima_actividad=NOW()-interval '29 minutes' WHERE token_hash=$1",[session.tokenHash]);
   const active = await fetch(base+'/me',{headers:{authorization:`Bearer ${session.token}`}}); assert.equal(active.status,200);
   const firstActivity = (await pool.query('SELECT ultima_actividad FROM sesiones_autenticacion WHERE token_hash=$1',[session.tokenHash])).rows[0].ultima_actividad;

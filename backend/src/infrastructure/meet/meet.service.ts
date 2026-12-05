@@ -1,6 +1,7 @@
 import { settings } from '../../core/config.js';
 import { GmailService } from '../mailer/gmail.service.js';
 import { isGoogleApiTimeoutError, withGoogleApiTimeout } from '../google/google-request.js';
+import { isGoogleMeetUrl } from './google-meet-url.js';
 
 export type MeetMeetingResult =
   | { id: string; status: 'READY'; join_url: string; start_url: string }
@@ -85,7 +86,7 @@ export class MeetService {
           data.hangoutLink ||
           data.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
 
-        if (!meetUrl) {
+        if (!meetUrl || !isGoogleMeetUrl(meetUrl)) {
           if (!data.id) return null;
           return {
             id: data.id,

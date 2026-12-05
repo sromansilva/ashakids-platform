@@ -37,7 +37,17 @@ Los route-smoke localizados enumeran 16 rutas PADRE, 9 TERAPEUTA, 3 SOPORTE_TECN
 
 La suite de accesibilidad revisada cubre una vista inicial por rol (PADRE en bienvenida, TERAPEUTA y ADMIN en dashboard, SOPORTE_TECNICO en bandeja) a 390 y 1440 px; para soporte contempla datos, vacío y error. Axe bloquea violaciones críticas, adjunta otras infracciones y el test de teclado se concentra en un control principal. Esto no sustituye una evaluación WCAG completa de cada pantalla.
 
-El resultado registrado por el equipo es Playwright headed **115/115**, con APIs interceptadas y fixtures sintéticos. Comprueba los escenarios simulados; no demuestra autenticación real, persistencia, entrega de notificaciones ni integración con proveedores.
+El resultado registrado por el equipo es Playwright headed **116/116** (un worker), con APIs interceptadas y fixtures sintéticos. Comprueba los escenarios simulados; no demuestra autenticación real, persistencia, entrega de notificaciones ni integración con proveedores.
+
+### Evidencia manual adicional · PUB-01 Landing
+
+Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (hero, desplazamiento por los pasos y pie), con catálogo de cinco mundos y directorio vacío simulados. A 390 px, `#root.scrollWidth` coincide con `clientWidth` (384 px), y el dock ocupa una banda independiente de 72 px debajo de la zona desplazable; no tapa el paso 03 ni el pie. El botón «Sobre Nosotros» del pie navega a `/sobre-nosotros`. La consola solo mostró el 401 esperado de `/auth/me` para visitante sin sesión. No se abrió WhatsApp ni se envió el formulario del boletín. La vista queda **Parcial** hasta revisar 360/768 px y esos envíos.
+
+### Evidencia manual adicional · autenticación P0
+
+- **PUB-02 Login:** Playwright CLI headed revisó 360×800, 390×844, 768×900 y 1440×900. No hubo overflow horizontal; a 360×800 el botón de inicio queda visible (y=448–496). `Contraseña` es el nombre accesible del campo. No aparece el aviso de solo lectura. Aún falta validar error de credenciales y transición 2FA.
+- **PUB-03 Activación:** `/crear-contrasena` y `/reset-password` sin token muestran ahora «Solicita un enlace para continuar», no muestran campos de contraseña y explican pedir un enlace. Verificado a 390×844 y 1440×900; pruebas de componente también cubren el estado sin token. Falta enlace válido y ejecución real de creación.
+- **PUB-11 Recuperación:** a 390×844, campo vacío muestra alerta asociada y una dirección de prueba con respuesta HTTP 200 simulada muestra el estado genérico «Si la cuenta existe…». La API ahora exige exactamente un correo o código de usuario y limita a 3 solicitudes por hora por identificador normalizado. No se contactó Gmail; falta outbox durable/reintentos y validar entrega real.
 
 **Bloqueo de persistencia real:** la instancia local no inicia el backend contra la base remota con SSL desactivado; el guard de configuración exige TLS para el host remoto. No se sortea el guard ni se hacen escrituras en producción. Hasta configurar TLS válido o un túnel cifrado aprobado, se pueden revisar interfaz y requests mockeados, pero no cerrar persistencia/backend real.
 
@@ -45,7 +55,7 @@ El resultado registrado por el equipo es Playwright headed **115/115**, con APIs
 
 | ID | Vista concreta · ruta(s) | Módulo | E2E localizado | Visual manual | Prio | Siguiente aceptación responsive |
 |---|---|---|---|---|---|---|
-| PUB-01 | Landing · / | Marketing | S public-smoke.spec.ts; A accessibility.spec.ts | Parcial | P1 | G+P |
+| PUB-01 | Landing · / | Marketing | S public-smoke.spec.ts; A accessibility.spec.ts; F landing-assistant-dock.spec.ts (1440×900: badge y apertura) | Parcial | P1 | G+P |
 | PUB-02 | Inicio de sesión · /login | Autenticación | S public-smoke.spec.ts; A accessibility.spec.ts; F/layout login-mobile-layout.spec.ts | Parcial | P0 | G+F |
 | PUB-03 | Crear/restablecer contraseña · /crear-contrasena, /reset-password | Autenticación | S route-smoke-public.spec.ts; F negativa de token vencido create-password-recovery.spec.ts | Parcial | P0 | G+F |
 | PUB-04 | Selector de registro · /register | Registro | S route-smoke-public.spec.ts | Parcial | P1 | G+F |
@@ -139,10 +149,10 @@ El resultado registrado por el equipo es Playwright headed **115/115**, con APIs
 
 - [~] PUB-02 · Login revisado visualmente en 1440×900, 768×900, 390×844 y 360×800. Capturas en `output/playwright/login-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. La tarjeta no desborda horizontalmente en ninguno de esos anchos; medición DOM en 768 y 360 px dio `scrollWidth === innerWidth`. El aviso de solo lectura ya no aparece.
 - [!] PUB-02 · La revisión funcional de autenticación está bloqueada en esta instancia: `GET /api/v1/auth/me` devuelve 500 porque el backend local no está levantado en `127.0.0.1:8000`. No intenté iniciar sesión ni enviar solicitudes de autenticación.
-- [~] PUB-01 · Landing revisada visualmente en 1440×900, 768×900, 390×844 y 360×800; no hay desborde horizontal (`scrollWidth === innerWidth` en los cuatro anchos). Capturas en `output/playwright/landing-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. En 1440×900 el dock fijo de Ashi/WhatsApp tapa el distintivo «03» del tercer paso. En móvil llega al borde visible de la ilustración; el CSS reserva espacio al final del scroll, por lo que falta recorrer la página antes de confirmar que cubra contenido. El control anuncia gesto de arrastre, pero el landing no aplica la posición arrastrada y el gesto puede cancelar el clic: validar y corregir.
+- [~] PUB-01 · Landing revisada visualmente en 1440×900, 768×900, 390×844 y 360×800; no hay desborde horizontal (`scrollWidth === innerWidth` en los cuatro anchos). Capturas previas en `output/playwright/landing-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. La nueva comprobación Playwright a 1440×900 confirma que el dock deja libre el distintivo «03» y abre Ashi con clic. En móvil la banda inferior de 72 px queda fuera del área desplazable y no tapa tarjetas ni pie. Landing ya no aplica un gesto de arrastre inerte. La vista sigue Parcial hasta probar envíos externos y revisar 360/768 con fixtures normales.
 - [!] PUB-01 · Los bloques de Mundo ASHA y terapeutas muestran estado de error/reintento por HTTP 500 en `/api/v1/juegos/catalogo` y `/api/v1/terapeutas?limit=50`, con el backend local apagado. No se puede confirmar su estado normal desde esta instancia.
-- [~] PUB-03 · `/crear-contrasena` y alias `/reset-password` inspeccionados con enlace/token ausente en 1440×900, 768×900, 390×844 y 360×800. El alias conserva la misma vista y no hay overflow. Capturas `output/playwright/create-password-no-token-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. Falta inspeccionar el estado con token vigente y el resultado de activar.
-- [~] PUB-11 · Recuperación revisada en 1440×900, 768×900, 390×844 y 360×800; no hay overflow. Capturas `output/playwright/forgot-password-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. No envié el formulario; falta verificar respuesta de backend y estado posterior.
+- [~] PUB-03 · `/crear-contrasena` y alias `/reset-password` sin token: el encabezado ahora solicita el enlace y no muestra campos ni instrucción para crear contraseña. Confirmado en Playwright CLI a 390×844 y 1440×900; los cuatro viewports siguen sin overflow y el test de componente cubre el estado. Falta inspeccionar un token vigente y el resultado de activación real.
+- [~] PUB-11 · Recuperación revisada en 1440×900, 768×900, 390×844 y 360×800; no hay overflow. A 390×844 probé validación vacía y respuesta genérica con HTTP 200 sintético para dirección ficticia; no se contactó Gmail ni la API real. La solicitud limita por identificador y exige correo o código exclusivo; falta outbox durable/reintento y entrega real.
 - [~] PUB-04/PUB-05 · `/register` y `/register/padre` inspeccionados en los cuatro anchos; ambas pantallas explican que las cuentas las crea personal autorizado y el CTA solicita acceso por WhatsApp. No hay overflow. Capturas: `output/playwright/register-{1440x900,768x900,390x844,360x800}-2026-12-05.png` y `output/playwright/register-padre-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. No abrí WhatsApp; falta confirmar el número de atención y probar el handoff con Meta/sandbox.
 - [ ] Completar los seis casos parciales y revisar las 58 vistas restantes en 1440, 768, 390 y 360 px; adjuntar captura y anotar viewport, estado y defecto.
 - [ ] Priorizar P0 y luego P1; marcar una fila revisada solo después de comparar captura y criterio de aceptación.
@@ -151,7 +161,7 @@ El resultado registrado por el equipo es Playwright headed **115/115**, con APIs
 
 ## Alcance y límites
 
-Construida por inspección estática de AppRouter.tsx, routeManifest.ts, routeCapabilities.ts y expectativas/nombres de tests/e2e. No se ejecutaron tests, no se visitaron proveedores, no se abrió ni consultó .env y no se accedió a la base. Las rutas sin evidencia explícita son brechas de cobertura, no fallos observados.
+La matriz se construyó por inspección estática de AppRouter.tsx, routeManifest.ts, routeCapabilities.ts y expectativas/nombres de tests/e2e; no es por sí misma un runner de pruebas. Los resultados de tests se documentan en las secciones de cobertura y seguimiento. No se visitaron proveedores ni se abrió .env para elaborar esta matriz. Las rutas sin evidencia explícita son brechas de cobertura, no fallos observados.
 
 ## Evidencia agregada · 05/12/2026
 

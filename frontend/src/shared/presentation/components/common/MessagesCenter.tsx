@@ -8,13 +8,15 @@ import { ApiError } from '@/core/api/client';
 import { messagingService, type Contact } from '@/modules/comunicacion/infrastructure/messagingService';
 import { RemoteFeedback } from './RemoteFeedback';
 import { Btn } from './Btn';
-import { MessageThread, type SharedAttachmentItem } from './MessageThread';
+import { MessageThread, type MessageAttachmentDraft, type SharedAttachmentItem } from './MessageThread';
 import { MessageAttachment } from './MessageAttachment';
 import { Av } from './Av';
 import { B } from '@/shared/presentation/theme/brand/B';
 import './workspace.css';
 
 type Mode = 'PADRE' | 'TERAPEUTA';
+const EMPTY_ATTACHMENT_DRAFT: MessageAttachmentDraft = { file: null, fileError: '', requestKey: null };
+
 export function MessagesCenter({ mode }: { mode: Mode }) {
   const { user } = useAuth();
   return <MessagesWorkspace key={`${user?.id_usuario}-${mode}`} mode={mode} />;
@@ -28,6 +30,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [attachmentDrafts, setAttachmentDrafts] = useState<Record<number, MessageAttachmentDraft>>({});
   const [sharedFilesState, setSharedFilesState] = useState<{ conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean } | null>(null);
   const handleSharedFilesChange = useCallback((state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => {
     setSharedFilesState(state);
@@ -42,6 +45,14 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const openError = open.error instanceof ApiError && (open.error.status === 0 || open.error.status >= 500) ? new Error(`${open.error.message}. No se confirmó la apertura. Actualiza la lista antes de reintentar.`) : open.error;
   const availableContacts = contacts.data?.filter(contact => !rows.some(row => row.id_tutor === contact.id_tutor && row.id_terapeuta === contact.id_terapeuta)) ?? [];
   const activeConversation = rows.find(row => row.id_conversacion === activeId);
+  const activeAttachmentDraft = activeId === null ? EMPTY_ATTACHMENT_DRAFT : attachmentDrafts[activeId] ?? EMPTY_ATTACHMENT_DRAFT;
+  const updateAttachmentDraft = (patch: Partial<MessageAttachmentDraft>) => {
+    if (activeId === null) return;
+    setAttachmentDrafts(current => ({
+      ...current,
+      [activeId]: { ...(current[activeId] ?? EMPTY_ATTACHMENT_DRAFT), ...patch },
+    }));
+  };
   const visibleRows = rows.filter(row => counterpart(row).toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()));
   const quickRows = visibleRows.slice(0, 3);
   const quickContacts = availableContacts.slice(0, 3);
@@ -121,7 +132,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
             <span>Tus mensajes y archivos se guardan de forma segura en cada conversación.</span>
           </div>}
         </div> :
-          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} onBack={() => { setShowList(true); setShowDetails(false); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
+          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} attachmentDraft={activeAttachmentDraft} setAttachmentDraft={updateAttachmentDraft} onBack={() => { setShowList(true); setShowDetails(false); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
       </section>
       {showDetails && (
         <button type="button" aria-label="Cerrar detalles" className="xl:hidden absolute inset-0 z-20 bg-ink/20" onClick={() => setShowDetails(false)} />

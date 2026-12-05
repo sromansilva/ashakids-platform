@@ -62,6 +62,12 @@ it('con la sesión en curso la familia puede entrar a la reunión', () => {
   expect(screen.queryByText('Tu terapeuta aún no inicia la reunión.')).not.toBeInTheDocument();
 });
 
+it('no ofrece a la familia una URL de Meet sin código de sala', () => {
+  family({ estado_sesion: 'EN_CURSO', meet_url: 'https://meet.google.com/' });
+  expect(screen.queryByRole('link', { name: 'Entrar a la reunión' })).not.toBeInTheDocument();
+  expect(screen.getByText(/aún falta el enlace/)).toBeInTheDocument();
+});
+
 it('sigue consultando cuando la sesión está en curso sin enlace y se detiene al recibirlo', () => {
   vi.useFakeTimers();
   const onRefresh = vi.fn();

@@ -85,16 +85,16 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
       event.preventDefault();
       const value = url.trim();
       if (value && !isMeetingUrl(value)) {
-        setUrlError('Ingresa un enlace HTTPS de meet.google.com válido.');
+        setUrlError('Usa el enlace de una sala, por ejemplo https://meet.google.com/abc-defg-hij.');
         return;
       }
       setUrlError(null);
       void save.submit(undefined);
     }}>
       <label className="block font-bold text-ink">Enlace de Google Meet
-        <input type="url" maxLength={2048} placeholder="https://meet.google.com/…" className="block mt-2 w-full p-3 border-2 rounded-2xl border-line bg-surface text-ink" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
+        <input type="url" maxLength={2048} placeholder="https://meet.google.com/abc-defg-hij" className="block mt-2 w-full p-3 border-2 rounded-2xl border-line bg-surface text-ink" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
       </label>
-      <p className="text-xs text-ink-2">Crea una reunión en Google Meet y pega aquí el enlace (https://meet.google.com/…).</p>
+      <p className="text-xs text-ink-2">Pega el enlace de la sala de Google Meet, incluido su código.</p>
       {urlError && <p role="alert" className="text-xs font-bold text-danger-ink">{urlError}</p>}
       <RemoteFeedback error={save.error}/>
       <div className="flex gap-3 flex-wrap">
@@ -110,7 +110,8 @@ export function isMeetingUrl(value: string | null | undefined): boolean {
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'meet.google.com' &&
-      !parsed.port && !parsed.username && !parsed.password;
+      !parsed.port && !parsed.username && !parsed.password &&
+      /^\/[a-z0-9]{3}-[a-z0-9]{4}-[a-z0-9]{3}\/?$/i.test(parsed.pathname);
   } catch {
     return false;
   }

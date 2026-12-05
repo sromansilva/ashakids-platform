@@ -100,6 +100,7 @@ const ashiCSS = `
     [data-portal="pro"] .landing-dock-label{display:none;}
     [data-portal="pro"]:has(.landing-assistant-dock) aside > nav{margin-bottom:128px;}
   }
+  @media (min-width:1440px){.asha-landing.asha-ui .landing-dock-label{display:none;}}
   @media (prefers-reduced-motion: reduce){.ashi-up,.ashi-dot1,.ashi-dot2,.ashi-dot3{animation:none!important}}
 `;
 
@@ -174,8 +175,8 @@ export function useAshhiFloat({ role }: { role: Role }) {
     dragData.current = null;
   };
 
-  const onBtnClick = () => {
-    if (!hasMoved.current) setOpen(true);
+  const onBtnClick = (allowAfterMovement = false) => {
+    if (allowAfterMovement || !hasMoved.current) setOpen(true);
   };
 
   const displayName =

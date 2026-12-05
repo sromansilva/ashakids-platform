@@ -62,6 +62,10 @@ it("permite pedir enlace sin tener una sesión", async () => {
   window.history.replaceState(null, "", "/crear-contrasena");
   const resend = vi.spyOn(authService, "resendActivation").mockResolvedValue({ message: "Si está pendiente, recibirás un enlace", success: true });
   render(<MemoryRouter><CreatePassword /></MemoryRouter>);
+  expect(screen.getByRole("heading", { name: "Solicita un enlace para continuar" })).toBeInTheDocument();
+  expect(screen.getByText(/Abre el enlace seguro de activación que recibiste por correo/)).toBeInTheDocument();
+  expect(screen.queryByText(/Elige una contraseña personal/)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Nueva contraseña")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Solicitar enlace de recuperación" })).toHaveAttribute("href", "/forgot-password");
   fireEvent.change(screen.getByLabelText("Código de usuario"), { target: { value: "P00010" } });
   fireEvent.click(screen.getByRole("button", { name: "Reenviar activación" }));

@@ -1,7 +1,6 @@
 import { emitNotificationEvent } from '../notificaciones/notification-events.js';
 import { pool } from '../../core/database.js';
 import { settings } from '../../core/config.js';
-import { WhatsAppService } from '../../infrastructure/whatsapp/whatsapp.service.js';
 import { MSG, normalizeCommand, processMessage, type BotDraft, type BotState } from './whatsapp.bot.js';
 
 export interface IncomingMessage {
@@ -10,6 +9,8 @@ export interface IncomingMessage {
   from: string;
   /** Texto del mensaje o null si no es de tipo texto. */
   text: string | null;
+  /** Marca de tiempo autenticada que entrega Meta; opcional para llamadas internas/tests. */
+  receivedAt?: string;
 }
 
 const KNOWN_STATES: BotState[] = ['INICIO', 'CONSENTIMIENTO', 'NOMBRES', 'APELLIDOS', 'DNI', 'CORREO', 'CONFIRMAR', 'FINALIZADA'];
@@ -24,8 +25,8 @@ function asDraft(value: unknown): BotDraft {
 
 /**
  * Procesa un mensaje entrante: deduplica por wamid, serializa por teléfono con
- * SELECT ... FOR UPDATE, avanza la máquina de estados y devuelve la respuesta a enviar
- * (o null si el mensaje ya estaba procesado). Los fallos del proveedor no se manejan aquí.
+ * SELECT ... FOR UPDATE, avanza la máquina de estados y guarda la respuesta en outbox
+ * dentro de la misma transacción (o devuelve null si el mensaje ya estaba procesado).
  */
 export async function applyIncomingMessage(msg: IncomingMessage, now = new Date()): Promise<string | null> {
   const client = await pool.connect();
@@ -33,14 +34,32 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
     await client.query('BEGIN;');
 
     const dedupe = await client.query(
-      `INSERT INTO public.whatsapp_mensajes_procesados (wamid) VALUES ($1)
+      `INSERT INTO public.whatsapp_mensajes_procesados (wamid, recibido_en) VALUES ($1, $2)
        ON CONFLICT (wamid) DO NOTHING RETURNING wamid;`,
-      [msg.wamid],
+      [msg.wamid, now],
     );
     if (dedupe.rowCount === 0) {
       await client.query('ROLLBACK;');
       return null;
     }
+
+    const commitWithReply = async (reply: string | null): Promise<string | null> => {
+      if (reply) {
+        const receivedAt = msg.receivedAt ? new Date(msg.receivedAt) : now;
+        const expiresAt = Number.isNaN(receivedAt.getTime())
+          ? new Date(now.getTime() + 24 * 60 * 60 * 1000)
+          : new Date(receivedAt.getTime() + 24 * 60 * 60 * 1000);
+        await client.query(
+          `INSERT INTO public.whatsapp_delivery_outbox
+             (clave_idempotencia, telefono, texto, estado, disponible_en, expira_en)
+           VALUES ($1, $2, $3, 'PENDIENTE', now(), $4)
+           ON CONFLICT (clave_idempotencia) DO NOTHING;`,
+          [`entrada:${msg.wamid}`, msg.from, reply, expiresAt],
+        );
+      }
+      await client.query('COMMIT;');
+      return reply;
+    };
 
     // Garantiza la fila y la bloquea: dos mensajes seguidos del mismo número se procesan en orden.
     await client.query(
@@ -69,32 +88,37 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
           [msg.from, latestEstado],
         );
         await client.query(
-          `UPDATE public.whatsapp_conversaciones SET estado = 'INICIO', datos = '{}'::jsonb, ultimo_mensaje_en = $2 WHERE telefono = $1;`,
+          `UPDATE public.whatsapp_conversaciones
+              SET estado = 'INICIO', datos = '{}'::jsonb,
+                  ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
+            WHERE telefono = $1;`,
           [msg.from, now],
         );
-        await client.query('COMMIT;');
-        return MSG.cancelado;
+        return commitWithReply(MSG.cancelado);
       }
       if (latestEstado === 'PROCESANDO') {
         await client.query(
-          `UPDATE public.solicitudes_acceso_familia SET ultimo_mensaje_en = $2
+          `UPDATE public.solicitudes_acceso_familia
+              SET ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
             WHERE telefono = $1 AND estado = 'PROCESANDO';`,
           [msg.from, now],
         );
         await client.query(
-          `UPDATE public.whatsapp_conversaciones SET ultimo_mensaje_en = $2 WHERE telefono = $1;`,
+          `UPDATE public.whatsapp_conversaciones
+              SET ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
+            WHERE telefono = $1;`,
           [msg.from, now],
         );
-        await client.query('COMMIT;');
-        return MSG.noCancelableEnRevision;
+        return commitWithReply(MSG.noCancelableEnRevision);
       }
       if (latestEstado === 'APROBADA') {
         await client.query(
-          `UPDATE public.whatsapp_conversaciones SET ultimo_mensaje_en = $2 WHERE telefono = $1;`,
+          `UPDATE public.whatsapp_conversaciones
+              SET ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
+            WHERE telefono = $1;`,
           [msg.from, now],
         );
-        await client.query('COMMIT;');
-        return MSG.noCancelableAprobada;
+        return commitWithReply(MSG.noCancelableAprobada);
       }
     }
 
@@ -102,14 +126,19 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
       if (latestEstado !== 'APROBADA') {
         // Mantiene viva la ventana de 24 h de WhatsApp mientras la solicitud esté abierta.
         await client.query(
-          `UPDATE public.solicitudes_acceso_familia SET ultimo_mensaje_en = $2
+          `UPDATE public.solicitudes_acceso_familia
+              SET ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
             WHERE telefono = $1 AND estado IN ('PENDIENTE', 'PROCESANDO');`,
           [msg.from, now],
         );
       }
-      await client.query(`UPDATE public.whatsapp_conversaciones SET ultimo_mensaje_en = $2 WHERE telefono = $1;`, [msg.from, now]);
-      await client.query('COMMIT;');
-      return latestEstado === 'APROBADA' ? MSG.aprobada : MSG.enRevision;
+      await client.query(
+        `UPDATE public.whatsapp_conversaciones
+            SET ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $2)
+          WHERE telefono = $1;`,
+        [msg.from, now],
+      );
+      return commitWithReply(latestEstado === 'APROBADA' ? MSG.aprobada : MSG.enRevision);
     }
 
     const output = processMessage({
@@ -157,13 +186,13 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
 
     await client.query(
       `UPDATE public.whatsapp_conversaciones
-          SET estado = $2, datos = $3::jsonb, ultimo_mensaje_en = $4
+          SET estado = $2, datos = $3::jsonb,
+              ultimo_mensaje_en = GREATEST(ultimo_mensaje_en, $4)
         WHERE telefono = $1;`,
       [msg.from, finalState, JSON.stringify(finalData), now],
     );
 
-    await client.query('COMMIT;');
-    return reply;
+    return commitWithReply(reply);
   } catch (err) {
     await client.query('ROLLBACK;').catch(() => undefined);
     throw err;
@@ -186,18 +215,54 @@ export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION
   try {
     await client.query('BEGIN');
     await client.query(
-      `UPDATE public.whatsapp_conversaciones SET estado = 'INICIO', datos = '{}'::jsonb
-        WHERE ultimo_mensaje_en < now() - interval '24 hours' AND datos <> '{}'::jsonb;`,
+      `UPDATE public.whatsapp_conversaciones wc
+          SET estado = 'INICIO', datos = '{}'::jsonb
+        WHERE wc.ultimo_mensaje_en < now() - interval '24 hours'
+          AND wc.datos <> '{}'::jsonb
+          -- A backlog in the durable queue still needs this conversation context.
+          AND NOT EXISTS (
+            SELECT 1 FROM public.whatsapp_webhook_inbox pending_inbox
+             WHERE pending_inbox.telefono = wc.telefono
+               AND pending_inbox.estado IN ('PENDIENTE', 'PROCESANDO', 'REINTENTO')
+          );`,
     );
     await client.query(
       `DELETE FROM public.whatsapp_conversaciones wc
         WHERE wc.ultimo_mensaje_en < now() - interval '24 hours'
+          AND NOT EXISTS (
+            SELECT 1 FROM public.whatsapp_webhook_inbox pending_inbox
+             WHERE pending_inbox.telefono = wc.telefono
+               AND pending_inbox.estado IN ('PENDIENTE', 'PROCESANDO', 'REINTENTO')
+          )
           AND NOT EXISTS (
             SELECT 1 FROM public.solicitudes_acceso_familia s
             WHERE s.telefono = wc.telefono
           );`,
     );
     await client.query(`DELETE FROM public.whatsapp_mensajes_procesados WHERE recibido_en < now() - interval '7 days';`);
+    await client.query(
+      `UPDATE public.whatsapp_webhook_inbox
+          SET estado = 'EXPIRADO', telefono = NULL, texto = NULL, bloqueado_hasta = NULL,
+              procesado_en = COALESCE(procesado_en, now())
+        WHERE estado IN ('PENDIENTE', 'PROCESANDO', 'REINTENTO', 'FALLIDO')
+          AND expira_en <= now();`,
+    );
+    await client.query(
+      `DELETE FROM public.whatsapp_webhook_inbox
+        WHERE estado IN ('PROCESADO', 'FALLIDO', 'EXPIRADO')
+          AND recibido_en < now() - interval '7 days';`,
+    );
+    await client.query(
+      `UPDATE public.whatsapp_delivery_outbox
+          SET estado = 'EXPIRADO', telefono = NULL, texto = NULL, bloqueado_hasta = NULL
+        WHERE estado IN ('PENDIENTE', 'ENVIANDO', 'REINTENTO', 'FALLIDO')
+          AND expira_en <= now();`,
+    );
+    await client.query(
+      `DELETE FROM public.whatsapp_delivery_outbox
+        WHERE estado IN ('ENVIADO', 'FALLIDO', 'EXPIRADO')
+          AND creado_en < now() - interval '7 days';`,
+    );
 
     // Eliminar conversaciones asociadas antes de borrar RECHAZADAS o anonimizar telefono en APROBADAS.
     await client.query(
@@ -213,6 +278,11 @@ export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION
           SELECT 1 FROM public.solicitudes_acceso_familia active
           WHERE active.telefono = wc.telefono
             AND active.estado IN ('PENDIENTE', 'PROCESANDO')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.whatsapp_webhook_inbox pending_inbox
+          WHERE pending_inbox.telefono = wc.telefono
+            AND pending_inbox.estado IN ('PENDIENTE', 'PROCESANDO', 'REINTENTO')
         );`,
       [retentionDays],
     );
@@ -250,16 +320,5 @@ export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION
     throw error;
   } finally {
     client.release(discardClient);
-  }
-}
-
-/** Procesa y responde un mensaje. Nunca lanza y nunca registra contenido personal. */
-export async function handleIncomingMessage(msg: IncomingMessage): Promise<void> {
-  try {
-    const reply = await applyIncomingMessage(msg);
-    if (reply) await WhatsAppService.sendText(msg.from, reply);
-  } catch (err) {
-    const code = (err as { code?: string } | null)?.code;
-    console.error('[WhatsApp] No se pudo procesar un mensaje entrante', code ? `(código ${code})` : '');
   }
 }

@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { pool } from '../../core/database.js';
 import { isVirtualModality } from '../citas/modalidad.js';
 import { PHONEME_NAMING_TARGETS } from '../juegos/juegos.service.js';
@@ -654,81 +655,89 @@ export class SesionesService {
       throw Object.assign(new Error('El modo prueba de sesiones no está habilitado en este entorno.'), { status: 403 });
     }
     await assertSessionEditAccess(user, key);
-    const current = await pool.query(
-      `SELECT s.estado_sesion, s.id_reserva, r.estado_reserva, r.fecha_hora_inicio, r.fecha_hora_fin,
-              NOW() >= r.fecha_hora_inicio - ($2::int * INTERVAL '1 minute') AS ya_es_hora,
-              NOW() >= r.fecha_hora_fin AS ya_termino
-       FROM sesiones s JOIN reservas r ON r.id_reserva = s.id_reserva
-       WHERE s.id_sesion = $1;`,
-      [key, SESSION_EARLY_START_MINUTES],
-    );
-    const row = current.rows[0];
-    if (!row) throw Object.assign(new Error('Sesión no encontrada.'), { status: 404 });
-    if (row.estado_reserva !== 'CONFIRMADA') {
-      throw Object.assign(new Error('La cita debe estar confirmada para iniciar la sesión.'), { status: 409 });
-    }
-    if (row.estado_sesion !== 'PROGRAMADA') {
-      throw Object.assign(new Error('La sesión ya fue iniciada o cerrada.'), { status: 409 });
-    }
-    if (!modoPrueba) {
-      if (row.ya_termino) {
-        throw Object.assign(new Error('La cita ya terminó: no se puede iniciar la sesión fuera de su horario.'), { status: 409 });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN;');
+      const current = await client.query(
+        `SELECT s.estado_sesion, s.id_reserva, r.estado_reserva, r.fecha_hora_inicio, r.fecha_hora_fin,
+                NOW() >= r.fecha_hora_inicio - ($2::int * INTERVAL '1 minute') AS ya_es_hora,
+                NOW() >= r.fecha_hora_fin AS ya_termino
+         FROM sesiones s JOIN reservas r ON r.id_reserva = s.id_reserva
+         WHERE s.id_sesion = $1
+         FOR UPDATE OF s, r;`,
+        [key, SESSION_EARLY_START_MINUTES],
+      );
+      const row = current.rows[0];
+      if (!row) throw Object.assign(new Error('Sesión no encontrada.'), { status: 404 });
+      if (row.estado_reserva !== 'CONFIRMADA') {
+        throw Object.assign(new Error('La cita debe estar confirmada para iniciar la sesión.'), { status: 409 });
       }
-      if (!row.ya_es_hora) {
-        const enabledAt = new Date(new Date(row.fecha_hora_inicio).getTime() - SESSION_EARLY_START_MINUTES * 60000);
-        const label = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(enabledAt);
-        throw Object.assign(new Error(`Aún no es la hora: la sesión puede iniciarse desde las ${label}.`), { status: 409 });
+      if (row.estado_sesion !== 'PROGRAMADA') {
+        throw Object.assign(new Error('La sesión ya fue iniciada o cerrada.'), { status: 409 });
       }
-    }
-    const result = await pool.query(
-      `UPDATE sesiones s
-       SET fecha_hora_inicio_real = NOW(), estado_sesion = 'EN_CURSO'
-       FROM reservas r
-       WHERE s.id_sesion = $1
-         AND r.id_reserva = s.id_reserva
-         AND s.estado_sesion = 'PROGRAMADA'
-         AND r.estado_reserva = 'CONFIRMADA'
-         AND ($3::boolean OR (NOW() >= r.fecha_hora_inicio - ($2::int * INTERVAL '1 minute') AND NOW() < r.fecha_hora_fin))
-       RETURNING s.id_sesion;`,
-      [key, SESSION_EARLY_START_MINUTES, modoPrueba],
-    );
-    if (!result.rows[0]) {
-      throw Object.assign(new Error('La sesión no pudo iniciarse: cambió el estado o el horario de la cita.'), { status: 409 });
+      if (!modoPrueba) {
+        if (row.ya_termino) {
+          throw Object.assign(new Error('La cita ya terminó: no se puede iniciar la sesión fuera de su horario.'), { status: 409 });
+        }
+        if (!row.ya_es_hora) {
+          const enabledAt = new Date(new Date(row.fecha_hora_inicio).getTime() - SESSION_EARLY_START_MINUTES * 60000);
+          const label = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(enabledAt);
+          throw Object.assign(new Error(`Aún no es la hora: la sesión puede iniciarse desde las ${label}.`), { status: 409 });
+        }
+      }
+      const result = await client.query(
+        `UPDATE sesiones s
+         SET fecha_hora_inicio_real = NOW(), estado_sesion = 'EN_CURSO'
+         FROM reservas r
+         WHERE s.id_sesion = $1
+           AND r.id_reserva = s.id_reserva
+           AND s.estado_sesion = 'PROGRAMADA'
+           AND r.estado_reserva = 'CONFIRMADA'
+           AND ($3::boolean OR (NOW() >= r.fecha_hora_inicio - ($2::int * INTERVAL '1 minute') AND NOW() < r.fecha_hora_fin))
+         RETURNING s.id_sesion;`,
+        [key, SESSION_EARLY_START_MINUTES, modoPrueba],
+      );
+      if (!result.rows[0]) {
+        throw Object.assign(new Error('La sesión no pudo iniciarse: cambió el estado o el horario de la cita.'), { status: 409 });
+      }
+      const idReserva = Number(row.id_reserva);
+      await this.notificarInicioAFamilia(client, idReserva);
+      await client.query('COMMIT;');
+    } catch (error) {
+      await client.query('ROLLBACK;');
+      throw error;
+    } finally {
+      client.release();
     }
     if (modoPrueba) {
       // No existe un helper de auditoría reutilizable; queda registro en el log del servidor.
       console.warn(`[SesionesService] MODO PRUEBA: sesión ${key} iniciada fuera de horario por el usuario ${user.id_usuario} (${user.rol}).`);
     }
-    await this.notificarInicioAFamilia(Number(row.id_reserva));
     const sesion = await this.detalle(key, user);
     if (!sesion) throw Object.assign(new Error('Sesión no encontrada.'), { status: 404 });
     return { ...sesion, estado_sesion: 'EN_CURSO' };
   }
 
-  private async notificarInicioAFamilia(idReserva: number): Promise<void> {
-    try {
-      const family = await pool.query(
-        `SELECT family.id_usuario AS parent_user_id
-         FROM reservas r
-         JOIN pacientes p ON p.id_paciente = r.id_paciente
-         JOIN tutores family ON family.id_tutor = p.id_tutor
-         WHERE r.id_reserva = $1 AND r.modalidad IN ('VIRTUAL', 'ONLINE');`,
-        [idReserva],
-      );
-      for (const participant of family.rows) {
-        await emitNotificationEvent(pool, {
-          userId: Number(participant.parent_user_id),
-          // Crítico: sin acceso a la reunión la familia no puede asistir, aunque haya apagado recordatorios.
-          preference: null,
-          type: 'SESION_INICIADA',
-          title: 'Tu terapeuta inició la reunión',
-          text: 'Ya puedes entrar a la reunión desde AshaKids.',
-          reservationId: idReserva,
-          eventKey: `sesion_iniciada:${idReserva}`,
-        });
-      }
-    } catch (error) {
-      console.warn('[SesionesService] La sesión inició, pero no se pudo notificar a la familia:', error);
+  private async notificarInicioAFamilia(client: Pick<PoolClient, 'query'>, idReserva: number): Promise<void> {
+    const family = await client.query(
+      `SELECT family.id_usuario AS parent_user_id
+       FROM reservas r
+       JOIN pacientes p ON p.id_paciente = r.id_paciente
+       JOIN tutores family ON family.id_tutor = p.id_tutor
+       WHERE r.id_reserva = $1 AND r.modalidad IN ('VIRTUAL', 'ONLINE');`,
+      [idReserva],
+    );
+    for (const participant of family.rows) {
+      await emitNotificationEvent(client, {
+        userId: Number(participant.parent_user_id),
+        // Crítico: sin acceso a la reunión la familia no puede asistir, aunque haya apagado recordatorios.
+        preference: null,
+        type: 'SESION_INICIADA',
+        title: 'Tu terapeuta inició la reunión',
+        text: 'Ya puedes entrar a la reunión desde AshaKids.',
+        reservationId: idReserva,
+        eventKey: `sesion_iniciada:${idReserva}`,
+      });
     }
   }
 
