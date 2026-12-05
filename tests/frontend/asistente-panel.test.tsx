@@ -31,6 +31,25 @@ describe("AshhiFloatPanel", () => {
     mockUser.nombres = "Sofía";
   });
 
+  it("en modo anónimo (role=null) muestra el CTA a /login, oculta el compositor y chips, y nunca llama a asistenteService", () => {
+    mockUser.nombres = "  ";
+    render(<AshhiFloat role={null} appearance="landing" />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir asistente Ashi" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Inicia sesión con tu cuenta de AshaKids para conversar conmigo/i),
+    ).toBeInTheDocument();
+
+    const loginCta = screen.getByRole("link", { name: "Iniciar sesión" });
+    expect(loginCta).toHaveAttribute("href", "/login");
+
+    expect(screen.queryByLabelText("Escribe tu pregunta para Ashi")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Enviar pregunta" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "¿Qué es AshaKids?" })).not.toBeInTheDocument();
+    expect(asistenteService.enviarPregunta).not.toHaveBeenCalled();
+  });
+
   it("muestra cabecera, bienvenida sin datos falsos, enfoca el input y cierra con Escape restaurando el foco", async () => {
     render(<AshhiFloat role="padre" />);
 
@@ -44,6 +63,8 @@ describe("AshhiFloatPanel", () => {
     expect(
       screen.getByText("Ashi orienta sobre el uso de la plataforma; no da diagnósticos."),
     ).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(/preguntas generales pueden enviarse a Google Gemini/i);
+    expect(screen.getByRole("note")).toHaveTextContent(/no incluyas nombres.*datos de contacto.*detalles clínicos/i);
     expect(document.body.textContent).not.toMatch(/Mateo|Ana Ruiz/i);
 
     const input = screen.getByLabelText("Escribe tu pregunta para Ashi");

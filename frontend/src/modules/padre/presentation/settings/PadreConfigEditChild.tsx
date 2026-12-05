@@ -9,14 +9,23 @@ import { Inp } from "@/shared/presentation/components/common/Inp";
 import { PACIENTE_AVATARES } from "@/core/config/avatars";
 
 type Props = Pick<ReturnType<typeof usePadreConfig>, "setEditChild" | "editChild" | "setChildList" | "showToast">;
+
+function ageFromBirthdate(birthdate: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(birthdate).getTime()) / 31557600000));
+}
+
 export function PadreConfigEditChild({ setEditChild, editChild, setChildList, showToast }: Props) {
-const save = useWrite(() => patientsService.edit(editChild!.id, {
-  nombres_paciente: editChild!.name,
-  apellidos_paciente: editChild!.surname,
-  fecha_nacimiento: editChild!.birthdate,
-  sexo: editChild!.sex,
-  avatar_nombre: (editChild as any).avatar_nombre || "zorro",
-}), () => { setChildList(); setEditChild(null); showToast("Cambios guardados en el servidor"); });
+const save = useWrite(() => {
+  if (!editChild) throw new Error("No hay un perfil seleccionado para editar.");
+  return patientsService.edit(editChild.id, {
+    nombres_paciente: editChild.name,
+    apellidos_paciente: editChild.surname,
+    fecha_nacimiento: editChild.birthdate,
+    sexo: editChild.sex,
+    avatar_nombre: editChild.avatar_nombre || "zorro",
+  });
+}, () => { setChildList(); setEditChild(null); showToast("Cambios guardados en el servidor"); });
+if (!editChild) return null;
 return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
@@ -42,7 +51,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {PACIENTE_AVATARES.map((av) => {
-                    const currentAvatar = ((editChild as any).avatar_nombre || "zorro").toLowerCase();
+                    const currentAvatar = (editChild.avatar_nombre || "zorro").toLowerCase();
                     const isSelected = currentAvatar === av.id;
                     return (
                       <button
@@ -50,7 +59,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                         type="button"
                         onClick={() =>
                           setEditChild((ec) =>
-                            ec ? ({ ...ec, avatar_nombre: av.id } as any) : null
+                            ec ? { ...ec, avatar_nombre: av.id } : null
                           )
                         }
                         className={`group relative flex flex-col items-center p-2 rounded-2xl border-2 transition-colors cursor-pointer ${
@@ -102,18 +111,18 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 </label>
                 <input
                   type="date"
-                  value={(editChild as any).birthdate || ""}
+                  value={editChild.birthdate || ""}
                   onChange={(e) =>
                     setEditChild((ec) =>
-                      ec ? { ...ec, birthdate: e.target.value, age: e.target.value ? `${Math.floor((Date.now() - new Date(e.target.value).getTime()) / 31557600000)} años` : (ec as any).age } as any : null
+                      ec ? { ...ec, birthdate: e.target.value, age: e.target.value ? ageFromBirthdate(e.target.value) : ec.age } : null
                     )
                   }
                   max={new Date().toISOString().split("T")[0]}
                   className="w-full min-h-12 px-4 py-3 rounded-2xl border-2 border-line text-sm font-medium text-ink focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 bg-surface"
                 />
-                {(editChild as any).birthdate && (
+                {editChild.birthdate && (
                   <p className="mt-1.5 text-xs font-bold text-violet-600">
-                    📅 {Math.floor((Date.now() - new Date((editChild as any).birthdate).getTime()) / 31557600000)} años
+                    📅 {ageFromBirthdate(editChild.birthdate)} años
                   </p>
                 )}
               </div>

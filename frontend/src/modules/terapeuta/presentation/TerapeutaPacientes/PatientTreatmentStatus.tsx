@@ -90,7 +90,21 @@ export function PatientTreatmentStatus({ patientId }: { patientId: number }) {
       <div>
         <p className="text-xs font-bold text-ink-2">Plan terapéutico</p>
         {query.isPending && <p className="text-base font-extrabold text-ink mt-0.5">Cargando…</p>}
-        {query.error && <p className="text-base font-extrabold text-ink mt-0.5">No disponible</p>}
+        {query.isError && (
+          <div className="mt-0.5 space-y-1">
+            <p role="alert" className="text-base font-extrabold text-danger-ink">
+              No se pudo cargar el plan
+            </p>
+            <button
+              type="button"
+              disabled={query.isFetching}
+              onClick={() => { void query.refetch(); }}
+              className="inline-flex min-h-11 min-w-11 items-center rounded-xl px-2 py-2 text-xs font-bold text-violet-600 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-100 disabled:opacity-60 cursor-pointer"
+            >
+              {query.isFetching ? 'Reintentando…' : 'Reintentar'}
+            </button>
+          </div>
+        )}
         {query.isSuccess && !treatment && <p className="text-base font-extrabold text-ink mt-0.5">Sin plan publicado</p>}
         {treatment && (
           <>
@@ -99,7 +113,11 @@ export function PatientTreatmentStatus({ patientId }: { patientId: number }) {
             </p>
             <p className="text-sm font-semibold text-ink-2">{outcomeLabels[treatment.estado_tratamiento] ?? treatment.estado_tratamiento}</p>
             {treatment.estado_tratamiento === 'ACTIVO' && (
-              <button type="button" onClick={() => setClosing(true)} className="mt-1 text-xs font-bold text-violet-600 hover:underline cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setClosing(true)}
+                className="mt-1 inline-flex min-h-11 min-w-11 items-center rounded-xl px-2 py-2 text-xs font-bold text-violet-600 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-100 cursor-pointer"
+              >
                 Cerrar tratamiento
               </button>
             )}

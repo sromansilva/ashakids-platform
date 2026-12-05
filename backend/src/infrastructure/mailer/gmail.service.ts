@@ -1,5 +1,6 @@
 import { settings } from '../../core/config.js';
 import { maskEmail } from '../../core/security/masking.js';
+import { isGoogleApiTimeoutError, withGoogleApiTimeout } from '../google/google-request.js';
 
 export interface SendMailOptions {
   to: string;
@@ -13,6 +14,8 @@ export interface MailSendResult {
   status: 'ENVIADO' | 'NO_CONFIGURADO' | 'FALLO';
   messageId?: string;
   error?: string;
+  /** El POST de envío pudo ser aceptado, pero se agotó el tiempo antes de confirmar la entrega. */
+  deliveryUncertain?: boolean;
 }
 
 export class GmailService {
@@ -50,18 +53,23 @@ export class GmailService {
         refresh_token: settings.GMAIL_REFRESH_TOKEN,
       });
 
-      const res = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: bodyParams.toString(),
+      const result = await withGoogleApiTimeout(async (signal) => {
+        const res = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: bodyParams.toString(),
+          signal,
+        });
+        if (!res.ok) return { ok: false as const, status: res.status };
+        return { ok: true as const, data: (await res.json()) as { access_token?: string; expires_in?: number } };
       });
 
-      if (!res.ok) {
-        console.error('[GmailService] Error renovando OAuth token:', res.status);
+      if (!result.ok) {
+        console.error('[GmailService] Error renovando OAuth token:', result.status);
         return null;
       }
 
-      const data = (await res.json()) as { access_token?: string; expires_in?: number };
+      const data = result.data;
       if (!data.access_token) return null;
 
       this.cachedToken = {
@@ -71,7 +79,10 @@ export class GmailService {
 
       return data.access_token;
     } catch (err) {
-      console.error('[GmailService] Excepción renovando OAuth token:', err instanceof Error ? err.message : String(err));
+      console.error(
+        '[GmailService] Excepción renovando OAuth token:',
+        isGoogleApiTimeoutError(err) ? 'La petición a Google excedió el tiempo límite.' : err instanceof Error ? err.message : String(err),
+      );
       return null;
     }
   }
@@ -138,26 +149,38 @@ export class GmailService {
 
       const raw = this.buildRawMessage(opts);
 
-      const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ raw }),
+      const result = await withGoogleApiTimeout(async (signal) => {
+        const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ raw }),
+          signal,
+        });
+        if (!res.ok) return { ok: false as const, status: res.status, detail: await res.text() };
+        return { ok: true as const, data: (await res.json()) as { id?: string } };
       });
 
-      if (!res.ok) {
-        const errJson = await res.text();
-        console.error('[GmailService] Error enviando correo:', res.status);
-        return { success: false, status: 'FALLO', error: `Gmail API ${res.status}: ${errJson}` };
+      if (!result.ok) {
+        console.error('[GmailService] Error enviando correo:', result.status);
+        return { success: false, status: 'FALLO', error: `Gmail API ${result.status}: ${result.detail}` };
       }
 
-      const data = (await res.json()) as { id?: string };
-      return { success: true, status: 'ENVIADO', messageId: data.id };
+      return { success: true, status: 'ENVIADO', messageId: result.data.id };
     } catch (err: any) {
-      console.error('[GmailService] Excepción enviando correo:', err instanceof Error ? err.message : String(err));
-      return { success: false, status: 'FALLO', error: err?.message || 'Error desconocido' };
+      const deliveryUncertain = isGoogleApiTimeoutError(err);
+      const error = deliveryUncertain
+        ? 'No se pudo confirmar el envío con Google. Verifica la entrega antes de reenviar.'
+        : err?.message || 'Error desconocido';
+      console.error('[GmailService] Excepción enviando correo:', deliveryUncertain ? 'timeout' : error);
+      return {
+        success: false,
+        status: 'FALLO',
+        error,
+        ...(deliveryUncertain ? { deliveryUncertain: true } : {}),
+      };
     }
   }
 

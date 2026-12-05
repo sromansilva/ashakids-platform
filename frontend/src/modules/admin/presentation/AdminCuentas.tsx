@@ -415,7 +415,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
 
       {/* ── Modales de Administración de Cuentas e Hijos ── */}
       <AdminCuentasDetalleModal
-        modal={modal}
+        modal={modalHijos ? null : modal}
         selected={selected}
         errorBanner={actionError}
         submitting={submitting}

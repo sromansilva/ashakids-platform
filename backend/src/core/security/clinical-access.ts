@@ -179,7 +179,6 @@ export async function assertSessionReadAccess(user: AuthenticatedUser, sessionId
 
 export async function canEditSession(user: AuthenticatedUser, sessionId: number): Promise<boolean> {
   if (!Number.isInteger(sessionId) || sessionId <= 0) return false;
-  if (user.rol === 'ADMIN') return true;
   if (user.rol !== 'TERAPEUTA') return false;
   const result = await pool.query(
     `SELECT 1 FROM sesiones s
@@ -193,7 +192,6 @@ export async function canEditSession(user: AuthenticatedUser, sessionId: number)
 }
 
 export async function assertSessionEditAccess(user: AuthenticatedUser, sessionId: number): Promise<void> {
-  if (user.rol === 'ADMIN') return;
   if (user.rol !== 'TERAPEUTA') throw fail('Solo el terapeuta asignado puede modificar esta sesión.', 403);
   if (!(await canEditSession(user, sessionId))) throw fail('Sesión no encontrada.');
 }

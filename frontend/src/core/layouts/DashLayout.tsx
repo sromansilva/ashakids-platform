@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { lazy, useState, useRef, useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { View } from "@/shared/domain/types/navigation";
@@ -10,9 +10,9 @@ import { FamilySidebar } from "@/core/layouts/FamilySidebar";
 import { FamilyTopNav } from "@/modules/padre/presentation/dashboard/FamilyTopNav";
 import { AshhiFloat } from "@/shared/presentation/components/assistant/AshhiFloat";
 import { useAuth } from '@/modules/auth/application/useAuth';
-import "@/modules/admin/presentation/admin.css";
-import "@/modules/padre/presentation/family.css";
-import "@/modules/terapeuta/presentation/therapist.css";
+const AdminPortalTheme = lazy(() => import("@/modules/admin/presentation/AdminPortalTheme"));
+const FamilyPortalTheme = lazy(() => import("@/modules/padre/presentation/FamilyPortalTheme"));
+const TherapistPortalTheme = lazy(() => import("@/modules/terapeuta/presentation/TherapistPortalTheme"));
 import { NotificationCenter } from '@/shared/presentation/components/common/NotificationCenter';
 import { titles } from "@/core/router/routeTitles";
 import { PortalHeader } from "@/core/layouts/PortalHeader";
@@ -67,7 +67,7 @@ export function DashLayout({
     document.addEventListener("keydown", onEscape);
     return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", onEscape); };
   }, [mob]);
-  return (
+  const content = (
     <div
       data-portal={isFamily ? "familia" : "pro"}
       className={`flex h-screen overflow-hidden ${isFamily ? "bg-canvas flex-col" : "bg-canvas-pro flex-row"}${role === "admin" ? " asha-admin" : role === "padre" ? " asha-family" : role === "terapeuta" ? " asha-professional" : ""}${isFamily ? ' family-center-layout' : ''}${isFamily && familyImmersionActive ? ' family-center-layout--sound-immersive' : ''}`}
@@ -161,4 +161,9 @@ export function DashLayout({
       {isFamily && <FirstIntroductorySessionModal go={go} />}
     </div>
   );
+
+  if (role === "admin") return <AdminPortalTheme>{content}</AdminPortalTheme>;
+  if (role === "padre") return <FamilyPortalTheme>{content}</FamilyPortalTheme>;
+  if (role === "terapeuta") return <TherapistPortalTheme>{content}</TherapistPortalTheme>;
+  return content;
 }

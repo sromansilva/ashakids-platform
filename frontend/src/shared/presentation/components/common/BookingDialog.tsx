@@ -18,6 +18,41 @@ const TEST_MODE_VISIBLE = (import.meta.env as Record<string, string | undefined>
 const localDate = (date: string) => new Date(Date.parse(date) - 5 * 3600000).toISOString().slice(0, 10);
 const clock = (date: string) => new Date(date).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false });
 
+function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  const candidates = Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
+    )
+  );
+  return candidates.filter(el => {
+    if (el.closest('[hidden], [aria-hidden="true"]')) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  });
+}
+
+function trapTabKey(container: HTMLElement | null, e: React.KeyboardEvent) {
+  if (e.key !== 'Tab') return;
+  const nodes = getFocusableElements(container);
+  if (nodes.length === 0) {
+    e.preventDefault();
+    return;
+  }
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  const active = document.activeElement as HTMLElement | null;
+  if (e.shiftKey) {
+    if (active === first || !active || !nodes.includes(active)) {
+      e.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !active || !nodes.includes(active)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 export function BookingDialog({
   close,
   appointment,
@@ -48,6 +83,8 @@ export function BookingDialog({
   const pendingLabel = useRef('');
   const navigate = useNavigate();
   const form = useRef<HTMLFormElement>(null);
+  const confirmedSection = useRef<HTMLElement>(null);
+  const confirmedHeading = useRef<HTMLHeadingElement>(null);
   const onlyChildId = family.children.length === 1 ? family.children[0].id : 0;
   useEffect(() => {
     if (!appointment && onlyChildId) setPatient(current => current || onlyChildId);
@@ -67,9 +104,13 @@ export function BookingDialog({
   }, [appointment, therapistId, therapist]);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    form.current?.querySelector<HTMLElement>('button,select,input:not(:disabled)')?.focus();
+    getFocusableElements(form.current)[0]?.focus();
     return () => previous?.focus();
   }, []);
+  useEffect(() => {
+    if (!confirmedLabel) return;
+    confirmedHeading.current?.focus();
+  }, [confirmedLabel]);
   const professionals = useRemote(['professionals'], s => readAllPages(o => agendaService.professionals({ limit: 100, offset: o }, s), s));
   useEffect(() => {
     if (!therapist && professionals.data && professionals.data.length > 0) {
@@ -113,13 +154,16 @@ export function BookingDialog({
   const formattedDay = day ? day.split('-').reverse().join('/') : 'Elige una fecha';
   if (confirmedLabel) {
     return createPortal(<div className="booking-dialog-overlay">
-      <section role="dialog" aria-modal="true" aria-labelledby="booking-confirmed-title" className="booking-dialog" onKeyDown={e => { if (e.key === 'Escape') close(); }}>
+      <section ref={confirmedSection} role="dialog" aria-modal="true" aria-labelledby="booking-confirmed-title" className="booking-dialog" onKeyDown={e => {
+        if (e.key === 'Escape') close();
+        trapTabKey(confirmedSection.current, e);
+      }}>
         <div className="booking-dialog-body booking-review">
           <div className="booking-review-heading">
             <span className="booking-review-icon"><Check size={19} aria-hidden="true" /></span>
             <div role="status">
               <p className="booking-eyebrow">{appointment ? 'Cita reprogramada' : 'Cita confirmada'}</p>
-              <h3 id="booking-confirmed-title">{appointment ? 'Tu cita quedó para el' : 'Cita confirmada para el'} {confirmedLabel}</h3>
+              <h3 id="booking-confirmed-title" ref={confirmedHeading} tabIndex={-1}>{appointment ? 'Tu cita quedó para el' : 'Cita confirmada para el'} {confirmedLabel}</h3>
               <p>También la encontrarás en tu agenda y recibirás un aviso.</p>
             </div>
           </div>
@@ -134,12 +178,7 @@ export function BookingDialog({
   return createPortal(<div className="booking-dialog-overlay">
     <form ref={form} role="dialog" aria-modal="true" aria-labelledby="booking-title" aria-describedby="booking-description" className="booking-dialog" onKeyDown={e => {
       if (e.key === 'Escape' && !save.isPending) close();
-      if (e.key === 'Tab') {
-        const nodes = Array.from(form.current?.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),input:not(:disabled)') ?? []);
-        const first = nodes[0], last = nodes.at(-1);
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-      }
+      trapTabKey(form.current, e);
     }} onSubmit={e => {
       e.preventDefault(); if (!ready) return; if (!review) { setReview(true); return; }
       pendingLabel.current = isImmediateDebug
@@ -212,10 +251,17 @@ export function BookingDialog({
                   )}
                 </label>
                 <label htmlFor="booking-day" className="booking-field-label">Día<input id="booking-day" required type="date" aria-label="Día" className={field} min={localDate(new Date().toISOString())} max={localDate(new Date(Date.now() + 90 * 86400000).toISOString())} value={day} onInput={e => { setDay(e.currentTarget.value); change(); }} onChange={e => { setDay(e.target.value); change(); }} /></label>
-                <fieldset className="booking-mode-picker" role="radiogroup" aria-label="Modalidad"><legend>Modalidad</legend>
-                  <label className={`booking-mode-option ${mode === 'PRESENCIAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="PRESENCIAL" checked={mode === 'PRESENCIAL'} onChange={() => setMode('PRESENCIAL')} /><span className="booking-mode-icon"><Building2 size={17} aria-hidden="true" /></span><span><strong>Presencial</strong><small>En el centro</small></span>{mode === 'PRESENCIAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
-                  <label className={`booking-mode-option ${mode === 'VIRTUAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="VIRTUAL" checked={mode === 'VIRTUAL'} onChange={() => setMode('VIRTUAL')} /><span className="booking-mode-icon"><Video size={17} aria-hidden="true" /></span><span><strong>Virtual</strong><small>Por Google Meet</small></span>{mode === 'VIRTUAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
-                </fieldset>
+                {appointment ? (
+                  <div className="booking-location" aria-live="polite">
+                    <span className="booking-location-icon">{mode === 'PRESENCIAL' ? <Building2 size={17} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}</span>
+                    <span><strong>Modalidad: {mode === 'PRESENCIAL' ? 'Presencial' : 'Virtual'}</strong><small>La modalidad y el lugar se conservarán al reprogramar.</small></span>
+                  </div>
+                ) : (
+                  <fieldset className="booking-mode-picker" role="radiogroup" aria-label="Modalidad"><legend>Modalidad</legend>
+                    <label className={`booking-mode-option ${mode === 'PRESENCIAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="PRESENCIAL" checked={mode === 'PRESENCIAL'} onChange={() => setMode('PRESENCIAL')} /><span className="booking-mode-icon"><Building2 size={17} aria-hidden="true" /></span><span><strong>Presencial</strong><small>En el centro</small></span>{mode === 'PRESENCIAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
+                    <label className={`booking-mode-option ${mode === 'VIRTUAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="VIRTUAL" checked={mode === 'VIRTUAL'} onChange={() => setMode('VIRTUAL')} /><span className="booking-mode-icon"><Video size={17} aria-hidden="true" /></span><span><strong>Virtual</strong><small>Por Google Meet</small></span>{mode === 'VIRTUAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
+                  </fieldset>
+                )}
                 <div className="booking-location" aria-live="polite"><span className="booking-location-icon">{mode === 'PRESENCIAL' ? <MapPin size={17} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}</span><span><strong>{mode === 'PRESENCIAL' ? 'Lugar de atención' : 'Conexión virtual'}</strong><small>{location}</small></span></div>
               </div>
               <div className="booking-schedule">

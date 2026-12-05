@@ -1,12 +1,10 @@
 /**
- * Página principal de dashboard para el rol ADMIN.
- * Protegida con RoleRoute ('ADMIN').
+ * Página principal del dashboard de administración. La ruta la protege AppRouter con RouteAccess.
  */
 
 import React from "react";
 import { View } from "@/shared/domain/types/navigation";
 import { AdminPanel } from "@/modules/admin/presentation/AdminPanel";
-import { RoleRoute } from "@/core/router/RoleRoute";
 
 interface AdminDashboardPageProps {
   go: (v: View) => void;
@@ -15,9 +13,5 @@ interface AdminDashboardPageProps {
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   go,
 }) => {
-  return (
-    <RoleRoute allowedRole="ADMIN">
-      <AdminPanel go={go} />
-    </RoleRoute>
-  );
+  return <AdminPanel go={go} />;
 };

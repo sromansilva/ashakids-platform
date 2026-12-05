@@ -154,7 +154,7 @@ export function Sidebar({
             { icon: KeyRound, label: "Roles y acceso", view: "admin/usuarios" as View, hint: "Rol y estado de usuarios" },
             { icon: Baby, label: "Pacientes", view: "admin/pacientes" as View },
             { icon: Calendar, label: "Citas", view: "admin/citas" as View },
-            { icon: Video, label: "Sesiones", view: "admin/sesiones" as View },
+            { icon: Video, label: "Reportes clínicos", view: "admin/sesiones" as View },
             { icon: UserPlus, label: "Solicitudes de acceso", view: "admin/solicitudes" as View },
             { icon: LifeBuoy, label: "Incidencias y soporte", view: "admin/operacion" as View },
             { icon: Cpu, label: "Asistencia con IA", view: "admin/ml" as View },

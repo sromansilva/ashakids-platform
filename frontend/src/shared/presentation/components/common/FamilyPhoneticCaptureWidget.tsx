@@ -17,6 +17,7 @@ import { Btn } from './Btn';
 export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño' }: { sessionId: number; patientName?: string }) {
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -35,6 +36,7 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
   const packetSamplesCountRef = useRef(0);
   const totalSamplesRef = useRef(0);
   const captureStartedAtRef = useRef(0);
+  const startingRef = useRef(false);
 
   const query = useQuery({
     queryKey: ['family-phonetic-capture', sessionId],
@@ -126,24 +128,29 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
   };
 
   const startRecording = async () => {
-    if (!request || request.estado !== 'SOLICITADA') return;
+    if (startingRef.current || !request || request.estado !== 'SOLICITADA') return;
+    startingRef.current = true;
     setError(null);
     setSent(false);
-    let id: string | null = null;
+    setStarting(true);
+    let claimedId: string | null = null;
+    let microphoneRequested = false;
     let stream: MediaStream | null = null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
-      streamRef.current = stream;
+      // El servidor vuelve a comprobar sesión y consentimiento antes de abrir el micrófono.
       await sessionsService.iniciarCapturaFamiliar(sessionId, request.captura_id);
-      id = request.captura_id;
-      captureIdRef.current = id;
+      claimedId = request.captura_id;
+      captureIdRef.current = claimedId;
       packetNumberRef.current = 0;
       uploadQueueRef.current = Promise.resolve();
       uploadFailedRef.current = false;
       packetSamplesRef.current.fill(0);
       packetSamplesCountRef.current = 0;
       totalSamplesRef.current = 0;
-      captureStartedAtRef.current = Date.now();
+
+      microphoneRequested = true;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+      streamRef.current = stream;
 
       const AudioContextConstructor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextConstructor) throw new Error('audio-context-unavailable');
@@ -159,6 +166,10 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
       processorRef.current = processor;
       muteRef.current = mute;
       processor.onaudioprocess = (event) => {
+        if (!recordingRef.current) {
+          for (let channel = 0; channel < event.outputBuffer.numberOfChannels; channel += 1) event.outputBuffer.getChannelData(channel).fill(0);
+          return;
+        }
         const input = event.inputBuffer.getChannelData(0);
         let index = 0;
         while (index < input.length && totalSamplesRef.current < MAX_SAMPLES) {
@@ -182,6 +193,7 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
       source.connect(processor);
       processor.connect(mute);
       mute.connect(context.destination);
+      captureStartedAtRef.current = Date.now();
       recordingRef.current = true;
       setRecording(true);
       setSeconds(0);
@@ -195,11 +207,25 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
       stopDevices();
       packetSamplesRef.current.fill(0);
       packetSamplesCountRef.current = 0;
-      if (id) discard(id);
-      else if (stream) stream.getTracks().forEach((track) => track.stop());
+      totalSamplesRef.current = 0;
+      captureIdRef.current = null;
+      if (claimedId) {
+        try {
+          // Esta liberación no envía ni borra audio; permite reintentar la misma solicitud.
+          await sessionsService.liberarClaimCapturaFamiliar(sessionId, claimedId);
+          await queryClient.invalidateQueries({ queryKey: ['family-phonetic-capture', sessionId] });
+        } catch {
+          await query.refetch().catch(() => undefined);
+        }
+      }
       captureIdRef.current = null;
       setRecording(false);
-      setError('No se pudo iniciar el micrófono a 16 kHz. Revisa el permiso del navegador e inténtalo nuevamente.');
+      setError(microphoneRequested
+        ? 'No se pudo acceder al micrófono a 16 kHz. Revisa el permiso del navegador e inténtalo nuevamente; la solicitud quedó disponible para reintentar.'
+        : 'La sesión, la solicitud o el consentimiento ya no están vigentes. No se abrió el micrófono. Actualiza la solicitud e inténtalo nuevamente.');
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
   };
 
@@ -261,13 +287,13 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
       {request?.estado === 'SOLICITADA' && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs font-bold text-ink">Palabra solicitada: <span className="text-violet-700">{request.palabra_objetivo}</span> · {request.fonema_objetivo}</p>
-          <Btn variant="primary" onClick={() => void startRecording()} disabled={recording} className="text-xs">
+          <Btn variant="primary" onClick={() => void startRecording()} disabled={recording || starting} aria-busy={starting} className="text-xs">
             <Mic size={14} /> Iniciar prueba de voz
           </Btn>
         </div>
       )}
       {request?.estado === 'OCUPADA' && <p role="status" className="text-xs font-semibold text-warn-ink">La muestra ya está en captura desde otro dispositivo familiar.</p>}
-      {request?.estado === 'EN_CAPTURA' && !recording && (
+      {request?.estado === 'EN_CAPTURA' && !recording && !starting && (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-xs font-semibold text-violet-800">La prueba está reservada en este dispositivo.</p>
           <button type="button" onClick={() => void cancelRequest()} className="min-h-11 px-2 text-xs font-bold text-ink-2 underline cursor-pointer">Cancelar y pedir otra</button>

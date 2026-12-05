@@ -41,6 +41,7 @@ export function FamilyWorlds({
   const { user } = useAuth();
   const client = useQueryClient();
   const [notice, setNotice] = useState('');
+  const hasError = Boolean(progress.error);
   const assigned = progress.data?.mundos.filter((world) => world.asignado) ?? [];
   const selectedWorld = assigned.find((world) => world.id === worldId);
   const orderedWorlds = [...MI_MUNDO_WORLDS].sort((a, b) => {
@@ -51,11 +52,29 @@ export function FamilyWorlds({
 
   function launch(activity: MiMundoActivity) {
     setNotice('');
+    if (hasError) {
+      setNotice('No pudimos verificar la asignación de este mundo. Reintenta la carga.');
+      return;
+    }
     if (!assigned.some((world) => world.id === activity.world)) {
       setNotice(`«${activity.name}» aparecerá disponible cuando tu terapeuta lo incluya en el plan.`);
       return;
     }
     onOpenWorld(activity.world);
+  }
+
+  if (worldId && hasError) {
+    return (
+      <div className="mw-world-screen">
+        <RemoteFeedback pending={progress.isPending} error={progress.error} retry={() => void progress.refetch()} />
+        <p className="mw-notice" role="status">
+          No pudimos verificar si este mundo está asignado en el plan activo. Reintenta la carga antes de jugar.
+        </p>
+        <Btn variant="outline" size="sm" className="mw-back-button" onClick={onBack}>
+          <ArrowLeft size={18} aria-hidden="true" /> Volver a Mi mundo
+        </Btn>
+      </div>
+    );
   }
 
   if (worldId && selectedWorld) {
@@ -103,11 +122,15 @@ export function FamilyWorlds({
                 world={world}
                 assigned={assigned.some((item) => item.id === activity.world)}
                 recommended={Boolean(world?.recomendado_esta_semana && world.asignado)}
+                unverified={hasError}
                 onLaunch={() => launch(activity)}
               />
             );
           })}
         </ul>
+        <p className="text-xs text-ink-3 mt-3" role="note">
+          Las actividades adaptativas se registran aparte y no suman niveles básicos ni XP.
+        </p>
       </div>
 
       {!assigned.length && progress.isSuccess && (
@@ -128,22 +151,27 @@ function ActivityCard({
   world,
   assigned,
   recommended,
+  unverified,
   onLaunch,
 }: {
   activity: MiMundoActivity;
   world?: WorldProgress;
   assigned: boolean;
   recommended: boolean;
+  unverified: boolean;
   onLaunch: () => void;
 }) {
-  const canPlay = assigned;
+  const canPlay = assigned && !unverified;
   const status = recommended
     ? 'Sugerido esta semana por tu terapeuta'
     : assigned
       ? 'Incluido en tu plan'
       : 'Disponible cuando tu terapeuta lo asigne';
-  const totalLevels = world?.levels.length ?? 0;
-  const completedCount = world ? Math.min(world.completados.length, totalLevels || world.completados.length) : 0;
+  const basicLevelNumbers = new Set(world?.levels.map((level) => level.number) ?? []);
+  const totalLevels = basicLevelNumbers.size;
+  const completedCount = world
+    ? world.completados.filter((levelNumber) => levelNumber !== 999 && basicLevelNumbers.has(levelNumber)).length
+    : 0;
   const hasMedal = Boolean(world?.medalla);
   const showProgress = canPlay && Boolean(world) && totalLevels > 0;
 
@@ -167,16 +195,20 @@ function ActivityCard({
           {showProgress && (
             <span
               className="mw-card-progress"
-              aria-label={`${completedCount} de ${totalLevels} niveles completados${hasMedal ? ', medalla obtenida' : ''}`}
+              aria-label={`${completedCount} de ${totalLevels} niveles básicos completados${hasMedal ? ', medalla obtenida' : ''}`}
             >
               <Star size={12} aria-hidden="true" className={completedCount > 0 ? 'mw-progress-star is-filled' : 'mw-progress-star'} />
-              <span>{completedCount} de {totalLevels} niveles</span>
+              <span>{completedCount} de {totalLevels} niveles básicos</span>
               {hasMedal && <Award size={12} aria-hidden="true" className="mw-progress-medal" />}
             </span>
           )}
         </div>
         <h2 className={`font-display ${canPlay ? 'text-ink' : 'text-ink-2'}`}>{activity.name}</h2>
-        {!canPlay ? (
+        {unverified ? (
+          <div className="mw-discover-badge">
+            <Bdg color="gray">Asignación sin confirmar</Bdg>
+          </div>
+        ) : !canPlay ? (
           <div className="mw-discover-badge">
             <Bdg color="gray">Por descubrir con tu terapeuta</Bdg>
           </div>

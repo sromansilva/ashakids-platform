@@ -3,14 +3,14 @@ import multer from 'multer';
 import { speechTranscriptionService } from '../mundo_asha/services/speech-transcription.service.js';
 import { juegosService, MUNDOS_CATALOGO } from '../juegos/juegos.service.js';
 import { authenticate, requireRoles } from '../../core/middleware/auth.middleware.js';
-import { assertPatientOwner, assertPatientAccess, assertConsentAccess } from '../../core/security/clinical-access.js';
+import { assertPatientOwner, assertConsentAccess } from '../../core/security/clinical-access.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 export const educacionRouter = Router();
 educacionRouter.use(authenticate);
 
-educacionRouter.post('/voz/transcribir', requireRoles(['ADMIN', 'PADRE']), upload.single('audio'), async (req: Request, res: Response) => {
+educacionRouter.post('/voz/transcribir', requireRoles(['PADRE']), upload.single('audio'), async (req: Request, res: Response) => {
   try {
     const file = req.file;
     let fraseEsperada = req.body.frase_esperada as string | undefined;
@@ -24,8 +24,7 @@ educacionRouter.post('/voz/transcribir', requireRoles(['ADMIN', 'PADRE']), uploa
       res.status(400).json({ estado: 'ERROR', mensaje: 'Selecciona un paciente de tu familia.' });
       return;
     }
-    if (req.user!.rol === 'PADRE') await assertPatientOwner(req.user!, idPaciente!);
-    else await assertPatientAccess(req.user!, idPaciente!);
+    await assertPatientOwner(req.user!, idPaciente!);
     await assertConsentAccess(idPaciente!);
     if (!Number.isInteger(duracionSegundos) || duracionSegundos < 0 || duracionSegundos > 3600 ||
         !Number.isInteger(ayudasUsadas) || ayudasUsadas < 0 || ayudasUsadas > 100) {

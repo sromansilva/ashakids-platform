@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Loader2, Power, X } from "lucide-react";
 import { PacienteItem } from "@/modules/pacientes/domain/pacientes";
 import { CuentaItem } from "@/modules/auth/domain/auth";
@@ -23,6 +23,16 @@ interface AdminCuentasHijosModalProps {
   onConfirmReactivar: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getVisibleFocusable(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.offsetParent !== null || el.getClientRects().length > 0
+  );
+}
+
 export function AdminCuentasHijosModal({
   modalHijos,
   selected,
@@ -37,12 +47,114 @@ export function AdminCuentasHijosModal({
   onCancelReactivar,
   onConfirmReactivar,
 }: AdminCuentasHijosModalProps) {
+  const listDialogRef = useRef<HTMLDivElement>(null);
+  const confirmDialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const lastReactivarIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const isOpen = Boolean(modalHijos && selected);
+    if (isOpen && !wasOpenRef.current) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      wasOpenRef.current = true;
+      requestAnimationFrame(() => {
+        if (!hijoAReactivar) {
+          const closeBtn =
+            listDialogRef.current?.querySelector<HTMLElement>('[data-modal-close="true"]') ??
+            getVisibleFocusable(listDialogRef.current)[0];
+          closeBtn?.focus();
+        }
+      });
+      return;
+    }
+
+    if (!isOpen && wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      lastReactivarIdRef.current = null;
+      requestAnimationFrame(() => {
+        if (prev && document.contains(prev) && (prev.offsetParent !== null || prev.getClientRects().length > 0)) {
+          prev.focus();
+          return;
+        }
+        const verHijosBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button:not([disabled])")).find(
+          (btn) =>
+            btn.textContent?.includes("Ver hijos") &&
+            (btn.offsetParent !== null || btn.getClientRects().length > 0)
+        );
+        if (verHijosBtn) {
+          verHijosBtn.focus();
+          return;
+        }
+        const fallback = getVisibleFocusable(document.querySelector("main") ?? document.body)[0];
+        fallback?.focus();
+      });
+    }
+  }, [modalHijos, selected, hijoAReactivar]);
+
+  useEffect(() => {
+    if (!modalHijos || !selected) return;
+    if (hijoAReactivar) {
+      lastReactivarIdRef.current = hijoAReactivar.id_paciente;
+      requestAnimationFrame(() => {
+        const cancelBtn =
+          confirmDialogRef.current?.querySelector<HTMLElement>('[data-cancel-reactivar="true"]') ??
+          getVisibleFocusable(confirmDialogRef.current)[0];
+        cancelBtn?.focus();
+      });
+    } else if (lastReactivarIdRef.current !== null) {
+      const targetId = lastReactivarIdRef.current;
+      lastReactivarIdRef.current = null;
+      requestAnimationFrame(() => {
+        const reactivarBtn = listDialogRef.current?.querySelector<HTMLElement>(
+          `[data-reactivar-id="${targetId}"]`
+        );
+        if (reactivarBtn && (reactivarBtn.offsetParent !== null || reactivarBtn.getClientRects().length > 0)) {
+          reactivarBtn.focus();
+        } else {
+          const closeBtn =
+            listDialogRef.current?.querySelector<HTMLElement>('[data-modal-close="true"]') ??
+            getVisibleFocusable(listDialogRef.current)[0];
+          closeBtn?.focus();
+        }
+      });
+    }
+  }, [modalHijos, selected, hijoAReactivar]);
+
   useEffect(() => {
     if (!modalHijos || !selected) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (hijoAReactivar && !reactivando) onCancelReactivar();
         else if (!hijoAReactivar) onClose();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const activeContainer = hijoAReactivar ? confirmDialogRef.current : listDialogRef.current;
+        const focusables = getVisibleFocusable(activeContainer);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !activeContainer?.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (active === last || !activeContainer?.contains(active)) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -53,9 +165,13 @@ export function AdminCuentasHijosModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${hijoAReactivar ? "hidden" : ""}`}
+        aria-hidden={Boolean(hijoAReactivar)}
+      >
         <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
-        <Crd role="dialog" aria-modal="true" aria-labelledby="family-children-modal-title" className="relative w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+        <div ref={listDialogRef} className="relative w-full max-w-lg">
+          <Crd role="dialog" aria-modal="true" aria-labelledby="family-children-modal-title" className="w-full overflow-hidden flex flex-col max-h-[90vh]">
           <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-line">
             <div>
               <h2 id="family-children-modal-title" className="font-display font-semibold text-lg text-ink">
@@ -69,6 +185,7 @@ export function AdminCuentasHijosModal({
               type="button"
               variant="ghost"
               size="sm"
+              data-modal-close="true"
               onClick={onClose}
               aria-label="Cerrar"
               className="min-h-11 min-w-11 !px-0 text-ink-3 hover:text-ink"
@@ -125,6 +242,7 @@ export function AdminCuentasHijosModal({
                       <Btn
                         variant="outline"
                         size="sm"
+                        data-reactivar-id={hijo.id_paciente}
                         onClick={() => onSelectReactivar(hijo)}
                         className="min-h-11 border-ok/30 bg-ok-soft text-ok-ink hover:bg-ok-soft flex-shrink-0"
                       >
@@ -143,13 +261,15 @@ export function AdminCuentasHijosModal({
             </Btn>
           </div>
         </Crd>
+        </div>
       </div>
 
       {/* Modal Confirmar Reactivación */}
       {hijoAReactivar && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !reactivando && onCancelReactivar()} />
-          <Crd role="dialog" aria-modal="true" aria-labelledby="reactivate-child-title" className="relative w-full max-w-sm p-6">
+          <div ref={confirmDialogRef} className="relative w-full max-w-sm">
+          <Crd role="dialog" aria-modal="true" aria-labelledby="reactivate-child-title" className="w-full p-6">
             <div className="w-12 h-12 rounded-2xl bg-ok-soft text-ok-ink flex items-center justify-center mx-auto mb-4">
               <Power size={24} />
             </div>
@@ -163,6 +283,7 @@ export function AdminCuentasHijosModal({
               <Btn
                 variant="outline"
                 disabled={reactivando}
+                data-cancel-reactivar="true"
                 onClick={onCancelReactivar}
                 className="flex-1"
               >
@@ -179,6 +300,7 @@ export function AdminCuentasHijosModal({
               </Btn>
             </div>
           </Crd>
+          </div>
         </div>
       )}
     </>

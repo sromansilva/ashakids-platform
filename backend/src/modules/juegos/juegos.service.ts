@@ -390,11 +390,15 @@ export class JuegosService {
       );
       if (!level.rows[0]) throw Object.assign(new Error('No se encontró el registro lúdico del mundo.'), { status: 503 });
       const prior = await client.query(
-        'SELECT id_resultado_nivel, id_nivel, id_paciente FROM resultados_nivel WHERE clave_intento = $1 LIMIT 1;',
+        "SELECT id_resultado_nivel, id_nivel, id_paciente, detalle_resultados->>'actividad' AS actividad FROM resultados_nivel WHERE clave_intento = $1 LIMIT 1;",
         [attemptKey],
       );
       if (prior.rows[0]) {
-        if (Number(prior.rows[0].id_nivel) !== Number(level.rows[0].id_nivel) || Number(prior.rows[0].id_paciente) !== pacienteId) {
+        if (
+          Number(prior.rows[0].id_nivel) !== Number(level.rows[0].id_nivel) ||
+          Number(prior.rows[0].id_paciente) !== pacienteId ||
+          prior.rows[0].actividad !== activityCode
+        ) {
           throw Object.assign(new Error('La clave ya se utilizó para otra actividad.'), { status: 409 });
         }
         await client.query('COMMIT;');

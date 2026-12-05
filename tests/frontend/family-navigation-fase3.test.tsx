@@ -45,6 +45,8 @@ function api() {
     const path = new URL(String(input), 'http://localhost').pathname.replace(/^\/api\/v1/, '');
     let data: unknown = [];
     if (path === '/pacientes') data = [child, sibling];
+    else if (path === '/conversaciones') data = { items: [], next_before_id: null };
+    else if (path === '/conversaciones/contactos') data = [];
     else if (path.endsWith('/juegos')) data = progress;
     else if (path === '/citas') data = [];
     else if (path === '/sesiones') data = [];
@@ -238,6 +240,107 @@ describe('Fase 3: Navbar contextual persistente para el entorno familiar', () =>
 
     const helpBtn = within(supportNav).getByRole('button', { name: 'Ayuda' });
     expect(helpBtn).toBeInTheDocument();
+  });
+
+  it('10. /padre/recompensas, /mundo-asha y /mundo-asha/* activan únicamente Mi Mundo en el navbar global', async () => {
+    const worldRoutes = ['/padre/recompensas', '/mundo-asha', '/mundo-asha/lenguaje'];
+
+    for (const route of worldRoutes) {
+      api();
+      const view = renderRoute(route, 'PADRE');
+
+      const globalNav = await screen.findByRole('navigation', { name: 'Navegación del Centro Familiar' });
+      const worldBtn = within(globalNav).getByRole('button', { name: 'Ir a Mi Mundo' });
+      const journeyBtn = within(globalNav).getByRole('button', { name: 'Ir a Mi Camino ASHA' });
+      const familyBtn = within(globalNav).getByRole('button', { name: 'Ir a Para mi familia' });
+
+      expect(worldBtn).toHaveAttribute('aria-current', 'page');
+      expect(journeyBtn).not.toHaveAttribute('aria-current');
+      expect(familyBtn).not.toHaveAttribute('aria-current');
+
+      const activeButtons = within(globalNav)
+        .getAllByRole('button')
+        .filter((btn) => btn.hasAttribute('aria-current'));
+      expect(activeButtons).toHaveLength(1);
+
+      view.unmount();
+    }
+  });
+
+  it('11. La navegación móvil ofrece las siete rutas y mantiene activa la sección correspondiente', async () => {
+    api();
+    renderRoute('/padre/mensajes', 'PADRE');
+
+    const trigger = await screen.findByRole('button', { name: /Más opciones de navegación familiar, sección actual: Mensajes/i, hidden: true });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    const menuId = trigger.getAttribute('aria-controls');
+    expect(menuId).toBeTruthy();
+
+    fireEvent.click(trigger);
+
+    const moreNav = await screen.findByRole('navigation', { name: 'Navegación móvil familiar', hidden: true });
+    expect(moreNav).toHaveAttribute('id', menuId);
+    const options = within(moreNav).getAllByRole('button', { hidden: true });
+    expect(options.map((button) => button.textContent?.trim())).toEqual([
+      'Para mi familia',
+      'Agenda y citas',
+      'Mensajes',
+      'Terapeutas',
+      'Reportes',
+      'Configuración',
+      'Mis incidencias',
+    ]);
+    expect(within(moreNav).getByRole('button', { name: 'Mensajes', hidden: true })).toHaveAttribute('aria-current', 'page');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(within(moreNav).getByRole('button', { name: 'Terapeutas', hidden: true }));
+    await screen.findByRole('button', { name: /Más opciones de navegación familiar, sección actual: Terapeutas/i, hidden: true });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('navigation', { name: 'Navegación móvil familiar', hidden: true })).not.toBeInTheDocument();
+  });
+
+  it('12. El menú móvil se cierra con Escape y devuelve el foco a Más opciones', async () => {
+    api();
+    renderRoute('/padre/agenda', 'PADRE');
+
+    const trigger = await screen.findByRole('button', { name: /Más opciones de navegación familiar, sección actual: Agenda y citas/i, hidden: true });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole('navigation', { name: 'Navegación móvil familiar', hidden: true })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('navigation', { name: 'Navegación móvil familiar', hidden: true })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('7. El selector de hijo anuncia aria-expanded y aria-controls, cierra con Escape devolviendo el foco y al elegir un hijo', async () => {
+    api();
+    renderRoute('/padre?section=family', 'PADRE');
+
+    const trigger = await screen.findByRole('button', { name: /Perfil de Leo\. Cambiar hijo/i });
+    const controlsId = trigger.getAttribute('aria-controls');
+    expect(controlsId).toBeTruthy();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const list = document.getElementById(controlsId!);
+    expect(list).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById(controlsId!)).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const siblingOption = within(document.getElementById(controlsId!)!).getByRole('button', { name: /Luna/i });
+    fireEvent.click(siblingOption);
+
+    const updatedTrigger = await screen.findByRole('button', { name: /Perfil de Luna\. Cambiar hijo/i });
+    expect(updatedTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(updatedTrigger).toHaveAttribute('aria-controls', controlsId);
   });
 });
 

@@ -174,33 +174,83 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
 
 /**
  * Borra borradores abandonados (> 24 h), wamids (> 7 d),
- * borra solicitudes RECHAZADAS con revisado_en más antiguo que el plazo de retención,
- * y anonimiza solicitudes APROBADAS más antiguas que el plazo de retención (dni y telefono a NULL).
+ * elimina conversaciones abandonadas (> 24 h) sin ninguna solicitud asociada,
+ * elimina conversaciones terminales expiradas (cuando no hay solicitud PENDIENTE/PROCESANDO vigente),
+ * borra solicitudes RECHAZADAS revisadas hace más que el plazo de retención,
+ * y anonimiza solicitudes APROBADAS revisadas hace más que el plazo de retención
+ * (nombres, apellidos, email, dni y telefono a NULL).
  */
 export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION_DAYS): Promise<void> {
-  await pool.query(
-    `UPDATE public.whatsapp_conversaciones SET estado = 'INICIO', datos = '{}'::jsonb
-      WHERE ultimo_mensaje_en < now() - interval '24 hours' AND datos <> '{}'::jsonb;`,
-  );
-  await pool.query(`DELETE FROM public.whatsapp_mensajes_procesados WHERE recibido_en < now() - interval '7 days';`);
+  const client = await pool.connect();
+  let discardClient = false;
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `UPDATE public.whatsapp_conversaciones SET estado = 'INICIO', datos = '{}'::jsonb
+        WHERE ultimo_mensaje_en < now() - interval '24 hours' AND datos <> '{}'::jsonb;`,
+    );
+    await client.query(
+      `DELETE FROM public.whatsapp_conversaciones wc
+        WHERE wc.ultimo_mensaje_en < now() - interval '24 hours'
+          AND NOT EXISTS (
+            SELECT 1 FROM public.solicitudes_acceso_familia s
+            WHERE s.telefono = wc.telefono
+          );`,
+    );
+    await client.query(`DELETE FROM public.whatsapp_mensajes_procesados WHERE recibido_en < now() - interval '7 days';`);
 
-  await pool.query(
-    `DELETE FROM public.solicitudes_acceso_familia
-      WHERE estado = 'RECHAZADA'
-        AND revisado_en IS NOT NULL
-        AND revisado_en < now() - ($1 * interval '1 day');`,
-    [retentionDays],
-  );
+    // Eliminar conversaciones asociadas antes de borrar RECHAZADAS o anonimizar telefono en APROBADAS.
+    await client.query(
+      `DELETE FROM public.whatsapp_conversaciones wc
+        WHERE EXISTS (
+          SELECT 1 FROM public.solicitudes_acceso_familia s
+          WHERE s.telefono = wc.telefono
+            AND s.estado IN ('RECHAZADA', 'APROBADA')
+            AND s.revisado_en IS NOT NULL
+            AND s.revisado_en < now() - ($1 * interval '1 day')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.solicitudes_acceso_familia active
+          WHERE active.telefono = wc.telefono
+            AND active.estado IN ('PENDIENTE', 'PROCESANDO')
+        );`,
+      [retentionDays],
+    );
 
-  await pool.query(
-    `UPDATE public.solicitudes_acceso_familia
-      SET dni = NULL, telefono = NULL
-      WHERE estado = 'APROBADA'
-        AND (dni IS NOT NULL OR telefono IS NOT NULL)
-        AND revisado_en IS NOT NULL
-        AND revisado_en < now() - ($1 * interval '1 day');`,
-    [retentionDays],
-  );
+    await client.query(
+      `DELETE FROM public.solicitudes_acceso_familia
+        WHERE estado = 'RECHAZADA'
+          AND revisado_en IS NOT NULL
+          AND revisado_en < now() - ($1 * interval '1 day');`,
+      [retentionDays],
+    );
+
+    await client.query(
+      `UPDATE public.solicitudes_acceso_familia
+        SET nombres = NULL, apellidos = NULL, email = NULL, dni = NULL, telefono = NULL
+        WHERE estado = 'APROBADA'
+          AND (
+            nombres IS NOT NULL
+            OR apellidos IS NOT NULL
+            OR email IS NOT NULL
+            OR dni IS NOT NULL
+            OR telefono IS NOT NULL
+          )
+          AND revisado_en IS NOT NULL
+          AND revisado_en < now() - ($1 * interval '1 day');`,
+      [retentionDays],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      discardClient = true;
+    }
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
 }
 
 /** Procesa y responde un mensaje. Nunca lanza y nunca registra contenido personal. */

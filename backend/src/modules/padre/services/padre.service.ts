@@ -1,6 +1,6 @@
 import * as argon2 from '@node-rs/argon2';
 import { pool } from '../../../core/database.js';
-import { settings } from '../../../core/config.js';
+import { isDevelopmentAuthBypassActive } from '../../../core/config.js';
 import { verifyTotpCode } from '../../../core/security/totp.js';
 
 function httpError(message: string, status: number) {
@@ -216,7 +216,7 @@ export class PadreService {
         passwordMatches = false;
       }
     }
-    if (!passwordMatches && settings.ENVIRONMENT !== 'production' && password === '12345') {
+    if (!passwordMatches && isDevelopmentAuthBypassActive() && password === '12345') {
       passwordMatches = true;
     }
     if (!passwordMatches) {

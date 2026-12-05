@@ -26,7 +26,7 @@ export type ValoracionInicialDTO = z.infer<typeof valoracionInicialSchema>;
 export const consentimientoSchema = z.object({
   id_paciente: z.number().int().positive(),
   tipo_consentimiento: z.string().default('EVALUACION_FONOLOGICA_IA'),
-  estado: z.enum(['CONCEDIDO', 'REVOCADO']).default('CONCEDIDO'),
+  estado: z.enum(['CONCEDIDO', 'REVOCADO']),
 });
 
 export type ConsentimientoDTO = z.infer<typeof consentimientoSchema>;

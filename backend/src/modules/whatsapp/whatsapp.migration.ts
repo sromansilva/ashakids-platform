@@ -53,6 +53,9 @@ export async function migrateWhatsApp() {
         ADD COLUMN IF NOT EXISTS dni_verificado_en timestamptz;
 
       ALTER TABLE public.solicitudes_acceso_familia
+        ALTER COLUMN nombres DROP NOT NULL,
+        ALTER COLUMN apellidos DROP NOT NULL,
+        ALTER COLUMN email DROP NOT NULL,
         ALTER COLUMN dni DROP NOT NULL,
         ALTER COLUMN telefono DROP NOT NULL;
     `);

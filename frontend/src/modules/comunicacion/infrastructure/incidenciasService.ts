@@ -134,6 +134,8 @@ export interface TerapeutaOption {
 
 export const incidenciasService = {
   notas: (id: number, signal?: AbortSignal) => apiClient.get<{ items: IncidentNote[] }>(`/incidencias/${id}/notas`, { signal }),
+  responderNota: (id: number, contenido: string) =>
+    apiClient.post<IncidentNote>(`/incidencias/${id}/notas`, { contenido }),
   crear: (body: {
     envio_id: string;
     tipo: string;

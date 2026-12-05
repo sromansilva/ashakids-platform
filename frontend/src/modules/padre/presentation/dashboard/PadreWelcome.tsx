@@ -59,7 +59,7 @@ export function PadreWelcome(_props: {
           className="fc-ashi asha-greet-wave w-36 h-40 sm:w-44 sm:h-48"
         />
         <div>
-          <h1 ref={heading} tabIndex={-1} className="font-display text-4xl sm:text-5xl font-bold text-ink tracking-tight">
+          <h1 ref={heading} tabIndex={-1} className="fc-welcome-title font-display text-4xl sm:text-5xl font-bold text-ink tracking-tight">
             {patient ? `¡Hola, ${patient.nombres_paciente}!` : '¡Hola!'}
           </h1>
           <p className="text-lg sm:text-xl text-ink-2 mt-2 font-semibold">¿Qué te gustaría explorar?</p>

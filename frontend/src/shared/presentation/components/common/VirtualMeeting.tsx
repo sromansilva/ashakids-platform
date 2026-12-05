@@ -60,6 +60,7 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   const save = useWrite(() => appointmentsService.meeting(appointment.id_reserva, url.trim() || null), () => setEditing(false));
   if (appointment.modalidad !== 'VIRTUAL' || appointment.estado_reserva === 'CANCELADA') return null;
   if (!professional) return <FamilyMeeting appointment={appointment} onRefresh={onRefresh} />;
+  if (appointment.estado_reserva !== 'CONFIRMADA' || appointment.estado_sesion === 'FINALIZADA') return null;
   const canEdit = appointment.puede_editar !== false;
 
   return <section className="space-y-4 text-sm text-ink-2">

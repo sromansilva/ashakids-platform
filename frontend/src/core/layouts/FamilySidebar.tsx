@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Users, Calendar, MessageSquare, Heart, FileText, Settings, AlertTriangle, ChevronDown, Check } from 'lucide-react';
 import { Isotipo } from '@/shared/presentation/components/illustrations/Isotipo';
@@ -12,6 +12,8 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
   const { children, patient, selectPatient } = useSelectedFamilyPatient();
   const [open, setOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -22,6 +24,18 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
 
   const navItems = [
     { label: 'Para mi familia', icon: Users, view: 'padre' as View, path: '/padre?section=family' },
@@ -53,8 +67,11 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
       {patient && (
         <div className="family-sidebar-picker px-5 mb-4 relative shrink-0" ref={pickerRef}>
           <button
+            ref={triggerRef}
             type="button"
             onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls={listId}
             aria-label={`Perfil de ${patient.nombres_paciente}. Cambiar hijo`}
             className="w-full flex items-center justify-between gap-2.5 bg-violet-50 hover:bg-violet-100 border-2 border-violet-200 rounded-2xl px-3.5 py-2 transition-colors shadow-[0_3px_0_var(--color-violet-200)]"
           >
@@ -70,7 +87,10 @@ export function FamilySidebar({ go }: { go: (view: View) => void }) {
           </button>
 
           {open && (
-            <div className="absolute left-5 right-5 top-full mt-1.5 bg-white rounded-2xl border-2 border-line py-1.5 z-50 shadow-[0_4px_0_var(--color-line)]">
+            <div
+              id={listId}
+              className="absolute left-5 right-5 top-full mt-1.5 bg-white rounded-2xl border-2 border-line py-1.5 z-50 shadow-[0_4px_0_var(--color-line)]"
+            >
               <p className="px-3.5 py-1 text-[10px] font-bold text-ink-3 tracking-wider">Perfiles de la familia</p>
               {children.map((child) => (
                 <button

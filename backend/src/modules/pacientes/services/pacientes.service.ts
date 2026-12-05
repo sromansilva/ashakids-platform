@@ -306,13 +306,17 @@ export class PacientesService {
        WHERE e.id_paciente = $1 AND e.origen_evaluacion = 'CLINICO'
          AND e.estado = 'CONFIRMADO_TERAPEUTA' AND e.resultado_clinico IS NOT NULL
        GROUP BY e.id_sesion
-       ORDER BY MIN(r.fecha_hora_inicio) ASC
-       LIMIT 100;`,
+       ORDER BY MIN(r.fecha_hora_inicio) DESC, e.id_sesion DESC
+       LIMIT 101;`,
       [id],
     );
+    const limitado = result.rows.length > 100;
+    const rows = result.rows.slice(0, 100).reverse();
     return {
       id_paciente: id,
-      sesiones: result.rows.map((row) => ({
+      limitado,
+      limite: 100,
+      sesiones: rows.map((row) => ({
         id_sesion: Number(row.id_sesion),
         fecha_hora_inicio: new Date(row.fecha_hora_inicio).toISOString(),
         total: Number(row.total),
@@ -424,17 +428,15 @@ export class PacientesService {
 
   async crearTratamiento(data: any, user: AuthenticatedUser) {
     try {
-      if (!['ADMIN', 'TERAPEUTA'].includes(user.rol)) {
-        throw Object.assign(new Error('Solo administración o el terapeuta asignado pueden crear un plan.'), { status: 403 });
+      if (user.rol !== 'TERAPEUTA') {
+        throw Object.assign(new Error('Solo el terapeuta asignado puede crear un plan.'), { status: 403 });
       }
-      const therapistId = user.rol === 'TERAPEUTA' ? await getTherapistId(user.id_usuario) : Number(data.id_terapeuta);
+      const therapistId = await getTherapistId(user.id_usuario);
       if (!therapistId || !(await isActiveTherapist(therapistId))) {
         throw Object.assign(new Error('Terapeuta no encontrado o inactivo.'), { status: 400 });
       }
-      if (user.rol === 'TERAPEUTA') {
-        if (!(await canAccessPatient(user, Number(data.id_paciente)))) {
-          throw Object.assign(new Error('Paciente no encontrado.'), { status: 404 });
-        }
+      if (!(await canAccessPatient(user, Number(data.id_paciente)))) {
+        throw Object.assign(new Error('Paciente no encontrado.'), { status: 404 });
       }
       let expRes = await pool.query(`SELECT id_expediente FROM expedientes WHERE id_paciente = $1;`, [data.id_paciente]);
       let idExpediente = expRes.rows[0]?.id_expediente;

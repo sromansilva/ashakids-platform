@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { padreService } from '../services/padre.service.js';
 import { authenticate, requireRoles } from '../../../core/middleware/auth.middleware.js';
-import { settings } from '../../../core/config.js';
+import { isDevelopmentAuthBypassActive, settings } from '../../../core/config.js';
 
 export const padreRouter = Router();
 padreRouter.use(authenticate, requireRoles(['PADRE']));
@@ -22,7 +22,7 @@ padreRouter.get('/hijos', async (req: Request, res: Response, next: NextFunction
   try {
     const userId = req.user!.id_usuario;
     const result = await padreService.getHijos(userId);
-    if (settings.ENVIRONMENT !== 'production' && req.headers['x-mock-role'] && !req.headers.authorization && !req.cookies?.[settings.SESSION_COOKIE_NAME]) {
+    if (isDevelopmentAuthBypassActive() && req.headers['x-mock-role'] && !req.headers.authorization && !req.cookies?.[settings.SESSION_COOKIE_NAME]) {
       return res.json(result.items);
     }
     res.json({ items: result.items, total: result.total });

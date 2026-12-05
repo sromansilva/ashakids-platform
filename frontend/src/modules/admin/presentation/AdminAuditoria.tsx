@@ -50,8 +50,11 @@ function dayTitle(day: string) {
 export function AdminAuditoria() {
   const [items, setItems] = useState<AuditoriaItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [loadMoreError, setLoadMoreError] = useState('');
   const [revision, setRevision] = useState(0);
   const [category, setCategory] = useState<AuditCategory>('all');
   const [search, setSearch] = useState('');
@@ -63,10 +66,12 @@ export function AdminAuditoria() {
     let active = true;
     setLoading(true);
     setError('');
-    adminService.getAuditoria().then(result => {
+    setLoadMoreError('');
+    adminService.getAuditoria({ limit: 100 }).then(result => {
       if (active) {
         setItems(result.items);
         setTotal(result.total);
+        setHasMore(result.hasMore);
       }
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof ApiError && cause.status === 403
@@ -77,17 +82,57 @@ export function AdminAuditoria() {
     return () => { active = false; };
   }, [revision]);
 
+  const handleLoadMore = async () => {
+    const lastItem = items[items.length - 1];
+    if (loading || loadingMore || !hasMore || !lastItem) return;
+    setLoadingMore(true);
+    setLoadMoreError('');
+    try {
+      const result = await adminService.getAuditoria({
+        limit: 100,
+        cursor_fecha: lastItem.fecha_evento,
+        cursor_id: lastItem.id_auditoria,
+      });
+      const seen = new Set(items.map(i => i.id_auditoria));
+      const next = result.items.filter(i => !seen.has(i.id_auditoria));
+      if (next.length === 0) {
+        setHasMore(false);
+        setTotal(result.total);
+        return;
+      }
+      setItems(prev => [...prev, ...next]);
+      setTotal(result.total);
+      setHasMore(result.hasMore);
+    } catch (cause: unknown) {
+      setLoadMoreError(
+        cause instanceof ApiError && cause.status === 403
+          ? 'No tienes permiso para consultar estos registros.'
+          : 'No se pudieron cargar más eventos. Intenta nuevamente.'
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const invalidRange = !!from && !!to && from > to;
   const filtered = invalidRange ? [] : filterAudit(items, category, search, from, to);
   const groups = groupAudit(filtered);
   const selectedEvent = filtered.find(item => item.id_auditoria === selectedId) ?? null;
+
+  useEffect(() => {
+    if (loading || selectedId === null) return;
+    if (!filtered.some(item => item.id_auditoria === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [filtered, loading, selectedId]);
+
   const reset = () => { setCategory('all'); setSearch(''); setFrom(''); setTo(''); };
 
   const stats = [
     { label: 'Total de eventos', value: total, icon: FileText, tone: 'violet' as const, iconClass: 'bg-violet-100 text-violet-600', valClass: 'text-violet-800', note: 'En el sistema' },
-    { label: 'Creaciones', value: items.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, tone: 'teal' as const, iconClass: 'bg-teal-100 text-teal-700', valClass: 'text-teal-800', note: 'En los eventos cargados' },
-    { label: 'Actualizaciones', value: items.filter(i => isModificacion(i.accion)).length, icon: Pencil, tone: 'orange' as const, iconClass: 'bg-orange-100 text-orange-600', valClass: 'text-orange-800', note: 'En los eventos cargados' },
-    { label: 'Eliminaciones', value: items.filter(i => isEliminacion(i.accion)).length, icon: Trash2, tone: 'plain' as const, iconClass: 'bg-danger-soft text-danger-ink', valClass: 'text-ink', note: 'En los eventos cargados' },
+    { label: 'Creaciones', value: filtered.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, tone: 'teal' as const, iconClass: 'bg-teal-100 text-teal-700', valClass: 'text-teal-800', note: 'En el subconjunto filtrado' },
+    { label: 'Actualizaciones', value: filtered.filter(i => isModificacion(i.accion)).length, icon: Pencil, tone: 'orange' as const, iconClass: 'bg-orange-100 text-orange-600', valClass: 'text-orange-800', note: 'En el subconjunto filtrado' },
+    { label: 'Eliminaciones', value: filtered.filter(i => isEliminacion(i.accion)).length, icon: Trash2, tone: 'plain' as const, iconClass: 'bg-danger-soft text-danger-ink', valClass: 'text-ink', note: 'En el subconjunto filtrado' },
   ];
 
   return (
@@ -99,7 +144,7 @@ export function AdminAuditoria() {
           <Btn
             type="button"
             variant="primary"
-            disabled={loading}
+            disabled={loading || loadingMore}
             onClick={() => setRevision(v => v + 1)}
           >
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
@@ -189,6 +234,10 @@ export function AdminAuditoria() {
         </div>
       </div>
 
+      <p className="text-xs font-medium text-ink-3">
+        Los filtros locales (categorías, búsqueda y fechas) se aplican únicamente sobre el subconjunto de {loading || error ? 'eventos cargados' : `${items.length} eventos cargados`}.
+      </p>
+
       {invalidRange && (
         <p className="p-4 rounded-2xl bg-danger-soft text-danger-ink text-sm font-bold border border-danger/30" role="alert">
           La fecha inicial debe ser anterior o igual a la fecha final.
@@ -207,7 +256,7 @@ export function AdminAuditoria() {
         <div className="space-y-3">
           <p className="text-xs font-bold text-ink-2" role="status">
             {filtered.length} {filtered.length === 1 ? 'evento visible' : 'eventos visibles'} de {items.length} {items.length === 1 ? 'cargado' : 'cargados'}
-            {total > items.length ? ` · ${total} en el sistema. Se consultan los 100 más recientes.` : ''}
+            {hasMore ? ` · ${total} en total en el sistema (usa «Cargar más» para ver anteriores).` : ` · ${total} en total en el sistema.`}
           </p>
 
           {!groups.length ? (
@@ -220,6 +269,9 @@ export function AdminAuditoria() {
           ) : (
             <SplitView
               detailLabel="Detalle del evento de auditoría"
+              detailKey={selectedEvent?.id_auditoria ?? null}
+              onCloseDetail={() => setSelectedId(null)}
+              backLabel="Volver a auditoría"
               list={
                 <div className="space-y-4">
                   {groups.map(([day, events]) => (
@@ -328,6 +380,25 @@ export function AdminAuditoria() {
                 </Crd>
               ) : undefined}
             />
+          )}
+
+          {loadMoreError && (
+            <p className="p-3 rounded-2xl bg-danger-soft text-danger-ink text-xs font-bold border border-danger/30" role="alert">
+              {loadMoreError}
+            </p>
+          )}
+
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <Btn
+                type="button"
+                variant="secondary"
+                disabled={loadingMore}
+                onClick={handleLoadMore}
+              >
+                {loadingMore ? 'Cargando más…' : 'Cargar más'}
+              </Btn>
+            </div>
           )}
         </div>
       )}

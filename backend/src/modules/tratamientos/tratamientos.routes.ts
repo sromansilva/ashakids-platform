@@ -6,7 +6,7 @@ export const tratamientosRouter = Router();
 tratamientosRouter.use(authenticate);
 
 // POST /api/v1/tratamientos
-tratamientosRouter.post('/', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+tratamientosRouter.post('/', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const trat = await pacientesService.crearTratamiento(req.body, req.user!);
     res.status(201).json(trat);

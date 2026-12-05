@@ -15,6 +15,7 @@ const argon2 = require('@node-rs/argon2');
 const { pool } = await import('../../backend/dist/core/database.js');
 const { settings } = await import('../../backend/dist/core/config.js');
 const { createApp } = await import('../../backend/dist/app.js');
+const { migrateRateLimitBuckets } = await import('../../backend/dist/core/middleware/rate-limit.migration.js');
 const { migrateSoporteSchema } = await import('../../backend/dist/modules/soporte/soporte.migration.js');
 export const { createResetToken } = await import('../../backend/dist/core/security/password-reset-token.js');
 
@@ -33,6 +34,7 @@ export async function memoryApp(t, { migrations = [] } = {}) {
     .replace(/^COPY [^\r\n]+ FROM stdin;\r?\n[\s\S]*?^\\\.\r?$/gm, '')
     .replace(/^SELECT pg_catalog\.setval\([^\r\n]+\);\r?$/gm, '');
   await db.exec(schema);
+  await migrateRateLimitBuckets();
   await db.exec("SET search_path = public; INSERT INTO roles(id_rol, nombre_rol) VALUES (1, 'ADMIN'), (2, 'TERAPEUTA'), (3, 'PADRE'); SELECT setval('roles_id_rol_seq', 3, true);");
   for (const migrate of migrations) await migrate();
   await migrateSoporteSchema();
@@ -58,7 +60,10 @@ export async function memoryApp(t, { migrations = [] } = {}) {
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;
   async function call(path, { method = 'GET', cookie, body } = {}) {
     const response = await fetch(base + path, {
-      method, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+      method, headers: {
+        'Content-Type': 'application/json',
+        ...(cookie ? { Cookie: cookie, Origin: settings.CORS_ORIGINS[0] } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return { status: response.status, data: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] };

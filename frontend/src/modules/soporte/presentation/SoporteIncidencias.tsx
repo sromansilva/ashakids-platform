@@ -12,6 +12,7 @@ import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { SplitView } from '@/shared/presentation/components/common/SplitView';
 import { StateView } from '@/shared/presentation/components/common/StateView';
 import { SoporteDetallePanel } from './SoporteDetallePanel';
+import { SoporteEscalamientos } from './SoporteEscalamientos';
 
 const field = 'min-h-11 rounded-2xl border-2 border-line bg-surface px-3.5 py-2 text-sm text-ink focus:border-violet-500 focus:outline-none';
 
@@ -27,6 +28,8 @@ export function SoporteIncidencias() {
   const [creating, setCreating] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<'tecnica' | 'escalamientos'>('tecnica');
+  const [escalamientoRefresh, setEscalamientoRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +42,10 @@ export function SoporteIncidencias() {
           throw new Error('Respuesta inválida de la bandeja de soporte.');
         }
         if (!controller.signal.aborted) {
+          if (data.total > 0 && offset >= data.total) {
+            setOffset(Math.floor((data.total - 1) / 30) * 30);
+            return;
+          }
           setItems(data.items);
           setTotal(data.total);
         }
@@ -54,6 +61,13 @@ export function SoporteIncidencias() {
       });
     return () => controller.abort();
   }, [search, estado, prioridad, offset, refresh]);
+
+  useEffect(() => {
+    if (loading || selectedId === null) return;
+    if (!items.some((ticket) => ticket.id_incidencia === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [items, loading, selectedId]);
 
   const hasFilters = search.trim() !== '' || estado !== '' || prioridad !== '';
 
@@ -165,11 +179,48 @@ export function SoporteIncidencias() {
           title="Solicitud de permisos o acceso"
           subtitle="Selecciona el permiso que necesitas o describe un problema de acceso. Administración revisará la solicitud; no incluyas contraseñas ni datos clínicos."
           submitButtonText="Enviar a Administración"
-          submitIncident={soporteService.crear}
+          submitIncident={async (body) => {
+            const created = await soporteService.crear(body);
+            setEscalamientoRefresh((v) => v + 1);
+            return created;
+          }}
         />
       )}
 
-      <form className="asha-card p-3.5 flex flex-wrap items-end gap-3" onSubmit={(event) => event.preventDefault()}>
+      <div role="tablist" aria-label="Vistas de soporte" className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'tecnica'}
+          onClick={() => setActiveTab('tecnica')}
+          className={`min-h-11 rounded-2xl border-2 px-4 py-2 text-sm font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
+            activeTab === 'tecnica'
+              ? 'border-violet-600 bg-violet-50 text-violet-700'
+              : 'border-line bg-surface text-ink-2 hover:bg-surface-2'
+          }`}
+        >
+          Bandeja técnica
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'escalamientos'}
+          onClick={() => setActiveTab('escalamientos')}
+          className={`min-h-11 rounded-2xl border-2 px-4 py-2 text-sm font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
+            activeTab === 'escalamientos'
+              ? 'border-violet-600 bg-violet-50 text-violet-700'
+              : 'border-line bg-surface text-ink-2 hover:bg-surface-2'
+          }`}
+        >
+          Solicitudes a Administración
+        </button>
+      </div>
+
+      {activeTab === 'escalamientos' ? (
+        <SoporteEscalamientos refreshTrigger={escalamientoRefresh} />
+      ) : (
+        <>
+          <form className="asha-card p-3.5 flex flex-wrap items-end gap-3" onSubmit={(event) => event.preventDefault()}>
         <label className="flex flex-1 min-w-[200px] flex-col gap-1 text-xs font-bold text-ink">
           Buscar
           <input
@@ -230,15 +281,30 @@ export function SoporteIncidencias() {
         !error && (
           <SplitView
             list={listContent}
+            detailKey={selectedId}
+            onCloseDetail={() => setSelectedId(null)}
             detail={
               selectedId !== null ? (
                 <SoporteDetallePanel
                   id={selectedId}
                   onClose={() => setSelectedId(null)}
                   onUpdated={(updated) => {
-                    setItems((prev) =>
-                      prev.map((it) => (it.id_incidencia === updated.id_incidencia ? updated : it))
-                    );
+                    const matchesEstado = !estado || updated.estado === estado;
+                    const matchesPrioridad = !prioridad || updated.prioridad === Number(prioridad);
+                    if (matchesEstado && matchesPrioridad) {
+                      setItems((prev) =>
+                        prev.map((it) => (it.id_incidencia === updated.id_incidencia ? updated : it))
+                      );
+                    } else {
+                      const nextTotal = Math.max(0, total - 1);
+                      setItems((prev) => prev.filter((it) => it.id_incidencia !== updated.id_incidencia));
+                      setTotal(nextTotal);
+                      setSelectedId((prev) => (prev === updated.id_incidencia ? null : prev));
+                      if (offset > 0 && offset >= nextTotal) {
+                        setOffset(nextTotal > 0 ? Math.floor((nextTotal - 1) / 30) * 30 : 0);
+                      }
+                    }
+                    setRefresh((v) => v + 1);
                   }}
                 />
               ) : undefined
@@ -246,6 +312,8 @@ export function SoporteIncidencias() {
             detailLabel="Detalle de incidencia técnica"
           />
         )
+      )}
+        </>
       )}
     </PageShell>
   );

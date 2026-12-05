@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Archive, ArrowRight, CheckCircle2, FileText, Info, MessageCircle, Paperclip, RefreshCw, Search, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
@@ -8,7 +8,8 @@ import { ApiError } from '@/core/api/client';
 import { messagingService, type Contact } from '@/modules/comunicacion/infrastructure/messagingService';
 import { RemoteFeedback } from './RemoteFeedback';
 import { Btn } from './Btn';
-import { MessageThread } from './MessageThread';
+import { MessageThread, type SharedAttachmentItem } from './MessageThread';
+import { MessageAttachment } from './MessageAttachment';
 import { Av } from './Av';
 import { B } from '@/shared/presentation/theme/brand/B';
 import './workspace.css';
@@ -25,7 +26,12 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const [showList, setShowList] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [sharedFilesState, setSharedFilesState] = useState<{ conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean } | null>(null);
+  const handleSharedFilesChange = useCallback((state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => {
+    setSharedFilesState(state);
+  }, []);
   const contacts = useRemote(['message-contacts'], signal => readAllPages(offset => messagingService.contacts(offset, signal), signal));
   const conversations = useInfiniteQuery({ queryKey: [user?.id_usuario, 'conversations'], initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam, signal }) => messagingService.conversations(pageParam, signal),
@@ -42,15 +48,33 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const initials = (name?: string) => name?.split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase() || 'AS';
   const roleLabel = mode === 'PADRE' ? 'Terapeuta asignado' : 'Familia asignada';
   const isTherapist = mode === 'TERAPEUTA';
+  const activeSharedFiles = activeId !== null && sharedFilesState?.conversationId === activeId ? sharedFilesState : null;
+  const attachmentTypeLabel = (mime: string) => {
+    if (mime.startsWith('image/')) return 'Imagen';
+    if (mime.startsWith('audio/')) return 'Audio';
+    if (mime.startsWith('video/')) return 'Video';
+    if (mime === 'application/pdf') return 'PDF';
+    return mime.split('/')[1]?.toUpperCase() || 'Archivo';
+  };
   return <div className={`messages-center ${isTherapist ? 'messages-center--therapist p-4 sm:p-8 mx-auto pb-24 md:pb-4' : 'messages-center--family family-messages-center'}`}>
     {!isTherapist && <h1 className="sr-only">Mensajes</h1>}
     <div className={`messages-workspace messages-shell relative grid md:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_220px] md:h-[calc(100dvh-108px)] md:max-h-[calc(100dvh-108px)] asha-card overflow-hidden ${isTherapist && activeId === null ? 'messages-workspace--empty' : ''}`}>
       <aside aria-label="Conversaciones" className={`messages-sidebar ${showList ? 'block' : 'hidden'} md:block md:h-full md:min-h-0 md:overflow-y-auto min-w-0`}>
         <div className="messages-sidebar-heading"><div><p className="messages-panel-kicker">Bandeja</p><h2 className="font-display font-semibold text-ink">Conversaciones</h2></div>
           <Btn size="sm" variant="ghost" title="Actualizar lista" className="messages-icon-button" disabled={conversations.isFetching || contacts.isFetching} onClick={() => { void conversations.refetch(); void contacts.refetch(); }}><RefreshCw size={17} aria-hidden="true" /></Btn></div>
-        <label className="messages-search-hint" htmlFor="conversation-search"><Search size={15} aria-hidden="true" /><span className="sr-only">Buscar una conversación</span><input id="conversation-search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Busca una conversación" /></label>
+        <label className="messages-search-hint" htmlFor="conversation-search"><Search size={15} aria-hidden="true" /><span className="sr-only">Buscar una conversación</span><input ref={searchInputRef} id="conversation-search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Busca una conversación" /></label>
         <RemoteFeedback pending={conversations.isPending} error={conversations.error} retry={() => void conversations.refetch()} />
         {conversations.isSuccess && rows.length === 0 && <div className="messages-empty-list"><MessageCircle size={22} aria-hidden="true" /><p>Todavía no tienes conversaciones.</p></div>}
+        {conversations.isSuccess && rows.length > 0 && visibleRows.length === 0 && searchQuery.trim() && (
+          <div role="status" className="messages-empty-list">
+            <Search size={22} aria-hidden="true" />
+            <p>No encontramos conversaciones para “{searchQuery.trim()}”.</p>
+            <button type="button" className="min-h-11 rounded-xl px-3 text-sm font-bold text-violet-700 hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700" onClick={() => {
+              setSearchQuery('');
+              requestAnimationFrame(() => searchInputRef.current?.focus());
+            }}>Limpiar búsqueda</button>
+          </div>
+        )}
         <ul className="messages-contact-list">{visibleRows.map(row => <li key={row.id_conversacion}><button aria-pressed={activeId === row.id_conversacion} onClick={() => { setActiveId(row.id_conversacion); setShowList(false); }}
           className={`messages-contact-card ${activeId === row.id_conversacion ? 'is-active' : ''}`}>
           <Av initials={initials(counterpart(row))} color={activeId === row.id_conversacion ? B.violet : B.teal} size="md" /><span className="messages-contact-copy"><span className="font-bold text-sm text-ink break-words block">{counterpart(row)}</span><span className="text-xs text-ink-2">{row.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</span></span><span className="messages-contact-state" aria-hidden="true"><CheckCircle2 size={15} /></span></button></li>)}</ul>
@@ -97,7 +121,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
             <span>Tus mensajes y archivos se guardan de forma segura en cada conversación.</span>
           </div>}
         </div> :
-          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} onBack={() => { setShowList(true); setShowDetails(false); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} />}
+          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} onBack={() => { setShowList(true); setShowDetails(false); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
       </section>
       {showDetails && (
         <button type="button" aria-label="Cerrar detalles" className="xl:hidden absolute inset-0 z-20 bg-ink/20" onClick={() => setShowDetails(false)} />
@@ -115,7 +139,29 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
           <p>{activeConversation ? roleLabel : 'Acompañamiento ASHAKids'}</p>
         </div>
         <div className="messages-context-section !pb-3"><p className="messages-context-label !mb-1.5">Estado</p><div className="messages-context-row"><span className="messages-status-dot" aria-hidden="true" />{activeConversation?.puede_enviar ? 'Asignación activa' : activeConversation ? 'Solo lectura' : 'Listo para conversar'}</div></div>
-        <div className="messages-context-section !pb-3"><p className="messages-context-label !mb-1.5"><Paperclip size={14} aria-hidden="true" /> Archivos compartidos</p><div className="messages-context-empty !gap-1.5"><FileText size={18} aria-hidden="true" /><span>Los adjuntos de la conversación aparecerán aquí.</span></div></div>
+        <div className="messages-context-section !pb-3">
+          <p className="messages-context-label !mb-1.5"><Paperclip size={14} aria-hidden="true" /> Archivos compartidos</p>
+          {activeId !== null && activeSharedFiles && activeSharedFiles.items.length > 0 ? (
+            <ul aria-label="Archivos compartidos" className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              {activeSharedFiles.items.map(item => (
+                <li key={`${item.id_mensaje}-${item.attachment.id_adjunto}`} className="rounded-xl border border-line bg-surface p-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-ink-3 mb-1">
+                    <span className="font-bold text-ink-2">{attachmentTypeLabel(item.attachment.mime_type)}</span>
+                    <time dateTime={item.fecha_envio}>{new Date(item.fecha_envio).toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: 'short' })}</time>
+                  </div>
+                  <MessageAttachment conversation={activeId} attachment={item.attachment} contextLabel="archivos compartidos" />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="messages-context-empty !gap-1.5"><FileText size={18} aria-hidden="true" /><span>Los adjuntos de la conversación aparecerán aquí.</span></div>
+          )}
+          {activeId !== null && activeSharedFiles?.hasMoreHistory && (
+            <p className="text-xs text-ink-3 mt-2 leading-relaxed">
+              Solo se muestran los archivos de los mensajes cargados. Usa «Cargar mensajes anteriores» en el chat para revisar más historial.
+            </p>
+          )}
+        </div>
         <div className="messages-context-section messages-context-safe !pb-3"><ShieldCheck size={17} aria-hidden="true" /><span>Espacio privado para tu familia.</span></div>
         <div className="messages-context-footer"><Archive size={14} aria-hidden="true" /> Historial de conversación</div>
       </aside>

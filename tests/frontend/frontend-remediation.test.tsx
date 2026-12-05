@@ -18,6 +18,7 @@ function mockApi(override?: (path: string, init: RequestInit) => Response | Prom
   return vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
     const path = new URL(String(input)).pathname.replace('/api/v1', '');
     const custom = override?.(path, init); if (custom) return custom;
+    if (path === '/sesiones/reportes/admin') return response([{ id_sesion: 9, paciente_nombre: 'AUDITORIA Paciente', fecha_sesion: appointment.fecha_hora_inicio, estado_reporte: 'FIRMADO' }]);
     if (path === '/sesiones') return response([session]);
     if (path === '/sesiones/9/reporte') return response(report);
     return response([]);
@@ -124,11 +125,15 @@ describe('Reportes profesionales persistentes, sin rediseño', () => {
 describe('Coherencia de identidad, permisos y vocabulario', () => {
   it('administración consulta sesiones reales sin inventar telemetría', async () => {
     const calls = mockApi(); renderRoute('/admin/sesiones', 'ADMIN');
-    expect(await screen.findByText('Atención #9')).toBeInTheDocument();
+    const reportButton = await screen.findByRole('button', { name: 'Ver reporte clínico de AUDITORIA Paciente' });
     expect(screen.getByText('AUDITORIA Paciente')).toBeInTheDocument();
     expect(screen.queryByText('SES-2026-0741')).not.toBeInTheDocument();
     expect(screen.queryByText('42 ms')).not.toBeInTheDocument();
-    expect(calls.mock.calls.some(([url]) => String(url).includes('/sesiones'))).toBe(true);
+    expect(calls.mock.calls.some(([url]) => new URL(String(url)).pathname.endsWith('/sesiones/reportes/admin'))).toBe(true);
+    fireEvent.click(reportButton);
+    expect(await screen.findByText('Reporte de sesión #9')).toBeInTheDocument();
+    expect(await screen.findByText('AUDITORIA guardada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Guardar reporte|Actualizar estado|Firmar y publicar/i })).not.toBeInTheDocument();
   });
   it('Incidencias sustituye Operación y excluye las sesiones simuladas', async () => {
     mockApi(path => path === '/admin/incidencias' ? response({ items: [], total: 0 }) : undefined);

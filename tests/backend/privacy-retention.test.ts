@@ -7,6 +7,7 @@ const bot = await import('../../backend/dist/modules/whatsapp/whatsapp.bot.js');
 const { maskEmail } = await import('../../backend/dist/core/security/masking.js');
 const { app } = await import('../../backend/dist/app.js');
 const { pool } = await import('../../backend/dist/core/database.js');
+const { newsletterService } = await import('../../backend/dist/modules/newsletter/newsletter.service.js');
 const { WhatsAppRetentionScheduler } = await import('../../backend/dist/modules/whatsapp/whatsapp.scheduler.js');
 const { errorHandler } = await import('../../backend/dist/core/middleware/error.middleware.js');
 
@@ -25,8 +26,15 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
   });
 
   it('el aviso de privacidad del bot incluye el plazo de retención real de config', () => {
-    assert.match(bot.MSG.bienvenida, /si tu solicitud se rechaza, borramos tus datos a los \d+ días/);
-    assert.match(bot.MSG.bienvenida, new RegExp(`${settings.WHATSAPP_RETENTION_DAYS} días`));
+    assert.match(
+      bot.MSG.bienvenida,
+      new RegExp(`A los ${settings.WHATSAPP_RETENTION_DAYS} días desde la revisión, si se RECHAZA eliminaremos la solicitud y sus datos`, 'i'),
+    );
+    assert.match(
+      bot.MSG.bienvenida,
+      /si se APRUEBA, anonimizaremos el registro de la solicitud eliminando de él tus nombres, apellidos, correo, DNI y teléfono/i,
+    );
+    assert.match(bot.MSG.bienvenida, /esta depuración no elimina la cuenta creada/i);
   });
 
   it('los mensajes de CANCELAR son transparentes según el estado', () => {
@@ -37,42 +45,92 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     assert.doesNotMatch(bot.MSG.noCancelableAprobada, /borré/i);
   });
 
-  it('el scheduler de retención gestiona arranque, parada y llamadas en vuelo sin solapamiento', async () => {
+  it('el scheduler de retención gestiona arranque, parada y llamadas en vuelo sin solapamiento', async (t) => {
+    t.mock.method(pool, 'query', async () => ({ rows: [], rowCount: 0 }));
     const scheduler = new WhatsAppRetentionScheduler();
     assert.equal(scheduler.runOnce(), scheduler.runOnce());
     scheduler.start();
     await scheduler.stop();
   });
 
-  it('los errores 500 ocultan el mensaje técnico salvo en development', () => {
+  it('purgeStaleData elimina conversaciones terminales antes de desvincular teléfono y usa COALESCE(revisado_en, creado_en)', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    t.mock.method(pool, 'query', async (sql: string, params?: unknown[]) => {
+      calls.push({ sql, params });
+      return { rows: [], rowCount: 0 };
+    });
+
+    await purgeStaleData(30);
+
+    const idxAbandoned = calls.findIndex(
+      (c) => /DELETE FROM public\.whatsapp_conversaciones/i.test(c.sql) && /24 hours/i.test(c.sql),
+    );
+    const idxConv = calls.findIndex(
+      (c) => /DELETE FROM public\.whatsapp_conversaciones/i.test(c.sql) && /RECHAZADA.*APROBADA/i.test(c.sql),
+    );
+    const idxRech = calls.findIndex((c) => /DELETE FROM public\.solicitudes_acceso_familia/i.test(c.sql));
+    const idxApro = calls.findIndex((c) => /UPDATE public\.solicitudes_acceso_familia/i.test(c.sql));
+
+    assert.ok(idxAbandoned >= 0, 'Debe ejecutar DELETE sobre whatsapp_conversaciones abandonadas (> 24 h) sin solicitud');
+    assert.match(calls[idxAbandoned].sql, /NOT EXISTS\s*\(/i);
+    assert.match(calls[idxAbandoned].sql, /solicitudes_acceso_familia/i);
+    assert.ok(idxConv >= 0, 'Debe ejecutar DELETE sobre whatsapp_conversaciones terminales');
+    assert.ok(idxRech > idxConv, 'Debe borrar RECHAZADA después de borrar whatsapp_conversaciones');
+    assert.ok(idxApro > idxConv, 'Debe anonimizar APROBADA después de borrar whatsapp_conversaciones');
+    assert.match(calls[idxConv].sql, /PENDIENTE.*PROCESANDO/);
+    assert.match(calls[idxConv].sql, /COALESCE\(s\.revisado_en,\s*s\.creado_en\)/i);
+    assert.match(calls[idxRech].sql, /COALESCE\(revisado_en,\s*creado_en\)/i);
+    assert.match(calls[idxApro].sql, /COALESCE\(revisado_en,\s*creado_en\)/i);
+    assert.deepEqual(calls[idxConv].params, [30]);
+    assert.deepEqual(calls[idxRech].params, [30]);
+    assert.deepEqual(calls[idxApro].params, [30]);
+  });
+
+  it('los errores 500 ocultan el mensaje técnico incluso en development y propagan requestId', () => {
     const originalEnv = settings.ENVIRONMENT;
     try {
       const err = new Error('database connection secret string failure');
       let status = 0;
       let body: any = null;
+      const headers: Record<string, string> = {};
       const res: any = {
+        locals: {},
+        headersSent: false,
+        setHeader(name: string, value: string) {
+          headers[name.toLowerCase()] = value;
+        },
         status(code: number) {
           status = code;
           return this;
         },
         json(payload: any) {
           body = payload;
+          this.headersSent = true;
           return this;
         },
       };
 
-      // En entorno de prueba o producción: mensaje debe ser undefined
+      // En entorno de prueba o producción: mensaje debe ser undefined y debe incluir requestId coherente
       settings.ENVIRONMENT = 'production';
       errorHandler(err, {} as any, res, () => {});
       assert.equal(status, 500);
       assert.equal(body.error, 'Error interno del servidor.');
       assert.equal(body.mensaje, undefined);
+      assert.equal(typeof body.requestId, 'string');
+      assert.ok(body.requestId.length > 0);
+      assert.equal(headers['x-request-id'], body.requestId);
 
-      // En development: mensaje debe mostrarse para facilitar depuración local
+      // En development: tampoco debe exponerse err.message y debe mantener requestId y X-Request-Id
+      res.headersSent = false;
       settings.ENVIRONMENT = 'development';
       errorHandler(err, {} as any, res, () => {});
       assert.equal(status, 500);
-      assert.equal(body.mensaje, 'database connection secret string failure');
+      assert.equal(body.error, 'Error interno del servidor.');
+      assert.equal(body.mensaje, undefined);
+      assert.equal(typeof body.requestId, 'string');
+      assert.ok(body.requestId.length > 0);
+      assert.equal(headers['x-request-id'], body.requestId);
     } finally {
       settings.ENVIRONMENT = originalEnv;
     }
@@ -138,7 +196,7 @@ describe('V192 - Protección CSRF y Health Check en HTTP (sin BD)', () => {
     assert.notEqual(res.status, 403);
   });
 
-  it('peticiones modificadoras sin Origin ni Referer se permiten', async () => {
+  it('peticiones públicas sin cookie y sin Origin ni Referer se permiten', async () => {
     const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/auth/logout`, {
       method: 'POST',
       headers: {
@@ -148,11 +206,66 @@ describe('V192 - Protección CSRF y Health Check en HTTP (sin BD)', () => {
     assert.notEqual(res.status, 403);
   });
 
-  it('el webhook de WhatsApp queda excluido de la verificación CSRF', async () => {
+  it('conserva el POST público de newsletter para clientes sin sesión ni Origin', async (t) => {
+    t.mock.method(pool, 'query', async (sql: string) => ({
+      rows: sql.includes('api_rate_limit_buckets')
+        ? [{ request_count: 1, expires_at: new Date(Date.now() + 60_000) }]
+        : [],
+    }));
+    t.mock.method(newsletterService, 'subscribe', async () => ({ message: 'ok', estado: 'PENDIENTE' }));
+    const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/newsletter/suscripciones`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'sin-sesion@example.test', consent: true }),
+    });
+    assert.equal(res.status, 202);
+  });
+
+  it('rechaza peticiones modificadoras con cookie de sesión cuando faltan Origin y Referer', async () => {
+    const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        Cookie: `${settings.SESSION_COOKIE_NAME}=synthetic-session`,
+        'Content-Type': 'application/json',
+      },
+    });
+    assert.equal(res.status, 403);
+    const json = (await res.json()) as { error?: string; detail?: string };
+    assert.equal(json.detail, 'Se requiere un origen permitido para esta sesión.');
+    assert.equal(json.error, 'Origen requerido.');
+  });
+
+  it('permite la sesión por cookie con un Origin permitido', async (t) => {
+    t.mock.method(pool, 'query', async () => ({ rows: [] }));
+    const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        Referer: `${settings.CORS_ORIGINS[0] || 'http://localhost:5173'}/app`,
+        Cookie: `${settings.SESSION_COOKIE_NAME}=synthetic-session`,
+        'Content-Type': 'application/json',
+      },
+    });
+    assert.equal(res.status, 200);
+  });
+
+  it('permite solicitudes con bearer token sin Origin ni Referer', async (t) => {
+    t.mock.method(pool, 'query', async () => ({ rows: [] }));
+    const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer synthetic-token',
+        'Content-Type': 'application/json',
+      },
+    });
+    assert.equal(res.status, 200);
+  });
+
+  it('el webhook de WhatsApp queda excluido de la verificación CSRF', async (t) => {
+    t.mock.method(pool, 'query', async () => ({ rows: [] }));
     const res = await fetch(`${baseUrl}${settings.API_V1_PREFIX}/whatsapp/webhook`, {
       method: 'POST',
       headers: {
-        Origin: 'https://graph.facebook.com',
+        Cookie: `${settings.SESSION_COOKIE_NAME}=synthetic-session`,
         'Content-Type': 'application/json',
       },
       body: '{}',
@@ -339,20 +452,111 @@ describe('V192 - Purga y Manejo de CANCELAR (BD aislada)', { skip: skipDb }, () 
       const check2 = await pool.query(`SELECT 1 FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [r2.rows[0].id_solicitud]);
       assert.equal(check2.rowCount, 1, 'La solicitud rechazada reciente debe conservarse');
 
-      // r3 (aprobada antigua): DEBE anonimizarse (dni=null, telefono=null)
-      const check3 = await pool.query(`SELECT dni, telefono, estado FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [r3.rows[0].id_solicitud]);
+      // r3 (aprobada antigua): DEBE anonimizarse (nombres, apellidos, email, dni y telefono a NULL)
+      const check3 = await pool.query(
+        `SELECT nombres, apellidos, email, dni, telefono, estado FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`,
+        [r3.rows[0].id_solicitud],
+      );
       assert.equal(check3.rowCount, 1);
+      assert.equal(check3.rows[0].nombres, null, 'Los nombres de la aprobada vencida debieron ser anonimizados a NULL');
+      assert.equal(check3.rows[0].apellidos, null, 'Los apellidos de la aprobada vencida debieron ser anonimizados a NULL');
+      assert.equal(check3.rows[0].email, null, 'El email de la aprobada vencida debió ser anonimizado a NULL');
       assert.equal(check3.rows[0].dni, null, 'El DNI de la aprobada vencida debió ser anonimizado a NULL');
       assert.equal(check3.rows[0].telefono, null, 'El teléfono de la aprobada vencida debió ser anonimizado a NULL');
       assert.equal(check3.rows[0].estado, 'APROBADA');
 
       // r4 (aprobada reciente): NO debe anonimizarse todavía
-      const check4 = await pool.query(`SELECT dni, telefono FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [r4.rows[0].id_solicitud]);
+      const check4 = await pool.query(
+        `SELECT nombres, apellidos, email, dni, telefono FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`,
+        [r4.rows[0].id_solicitud],
+      );
       assert.equal(check4.rowCount, 1);
+      assert.equal(check4.rows[0].nombres, 'Test4');
+      assert.equal(check4.rows[0].apellidos, 'RecentApp');
+      assert.equal(check4.rows[0].email, 't4@test.com');
       assert.equal(check4.rows[0].dni, '44444444');
       assert.equal(check4.rows[0].telefono, pRecentAprobada);
     } finally {
       await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE id_solicitud = ANY($1::int[]);`, [inserted]).catch(() => undefined);
+    }
+  });
+
+  it('la purga elimina conversaciones terminales expiradas, respeta PENDIENTE/PROCESANDO y caduca legacy sin revisado_en', async () => {
+    const basePhone = Math.floor(10000000 + Math.random() * 89999990);
+    const pTerm = `519${basePhone}`;
+    const pWithActive = `519${basePhone + 1}`;
+    const pLegacy = `519${basePhone + 2}`;
+    const pAbandoned = `519${basePhone + 3}`;
+    const inserted: number[] = [];
+
+    try {
+      await pool.query(
+        `INSERT INTO public.whatsapp_conversaciones (telefono, estado, datos, ultimo_mensaje_en)
+         VALUES ($1, 'FINALIZADA', '{}'::jsonb, now() - interval '40 days'),
+                ($2, 'FINALIZADA', '{}'::jsonb, now() - interval '40 days'),
+                ($3, 'FINALIZADA', '{}'::jsonb, now() - interval '40 days'),
+                ($4, 'NOMBRES', '{"consentimiento":true}'::jsonb, now() - interval '25 hours');`,
+        [pTerm, pWithActive, pLegacy, pAbandoned],
+      );
+
+      // Terminal expirada sin solicitud activa -> debe borrar conversación
+      const r1 = await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, revisado_en)
+         VALUES ($1, 'Term', 'Exp', '11111112', 'term@test.com', 'APROBADA', now() - interval '40 days', now() - interval '35 days')
+         RETURNING id_solicitud;`,
+        [pTerm],
+      );
+      inserted.push(r1.rows[0].id_solicitud);
+
+      // Terminal expirada + solicitud PENDIENTE activa para el mismo teléfono -> conversación debe conservarse
+      const r2 = await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, revisado_en)
+         VALUES ($1, 'Old', 'Rech', '22222223', 'old@test.com', 'RECHAZADA', now() - interval '40 days', now() - interval '35 days')
+         RETURNING id_solicitud;`,
+        [pWithActive],
+      );
+      inserted.push(r2.rows[0].id_solicitud);
+
+      const r3 = await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en)
+         VALUES ($1, 'Act', 'Pend', '33333334', 'act@test.com', 'PENDIENTE', now())
+         RETURNING id_solicitud;`,
+        [pWithActive],
+      );
+      inserted.push(r3.rows[0].id_solicitud);
+
+      // Legacy terminal con revisado_en NULL y creado_en antiguo -> debe caducar por creado_en
+      const r4 = await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, creado_en, revisado_en)
+         VALUES ($1, 'Leg', 'Null', '44444445', 'leg@test.com', 'RECHAZADA', now() - interval '40 days', now() - interval '35 days', NULL)
+         RETURNING id_solicitud;`,
+        [pLegacy],
+      );
+      inserted.push(r4.rows[0].id_solicitud);
+
+      await purgeStaleData(30);
+
+      const convTerm = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pTerm]);
+      assert.equal(convTerm.rowCount, 0, 'La conversación terminal expirada debió ser eliminada');
+
+      const convActive = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pWithActive]);
+      assert.equal(convActive.rowCount, 1, 'La conversación con solicitud PENDIENTE vigente debe conservarse');
+
+      const convLegacy = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pLegacy]);
+      assert.equal(convLegacy.rowCount, 0, 'La conversación legacy expirada debió ser eliminada');
+
+      const legCheck = await pool.query(`SELECT 1 FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [r4.rows[0].id_solicitud]);
+      assert.equal(legCheck.rowCount, 0, 'La solicitud RECHAZADA legacy con revisado_en NULL debió ser borrada');
+
+      const convAbandoned = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pAbandoned]);
+      assert.equal(convAbandoned.rowCount, 0, 'La conversación abandonada (> 24 h) sin solicitud debió ser eliminada');
+    } finally {
+      await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE id_solicitud = ANY($1::int[]);`, [inserted]).catch(() => undefined);
+      await pool.query(`DELETE FROM public.whatsapp_conversaciones WHERE telefono = ANY($1::text[]);`, [[pTerm, pWithActive, pLegacy, pAbandoned]]).catch(() => undefined);
     }
   });
 });

@@ -1,58 +1,46 @@
-import { Activity } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import { Av } from "@/shared/presentation/components/common/Av";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
-import { Btn } from "@/shared/presentation/components/common/Btn";
-import { sessionStatusLabel } from "@/shared/domain/statusLabels";
-
-export interface AdminSesionesRowItem {
-  id: number;
-  appointmentId: number;
-  therapistAv: string;
-  therapistColor: string;
-  started: string;
-  dur: string;
-  type: string;
-  status: "activa" | "finalizada" | "programada";
-  raw: string;
-  name: string;
-  report: boolean;
-}
+import type { AdminClinicalReportSummary } from "@/modules/clinica/infrastructure/clinicalService";
 
 export function AdminSesionesRow({
   item,
   selected,
   onSelect,
+  formatDate,
 }: {
-  item: AdminSesionesRowItem;
+  item: AdminClinicalReportSummary;
   selected: boolean;
   onSelect: (id: number) => void;
+  formatDate: (value: string) => string;
 }) {
+  const initials = item.paciente_nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("") || "?";
+  const signed = item.estado_reporte === "FIRMADO";
+
   return (
-    <div
-      className={`px-4 py-2 min-h-[56px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 transition-colors cursor-pointer ${
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={selected}
+      aria-label={`${selected ? "Cerrar" : "Ver"} reporte clínico de ${item.paciente_nombre}`}
+      onClick={() => onSelect(item.id_sesion)}
+      className={`flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-violet-600 ${
         selected ? "bg-violet-50" : "hover:bg-surface-2"
       }`}
-      onClick={() => onSelect(item.id)}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <Av initials={item.therapistAv} color={item.therapistColor} size="sm" />
-        <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="font-extrabold text-sm text-ink truncate">{item.name}</span>
-          <span className="text-xs text-ink-3 font-medium whitespace-nowrap">Atención #{item.id}</span>
-        </div>
-      </div>
-
-      <div className="flex min-w-0 max-w-full items-center gap-2 flex-wrap lg:flex-nowrap lg:shrink-0">
-        <span className="text-xs text-ink-3 font-medium whitespace-nowrap tabular-nums">
-          {item.started} · {item.dur}
-        </span>
-        <Bdg color={item.type === "Virtual" ? "violet" : "gray"}>{item.type}</Bdg>
-        <Bdg color={item.status === "activa" ? "green" : "violet"}>{sessionStatusLabel(item.raw)}</Bdg>
-        <Btn size="sm" variant={selected ? "secondary" : "ghost"} aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); onSelect(item.id); }}>
-          {item.status === "activa" && <Activity size={12} />}
-          Detalle
-        </Btn>
-      </div>
-    </div>
+      <Av initials={initials.toUpperCase()} color="var(--color-violet-600)" size="sm" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-extrabold text-ink">{item.paciente_nombre}</span>
+        <span className="mt-0.5 block text-xs font-medium text-ink-3">{formatDate(item.fecha_sesion)}</span>
+      </span>
+      <FileText size={16} aria-hidden="true" className="shrink-0 text-violet-600" />
+      <Bdg color={signed ? "green" : "orange"}>{signed ? "Firmado" : "Borrador"}</Bdg>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-4" />
+    </button>
   );
 }

@@ -282,7 +282,7 @@ export function FamilyOnboarding() {
                 ) : appointmentsFailed ? (
                   <div role="alert" className="mt-4 space-y-2">
                     <p className="text-xs sm:text-sm font-bold text-danger-ink">No pudimos consultar la cita.</p>
-                    <Btn variant="outline" size="md" onClick={() => void appointmentsQuery.refetch()}>
+                    <Btn variant="outline" size="md" aria-label="Reintentar consulta de cita" onClick={() => void appointmentsQuery.refetch()}>
                       Reintentar
                     </Btn>
                   </div>
@@ -350,7 +350,7 @@ export function FamilyOnboarding() {
                 ) : consentFailed ? (
                   <div role="alert" className="mt-4 space-y-2">
                     <p className="text-xs sm:text-sm font-bold text-danger-ink">No pudimos consultar el permiso.</p>
-                    <Btn variant="outline" size="md" onClick={() => void consentQuery.refetch()}>
+                    <Btn variant="outline" size="md" aria-label="Reintentar consulta de permiso de voz" onClick={() => void consentQuery.refetch()}>
                       Reintentar
                     </Btn>
                   </div>
