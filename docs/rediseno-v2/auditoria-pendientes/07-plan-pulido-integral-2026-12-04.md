@@ -686,3 +686,19 @@ La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión v
 - [ ] **Pendiente antes de desplegar este checkout:** habilitar TLS y su certificado en el servidor PostgreSQL o proveer un endpoint/proxy TLS con hostname y CA canónicos. `docker-compose.ec2.yml` hoy fija `DB_SSL_ENABLED=false`, incompatible con la validación `ENVIRONMENT=production`; no desplegar hasta resolverlo.
 - [ ] Se omitieron las pruebas backend de integración y E2E PostgreSQL porque no hay una base de prueba aislada confirmada. No se ejecutaron pruebas CRUD en producción. Calendar/Meet, Gmail, WhatsApp y Gemini no hicieron llamadas reales; faltan sus credenciales/sandbox y aprobaciones. Permanecen **58 vistas** con revisión visual manual pendiente y 6 parciales.
 - [ ] Rotar la contraseña PostgreSQL y las contraseñas de los roles compartidas en el chat; conservar los reemplazos en el gestor de secretos.
+
+### Lote de accesibilidad y auditoría por rol · 05/12/2026
+
+- [x] PADRE: el modal de confirmación devuelve el foco al invocador, limita Tab/Shift+Tab al diálogo y permite cerrar con Escape; se añadió prueba unitaria.
+- [x] TERAPEUTA: el panel del historial clínico mantiene el destino de `aria-controls` en el DOM y monta las acciones solo al expandirse; se añadieron pruebas de cerrado/abierto.
+- [x] TERAPEUTA: los botones «Quitar foto» y mostrar/ocultar contraseña cumplen 44×44 px.
+- [~] PADRE: `/mundo-asha/insignias` y `/mundo-asha/perfil` montan actualmente la pantalla principal de Mundo ASHA bajo títulos distintos; decidir si se redirigen o si cada destino tendrá una vista propia. No ocultar esta decisión con datos inventados.
+- [~] ADMIN: `/admin/cuentas` trae la lista completa y filtra del lado cliente; no se midió degradación actual, pero conviene planear búsqueda/paginación de servidor cuando el volumen lo requiera.
+- [~] ADMIN: `/admin/contenido` informa que la gestión del catálogo está pendiente. Definir flujo de publicación, permisos y revisión antes de convertir el placeholder en una herramienta de escritura.
+- [ ] La inspección visual manual sigue pendiente: la matriz conserva 6 vistas parciales y 58 pendientes. E2E y pruebas sintéticas no cierran ese checklist.
+
+### Verificación del lote de accesibilidad · 05/12/2026
+
+- [x] Pruebas nuevas PADRE/TERAPEUTA: **3/3**; suite de componentes completa: **718/718** en 121 archivos.
+- [x] Playwright headed Chromium: **116/116**; typecheck y build frontend/backend aprobados; `check:frontend` revisó 594 archivos (máximo 500 líneas); `git diff --check` sin errores.
+- [x] No se ejecutaron CRUD en producción ni llamadas a proveedores. La verificación de interfaz local utilizó datos/APIs simulados.

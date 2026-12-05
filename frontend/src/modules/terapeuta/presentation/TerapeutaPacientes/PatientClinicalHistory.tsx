@@ -20,21 +20,27 @@ export function PatientClinicalHistory({ patientId, reportsOnly = false }: { pat
   return <div className="flex flex-col gap-3">
     <RemoteFeedback pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {query.isSuccess && !query.error && !rows.length && <Crd className="p-5 text-sm text-ink-3">{reportsOnly ? 'Sin reportes guardados. Registra el reporte desde la sesión clínica.' : 'Sin sesiones registradas para este paciente.'}</Crd>}
-    {rows.map(session => <Crd key={session.id_sesion} className="overflow-hidden">
-      <button
-        type="button"
-        className="w-full text-left p-5 cursor-pointer"
-        aria-expanded={expanded === session.id_sesion}
-        aria-controls={`session-panel-${session.id_sesion}`}
-        onClick={() => setExpanded(expanded === session.id_sesion ? null : session.id_sesion)}
-      >
-        <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-teal-50 text-teal-600"><Video size={16} /></div>
-          <div><p className="font-extrabold text-ink text-sm">Sesión #{session.id_sesion} · {new Date(session.cita.fecha_hora_inicio).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</p>
-            <p className="text-xs text-ink-3">{sessionStatusLabel(session.estado_sesion)} · {session.cita.terapeuta_nombre} · {session.reporte_disponible ? 'Reporte guardado' : 'Sin reporte'}</p></div>
-        </div><ChevronRight size={14} style={{ transform: expanded === session.id_sesion ? 'rotate(90deg)' : undefined }} /></div>
-      </button>
-      {expanded === session.id_sesion && <div id={`session-panel-${session.id_sesion}`} className="px-5 pb-5"><SessionActions appointmentId={session.id_reserva} /></div>}
-    </Crd>)}
+    {rows.map(session => {
+      const isExpanded = expanded === session.id_sesion;
+      const panelId = `session-panel-${session.id_sesion}`;
+      return <Crd key={session.id_sesion} className="overflow-hidden">
+        <button
+          type="button"
+          className="w-full text-left p-5 cursor-pointer"
+          aria-expanded={isExpanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded(isExpanded ? null : session.id_sesion)}
+        >
+          <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-teal-50 text-teal-600"><Video size={16} /></div>
+            <div><p className="font-extrabold text-ink text-sm">Sesión #{session.id_sesion} · {new Date(session.cita.fecha_hora_inicio).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</p>
+              <p className="text-xs text-ink-3">{sessionStatusLabel(session.estado_sesion)} · {session.cita.terapeuta_nombre} · {session.reporte_disponible ? 'Reporte guardado' : 'Sin reporte'}</p></div>
+          </div><ChevronRight size={14} style={{ transform: isExpanded ? 'rotate(90deg)' : undefined }} /></div>
+        </button>
+        <div id={panelId} hidden={!isExpanded} className="px-5 pb-5">
+          {isExpanded && <SessionActions appointmentId={session.id_reserva} />}
+        </div>
+      </Crd>;
+    })}
   </div>;
 }
