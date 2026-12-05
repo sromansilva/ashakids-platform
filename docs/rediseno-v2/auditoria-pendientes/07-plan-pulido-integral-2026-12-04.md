@@ -702,3 +702,12 @@ La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión v
 - [x] Pruebas nuevas PADRE/TERAPEUTA: **3/3**; suite de componentes completa: **718/718** en 121 archivos.
 - [x] Playwright headed Chromium: **116/116**; typecheck y build frontend/backend aprobados; `check:frontend` revisó 594 archivos (máximo 500 líneas); `git diff --check` sin errores.
 - [x] No se ejecutaron CRUD en producción ni llamadas a proveedores. La verificación de interfaz local utilizó datos/APIs simulados.
+
+### Revisión transversal y corrección de Meet · 05/12/2026
+
+- [x] **TERAPEUTA · Meet obsoleto:** se corrigió el estado del widget para que, tras guardar y borrar un enlace, el valor confirmado null oculte el enlace reconciliado antiguo; un error al guardar conserva el estado visible. Se añadieron regresiones para borrado, alta de enlace y fallo de guardado.
+- [x] **Verificación de este cambio:** virtual-meeting.test.tsx 17/17, suite de componentes 721/721 en 121 archivos, npm run typecheck, npm run build, check:frontend (594 archivos) y git diff --check aprobados. El E2E headed 116/116 corresponde al corte anterior; no se repitió en este ajuste.
+- [~] **PADRE · agenda:** el calendario permite llegar a cada día con Tab, pero no tiene navegación por flechas; queda como mejora de accesibilidad, no como bloqueo confirmado. La carga de reportes consulta sesiones en páginas de 100 y filtra por hijo en cliente; optimizar con paginación del servidor si el volumen lo justifica.
+- [x] **Mensajería y SOPORTE_TECNICO:** la revisión estática encontró permisos por rol, filtrado por participante/área técnica y auditoría transaccional; no confirmó bypasses.
+- [ ] **Pendientes de validación aislada:** recorrido E2E de descarga y autorización de adjuntos y flujo completo de asignación/resolución de incidencias. No se usó la base de producción para estas comprobaciones.
+- [ ] La matriz sigue con 64 vistas: 6 parciales y 58 pendientes de inspección visual manual.

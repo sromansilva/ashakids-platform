@@ -113,6 +113,51 @@ it('sincroniza el enlace cuando Calendar ya informa que Meet está listo', async
   await waitFor(() => expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET));
 });
 
+it('al borrar un enlace recién reconciliado deja de mostrar el enlace antiguo', async () => {
+  vi.spyOn(appointmentsService, 'reconcileMeet').mockResolvedValue({ meet_estado: 'LISTO', meet_url: MEET });
+  const saveMeeting = vi.spyOn(appointmentsService, 'meeting').mockResolvedValue({ ...appointment, meet_url: null });
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_automatico_configurado: true, meet_estado: 'LISTO', puede_reconciliar_meet: true }} professional /></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sincronizar enlace de Meet' }));
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET));
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar enlace' }));
+  fireEvent.change(screen.getByLabelText('Enlace de Google Meet'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar enlace' }));
+
+  await waitFor(() => expect(saveMeeting).toHaveBeenCalledWith(45, null));
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Abrir reunión de Google Meet' })).not.toBeInTheDocument());
+  expect(document.body.innerHTML).not.toContain(MEET);
+});
+
+it('muestra el enlace manual nuevo guardado aunque las props aún no se actualicen', async () => {
+  const newMeet = 'https://meet.google.com/xyz-abcd-efg';
+  const saveMeeting = vi.spyOn(appointmentsService, 'meeting').mockResolvedValue({ ...appointment, meet_url: newMeet });
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_url: null }} professional /></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar enlace manual' }));
+  fireEvent.change(screen.getByLabelText('Enlace de Google Meet'), { target: { value: newMeet } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar enlace' }));
+
+  await waitFor(() => expect(saveMeeting).toHaveBeenCalledWith(45, newMeet));
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', newMeet));
+});
+
+it('conserva el enlace visible cuando falla el guardado', async () => {
+  vi.spyOn(appointmentsService, 'reconcileMeet').mockResolvedValue({ meet_estado: 'LISTO', meet_url: MEET });
+  const saveMeeting = vi.spyOn(appointmentsService, 'meeting').mockRejectedValue(new Error('fallo de guardado'));
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_automatico_configurado: true, meet_estado: 'LISTO', puede_reconciliar_meet: true }} professional /></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sincronizar enlace de Meet' }));
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET));
+  fireEvent.click(screen.getByRole('button', { name: 'Cambiar enlace' }));
+  fireEvent.change(screen.getByLabelText('Enlace de Google Meet'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar enlace' }));
+
+  await waitFor(() => expect(saveMeeting).toHaveBeenCalledWith(45, null));
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+  expect(screen.getByRole('button', { name: 'Guardar enlace' })).toBeInTheDocument();
+});
+
 it('consulta por POST mientras Meet está generándose, sin convertir el polling en otro intento', async () => {
   vi.useFakeTimers();
   const reconcile = vi.spyOn(appointmentsService, 'reconcileMeet').mockResolvedValue({ meet_estado: 'GENERANDO' });

@@ -54,7 +54,10 @@ function FamilyMeeting({ appointment, onRefresh }: { appointment: AppointmentWit
 
 export function VirtualMeeting({ appointment, professional, onRefresh }: { appointment: AppointmentWithMeetState; professional: boolean; onRefresh?: () => void }) {
   const [reconciledUrl, setReconciledUrl] = useState('');
-  const savedUrl = isMeetingUrl(appointment.meet_url) ? appointment.meet_url! : reconciledUrl;
+  const [savedUrlOverride, setSavedUrlOverride] = useState<string | null | undefined>(undefined);
+  const savedUrl = savedUrlOverride === undefined
+    ? isMeetingUrl(appointment.meet_url) ? appointment.meet_url! : reconciledUrl
+    : typeof savedUrlOverride === 'string' && isMeetingUrl(savedUrlOverride) ? savedUrlOverride : '';
   const [meetState, setMeetState] = useState(appointment.meet_estado);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
   const [reconcilePending, setReconcilePending] = useState(false);
@@ -62,7 +65,12 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState(savedUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const save = useWrite(() => appointmentsService.meeting(appointment.id_reserva, url.trim() || null), () => setEditing(false));
+  const requestedUrl = useRef<string | null>(null);
+  const save = useWrite(() => appointmentsService.meeting(appointment.id_reserva, requestedUrl.current), () => {
+    setSavedUrlOverride(requestedUrl.current);
+    setReconciledUrl('');
+    setEditing(false);
+  });
   const refreshRef = useRef(onRefresh);
   refreshRef.current = onRefresh;
   useEffect(() => {
@@ -70,8 +78,14 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   }, [appointment.meet_estado]);
   useEffect(() => {
     setReconciledUrl('');
+    setSavedUrlOverride(undefined);
     setMeetState(appointment.meet_estado);
   }, [appointment.id_reserva]);
+  useEffect(() => {
+    if (savedUrlOverride !== undefined && savedUrlOverride === (appointment.meet_url ?? null)) {
+      setSavedUrlOverride(undefined);
+    }
+  }, [appointment.id_reserva, appointment.meet_url, savedUrlOverride]);
   const reconcile = async (soloConsultar = false) => {
     if (!professional || appointment.puede_reconciliar_meet !== true || reconcileInFlight.current) return;
     reconcileInFlight.current = true;
@@ -163,6 +177,7 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
         return;
       }
       setUrlError(null);
+      requestedUrl.current = value || null;
       void save.submit(undefined);
     }}>
       <label className="block font-bold text-ink">Enlace de Google Meet
