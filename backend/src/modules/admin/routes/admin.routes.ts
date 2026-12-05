@@ -63,8 +63,14 @@ const changeRoleSchema = z.object({
 // GET /api/v1/admin/me
 adminRouter.get('/me', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = (req as any).user?.id_usuario || 1;
+    const userId = Number((req as any).user?.id_usuario);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(401).json({ detail: 'Usuario no autenticado' });
+    }
     const profile = await adminService.getMe(userId);
+    if (!profile) {
+      return res.status(404).json({ detail: 'Usuario no encontrado' });
+    }
     res.json(profile);
   } catch (err) {
     next(err);
@@ -72,9 +78,42 @@ adminRouter.get('/me', async (req: Request, res: Response, next: NextFunction) =
 });
 
 // GET /api/v1/admin/auditoria
-adminRouter.get('/auditoria', async (_req: Request, res: Response, next: NextFunction) => {
+adminRouter.get('/auditoria', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await adminService.getAuditoria();
+    const rawLimit = req.query.limit;
+    const rawCursorFecha = req.query.cursor_fecha;
+    const rawCursorId = req.query.cursor_id;
+
+    let limit = 100;
+    if (rawLimit !== undefined) {
+      const parsed = Number(rawLimit);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+        return res.status(400).json({ message: 'El parámetro limit debe ser un entero entre 1 y 100.' });
+      }
+      limit = parsed;
+    }
+
+    const hasCursorFecha = rawCursorFecha !== undefined && rawCursorFecha !== '';
+    const hasCursorId = rawCursorId !== undefined && rawCursorId !== '';
+    if (hasCursorFecha !== hasCursorId) {
+      return res.status(400).json({ message: 'Los parámetros cursor_fecha y cursor_id deben enviarse juntos.' });
+    }
+
+    let cursor_fecha: string | undefined;
+    let cursor_id: number | undefined;
+    if (hasCursorFecha && hasCursorId) {
+      if (typeof rawCursorFecha !== 'string' || rawCursorFecha.length > 64 || !Number.isFinite(Date.parse(rawCursorFecha))) {
+        return res.status(400).json({ message: 'El parámetro cursor_fecha debe ser una fecha ISO válida.' });
+      }
+      const parsedId = Number(rawCursorId);
+      if (!Number.isInteger(parsedId) || parsedId < 1 || parsedId > Number.MAX_SAFE_INTEGER) {
+        return res.status(400).json({ message: 'El parámetro cursor_id debe ser un entero positivo.' });
+      }
+      cursor_fecha = new Date(rawCursorFecha).toISOString();
+      cursor_id = parsedId;
+    }
+
+    const result = await adminService.getAuditoria({ limit, cursor_fecha, cursor_id });
     res.json(result);
   } catch (err) {
     next(err);
@@ -289,7 +328,11 @@ adminRouter.get('/cuentas/:id/hijos', async (req: Request, res: Response, next: 
 // PATCH & PUT /api/v1/admin/pacientes/:id/reactivar
 const reactivarHijoHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const id = parseInt(String(req.params.id), 10);
+    const rawId = String(req.params.id ?? '');
+    const id = /^\d+$/.test(rawId) ? Number(rawId) : NaN;
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Identificador inválido.', detail: 'Identificador inválido.' });
+    }
     const result = await adminService.reactivarHijo(id);
     res.json(result);
   } catch (err) {

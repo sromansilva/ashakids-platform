@@ -191,9 +191,12 @@ export function useAshhiFloat({ role }: { role: Role }) {
       ? TERAPEUTA_CHIPS
       : role === "padre"
         ? PADRE_CHIPS
-        : GENERAL_CHIPS;
+        : role === null
+          ? []
+          : GENERAL_CHIPS;
 
   const executeRequest = useCallback(async (payload: PreguntaAsistentePayload) => {
+    if (!role) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -237,11 +240,11 @@ export function useAshhiFloat({ role }: { role: Role }) {
         setThinking(false);
       }
     }
-  }, []);
+  }, [role]);
 
   const send = useCallback(
     (text: string, tema?: TemaAsistente) => {
-      if (thinking) return;
+      if (!role || thinking) return;
       const trimmed = text.trim().slice(0, MAX_PREGUNTA_LENGTH);
       if (!trimmed) return;
 
@@ -259,13 +262,13 @@ export function useAshhiFloat({ role }: { role: Role }) {
       setInput("");
       void executeRequest(payload);
     },
-    [thinking, executeRequest],
+    [role, thinking, executeRequest],
   );
 
   const retry = useCallback(() => {
-    if (thinking || !error) return;
+    if (!role || thinking || !error) return;
     void executeRequest(error.retryPayload);
-  }, [thinking, error, executeRequest]);
+  }, [role, thinking, error, executeRequest]);
 
   const AshiAvatar = ({ size = 36 }: { size?: number }) => (
     <PublicIllustration

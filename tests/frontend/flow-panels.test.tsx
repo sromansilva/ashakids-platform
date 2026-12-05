@@ -104,8 +104,8 @@ it('keeps a meeting draft after server rejection and publishes only after real s
       return response({...a,meet_url:saved});
     }
   });
-  renderRoute('/admin/citas','ADMIN');
-  fireEvent.click(await screen.findByRole('button',{name:'Detalle'}));
+  renderRoute('/terapeuta/agenda','TERAPEUTA');
+  fireEvent.click(await screen.findByRole('button',{name:/Ana Demostración/}));
   fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace de Meet'}));
   const url = 'https://meet.google.com/abc-defg-hij';
   fireEvent.change(screen.getByLabelText('Enlace de Google Meet'),{target:{value:url}});

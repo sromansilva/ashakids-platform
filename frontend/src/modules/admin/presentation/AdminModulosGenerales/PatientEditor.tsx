@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Baby, Loader2, Save, UserMinus } from "lucide-react";
+import { Baby, Loader2, Save, UserCheck, UserMinus } from "lucide-react";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { useRemote, useWrite } from "@/shared/application/hooks/useRemoteData";
-import { patientsService, usersService, treatmentsService } from "@/modules/clinica/infrastructure/clinicalService";
+import { patientsService, usersService } from "@/modules/clinica/infrastructure/clinicalService";
+import { adminService } from "@/modules/admin/infrastructure/adminService";
 import { readAllPages } from "@/core/api/readAllPages";
 import type { Patient, PatientData } from "@/modules/clinica/domain/clinical";
 import { normalizePatientSex } from "@/shared/domain/types/patientSex";
@@ -15,7 +16,8 @@ export function PatientEditor({ patient, close }: { patient?: Patient; close: ()
   const parents = useRemote(["tutors"], signal => readAllPages(offset => usersService.list({ rol: "PADRE", activo: true, limit: 100, offset }, signal), signal), !patient);
   const save = useWrite(() => patient ? patientsService.edit(patient.id_paciente, form) : patientsService.create({ ...form, id_tutor: tutor }), close);
   const deactivate = useWrite(() => patientsService.deactivate(patient!.id_paciente), close);
-  const busy = save.isPending || deactivate.isPending;
+  const reactivate = useWrite(() => adminService.reactivarHijo(patient!.id_paciente), close);
+  const busy = save.isPending || deactivate.isPending || reactivate.isPending;
   const disabled = busy || !form.nombres_paciente.trim() || !form.apellidos_paciente.trim() || !form.fecha_nacimiento || !form.sexo || !tutor;
 
   return (
@@ -23,7 +25,7 @@ export function PatientEditor({ patient, close }: { patient?: Patient; close: ()
       ariaLabelledBy="patient-editor-title"
       eyebrow={patient ? "Pacientes · Edición" : "Pacientes · Nuevo registro"}
       title={patient ? "Perfil del paciente" : "Registrar paciente"}
-      subtitle={patient ? "Actualiza los datos personales y consulta su plan vigente." : "Asocia el nuevo paciente con un representante registrado."}
+      subtitle={patient ? "Actualiza los datos personales del paciente." : "Asocia el nuevo paciente con un representante registrado."}
       icon={Baby}
       onClose={close}
       maxWidth="max-w-4xl"
@@ -31,6 +33,7 @@ export function PatientEditor({ patient, close }: { patient?: Patient; close: ()
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
           <Btn type="button" variant="outline" size="md" onClick={close} disabled={busy}>Cancelar</Btn>
           {patient?.activo && <Btn type="button" variant="danger" size="md" disabled={busy} onClick={() => { if (window.confirm("¿Dar de baja al paciente conservando su historial?")) void deactivate.submit(undefined); }}><UserMinus size={17} />Dar de baja</Btn>}
+          {patient && !patient.activo && <Btn type="button" variant="teal" size="md" disabled={busy} onClick={() => { if (window.confirm("¿Reactivar al paciente?")) void reactivate.submit(undefined); }}>{reactivate.isPending ? <Loader2 size={17} className="animate-spin" /> : <UserCheck size={17} />}Reactivar paciente</Btn>}
         </div>
         <button form="patient-editor-form" type="submit" disabled={disabled} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-violet-600 px-6 text-sm font-extrabold text-white asha-press asha-press-violet transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:!shadow-none cursor-pointer">{save.isPending ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}Guardar paciente</button>
       </>}
@@ -48,15 +51,9 @@ export function PatientEditor({ patient, close }: { patient?: Patient; close: ()
             </div>
             {!patient && <RemoteFeedback pending={parents.isPending} error={parents.error} retry={() => void parents.refetch()} />}
           </div>
-          <RemoteFeedback error={save.error || deactivate.error} />
+          <RemoteFeedback error={save.error || deactivate.error || reactivate.error} />
         </form>
-        {patient && <TreatmentAssignments patientId={patient.id_paciente} />}
       </div>
     </AdminFormDialog>
   );
-}
-
-function TreatmentAssignments({ patientId }: { patientId: number }) {
-  const list = useRemote(["treatments", patientId], signal => readAllPages(offset => treatmentsService.list(patientId, { limit: 100, offset }, signal), signal));
-  return <section className="rounded-3xl border border-line bg-white p-4 sm:p-5"><h3 className="font-display text-lg font-semibold text-ink">Planes del profesional</h3><p className="mt-1 text-sm text-ink-2">El profesional define el plan desde una atención con reporte.</p><div className="mt-3"><RemoteFeedback pending={list.isPending} error={list.error} retry={() => void list.refetch()} />{list.data?.map(treatment => <p key={treatment.id_tratamiento} className="border-t border-line py-3 text-sm font-semibold text-ink-2 first:border-t-0">{treatment.nombre_tratamiento} · {treatment.terapeuta_nombre} · {treatment.estado_tratamiento}</p>)}{list.isSuccess && list.data.length === 0 && <p className="text-sm text-ink-2">Sin plan publicado. Primero corresponde la consulta introductoria.</p>}</div></section>;
 }

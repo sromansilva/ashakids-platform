@@ -11,6 +11,7 @@
 .family-center ::selection { background: var(--color-violet-200); color: var(--color-ink); }
 .family-center :is(button,summary):focus-visible { outline: 2px solid var(--color-violet-700); outline-offset: 4px; }
 .family-center h1:focus { outline: none; }
+.fc-welcome-title:focus { outline: none !important; }
 .family-center button { cursor: pointer; }
 .family-center button:disabled { cursor: not-allowed; }
 .fc-top { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }

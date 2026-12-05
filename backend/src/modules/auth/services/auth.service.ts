@@ -1,7 +1,7 @@
 import * as argon2 from '@node-rs/argon2';
 import QRCode from 'qrcode';
 import { pool } from '../../../core/database.js';
-import { settings } from '../../../core/config.js';
+import { settings, isDevelopmentAuthBypassActive } from '../../../core/config.js';
 import { createSessionToken, hashSessionToken } from '../../../core/security/session-token.js';
 import { generateTotpSecret, verifyTotpCode, generateTotpUri } from '../../../core/security/totp.js';
 import type { LoginDTO } from '../dtos/auth.dto.js';
@@ -126,9 +126,9 @@ export class AuthService {
         }
       }
 
-      // Local development convenience only. It is disabled in production.
+      // Local development convenience only. Requires explicit gate (loopback DB + _dev/_test/_e2e).
       const isSupport = result.rows.some((row) => row.nombre_rol === 'SOPORTE_TECNICO');
-      if (!passwordMatches && !isSupport && settings.ENVIRONMENT !== 'production') {
+      if (!passwordMatches && !isSupport && isDevelopmentAuthBypassActive()) {
         if (dto.password === '12345' || dto.password === 'admin123') passwordMatches = true;
       }
       if (!passwordMatches) {

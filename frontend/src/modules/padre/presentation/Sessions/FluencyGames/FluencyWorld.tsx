@@ -132,7 +132,7 @@ function FluencyWorldInner({ back, legacy, birthDate, patientId, muted, onMute }
     <NarratorNotice message={speech.notice}/>
     {!active ? <>
       <div className="fluency-welcome"><p><Sprout/> Elige una aventura. Aquí no hay cronómetros ni respuestas sobre cómo debe sonar tu voz.</p>
-        <div className="fluency-session-progress"><Shell/><span>Tu ronda de hoy</span><strong>{visitedCount}/{menu.length} juegos visitados</strong></div>
+        <div className="fluency-session-progress"><Shell/><span>En esta visita</span><strong>{visitedCount}/{menu.length} juegos visitados</strong></div>
       </div>
       {catalog && <button type="button" className="fluency-secondary" onClick={() => setCatalog(false)}>Volver a mis nueve juegos</button>}
       <div className="fluency-menu" aria-label="Juegos de Ritmo de las Palabras">{menu.map((item, index) => <button type="button" key={item.id} style={{ '--fluency-card': item.color } as CSSProperties} onClick={() => open(item.id)}>

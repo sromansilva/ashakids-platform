@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Mic, Video } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
@@ -17,30 +18,58 @@ const actionClass = 'inline-flex min-h-11 items-center justify-center gap-2 roun
 export function FamilyLiveSessions() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const [openError, setOpenError] = useState<string | null>(null);
   const inbox = useQuery({
     queryKey: [user?.id_usuario, 'notifications', 0, false],
     queryFn: ({ signal }) => notificationsService.inbox(0, false, signal),
     enabled: !!user,
     refetchInterval: 30000,
   });
-  const items = (inbox.error ? [] : inbox.data?.items ?? []).filter((item) =>
+  const items = (inbox.data?.items ?? []).filter((item) =>
     item.id_reserva && item.sesion_en_curso && !item.leida_en &&
     (item.tipo === 'SESION_INICIADA' || item.tipo === 'MUESTRA_SOLICITADA'));
-  if (!items.length) return null;
+  if (inbox.isLoading) {
+    return (
+      <Crd tone="plain" className="w-full p-4">
+        <p role="status" className="text-sm font-medium text-ink-2">Revisando avisos de sesión…</p>
+      </Crd>
+    );
+  }
+  if (!items.length && !inbox.isError) return null;
   const sample = items.find((item) => item.tipo === 'MUESTRA_SOLICITADA');
   const live = items.find((item) => item.tipo === 'SESION_INICIADA');
-  // Al abrir la acción el aviso se marca como leído para que no siga fijo en la bienvenida.
+  // Navega a la agenda con la cita y el aviso; la lectura se confirma solo tras resolver la cita.
   const open = (reservationId: number, notificationId?: number) => {
-    if (notificationId) {
-      void notificationsService.read(notificationId)
-        .then(() => queryClient.invalidateQueries({ queryKey: [user?.id_usuario, 'notifications'] }))
-        .catch(() => undefined);
+    if (!Number.isInteger(reservationId) || reservationId <= 0) {
+      setOpenError('No se pudo abrir la cita porque el aviso no tiene una referencia válida.');
+      return;
     }
-    navigate(`/padre/agenda?cita=${reservationId}`);
+    setOpenError(null);
+    const params = new URLSearchParams({ cita: String(reservationId) });
+    if (notificationId && Number.isInteger(notificationId) && notificationId > 0) {
+      params.set('aviso', String(notificationId));
+    }
+    navigate(`/padre/agenda?${params.toString()}`);
   };
   return (
     <div className="w-full space-y-3" data-testid="family-session-notice">
+      {inbox.isError && (
+        <Crd tone="plain" className="border-danger/30 bg-danger-soft p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p role="alert" className="text-sm font-bold text-danger-ink">
+              No se pudieron cargar los avisos de sesión. Puedes intentarlo de nuevo.
+            </p>
+            <Btn variant="outline" size="sm" aria-label="Reintentar avisos de sesión" onClick={() => void inbox.refetch()}>
+              Reintentar
+            </Btn>
+          </div>
+        </Crd>
+      )}
+      {openError && (
+        <Crd tone="plain" className="border-danger/30 bg-danger-soft p-4">
+          <p role="alert" className="text-sm font-bold text-danger-ink">{openError}</p>
+        </Crd>
+      )}
       {sample && (
         <Crd tone="violet" className="p-4 sm:p-5">
           <div role="status">

@@ -3,6 +3,7 @@ import { isVirtualModality } from './modalidad.js';
 import { pool } from '../../core/database.js';
 import { GoogleCalendarService } from '../../infrastructure/calendar/google-calendar.service.js';
 import { MeetService } from '../../infrastructure/meet/meet.service.js';
+import { isGoogleApiTimeoutError } from '../../infrastructure/google/google-request.js';
 import { GmailService } from '../../infrastructure/mailer/gmail.service.js';
 import { settings } from '../../core/config.js';
 import { getAppointmentLocalParts } from '../../core/appointment-time.js';
@@ -40,15 +41,15 @@ export interface CitaRow {
   estado_sesion: 'PROGRAMADA' | 'EN_CURSO' | 'FINALIZADA' | null;
   /** Para la familia solo es true cuando el terapeuta ya inició la sesión. */
   reunion_disponible: boolean;
-  /** Solo TERAPEUTA/ADMIN y únicamente si SESSION_TEST_MODE_ENABLED está activo. */
+  /** Solo TERAPEUTA y únicamente si SESSION_TEST_MODE_ENABLED está activo. */
   modo_prueba_disponible: boolean;
 }
 
 type EstadoSesion = CitaRow['estado_sesion'];
 
 /**
- * La familia no recibe el enlace de Meet hasta que el terapeuta inicia la sesión.
- * Terapeuta y administración lo ven siempre que exista un enlace válido.
+ * La familia recibe el enlace de Meet cuando el terapeuta inicia la sesión.
+ * Administración consulta reportes, pero no recibe el enlace operativo.
  */
 export function buildMeetFields(
   input: { meet_url: unknown; meet_origen: CitaRow['meet_origen']; estado_sesion: unknown; estado_reserva?: unknown },
@@ -59,14 +60,16 @@ export function buildMeetFields(
     : null;
   const validUrl = isMeetingUrl(input.meet_url as string | null);
   const isFamily = user.rol === 'PADRE';
-  const visible = validUrl && (!isFamily || estadoSesion === 'EN_CURSO');
+  const isAdmin = user.rol === 'ADMIN';
+  const isTherapist = user.rol === 'TERAPEUTA';
+  const visible = validUrl && !isAdmin && (!isFamily || estadoSesion === 'EN_CURSO');
   return {
     meet_url: visible ? (input.meet_url as string) : null,
     meet_origen: visible ? input.meet_origen : null,
     meet_automatico_configurado: MeetService.isConfigured(),
     estado_sesion: estadoSesion,
     reunion_disponible: visible,
-    modo_prueba_disponible: !isFamily && settings.SESSION_TEST_MODE_ENABLED === true,
+    modo_prueba_disponible: isTherapist && settings.SESSION_TEST_MODE_ENABLED === true,
   };
 }
 
@@ -219,7 +222,7 @@ export class CitasService {
         }
         const localStart = getAppointmentLocalParts(inicioDate);
         const dayOfWeek = localStart.weekday;
-        if (dayOfWeek > 5) throw Object.assign(new Error('No hay turnos disponibles los fines de semana.'), { status: 400 });
+        if (dayOfWeek > 6) throw Object.assign(new Error('No hay turnos disponibles los domingos.'), { status: 400 });
       }
       const modalidad = data.modalidad ?? 'VIRTUAL';
       const topic = `AshaKids · ${data.tipo_cita === 'TERAPIA' ? 'Sesión de Terapia' : 'Consulta Introductoria'}`;
@@ -295,6 +298,7 @@ export class CitasService {
       }
 
       // External meeting/calendar calls happen only after the database has reserved the slot.
+      let skipCalendarFallback = false;
       if (modalidad === 'VIRTUAL') {
         try {
           const meeting = await MeetService.createMeeting({
@@ -302,21 +306,39 @@ export class CitasService {
             startTime: fechaInicio,
             durationMinutes: 40,
           });
-          if (meeting && isMeetingUrl(meeting.join_url)) {
-            meetMeetingId = meeting.id;
-            meetJoinUrl = meeting.join_url;
-            const savedMeeting = await pool.query(
-              'UPDATE reservas SET meet_id = $1, meet_url = $2, google_calendar_event_id = $1 WHERE id_reserva = $3 RETURNING *;',
-              [meetMeetingId, meetJoinUrl, row.id_reserva],
-            );
-            row = savedMeeting.rows[0] ?? row;
+          if (meeting) {
+            // Google accepted a Calendar event, so never create another one as fallback.
+            skipCalendarFallback = true;
+            if (meeting.status === 'READY' && isMeetingUrl(meeting.join_url)) {
+              meetMeetingId = meeting.id;
+              meetJoinUrl = meeting.join_url;
+              const savedMeeting = await pool.query(
+                'UPDATE reservas SET meet_id = $1, meet_url = $2, google_calendar_event_id = $1 WHERE id_reserva = $3 RETURNING *;',
+                [meetMeetingId, meetJoinUrl, row.id_reserva],
+              );
+              row = savedMeeting.rows[0] ?? row;
+            } else {
+              // Keep the accepted event ID while Meet finishes creating its conference URL.
+              const savedEvent = await pool.query(
+                'UPDATE reservas SET google_calendar_event_id = $1 WHERE id_reserva = $2 RETURNING *;',
+                [meeting.id, row.id_reserva],
+              );
+              row = savedEvent.rows[0] ?? row;
+            }
           }
         } catch (meetingError) {
-          console.warn('[CitasService] La cita se guardó, pero no se pudo crear la reunión:', meetingError);
+          if (isGoogleApiTimeoutError(meetingError)) {
+            skipCalendarFallback = true;
+            console.warn(
+              '[CitasService] La cita se guardó, pero el resultado de creación de Meet es incierto; se omite Calendar para evitar duplicar el evento.',
+            );
+          } else {
+            console.warn('[CitasService] La cita se guardó, pero no se pudo crear la reunión:', meetingError);
+          }
         }
       }
 
-      if (!row.google_calendar_event_id) {
+      if (!row.google_calendar_event_id && !skipCalendarFallback) {
         const calendarEvent = await GoogleCalendarService.createAppointmentEvent({
           topic,
           startTime: fechaInicio,
@@ -426,6 +448,10 @@ export class CitasService {
     );
     if (!current.rows[0]) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
     if (current.rows[0].estado_reserva === 'CANCELADA') throw Object.assign(new Error('No se puede reprogramar una cita cancelada.'), { status: 409 });
+    const existingSession = await pool.query('SELECT 1 FROM sesiones WHERE id_reserva = $1 LIMIT 1;', [key]);
+    if (existingSession.rows.length) {
+      throw Object.assign(new Error('No se puede reprogramar una cita que ya tiene una sesión asociada.'), { status: 409 });
+    }
     if (data.tipo_cita !== undefined && !['INTRODUCTORIA', 'TERAPIA'].includes(data.tipo_cita)) throw Object.assign(new Error('El tipo de cita indicado no es válido.'), { status: 400 });
     if (data.tipo_cita === 'TERAPIA' && current.rows[0].tipo_cita !== 'TERAPIA' && !(await pacientesService.recorrido(Number(current.rows[0].id_paciente))).terapia_habilitada) throw Object.assign(new Error('Para reservar terapia, primero completa la sesión introductoria y guarda un plan activo.'), { status: 409 });
     const inicio = new Date(data.fecha_hora_inicio);
@@ -438,7 +464,7 @@ export class CitasService {
     }
     const localStart = getAppointmentLocalParts(inicio);
     const dia = localStart.weekday;
-    if (dia > 5) throw Object.assign(new Error('No hay turnos disponibles los fines de semana.'), { status: 400 });
+    if (dia > 6) throw Object.assign(new Error('No hay turnos disponibles los domingos.'), { status: 400 });
     const therapistId = Number(current.rows[0].id_terapeuta);
     const client = await pool.connect();
     let previousStart: Date | null = null;
@@ -452,6 +478,10 @@ export class CitasService {
       );
       if (!locked.rows[0]) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
       if (locked.rows[0].estado_reserva === 'CANCELADA') throw Object.assign(new Error('No se puede reprogramar una cita cancelada.'), { status: 409 });
+      const lockedSession = await client.query('SELECT 1 FROM sesiones WHERE id_reserva = $1 LIMIT 1;', [key]);
+      if (lockedSession.rows.length) {
+        throw Object.assign(new Error('No se puede reprogramar una cita que ya tiene una sesión asociada.'), { status: 409 });
+      }
       previousStart = new Date(locked.rows[0].fecha_hora_inicio);
       const available = await client.query(
         'SELECT 1 FROM turnos_semanales WHERE id_terapeuta = $1 AND dia = $2 AND hora = $3 LIMIT 1;',

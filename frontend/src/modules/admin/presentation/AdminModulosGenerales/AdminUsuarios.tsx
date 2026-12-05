@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { Eye, Search, X, RefreshCw, UserCheck, UserX } from "lucide-react";
+import { Eye, Search, X, Pencil, UserCheck, UserX } from "lucide-react";
 import { B } from "@/shared/presentation/theme/brand/B";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Bdg } from "@/shared/presentation/components/common/Bdg";
@@ -64,7 +64,10 @@ export function AdminUsuarios() {
     (currentUser?.id_usuario != null && currentUser.id_usuario === user.id) ||
     (!!currentUser?.codigo_usuario && currentUser.codigo_usuario === user.code);
 
-  const openView = (u: UserRecord) => setViewingUser(u);
+  const openView = (u: UserRecord) => {
+    setEditing(null);
+    setViewingUser(u);
+  };
   const changeStatus = (user: UserRecord) => {
     if (isOwnAccount(user) && user.status === "activo") return;
     const message = user.status === "activo"
@@ -72,14 +75,17 @@ export function AdminUsuarios() {
       : `¿Activar la cuenta de ${user.name}? Podrá ingresar nuevamente a la plataforma.`;
     if (window.confirm(message)) void toggle.submit(user.id);
   };
-  const triggerReset = (id: number) => setEditing(list.data?.items.find(u => u.id_usuario === id) ?? null);
+  const triggerEdit = (id: number) => {
+    setViewingUser(null);
+    setEditing(list.data?.items.find(u => u.id_usuario === id) ?? null);
+  };
 
   return (
     <PageShell>
       <RemoteFeedback error={toggle.error} />
       {editing && <UserEditor user={editing} close={() => setEditing(null)} />}
       {/* ── Modal ver usuario (solo lectura) ── */}
-      {viewingUser && (
+      {!editing && viewingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={() => setViewingUser(null)} />
           <div role="dialog" aria-modal="true" aria-labelledby="view-user-title" className="relative asha-card w-[calc(100vw-2rem)] max-w-md max-h-[85vh] flex flex-col overflow-hidden">
@@ -113,7 +119,7 @@ export function AdminUsuarios() {
       <PageHeader
         title="Roles y acceso"
         meta={<Bdg color="violet">{list.data?.total ?? "—"} usuarios en la plataforma</Bdg>}
-        description="Aquí gestionas roles, contraseñas y el estado activo o inactivo de cada acceso. Para dar de alta familias con sus hijos, terapeutas o Soporte Técnico, ve a Gestión de cuentas."
+        description="Consulta las cuentas y actualiza sus datos o estado. Para crear familias, terapeutas o cuentas de Soporte Técnico, ve a Gestión de cuentas."
         actions={
           <Link to="/admin/cuentas" className="inline-flex min-h-11 items-center px-5 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 font-extrabold text-white asha-press asha-press-violet">
             Ir a Gestión de cuentas
@@ -149,7 +155,7 @@ export function AdminUsuarios() {
               <div className="flex flex-wrap gap-2"><Bdg color={roleColor[user.role] || "gray"}>{roleLabel[user.role] ?? user.role}</Bdg><Bdg color={user.status === "activo" ? "green" : "red"}>{user.status === "activo" ? "Activa" : "Inactiva"}</Bdg></div>
               <div className="flex flex-wrap items-center gap-1">
                 <button type="button" onClick={() => openView(user)} aria-label={`Ver usuario ${user.name}`} title="Ver usuario" className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-violet-50 rounded-2xl text-ink-3 hover:text-violet-600 cursor-pointer"><Eye size={16} /></button>
-                <button type="button" onClick={() => triggerReset(user.id)} aria-label={`Editar usuario y contraseña de ${user.name}`} title="Editar usuario y contraseña" className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-orange-50 rounded-2xl text-ink-3 hover:text-orange-500 cursor-pointer"><RefreshCw size={16} /></button>
+                <button type="button" onClick={() => triggerEdit(user.id)} aria-label={`Editar datos de ${user.name}`} title="Editar datos" className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-orange-50 rounded-2xl text-ink-3 hover:text-orange-500 cursor-pointer"><Pencil size={16} /></button>
                 {own && user.status === "activo" ? (
                   <span className="px-2 text-xs font-bold text-ink-3">No puedes desactivar tu cuenta</span>
                 ) : (
@@ -193,7 +199,7 @@ export function AdminUsuarios() {
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => openView(user)} aria-label={`Ver usuario ${user.name}`} title="Ver usuario"
                         className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-violet-50 rounded-2xl text-ink-3 hover:text-violet-600 transition-colors cursor-pointer"><Eye size={14} /></button>
-                      <button type="button" onClick={() => triggerReset(user.id)} aria-label={`Editar usuario y contraseña de ${user.name}`} className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-orange-50 rounded-2xl text-ink-3 hover:text-orange-500 transition-colors cursor-pointer" title="Editar usuario y contraseña"><RefreshCw size={14} /></button>
+                      <button type="button" onClick={() => triggerEdit(user.id)} aria-label={`Editar datos de ${user.name}`} className="min-h-11 min-w-11 inline-flex items-center justify-center hover:bg-orange-50 rounded-2xl text-ink-3 hover:text-orange-500 transition-colors cursor-pointer" title="Editar datos"><Pencil size={14} /></button>
                       {own && user.status === "activo" ? (
                         <span className="px-2 text-xs font-bold text-ink-3">No puedes desactivar tu cuenta</span>
                       ) : (

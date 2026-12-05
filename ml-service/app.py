@@ -81,6 +81,20 @@ def health_check():
         "predictor_listo": treatment_predictor.is_ready,
     }
 
+@app.get("/health/ready")
+def readiness_check():
+    """Solo está listo para tráfico fonológico si Wav2Vec cargó correctamente."""
+    if not engine._is_ready:
+        raise HTTPException(status_code=503, detail="El modelo de voz todavía no está disponible.")
+    return {
+        "status": "ready",
+        "service": "AshaKids Phonetic Speech & Treatment AI",
+        "modelo": engine.model_name,
+        "modelo_revision": MODEL_REVISION,
+        "modelo_listo": True,
+        "predictor_listo": treatment_predictor.is_ready,
+    }
+
 @app.post("/predict/phonetics")
 async def predict_phonetics(request: Request):
     """

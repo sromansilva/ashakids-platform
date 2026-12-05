@@ -6,7 +6,7 @@ export const mundoAshaRouter = Router();
 
 mundoAshaRouter.get('/mundos', (req, res, next) => mundoAshaController.getCatalogo(req, res, next));
 mundoAshaRouter.use(authenticate);
-mundoAshaRouter.post('/progreso', requireRoles(['ADMIN', 'PADRE']), (req, res, next) => mundoAshaController.guardarProgreso(req, res, next));
+mundoAshaRouter.post('/progreso', requireRoles(['PADRE']), (req, res, next) => mundoAshaController.guardarProgreso(req, res, next));
 // Retired duplicate voice API: family voice activities use the consent-checked
 // multipart endpoint under /educacion/voz/transcribir.
 mundoAshaRouter.post('/voz/reconocimiento', requireRoles(['ADMIN', 'PADRE']), (_req, res) =>

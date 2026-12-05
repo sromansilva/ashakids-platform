@@ -216,10 +216,15 @@ export function CreatePassword() {
 
         {/* Flujo cuando el enlace expiró o se pide otro enlace */}
         {!done && (
-          <div className="mt-8 border-t border-line pt-6 space-y-4">
-            <h2 className="font-display font-semibold text-base text-ink">
-              ¿No llegó el correo o venció el enlace?
-            </h2>
+          <div className="mt-8 border-t border-line pt-6 space-y-5">
+            <div className="space-y-1">
+              <h2 className="font-display font-semibold text-base text-ink">
+                ¿No llegó el correo o venció el enlace?
+              </h2>
+              <p className="text-xs text-ink-2 leading-relaxed">
+                Si tu cuenta aún está pendiente de activación, ingresa tu código de usuario para reenviar el enlace.
+              </p>
+            </div>
             <form onSubmit={handleResend} className="space-y-4">
               <div>
                 <label htmlFor="activation-code" className="block text-sm font-bold text-ink mb-1.5">
@@ -248,11 +253,27 @@ export function CreatePassword() {
                 ) : (
                   <>
                     <Mail size={18} />
-                    <span>Enviar otro enlace</span>
+                    <span>Reenviar activación</span>
                   </>
                 )}
               </Btn>
             </form>
+
+            <div className="rounded-2xl bg-violet-50 border-2 border-line p-4 space-y-2.5">
+              <p className="text-sm font-bold text-ink">
+                ¿Olvidaste tu contraseña o venció tu enlace de recuperación?
+              </p>
+              <p className="text-xs text-ink-2 leading-relaxed">
+                Si ya activaste tu cuenta antes, el reenvío de activación no aplica. Solicita un enlace nuevo en la página de recuperación.
+              </p>
+              <Link
+                to="/forgot-password"
+                className="inline-flex items-center justify-center w-full sm:w-auto min-h-11 px-4 py-2 rounded-2xl border-2 border-line-strong bg-white text-violet-600 font-bold text-sm hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 transition-colors"
+              >
+                Solicitar enlace de recuperación
+              </Link>
+            </div>
+
             <Link to="/login" className="block mt-4 text-sm font-bold text-violet-600 hover:underline">
               Ir al inicio de sesión
             </Link>

@@ -247,6 +247,24 @@ export class FamilyPhoneticCaptureStore {
     return this.publicMetadata(capture);
   }
 
+  /** Libera solo un claim propio que aún no ha recibido audio. */
+  releaseClaim(sessionId: number, familyUserId: number, captureId: string) {
+    const key = this.key(sessionId, captureId);
+    const capture = this.captures.get(key);
+    if (!capture) throw captureError('La solicitud expiró o fue cancelada.', 404);
+    if (capture.estado !== 'EN_CAPTURA' || capture.id_usuario_familia !== familyUserId) {
+      throw captureError('La captura activa no pertenece a esta cuenta familiar.', 404);
+    }
+    if (capture.next_packet !== 0 || capture.total_samples !== 0 || capture.packets.length !== 0) {
+      throw captureError('La captura ya recibió paquetes y no se puede liberar.', 409);
+    }
+
+    capture.estado = 'SOLICITADA';
+    capture.id_usuario_familia = null;
+    this.refreshExpiry(key, capture);
+    return this.publicMetadata(capture);
+  }
+
   append(sessionId: number, familyUserId: number, captureId: string, packetNumber: number, rawPcm: Buffer) {
     const key = this.key(sessionId, captureId);
     const capture = this.captures.get(key);

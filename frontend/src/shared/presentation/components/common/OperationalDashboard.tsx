@@ -31,14 +31,19 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
     readAllPages((offset) => appointmentsService.list({ limit: 100, offset }, signal), signal)
   );
   const sessions = useRemote(["sessions"], (signal) =>
-    readAllPages((offset) => sessionsService.list({ limit: 100, offset }, signal), signal)
+    readAllPages((offset) => sessionsService.list({ limit: 100, offset }, signal), signal),
+    !admin
+  );
+  const adminReports = useRemote(["admin-clinical-reports-dashboard"], (signal) =>
+    readAllPages((offset) => sessionsService.adminReports({ limit: 100, offset }, signal), signal),
+    admin
   );
   const accounts = useRemote(
     ["accounts"],
     (signal) => readAllPages((offset) => usersService.list({ limit: 100, offset }, signal), signal),
     admin
   );
-  const queries = [patients, appointments, sessions, ...(admin ? [accounts] : [])];
+  const queries = [patients, appointments, admin ? adminReports : sessions, ...(admin ? [accounts] : [])];
   const error = queries.find((query) => query.error)?.error;
   const pending = queries.some((query) => query.isPending);
   const reload = () => {
@@ -68,6 +73,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
   const pendingReports = (sessions.data ?? []).filter(
     (s) => s.estado_sesion === "FINALIZADA" && s.asistencia === "ASISTIO" && !s.reporte_disponible
   );
+  const savedReports = adminReports.data?.length ?? 0;
   const attendedPatients = new Set(
     (sessions.data ?? []).filter((s) => s.estado_sesion === "FINALIZADA" && s.asistencia === "ASISTIO").map((s) => s.cita.id_paciente)
   );
@@ -132,8 +138,8 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                 countColor: "text-teal-800",
               },
               {
-                label: "Reportes por registrar",
-                count: pendingReports.length,
+                label: admin ? "Reportes guardados" : "Reportes por registrar",
+                count: admin ? savedReports : pendingReports.length,
                 icon: FileText,
                 tone: "orange" as const,
                 bg: "bg-orange-100",
@@ -182,7 +188,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                 { label: "Registrar familias y cuentas", view: "admin/cuentas" as View, icon: Users, bg: "bg-violet-50", color: "text-violet-600" },
                 { label: "Pacientes", view: "admin/pacientes" as View, icon: ClipboardList, bg: "bg-teal-50", color: "text-teal-700" },
                 { label: "Consultar citas", view: "admin/citas" as View, icon: CalendarDays, bg: "bg-orange-50", color: "text-orange-600" },
-                { label: "Sesiones y reportes", view: "admin/sesiones" as View, icon: FileText, bg: "bg-violet-50", color: "text-violet-600" },
+                { label: "Reportes clínicos", view: "admin/sesiones" as View, icon: FileText, bg: "bg-violet-50", color: "text-violet-600" },
               ].map((item) => (
                 <Btn
                   key={item.view}
@@ -257,13 +263,23 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                     <Clock size={18} />
                   </div>
                   <div>
-                    <h2 className="font-display text-base font-semibold text-ink">Sesión en curso</h2>
+                    <h2 className="font-display text-base font-semibold text-ink">{admin ? "Reportes clínicos" : "Sesión en curso"}</h2>
                     <p className="text-xs text-ink-2">
-                      {running.length ? `${running.length} en desarrollo` : "No tienes sesiones en curso."}
+                      {admin
+                        ? `${savedReports} reportes guardados para consulta`
+                        : running.length ? `${running.length} en desarrollo` : "No tienes sesiones en curso."}
                     </p>
                   </div>
                 </div>
-                {running.length > 0 && (
+                {admin ? (
+                  <div className="flex flex-col items-center justify-center py-4 text-center">
+                    <FileText size={34} className="mb-2 text-violet-600" aria-hidden="true" />
+                    <p className="max-w-xs text-xs text-ink-2">Consulta aquí los reportes clínicos guardados.</p>
+                    <Btn size="sm" variant="outline" className="mt-3" onClick={() => go("admin/sesiones")}>
+                      Ver reportes
+                    </Btn>
+                  </div>
+                ) : running.length > 0 && (
                   <ul className="space-y-2.5">
                     {running.map((s) => (
                       <li key={s.id_sesion} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5">
@@ -279,7 +295,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                   </ul>
                 )}
               </div>
-              {running.length === 0 && (
+                {!admin && running.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-4 text-center">
                   <img
                     src="/illustrations/calendar-in-progress.png"

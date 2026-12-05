@@ -143,6 +143,16 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
         await pool.query(`DELETE FROM reservas WHERE id_reserva = $1`, [fixture.reservationId]);
       }
       if (fixture.treatmentId) {
+        // Test steps also create temporary reservations that reference the
+        // initial treatment. Remove their sessions and reservations first.
+        await pool.query(
+          `DELETE FROM sesiones
+            WHERE id_reserva IN (
+              SELECT id_reserva FROM reservas WHERE id_tratamiento = $1
+            );`,
+          [fixture.treatmentId],
+        );
+        await pool.query('DELETE FROM reservas WHERE id_tratamiento = $1;', [fixture.treatmentId]);
         await pool.query(`DELETE FROM tratamientos WHERE id_tratamiento = $1`, [fixture.treatmentId]);
       }
       if (fixture.expedienteId) {
@@ -828,5 +838,62 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
     assert.equal(noShowPrediction.status, 409);
     const noShowData = await noShowPrediction.json() as { error?: string };
     assert.equal(noShowData.error, 'El pronóstico requiere una sesión atendida.');
+  });
+
+  it('rejects PUT /citas/:key with 409 and preserves fecha_hora_inicio when a session exists (PROGRAMADA, EN_CURSO, FINALIZADA)', async () => {
+    const nextStart = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    nextStart.setUTCHours(15, 0, 0, 0);
+    while (nextStart.getUTCDay() === 0 || nextStart.getUTCDay() === 6) {
+      nextStart.setUTCDate(nextStart.getUTCDate() + 1);
+    }
+    const nextEnd = new Date(nextStart.getTime() + 40 * 60000);
+
+    // 1. Existing finalized session (fixture.reservationId / fixture.sessionId)
+    await pool.query("UPDATE sesiones SET estado_sesion = 'FINALIZADA' WHERE id_sesion = $1", [fixture.sessionId]);
+    const beforeFinalized = await pool.query<{ fecha_hora_inicio: Date }>(
+      'SELECT fecha_hora_inicio FROM reservas WHERE id_reserva = $1',
+      [fixture.reservationId],
+    );
+    const resFinalized = await fetch(`${baseUrl}/api/v1/citas/${fixture.reservationId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
+      body: JSON.stringify({ fecha_hora_inicio: nextStart.toISOString(), fecha_hora_fin: nextEnd.toISOString() }),
+    });
+    assert.equal(resFinalized.status, 409);
+    const afterFinalized = await pool.query<{ fecha_hora_inicio: Date }>(
+      'SELECT fecha_hora_inicio FROM reservas WHERE id_reserva = $1',
+      [fixture.reservationId],
+    );
+    assert.equal(afterFinalized.rows[0]?.fecha_hora_inicio.getTime(), beforeFinalized.rows[0]?.fecha_hora_inicio.getTime());
+
+    // 2. Temporary reservation with session in PROGRAMADA and EN_CURSO
+    const originalStart = new Date(nextStart.getTime() - 24 * 60 * 60 * 1000);
+    const originalEnd = new Date(originalStart.getTime() + 40 * 60000);
+    const tempRes = await pool.query<{ id_reserva: number }>(
+      `INSERT INTO reservas (id_paciente, id_terapeuta, id_tratamiento, fecha_hora_inicio, fecha_hora_fin, tipo_cita, modalidad, estado_reserva)
+       VALUES ($1, $2, $3, $4, $5, 'TERAPIA', 'VIRTUAL', 'CONFIRMADA') RETURNING id_reserva;`,
+      [fixture.patientId, fixture.therapistId, fixture.treatmentId, originalStart.toISOString(), originalEnd.toISOString()],
+    );
+    const tempReservationId = Number(tempRes.rows[0].id_reserva);
+    const tempSessionRes = await pool.query<{ id_sesion: number }>(
+      `INSERT INTO sesiones (id_reserva, estado_sesion) VALUES ($1, 'PROGRAMADA') RETURNING id_sesion;`,
+      [tempReservationId],
+    );
+    const tempSessionId = Number(tempSessionRes.rows[0].id_sesion);
+
+    for (const estado of ['PROGRAMADA', 'EN_CURSO'] as const) {
+      await pool.query('UPDATE sesiones SET estado_sesion = $1 WHERE id_sesion = $2', [estado, tempSessionId]);
+      const res = await fetch(`${baseUrl}/api/v1/citas/${tempReservationId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: devAuth('TERAPEUTA', fixture.therapistUserId) },
+        body: JSON.stringify({ fecha_hora_inicio: nextStart.toISOString(), fecha_hora_fin: nextEnd.toISOString() }),
+      });
+      assert.equal(res.status, 409);
+      const after = await pool.query<{ fecha_hora_inicio: Date }>(
+        'SELECT fecha_hora_inicio FROM reservas WHERE id_reserva = $1',
+        [tempReservationId],
+      );
+      assert.equal(after.rows[0]?.fecha_hora_inicio.getTime(), originalStart.getTime());
+    }
   });
 });

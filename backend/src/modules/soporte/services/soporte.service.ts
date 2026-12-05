@@ -26,8 +26,11 @@ export const soporteService = {
       fecha_creacion: ticket.fecha_creacion,
     };
   },
-  async estado(id: number, estado: EstadoSoporte) {
-    const ticket = await soporteRepository.estado(id, estado);
+  async estado(id: number, user: AuthenticatedUser, estado: EstadoSoporte) {
+    if (!Number.isSafeInteger(user.id_usuario) || user.id_usuario <= 0) {
+      throw Object.assign(new Error('Actor autenticado inválido.'), { status: 401 });
+    }
+    const ticket = await soporteRepository.estado(id, estado, user.id_usuario);
     if (!ticket) throw notFound();
     return ticket;
   },
@@ -38,5 +41,20 @@ export const soporteService = {
   async responder(id: number, user: AuthenticatedUser, body: { contenido: string; interna: boolean }) {
     await this.obtener(id);
     return notasRepository.agregar(id, user.id_usuario, body.contenido, body.interna);
+  },
+  listarEscalamientos: (user: AuthenticatedUser, pagination: { offset: number; limit: number }) =>
+    soporteRepository.listarEscalamientos(user.id_usuario, pagination),
+  async obtenerEscalamiento(id: number, user: AuthenticatedUser) {
+    const ticket = await soporteRepository.obtenerEscalamiento(id, user.id_usuario);
+    if (!ticket) throw notFound();
+    return ticket;
+  },
+  async notasEscalamiento(id: number, user: AuthenticatedUser) {
+    await this.obtenerEscalamiento(id, user);
+    return notasRepository.listar(id, false);
+  },
+  async responderEscalamiento(id: number, user: AuthenticatedUser, body: { contenido: string }) {
+    await this.obtenerEscalamiento(id, user);
+    return notasRepository.agregar(id, user.id_usuario, body.contenido, false);
   },
 };

@@ -59,7 +59,7 @@ test('Support account authentication and least privilege', { timeout: 90000 }, a
       const stub = t.mock.method(pool, 'query', async () => { throw new Error('Simulated database outage'); });
       try {
         const response = await login(support.codigo_usuario);
-        assert.equal(response.status, 500);
+        assert.equal(response.status, 503);
         assert.equal(response.cookie, undefined);
         assert.equal(response.data.user, undefined);
       } finally { stub.mock.restore(); }

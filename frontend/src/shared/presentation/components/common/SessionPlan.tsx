@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import { useRemote, useWrite } from '@/shared/application/hooks/useRemoteData';
@@ -77,14 +77,76 @@ export function SessionPlan({
     () => setEditing(false),
   );
 
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!modal || !open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose?.();
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const dialog = dialogRef.current;
+    const getFocusable = () => {
+      if (!dialog) return [];
+      return Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => {
+        if (el.matches(':disabled') || el.getAttribute('aria-hidden') === 'true' || el.tabIndex < 0) return false;
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0;
+      });
     };
+
+    const initialFocusable = getFocusable();
+    if (initialFocusable.length > 0) {
+      initialFocusable[0].focus();
+    } else {
+      dialog?.focus();
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (active === first || active === dialog || !dialog.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modal, open, onClose]);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current?.isConnected) {
+        previousFocusRef.current.focus();
+      }
+      previousFocusRef.current = null;
+    };
+  }, [modal, open]);
 
   const report = reportQuery.data;
   const savedNarrative = parsePlanNarrative(query.data?.descripcion);
@@ -356,7 +418,7 @@ export function SessionPlan({
     return (
       <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6">
         <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" />
-        <section role="dialog" aria-modal="true" aria-labelledby={`session-plan-title-${session.id_sesion}`} className="relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-violet-100 bg-surface shadow-[0_var(--press)_0_var(--color-violet-200)] sm:max-h-[calc(100vh-3rem)]">
+        <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={`session-plan-title-${session.id_sesion}`} className="relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-violet-100 bg-surface shadow-[0_var(--press)_0_var(--color-violet-200)] sm:max-h-[calc(100vh-3rem)] focus:outline-none">
           <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5 py-4 sm:px-6">
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-violet-600">Plan terapéutico · Sesión #{session.id_sesion}</p>

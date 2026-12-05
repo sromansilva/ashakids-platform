@@ -3,39 +3,34 @@ import {
   ChevronDown,
   RotateCw,
   Search,
-  FileText,
-  Clock,
-  Info,
-  CheckCircle2,
-  Inbox,
-  Send,
-  History,
 } from 'lucide-react';
 import { View } from '@/shared/domain/types/navigation';
 import { incidenciasService, Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
 import { IncidentForm } from '@/shared/presentation/components/common/IncidentForm';
-import { IncidentsTable } from '@/shared/presentation/components/common/IncidentsTable';
 import { IncidentDateRangeFilter } from '@/shared/presentation/components/common/IncidentDateRangeFilter';
 import { AdminOperacionTable } from './AdminOperacionTable';
 import { Btn } from '@/shared/presentation/components/common/Btn';
-import { Crd } from '@/shared/presentation/components/common/Crd';
 import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
 import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { StateView } from '@/shared/presentation/components/common/StateView';
+import { AdminOperacionHistory, AdminOperacionHint, AdminOperacionMetrics, AdminOperacionTabs, type AdminOperacionTab } from './AdminOperacionSections';
 
 type FilterEstado = 'TODAS' | 'RECIBIDA' | 'EN ATENCIÓN' | 'RESUELTA';
-type FilterRol = 'TODOS' | 'PADRE' | 'TERAPEUTA';
+type FilterRol = 'TODOS' | 'PADRE' | 'TERAPEUTA' | 'ADMIN' | 'SOPORTE_TECNICO';
 
 export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
-  const [adminTab, setAdminTab] = useState<'RECIBIDAS' | 'ENVIAR' | 'HISTORIAL'>('RECIBIDAS');
+  const [adminTab, setAdminTab] = useState<AdminOperacionTab>('RECIBIDAS');
   const [items, setItems] = useState<any[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
   const [enviadas, setEnviadas] = useState<Incidencia[]>([]);
   const [loadingEnviadas, setLoadingEnviadas] = useState(false);
   const [errorEnviadas, setErrorEnviadas] = useState(false);
 
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [loadMoreError, setLoadMoreError] = useState('');
   const [actionError, setActionError] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
   const [saving, setSaving] = useState<number | null>(null);
@@ -47,11 +42,24 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
   const [endDate, setEndDate] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
+  const normalizeItem = (it: any, fallbackIndex: number) => ({
+    ...it,
+    codigo:
+      (it as { codigo?: string; ticket?: string }).ticket ||
+      (it as { codigo?: string }).codigo ||
+      `INC-${String(fallbackIndex).padStart(5, '0')}`,
+    titulo: it.titulo || it.tipo,
+    tipo: it.tipo || 'Funcionalidad',
+    estado: it.estado,
+  });
+
   // Cargar incidencias recibidas por administración
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setLoadingMore(false);
     setError('');
+    setLoadMoreError('');
     setSelected(null);
     setActionError('');
 
@@ -59,16 +67,17 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       .listar(0, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) {
+          setTotal(typeof result.total === 'number' ? result.total : null);
           if (Array.isArray(result.items)) {
-            setItems(
-              result.items.map((it, idx) => ({
-                ...it,
-                codigo: (it as { codigo?: string; ticket?: string }).ticket || (it as { codigo?: string }).codigo || `INC-${String(idx + 1).padStart(5, '0')}`,
-                titulo: it.titulo || it.tipo,
-                tipo: it.tipo || 'Funcionalidad',
-                estado: it.estado,
-              }))
-            );
+            const seen = new Set<number>();
+            const normalized: any[] = [];
+            result.items.forEach((it, idx) => {
+              if (!seen.has(it.id_incidencia)) {
+                seen.add(it.id_incidencia);
+                normalized.push(normalizeItem(it, idx + 1));
+              }
+            });
+            setItems(normalized);
           } else {
             setItems([]);
           }
@@ -78,6 +87,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
         if (!controller.signal.aborted) {
           console.warn('[AdminOperacion] Error al cargar incidencias:', cause);
           setItems([]);
+          setTotal(null);
           setError('No se pudieron cargar las incidencias.');
         }
       })
@@ -87,6 +97,41 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
 
     return () => controller.abort();
   }, [reload]);
+
+  const handleLoadMore = async () => {
+    if (loading || loadingMore) return;
+    if (total !== null && items.length >= total) return;
+
+    const offset = items.length;
+    setLoadingMore(true);
+    setLoadMoreError('');
+    try {
+      const result = await incidenciasService.listar(offset);
+      if (typeof result.total === 'number') {
+        setTotal(result.total);
+      }
+      if (Array.isArray(result.items) && result.items.length > 0) {
+        setItems((current) => {
+          const seen = new Set(current.map((item) => item.id_incidencia));
+          const next = [...current];
+          result.items.forEach((it, idx) => {
+            if (!seen.has(it.id_incidencia)) {
+              seen.add(it.id_incidencia);
+              next.push(normalizeItem(it, offset + idx + 1));
+            }
+          });
+          return next;
+        });
+      }
+    } catch (cause) {
+      console.warn('[AdminOperacion] Error al cargar más incidencias:', cause);
+      setLoadMoreError(
+        cause instanceof Error ? cause.message : 'No se pudieron cargar más incidencias.'
+      );
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Cargar solicitudes que admin envió a Soporte Técnico
   const loadEnviadas = () => {
@@ -206,8 +251,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       if (!['RESUELTA', 'SOLUCIONADA', 'ATENDIDA'].includes(i.estado)) return false;
     }
     if (filterArea !== 'TODAS' && i.area_destino !== filterArea) return false;
-    if (filterRol === 'PADRE' && i.rol !== 'PADRE') return false;
-    if (filterRol === 'TERAPEUTA' && i.rol !== 'TERAPEUTA') return false;
+    if (filterRol !== 'TODOS' && i.rol !== filterRol) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const match =
@@ -248,7 +292,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
             variant="primary"
             size="md"
             onClick={() => setReload((v) => v + 1)}
-            disabled={loading || saving !== null}
+            disabled={loading || loadingMore || saving !== null}
           >
             <RotateCw size={16} className={loading ? 'animate-spin' : ''} />
             Actualizar
@@ -256,81 +300,12 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
         }
       />
 
-      {/* Navegación de 3 Pestañas de Administración */}
-      <div className="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-line w-fit max-w-full">
-        <button
-          type="button"
-          onClick={() => setAdminTab('RECIBIDAS')}
-          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-            adminTab === 'RECIBIDAS'
-              ? 'bg-violet-600 text-white asha-press asha-press-violet'
-              : 'text-ink-2 hover:bg-violet-50'
-          }`}
-        >
-          <Inbox size={15} /> Incidencias recibidas ({items.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('ENVIAR')}
-          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-            adminTab === 'ENVIAR'
-              ? 'bg-violet-600 text-white asha-press asha-press-violet'
-              : 'text-ink-2 hover:bg-violet-50'
-          }`}
-        >
-          <Send size={15} /> Reportar a Soporte Técnico
-        </button>
-        <button
-          type="button"
-          onClick={() => setAdminTab('HISTORIAL')}
-          className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-            adminTab === 'HISTORIAL'
-              ? 'bg-violet-600 text-white asha-press asha-press-violet'
-              : 'text-ink-2 hover:bg-violet-50'
-          }`}
-        >
-          <History size={15} /> Reportes que envié a Soporte {enviadas.length > 0 ? `(${enviadas.length})` : ''}
-        </button>
-      </div>
+      <AdminOperacionTabs adminTab={adminTab} setAdminTab={setAdminTab} total={total} items={items} enviadas={enviadas} />
 
       {/* Pestaña 1: BANDEJA DE RECIBIDAS (Gestión de administración) */}
       {adminTab === 'RECIBIDAS' && (
         <>
-          {/* KPI Cards Row */}
-          <div className="space-y-2">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Crd tone="violet" className="p-3.5 sm:p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-white/80 text-violet-600 flex items-center justify-center shrink-0">
-                  <FileText size={20} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-ink-2 truncate">Nuevas para Administración</p>
-                  <p className="font-display text-2xl font-semibold text-violet-800 tabular-nums">{kpiReady ? countRecibidas : '—'}</p>
-                </div>
-              </Crd>
-
-              <Crd tone="orange" className="p-3.5 sm:p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-white/80 text-orange-500 flex items-center justify-center shrink-0">
-                  <Clock size={20} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-ink-2 truncate">En atención (todas las áreas)</p>
-                  <p className="font-display text-2xl font-semibold text-orange-800 tabular-nums">{kpiReady ? countEnRevision : '—'}</p>
-                </div>
-              </Crd>
-
-              <Crd tone="teal" className="p-3.5 sm:p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-white/80 text-teal-600 flex items-center justify-center shrink-0">
-                  <CheckCircle2 size={20} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-ink-2 truncate">Resueltas (todas las áreas)</p>
-                  <p className="font-display text-2xl font-semibold text-teal-800 tabular-nums">{kpiReady ? countResueltas : '—'}</p>
-                </div>
-              </Crd>
-            </div>
-            <p className="text-xs font-medium text-ink-3">Estas cifras cuentan las incidencias ya cargadas y no cambian con los filtros de abajo. «Nuevas para Administración» solo incluye las dirigidas a esta área; «En atención» y «Resueltas» incluyen todas las áreas.</p>
-          </div>
+          <AdminOperacionMetrics kpiReady={kpiReady} countRecibidas={countRecibidas} countEnRevision={countEnRevision} countResueltas={countResueltas} />
 
           {/* Filters and Search Bar */}
           <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
@@ -404,6 +379,8 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
                   <option value="TODOS">Todos los roles</option>
                   <option value="PADRE">Familia</option>
                   <option value="TERAPEUTA">Terapeuta</option>
+                  <option value="ADMIN">Administración</option>
+                  <option value="SOPORTE_TECNICO">Soporte técnico</option>
                 </select>
                 <ChevronDown size={16} className="absolute right-3 top-3.5 text-ink-4 pointer-events-none" />
               </div>
@@ -415,26 +392,54 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
           ) : loading && items.length === 0 ? (
             <StateView variant="loading" text="Cargando incidencias…" />
           ) : (
-          <AdminOperacionTable
-            items={sortedItems}
-            allItems={items}
-            selected={selected}
-            setSelected={setSelected}
-            onUpdateEstado={update}
-            onRedirigir={handleRedirigir}
-            onRevocar={handleRevocar}
-            saving={saving}
-            actionError={actionError}
-            sortOrder={sortOrder}
-            onToggleSort={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
-          />
+            <>
+              <AdminOperacionTable
+                items={sortedItems}
+                allItems={items}
+                selected={selected}
+                setSelected={setSelected}
+                onUpdateEstado={update}
+                onRedirigir={handleRedirigir}
+                onRevocar={handleRevocar}
+                saving={saving}
+                actionError={actionError}
+                sortOrder={sortOrder}
+                onToggleSort={() => setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              />
+
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
+                <p className="text-xs font-bold text-ink-2" aria-live="polite">
+                  {total !== null
+                    ? `Mostrando ${items.length} de ${total} incidencias`
+                    : `Mostrando ${items.length} incidencias`}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {loadMoreError && (
+                    <span role="alert" className="text-xs font-bold text-danger-ink">
+                      {loadMoreError}
+                    </span>
+                  )}
+                  {(total === null || items.length < total) && (
+                    <Btn
+                      variant="secondary"
+                      size="md"
+                      onClick={handleLoadMore}
+                      disabled={loading || loadingMore}
+                    >
+                      {loadingMore
+                        ? 'Cargando…'
+                        : loadMoreError
+                        ? 'Reintentar'
+                        : 'Cargar más'}
+                    </Btn>
+                  )}
+                </div>
+              </div>
+            </>
           )}
 
-          {/* Bottom informational callout */}
-          <div className="px-4 py-3 rounded-2xl bg-violet-50 border border-violet-200 flex items-center gap-3 text-sm text-violet-700 font-bold">
-            <Info size={18} className="shrink-0" />
-            <span>Selecciona una incidencia para revisar el detalle y actualizar su estado.</span>
-          </div>
+          <AdminOperacionHint />
         </>
       )}
 
@@ -453,30 +458,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
         </div>
       )}
 
-      {/* Pestaña 3: HISTORIAL DE SOLICITUDES ENVIADAS POR ADMIN */}
-      {adminTab === 'HISTORIAL' && (
-        <div className="space-y-4">
-          <Crd className="p-5">
-            <h2 className="font-display text-base font-semibold text-ink">Reportes enviados a Soporte Técnico</h2>
-            <p className="text-xs text-ink-2 font-medium mt-0.5">
-              Historial de los problemas técnicos que Administración reportó al equipo de soporte.
-            </p>
-          </Crd>
-
-          {errorEnviadas ? (
-            <StateView variant="error" message="No se pudo cargar el historial. Intenta nuevamente." onRetry={loadEnviadas} />
-          ) : (
-            <IncidentsTable
-              items={enviadas}
-              loading={loadingEnviadas}
-              onRefresh={loadEnviadas}
-              canUpdateStatus={false}
-              isReceivedView={false}
-              emptyMessage="Aún no has enviado reportes a Soporte Técnico."
-            />
-          )}
-        </div>
-      )}
+      <AdminOperacionHistory adminTab={adminTab} enviadas={enviadas} errorEnviadas={errorEnviadas} loadingEnviadas={loadingEnviadas} loadEnviadas={loadEnviadas} />
     </PageShell>
   );
 }

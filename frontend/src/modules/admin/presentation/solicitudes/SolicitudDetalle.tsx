@@ -5,7 +5,7 @@ import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import type { SolicitudAcceso } from "@/modules/admin/infrastructure/adminService";
 import { DniVerificacionBadge } from "./DniVerificacionBadge";
-import { AVISO_TEXTO, fecha, iniciales, type DniFeedback } from "./solicitudesFormat";
+import { AVISO_TEXTO, fecha, iniciales, nombreCompleto, TEXTO_RETENCION_DEPURADA, type DniFeedback } from "./solicitudesFormat";
 
 interface SolicitudDetalleProps {
   s: SolicitudAcceso;
@@ -37,10 +37,10 @@ export function SolicitudDetalle({
   reenviando,
 }: SolicitudDetalleProps) {
   const campos = [
-    { l: "Nombres", v: s.nombres },
-    { l: "Apellidos", v: s.apellidos },
-    { l: "Correo", v: s.email },
-    { l: "Teléfono (WhatsApp)", v: s.telefono ?? "Borrado por retención" },
+    { l: "Nombres", v: s.nombres ?? TEXTO_RETENCION_DEPURADA },
+    { l: "Apellidos", v: s.apellidos ?? TEXTO_RETENCION_DEPURADA },
+    { l: "Correo", v: s.email ?? TEXTO_RETENCION_DEPURADA },
+    { l: "Teléfono (WhatsApp)", v: s.telefono ?? TEXTO_RETENCION_DEPURADA },
     { l: "Fecha de solicitud", v: fecha(s.creado_en) },
   ];
 
@@ -63,7 +63,7 @@ export function SolicitudDetalle({
         <Av initials={iniciales(s)} color="var(--color-violet-600)" size="xl" />
         <div className="min-w-0">
           <h2 className="font-display break-words text-xl font-semibold text-ink">
-            {s.nombres} {s.apellidos}
+            {nombreCompleto(s)}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-ink-2">
             <span>Solicitud #{s.id_solicitud} ·</span>
@@ -82,7 +82,7 @@ export function SolicitudDetalle({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-bold text-ink-3">DNI</p>
-              <p className="text-base font-extrabold text-ink">{s.dni ?? "Borrado por retención"}</p>
+              <p className="text-base font-extrabold text-ink">{s.dni ?? TEXTO_RETENCION_DEPURADA}</p>
             </div>
             {s.estado === "PENDIENTE" && (
               <Btn
@@ -143,7 +143,7 @@ export function SolicitudDetalle({
         >
           <p className="mb-1 flex items-center gap-2 text-sm font-extrabold text-ink">
             <Info size={16} className="text-violet-600" />
-            ¿Aprobar la solicitud de {s.nombres}?
+            ¿Aprobar la solicitud de {s.nombres ?? "esta familia"}?
           </p>
           <p className="mb-3 text-sm font-medium text-ink-2">
             Se creará la cuenta familiar y se enviará el enlace de activación al correo registrado.

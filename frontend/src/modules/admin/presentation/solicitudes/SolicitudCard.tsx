@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Av } from "@/shared/presentation/components/common/Av";
 import type { SolicitudAcceso } from "@/modules/admin/infrastructure/adminService";
-import { fecha, iniciales } from "./solicitudesFormat";
+import { fecha, iniciales, nombreCompleto, TEXTO_RETENCION_DEPURADA } from "./solicitudesFormat";
 
 interface SolicitudCardProps {
   solicitud: SolicitudAcceso;
@@ -25,9 +25,9 @@ export function SolicitudCard({ solicitud: s, selected, onSelect }: SolicitudCar
       <Av initials={iniciales(s)} color="var(--color-violet-600)" size="md" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-extrabold text-ink">
-          {s.nombres} {s.apellidos}
+          {nombreCompleto(s)}
         </p>
-        <p className="truncate text-xs font-medium text-ink-2">{s.email}</p>
+        <p className="truncate text-xs font-medium text-ink-2">{s.email ?? TEXTO_RETENCION_DEPURADA}</p>
         <p className="text-xs font-medium text-ink-3">
           {fecha(s.creado_en)}
           {s.estado === "PROCESANDO" ? " · Procesando" : ""}

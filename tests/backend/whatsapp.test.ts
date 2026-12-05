@@ -1,7 +1,10 @@
 import { describe, it, before, after } from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import type { Server } from 'node:http';
+import { fileURLToPath } from 'node:url';
 
 // `settings` se lee al importar: las variables se fijan ANTES de los imports dinámicos.
 process.env.WHATSAPP_ENABLED = 'true';
@@ -15,7 +18,43 @@ const bot = await import('../../backend/dist/modules/whatsapp/whatsapp.bot.js');
 const { WhatsAppService } = await import('../../backend/dist/infrastructure/whatsapp/whatsapp.service.js');
 const { app } = await import('../../backend/dist/app.js');
 const { pool } = await import('../../backend/dist/core/database.js');
-const { verifyMetaSignature } = await import('../../backend/dist/modules/whatsapp/whatsapp.routes.js');
+const { verifyMetaSignature, extractIncomingMessages } = await import('../../backend/dist/modules/whatsapp/whatsapp.routes.js');
+
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+const configModuleUrl = new URL('../../backend/dist/core/config.js', import.meta.url).href;
+
+function runConfigInIsolatedProcess(envOverrides: Record<string, string | undefined>) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ASHAKIDS_ENV_FILE: '__ashakids_nonexistent_whatsapp_test__.env',
+    ENVIRONMENT: 'development',
+    DB_HOST: '127.0.0.1',
+    DB_SSL_ENABLED: 'false',
+    DB_SSL_CA_PEM: '',
+    WHATSAPP_ENABLED: 'false',
+    ...envOverrides,
+  };
+
+  for (const [key, value] of Object.entries(envOverrides)) {
+    if (value === undefined) delete env[key];
+  }
+
+  return spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', `await import(${JSON.stringify(configModuleUrl)});`],
+    { cwd: repoRoot, env, encoding: 'utf8' },
+  );
+}
+
+function stubWebhookRateLimit(t: TestContext): void {
+  t.mock.method(pool, 'query', async (sql: string) => {
+    assert.match(sql, /INSERT INTO public\.api_rate_limit_buckets/i);
+    return {
+      rows: [{ request_count: 1, expires_at: new Date(Date.now() + 60_000) }],
+      rowCount: 1,
+    };
+  });
+}
 
 // El pool se cierra una sola vez, al terminar todas las suites del archivo.
 after(async () => { await pool.end(); });
@@ -32,6 +71,10 @@ describe('Máquina de estados del chatbot (pura, sin BD)', () => {
     let s = run('INICIO', {}, 'hola');
     assert.equal(s.state, 'CONSENTIMIENTO');
     assert.match(s.reply, /privacidad/i);
+    assert.match(s.reply, new RegExp(`A los ${settings.WHATSAPP_RETENTION_DAYS} días desde la revisión, si se RECHAZA eliminaremos la solicitud y sus datos`, 'i'));
+    assert.match(s.reply, /si se APRUEBA, anonimizaremos el registro de la solicitud eliminando de él tus nombres, apellidos, correo, DNI y teléfono/i);
+    assert.match(s.reply, /esta depuración no elimina la cuenta creada/i);
+    assert.match(s.reply, /CANCELAR mientras tu solicitud siga pendiente y antes de que el equipo la pase a revisión/i);
     s = run(s.state, s.data, 'sí');
     assert.equal(s.state, 'NOMBRES');
     assert.ok(s.data.consentimiento_en);
@@ -110,6 +153,77 @@ describe('Máquina de estados del chatbot (pura, sin BD)', () => {
   });
 });
 
+describe('Configuración de WhatsApp', () => {
+  const credentials = {
+    WHATSAPP_ENABLED: 'true',
+    WHATSAPP_ACCESS_TOKEN: 'token-de-prueba',
+    WHATSAPP_PHONE_NUMBER_ID: '123456789',
+    WHATSAPP_APP_SECRET: 'secreto-de-prueba',
+    WHATSAPP_VERIFY_TOKEN: 'verify-de-prueba',
+    WHATSAPP_TEMPLATE_ACTIVACION: undefined,
+  };
+
+  it('permite iniciar con WhatsApp deshabilitado y sin credenciales', () => {
+    const result = runConfigInIsolatedProcess({
+      WHATSAPP_ENABLED: 'false',
+      WHATSAPP_ACCESS_TOKEN: undefined,
+      WHATSAPP_PHONE_NUMBER_ID: undefined,
+      WHATSAPP_APP_SECRET: undefined,
+      WHATSAPP_VERIFY_TOKEN: undefined,
+    });
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('requiere las credenciales de Meta al habilitar WhatsApp, pero no la plantilla', () => {
+    const configured = runConfigInIsolatedProcess(credentials);
+    assert.equal(configured.status, 0, configured.stderr);
+
+    for (const key of [
+      'WHATSAPP_ACCESS_TOKEN',
+      'WHATSAPP_PHONE_NUMBER_ID',
+      'WHATSAPP_APP_SECRET',
+      'WHATSAPP_VERIFY_TOKEN',
+    ]) {
+      const result = runConfigInIsolatedProcess({ ...credentials, [key]: undefined });
+      assert.notEqual(result.status, 0, `${key} debería ser obligatorio`);
+      assert.match(result.stderr, new RegExp(key));
+    }
+  });
+});
+
+describe('Extracción de eventos WhatsApp', () => {
+  it('solo procesa mensajes con el phone_number_id configurado cuando está habilitado', () => {
+    assert.equal(settings.WHATSAPP_ENABLED, true);
+    const payload = {
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                metadata: { phone_number_id: settings.WHATSAPP_PHONE_NUMBER_ID },
+                messages: [{ id: 'wamid.correcto', from: '51999999999', type: 'text', text: { body: 'hola' } }],
+              },
+            },
+            {
+              value: {
+                metadata: { phone_number_id: 'otro-numero' },
+                messages: [{ id: 'wamid.ajeno', from: '51999999998', type: 'text', text: { body: 'hola' } }],
+              },
+            },
+            {
+              value: {
+                messages: [{ id: 'wamid.sin-numero', from: '51999999997', type: 'text', text: { body: 'hola' } }],
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    assert.deepEqual(extractIncomingMessages(payload).map((message) => message.wamid), ['wamid.correcto']);
+  });
+});
+
 describe('Firma de Meta', () => {
   const body = Buffer.from('{"object":"whatsapp_business_account"}');
   const sign = (b: Buffer, secret = 'secreto-de-prueba') => `sha256=${createHmac('sha256', secret).update(b).digest('hex')}`;
@@ -147,16 +261,19 @@ describe('Webhook HTTP', () => {
   const post = (body: string, headers: Record<string, string> = {}) =>
     fetch(url(), { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body });
 
-  it('POST con firma válida responde 200', async () => {
+  it('POST con firma válida responde 200', async (t) => {
+    stubWebhookRateLimit(t);
     assert.equal((await post(statusOnly, { 'X-Hub-Signature-256': sign(statusOnly) })).status, 200);
   });
 
-  it('POST con firma inválida o ausente responde 401', async () => {
+  it('POST con firma inválida o ausente responde 401', async (t) => {
+    stubWebhookRateLimit(t);
     assert.equal((await post(statusOnly, { 'X-Hub-Signature-256': sign('otro cuerpo') })).status, 401);
     assert.equal((await post(statusOnly)).status, 401);
   });
 
-  it('POST sin secreto configurado falla cerrado', async () => {
+  it('POST sin secreto configurado falla cerrado', async (t) => {
+    stubWebhookRateLimit(t);
     const secret = settings.WHATSAPP_APP_SECRET;
     settings.WHATSAPP_APP_SECRET = '';
     try {
@@ -180,7 +297,8 @@ describe('Webhook HTTP', () => {
     assert.equal((await fetch(url())).status, 403);
   });
 
-  it('con WHATSAPP_ENABLED=false responde 404 tanto en GET como en POST', async () => {
+  it('con WHATSAPP_ENABLED=false responde 404 tanto en GET como en POST', async (t) => {
+    stubWebhookRateLimit(t);
     settings.WHATSAPP_ENABLED = false;
     try {
       assert.equal((await fetch(url('?hub.mode=subscribe&hub.verify_token=verify-de-prueba&hub.challenge=abc'))).status, 404);
@@ -241,6 +359,46 @@ describe('WhatsAppService (fetch simulado)', () => {
       assert.equal((await WhatsAppService.sendText('51999999999', 'x')).status, 'NO_CONFIGURADO');
       assert.equal(calls, 0);
     } finally { settings.WHATSAPP_ENABLED = true; restore(); }
+  });
+});
+
+describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
+  it('confirma todas las operaciones y libera el cliente', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: string[] = [];
+    let releaseCount = 0;
+    const client = {
+      query: async (sql: string) => {
+        calls.push(sql.trim().split(/\s+/, 1)[0].toUpperCase());
+        return { rows: [], rowCount: 0 };
+      },
+      release: () => { releaseCount += 1; },
+    } as unknown as import('pg').PoolClient;
+    t.mock.method(pool, 'connect', async () => client);
+
+    await purgeStaleData(30);
+    assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'UPDATE', 'COMMIT']);
+    assert.equal(releaseCount, 1);
+  });
+
+  it('revierte y libera el cliente cuando falla una operación', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: string[] = [];
+    let releaseCount = 0;
+    const failure = new Error('fallo sintético de purga');
+    const client = {
+      query: async (sql: string) => {
+        calls.push(sql.trim().split(/\s+/, 1)[0].toUpperCase());
+        if (sql.includes('whatsapp_mensajes_procesados')) throw failure;
+        return { rows: [], rowCount: 0 };
+      },
+      release: () => { releaseCount += 1; },
+    } as unknown as import('pg').PoolClient;
+    t.mock.method(pool, 'connect', async () => client);
+
+    await assert.rejects(purgeStaleData(30), (error) => error === failure);
+    assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'ROLLBACK']);
+    assert.equal(releaseCount, 1);
   });
 });
 
@@ -501,8 +659,16 @@ describe('Aprobación de solicitudes (BD aislada)', { skip: skipDb }, () => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
     const base = Math.floor(10000000 + Math.random() * 89999998);
     const [stale, fresh] = [`519${base}`, `519${base + 1}`];
+    const requestEmail = `purga.${base}@ashakids.test`;
     const draft = JSON.stringify({ dni: '12345678' });
     try {
+      await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, creado_en, ultimo_mensaje_en)
+         VALUES ($1, 'Prueba', 'Borrador', '12345678', $2, 'PENDIENTE', now() - interval '25 hours',
+           now() - interval '25 hours', now() - interval '25 hours');`,
+        [stale, requestEmail],
+      );
       await pool.query(
         `INSERT INTO public.whatsapp_conversaciones (telefono, estado, datos, ultimo_mensaje_en) VALUES
           ($1, 'CORREO', $3::jsonb, now() - interval '25 hours'), ($2, 'CORREO', $3::jsonb, now());`,
@@ -515,7 +681,73 @@ describe('Aprobación de solicitudes (BD aislada)', { skip: skipDb }, () => {
       assert.equal(byPhone.get(stale).estado, 'INICIO');
       assert.deepEqual(byPhone.get(fresh).datos, { dni: '12345678' });
     } finally {
+      await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE telefono = $1;`, [stale]).catch(() => undefined);
       await pool.query(`DELETE FROM public.whatsapp_conversaciones WHERE telefono = ANY($1::text[]);`, [[stale, fresh]]);
+    }
+  });
+
+  it('aplica retención desde la revisión y conserva solicitudes aún no revisadas', async () => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const base = Math.floor(10000000 + Math.random() * 89999998);
+    const records = [
+      { key: 'pending', estado: 'PENDIENTE', creadoDias: 90, revisadoDias: null },
+      { key: 'processing', estado: 'PROCESANDO', creadoDias: 90, revisadoDias: null },
+      { key: 'approvedExpired', estado: 'APROBADA', creadoDias: 60, revisadoDias: 40 },
+      { key: 'approvedRecent', estado: 'APROBADA', creadoDias: 60, revisadoDias: 20 },
+      { key: 'approvedNoReviewDate', estado: 'APROBADA', creadoDias: 90, revisadoDias: null },
+      { key: 'rejectedExpired', estado: 'RECHAZADA', creadoDias: 60, revisadoDias: 40 },
+      { key: 'rejectedNoReviewDate', estado: 'RECHAZADA', creadoDias: 90, revisadoDias: null },
+    ] as const;
+    const ids: Record<string, number> = {};
+
+    try {
+      for (const [index, record] of records.entries()) {
+        const phone = `519${base + index}`;
+        const email = `retencion.${base}.${record.key}@ashakids.test`;
+        const inserted = await pool.query(
+          `INSERT INTO public.solicitudes_acceso_familia
+            (telefono, nombres, apellidos, dni, email, consentimiento_en, estado, creado_en, revisado_en)
+           VALUES ($1, 'Prueba', 'Retencion', '12345678', $2, now(), $3,
+             now() - ($4::integer * interval '1 day'),
+             CASE WHEN $5::integer IS NULL THEN NULL ELSE now() - ($5::integer * interval '1 day') END)
+           RETURNING id_solicitud;`,
+          [phone, email, record.estado, record.creadoDias, record.revisadoDias],
+        );
+        ids[record.key] = Number(inserted.rows[0].id_solicitud);
+        insertedIds.push(ids[record.key]);
+      }
+
+      await purgeStaleData(30);
+      const rows = await pool.query(
+        `SELECT id_solicitud, estado, nombres, apellidos, dni, email, telefono
+           FROM public.solicitudes_acceso_familia
+          WHERE id_solicitud = ANY($1::int[]);`,
+        [Object.values(ids)],
+      );
+      const byId = new Map(rows.rows.map((row) => [Number(row.id_solicitud), row]));
+
+      assert.equal(byId.get(ids.pending)?.estado, 'PENDIENTE');
+      assert.equal(byId.get(ids.processing)?.estado, 'PROCESANDO');
+      const approvedExpired = byId.get(ids.approvedExpired);
+      assert.equal(approvedExpired?.nombres, null);
+      assert.equal(approvedExpired?.apellidos, null);
+      assert.equal(approvedExpired?.dni, null);
+      assert.equal(approvedExpired?.email, null);
+      assert.equal(approvedExpired?.telefono, null);
+
+      const approvedRecent = byId.get(ids.approvedRecent);
+      assert.equal(approvedRecent?.nombres, 'Prueba');
+      assert.equal(approvedRecent?.email, `retencion.${base}.approvedRecent@ashakids.test`);
+      const approvedNoReviewDate = byId.get(ids.approvedNoReviewDate);
+      assert.equal(approvedNoReviewDate?.nombres, 'Prueba');
+      assert.equal(approvedNoReviewDate?.email, `retencion.${base}.approvedNoReviewDate@ashakids.test`);
+
+      assert.equal(byId.has(ids.rejectedExpired), false);
+      const rejectedNoReviewDate = byId.get(ids.rejectedNoReviewDate);
+      assert.equal(rejectedNoReviewDate?.estado, 'RECHAZADA');
+      assert.equal(rejectedNoReviewDate?.email, `retencion.${base}.rejectedNoReviewDate@ashakids.test`);
+    } finally {
+      await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE id_solicitud = ANY($1::int[]);`, [Object.values(ids)]);
     }
   });
 });

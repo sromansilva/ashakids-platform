@@ -10,6 +10,13 @@ import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
 import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { SplitView } from '@/shared/presentation/components/common/SplitView';
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPacientes>[0]) {
   const {
     query,
@@ -40,7 +47,8 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
     />
   ) : null;
 
-  const filtered = patientsList.filter((row) => row.name.toLowerCase().includes(search.toLowerCase()));
+  const normalizedSearch = normalizeSearchText(search);
+  const filtered = patientsList.filter((row) => normalizeSearchText(row.name).includes(normalizedSearch));
 
   const listNode = (
     <div className="space-y-2.5">
@@ -217,6 +225,7 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
               <input
                 type="text"
+                aria-label="Buscar paciente por nombre"
                 placeholder="Buscar paciente…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

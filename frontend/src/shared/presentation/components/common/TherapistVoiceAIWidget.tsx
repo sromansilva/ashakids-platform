@@ -240,11 +240,28 @@ export function TherapistVoiceAIWidget({
     })();
   };
 
+  const verifyActiveConsent = async (): Promise<boolean> => {
+    if (!patientId) {
+      setConsent(false);
+      return false;
+    }
+    try {
+      const result = await clinicaService.getConsent(patientId);
+      setConsentError(false);
+      setConsent(result.consentido);
+      return result.consentido === true;
+    } catch {
+      setConsent(false);
+      setConsentError(true);
+      return false;
+    }
+  };
+
   const startRecording = async () => {
     setError(null);
     setSaved(null);
     setMlOffline(false);
-    if (consent !== true) {
+    if (consent !== true || !(await verifyActiveConsent())) {
       setError('El tutor debe otorgar el consentimiento de voz en el portal familiar antes de grabar una muestra.');
       return;
     }
@@ -255,15 +272,16 @@ export function TherapistVoiceAIWidget({
     }
     let captureId: string | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
-      streamRef.current = stream;
-      captureId = crypto.randomUUID();
+      const nextCaptureId = crypto.randomUUID();
       await sessionsService.iniciarCapturaFonologica(sessionId, {
-        captura_id: captureId,
+        captura_id: nextCaptureId,
         palabra_objetivo: target.word,
         fonema_objetivo: target.phoneme,
       });
+      captureId = nextCaptureId;
       captureIdRef.current = captureId;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+      streamRef.current = stream;
       packetNumberRef.current = 0;
       uploadQueueRef.current = Promise.resolve();
       uploadFailedRef.current = false;
@@ -337,7 +355,7 @@ export function TherapistVoiceAIWidget({
     setError(null);
     setSaved(null);
     if (!virtualSession) return;
-    if (consent !== true) {
+    if (consent !== true || !(await verifyActiveConsent())) {
       setError('El tutor debe otorgar el consentimiento de voz en el portal familiar antes de solicitar una muestra.');
       return;
     }

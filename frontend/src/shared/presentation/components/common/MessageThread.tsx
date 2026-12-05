@@ -1,21 +1,33 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ArrowLeft, Info, MessageCircle, Send, RefreshCw, Paperclip, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Info, MessageCircle, Send, RefreshCw, Paperclip, ShieldCheck, Smile, X } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import { useRemote, useWrite } from '@/shared/application/hooks/useRemoteData';
-import { messagingService, type Conversation } from '@/modules/comunicacion/infrastructure/messagingService';
+import { messagingService, type Attachment, type Conversation } from '@/modules/comunicacion/infrastructure/messagingService';
 import { ApiError } from '@/core/api/client';
 import { Btn } from './Btn';
 import { RemoteFeedback } from './RemoteFeedback';
 import { MessageAttachment } from './MessageAttachment';
 
-export function MessageThread({ id, conversationSummary, draft, setDraft, onBack, showDetails, onToggleDetails }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void }) {
+export type SharedAttachmentItem = {
+  id_mensaje: number;
+  fecha_envio: string;
+  attachment: Attachment;
+};
+
+export function MessageThread({ id, conversationSummary, draft, setDraft, onBack, showDetails, onToggleDetails, onSharedFilesChange }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void; onSharedFilesChange?: (state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => void }) {
   const { user } = useAuth();
   const [confirmed, setConfirmed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
   const [showAttachmentModal, setShowAttachmentModal] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const emojiButtonRef = useRef<HTMLButtonElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const attachButtonRef = useRef<HTMLButtonElement>(null);
+  const attachDialogRef = useRef<HTMLDivElement>(null);
   const key = useRef<string | null>(null);
   const conversation = useRemote(['conversation', id], signal => messagingService.get(id, signal));
   const history = useInfiniteQuery({ queryKey: [user?.id_usuario, 'messages', id], initialPageParam: undefined as number | undefined,
@@ -27,6 +39,101 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
   const name = user?.id_usuario === view?.id_usuario_tutor ? view?.terapeuta_nombre : view?.tutor_nombre;
   const ready = conversation.isSuccess && history.isSuccess && !conversation.isFetching && !history.isFetching;
   const canSend = ready && !!view?.puede_enviar;
+  useEffect(() => {
+    if (!onSharedFilesChange) return;
+    const items: SharedAttachmentItem[] = [];
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      const message = rows[i];
+      if (!message.adjuntos?.length) continue;
+      for (const attachment of message.adjuntos) {
+        items.push({ id_mensaje: message.id_mensaje, fecha_envio: message.fecha_envio, attachment });
+      }
+    }
+    onSharedFilesChange({ conversationId: id, items, hasMoreHistory: !!history.hasNextPage });
+  }, [id, history.data, history.hasNextPage, history.isError, conversation.isError, onSharedFilesChange]);
+  useEffect(() => {
+    if (!showEmojiPicker) return;
+    emojiPickerRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowEmojiPicker(false);
+        emojiButtonRef.current?.focus();
+      }
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!emojiPickerRef.current?.contains(target) && !emojiButtonRef.current?.contains(target)) {
+        setShowEmojiPicker(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [showEmojiPicker]);
+  const closeAttachmentModal = () => {
+    setShowAttachmentModal(false);
+    attachButtonRef.current?.focus();
+  };
+  useEffect(() => {
+    if (!showAttachmentModal) return;
+    const getFocusable = () => Array.from(
+      attachDialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      ) ?? []
+    ).filter(el => el.getAttribute('aria-hidden') !== 'true');
+    const initial = getFocusable();
+    if (initial.length > 0) initial[0].focus();
+    else attachDialogRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeAttachmentModal();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const items = getFocusable();
+        if (items.length === 0) {
+          event.preventDefault();
+          attachDialogRef.current?.focus();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey) {
+          if (!active || active === first || !attachDialogRef.current?.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !attachDialogRef.current?.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showAttachmentModal]);
+  const insertEmoji = (emoji: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? draft.length;
+    const end = el?.selectionEnd ?? draft.length;
+    const next = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`;
+    if (next.length > 4000) return;
+    setDraft(next);
+    key.current = null;
+    setConfirmed(false);
+    setShowEmojiPicker(false);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      textareaRef.current.focus();
+      const cursor = start + emoji.length;
+      textareaRef.current.setSelectionRange(cursor, cursor);
+    });
+  };
   const failure = send.error instanceof ApiError && (send.error.status === 0 || send.error.status >= 500) ? new Error(`${send.error.message}. No se confirmó el envío. Tu texto y archivo se conservan; actualiza la conversación antes de reintentar para evitar duplicados.`) : send.error;
   return <>
     <Btn variant="ghost" onClick={onBack} className="md:hidden mb-2"><ArrowLeft size={16} aria-hidden="true" />Volver a conversaciones</Btn>
@@ -57,7 +164,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
           const own = message.id_usuario_emisor === user?.id_usuario;
           return <li key={message.id_mensaje} className={`message-bubble ${own ? 'is-own' : 'is-received'}`}>
             <p className="text-base text-ink whitespace-pre-wrap [overflow-wrap:anywhere]">{message.texto_mensaje ?? ''}</p>
-            {message.adjuntos?.map(attachment => <MessageAttachment key={attachment.id_adjunto} conversation={id} attachment={attachment}/>)}
+            {message.adjuntos?.map(attachment => <MessageAttachment key={attachment.id_adjunto} conversation={id} attachment={attachment} contextLabel="mensaje" />)}
             <time dateTime={message.fecha_envio} className="text-sm text-ink-2">{new Date(message.fecha_envio).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short' })}</time>
           </li>;
         })}</ol>
@@ -66,11 +173,38 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
     <form className="message-composer shrink-0" onSubmit={event => { event.preventDefault(); if (!canSend || (!draft.trim() && !file) || !!fileError || send.isPending) return; setConfirmed(false); void send.submit(draft.trim()); }}>
       <div className="message-composer-heading"><label htmlFor={`message-${id}`} className="font-bold text-base text-ink block">Escribir mensaje</label><span><ShieldCheck size={14} aria-hidden="true" /> Mensaje privado</span></div>
       <div className="message-composer-bar">
-        <textarea id={`message-${id}`} value={draft} maxLength={4000} disabled={!canSend || send.isPending} onChange={event => { setDraft(event.target.value); key.current = null; setConfirmed(false); }} rows={1}
+        <textarea ref={textareaRef} id={`message-${id}`} value={draft} maxLength={4000} disabled={!canSend || send.isPending} onChange={event => { setDraft(event.target.value); key.current = null; setConfirmed(false); }} rows={1}
           placeholder="Escribe aquí tu mensaje…" className="message-composer-input" />
-        <button type="button" className="message-composer-tool" aria-label="Adjuntar archivo" disabled={!canSend || send.isPending} onClick={() => setShowAttachmentModal(true)}><Paperclip size={18} aria-hidden="true" /></button>
+        <button ref={emojiButtonRef} type="button" className="message-composer-tool" aria-label="Insertar emoji" aria-expanded={showEmojiPicker} aria-haspopup="dialog" disabled={!canSend || send.isPending} onClick={() => setShowEmojiPicker(open => {
+          const next = !open;
+          if (!next) emojiButtonRef.current?.focus();
+          return next;
+        })}><Smile size={18} aria-hidden="true" /></button>
+        <button ref={attachButtonRef} type="button" className="message-composer-tool" aria-label="Adjuntar archivo" aria-haspopup="dialog" aria-expanded={showAttachmentModal} disabled={!canSend || send.isPending} onClick={() => setShowAttachmentModal(true)}><Paperclip size={18} aria-hidden="true" /></button>
         <button type="submit" className="message-composer-send" aria-label={send.isPending ? 'Guardando mensaje' : 'Enviar mensaje'} disabled={!canSend || (!draft.trim() && !file) || !!fileError || send.isPending}><Send size={17} aria-hidden="true" /></button>
       </div>
+      {showEmojiPicker && canSend && (
+        <div ref={emojiPickerRef} className="message-emoji-picker" role="dialog" aria-label="Selector de emojis">
+          {[
+            { emoji: '😊', label: 'Sonrisa' },
+            { emoji: '😄', label: 'Alegría' },
+            { emoji: '👍', label: 'Pulgar arriba' },
+            { emoji: '👏', label: 'Aplausos' },
+            { emoji: '🙌', label: 'Celebrar' },
+            { emoji: '❤️', label: 'Corazón' },
+            { emoji: '🌟', label: 'Estrella' },
+            { emoji: '✨', label: 'Brillo' },
+            { emoji: '🎉', label: 'Fiesta' },
+            { emoji: '🤗', label: 'Abrazo' },
+            { emoji: '🙏', label: 'Gracias' },
+            { emoji: '💪', label: 'Ánimo' },
+          ].map(item => (
+            <button key={item.emoji} type="button" className="message-emoji-option" aria-label={`Insertar ${item.label}`} title={item.label} onClick={() => insertEmoji(item.emoji)}>
+              <span aria-hidden="true">{item.emoji}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="message-composer-meta"><span>{draft.length}/4000 caracteres</span><span>Hasta 10 MB · JPG, PNG, PDF, audio o video</span></div>
       {file && <div className="message-file-pill"><Paperclip size={14} aria-hidden="true" /><span className="break-all">{file.name}</span><button type="button" aria-label="Quitar archivo" disabled={send.isPending} onClick={() => { setFile(null); setFileError(''); key.current = null; if (input.current) input.current.value = ''; }}><X size={14} aria-hidden="true" /></button></div>}
       {fileError && <p role="alert" className="text-sm text-danger-ink">{fileError}</p>}
@@ -80,7 +214,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, onBack
         const selected = event.target.files?.[0] ?? null; setFile(selected); key.current = null; setConfirmed(false);
         setFileError(selected && (selected.size === 0 || selected.size > 10 * 1024 * 1024) ? 'Selecciona un archivo no vacío de hasta 10 MB.' : '');
       }}/>
-      {showAttachmentModal && <div className="message-attachment-modal" role="presentation"><button type="button" className="message-attachment-backdrop" aria-label="Cerrar adjuntos" onClick={() => setShowAttachmentModal(false)} /><div className="message-attachment-dialog" role="dialog" aria-modal="true" aria-labelledby={`attachment-title-${id}`}><div className="message-attachment-dialog-heading"><div><p className="messages-panel-kicker">Conversación</p><h3 id={`attachment-title-${id}`} className="font-display">Compartir un archivo</h3></div><button type="button" className="message-modal-close" aria-label="Cerrar adjuntos" onClick={() => setShowAttachmentModal(false)}><X size={18} aria-hidden="true" /></button></div><p className="message-attachment-dialog-copy">Selecciona un archivo para enviarlo junto con tu mensaje.</p><button type="button" className="message-attachment-picker" disabled={!canSend || send.isPending} onClick={() => input.current?.click()}><Paperclip size={20} aria-hidden="true" /><span><strong>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</strong><small>JPG, PNG, PDF, audio o video · máximo 10 MB</small></span></button>{file && <div className="message-modal-file">{file.name}<span>{Math.ceil(file.size / 1024)} KB</span></div>}{fileError && <p role="alert" className="text-sm text-danger-ink mt-3">{fileError}</p>}<div className="message-attachment-dialog-actions"><Btn type="button" variant="ghost" onClick={() => setShowAttachmentModal(false)}>Cancelar</Btn><Btn type="button" disabled={!file || !!fileError} onClick={() => setShowAttachmentModal(false)}>Usar archivo</Btn></div></div></div>}
+      {showAttachmentModal && <div className="message-attachment-modal" role="presentation"><button type="button" className="message-attachment-backdrop" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal} /><div ref={attachDialogRef} tabIndex={-1} className="message-attachment-dialog" role="dialog" aria-modal="true" aria-labelledby={`attachment-title-${id}`} aria-describedby={`attachment-desc-${id}`}><div className="message-attachment-dialog-heading"><div><p className="messages-panel-kicker">Conversación</p><h3 id={`attachment-title-${id}`} className="font-display">Compartir un archivo</h3></div><button type="button" className="message-modal-close" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal}><X size={18} aria-hidden="true" /></button></div><p id={`attachment-desc-${id}`} className="message-attachment-dialog-copy">Selecciona un archivo para enviarlo junto con tu mensaje.</p><button type="button" className="message-attachment-picker" disabled={!canSend || send.isPending} onClick={() => input.current?.click()}><Paperclip size={20} aria-hidden="true" /><span><strong>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</strong><small>JPG, PNG, PDF, audio o video · máximo 10 MB</small></span></button>{file && <div className="message-modal-file">{file.name}<span>{Math.ceil(file.size / 1024)} KB</span></div>}{fileError && <p role="alert" className="text-sm text-danger-ink mt-3">{fileError}</p>}<div className="message-attachment-dialog-actions"><Btn type="button" variant="ghost" onClick={closeAttachmentModal}>Cancelar</Btn><Btn type="button" disabled={!file || !!fileError} onClick={closeAttachmentModal}>Usar archivo</Btn></div></div></div>}
     </form>
   </>;
 }

@@ -126,7 +126,7 @@ export class ClinicaService {
   }
 
   async crearSesion(dto: SesionClinicaDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
+    if (user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo el terapeuta asignado puede registrar una sesión.'), { status: 403 });
     }
     await assertReservationAccess(user, dto.id_cita);
@@ -157,10 +157,10 @@ export class ClinicaService {
   }
 
   async crearValoracion(dto: ValoracionInicialDTO, user: AuthenticatedUser) {
-    await assertPatientAccess(user, dto.id_paciente);
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
-      throw Object.assign(new Error('Solo administración o el terapeuta pueden registrar una valoración clínica inicial.'), { status: 403 });
+    if (user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el terapeuta puede registrar una valoración clínica inicial.'), { status: 403 });
     }
+    await assertPatientAccess(user, dto.id_paciente);
     return {
       id_valoracion: Date.now(),
       ...dto,
@@ -170,6 +170,9 @@ export class ClinicaService {
 
   // --- GESTIÓN DE CONSENTIMIENTO INFORMADO (Ley 29733 / HIPAA) ---
   async getConsentimiento(pacienteId: number, user: AuthenticatedUser) {
+    if (user.rol !== 'PADRE' && user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el tutor legal o el terapeuta pueden consultar este consentimiento.'), { status: 403 });
+    }
     await assertPatientAccess(user, pacienteId);
     const res = await pool.query(
       `SELECT id_consentimiento, id_paciente, tipo_consentimiento, estado, fecha_concesion, fecha_revocacion
@@ -323,11 +326,11 @@ export class ClinicaService {
   }
 
   async cerrarTratamiento(idTratamiento: number, dto: CierreTratamientoDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
-      throw Object.assign(new Error('Solo terapeutas o administración pueden cerrar un tratamiento.'), { status: 403 });
+    if (user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el terapeuta puede cerrar un tratamiento.'), { status: 403 });
     }
-    const therapistId = user.rol === 'TERAPEUTA' ? await getTherapistId(user.id_usuario) : null;
-    if (user.rol === 'TERAPEUTA' && therapistId == null) {
+    const therapistId = await getTherapistId(user.id_usuario);
+    if (therapistId == null) {
       throw Object.assign(new Error('Tu cuenta no tiene un perfil de terapeuta activo.'), { status: 403 });
     }
     const client = await pool.connect();
@@ -342,8 +345,8 @@ export class ClinicaService {
       );
       const plan = found.rows[0];
       if (!plan) throw Object.assign(new Error('El tratamiento indicado no existe.'), { status: 404 });
-      if (user.rol === 'TERAPEUTA' && Number(plan.id_terapeuta) !== therapistId) {
-        throw Object.assign(new Error('Solo el terapeuta del plan o administración pueden cerrarlo.'), { status: 403 });
+      if (Number(plan.id_terapeuta) !== therapistId) {
+        throw Object.assign(new Error('Solo el terapeuta del plan puede cerrarlo.'), { status: 403 });
       }
       if (plan.estado_tratamiento !== 'ACTIVO') {
         throw Object.assign(new Error('El tratamiento ya está cerrado o no está activo.'), { status: 409 });
@@ -385,8 +388,8 @@ export class ClinicaService {
   }
 
   async predecirPlanTratamiento(dto: PrediccionPlanDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
-      throw Object.assign(new Error('Solo terapeutas o administración pueden acceder al modelo predictivo.'), { status: 403 });
+    if (user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el terapeuta puede acceder al modelo predictivo.'), { status: 403 });
     }
 
     await assertSessionEditAccess(user, dto.id_sesion);
@@ -536,7 +539,7 @@ export class ClinicaService {
   }
 
   async descartarPrediccionTratamiento(idPrediccion: number, dto: DescartarPrediccionDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
+    if (user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo el terapeuta responsable puede descartar esta sugerencia.'), { status: 403 });
     }
     const existing = await pool.query(
@@ -567,7 +570,7 @@ export class ClinicaService {
 
   // --- EVALUACIONES FONOLÓGICAS ESTRUCTURADAS (Sin persistir audio) ---
   async registrarEvaluacionFonologica(dto: EvaluacionFonologicaDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
+    if (user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo un terapeuta puede registrar una evaluación fonológica clínica.'), { status: 403 });
     }
 
@@ -625,6 +628,9 @@ export class ClinicaService {
   }
 
   async getEvaluacionesFonologicas(pacienteId: number, user: AuthenticatedUser) {
+    if (user.rol !== 'PADRE' && user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el tutor legal o el terapeuta pueden consultar evaluaciones fonológicas.'), { status: 403 });
+    }
     await assertPatientAccess(user, pacienteId);
     const res = await pool.query(
       `SELECT * FROM public.evaluaciones_fonologicas
@@ -655,7 +661,7 @@ export class ClinicaService {
   }
 
   async revisarEvaluacionFonologica(idEvaluacion: number, dto: RevisionEvaluacionFonologicaDTO, user: AuthenticatedUser) {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
+    if (user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo un terapeuta puede revisar una transcripción clínica.'), { status: 403 });
     }
     const existing = await pool.query(

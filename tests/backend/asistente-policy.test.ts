@@ -1,28 +1,49 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GeminiClient } from '../../backend/dist/modules/asistente/infrastructure/gemini.client.js';
 import { responder } from '../../backend/dist/modules/asistente/services/asistente.service.js';
-import { RESPUESTA_SEGURA } from '../../backend/dist/modules/asistente/services/asistente.policy.js';
+import { contieneDatosClinicos, contieneDatosPersonales, contieneDatosSensibles, RESPUESTA_PRIVACIDAD, RESPUESTA_SEGURA } from '../../backend/dist/modules/asistente/services/asistente.policy.js';
 
-test('enmascara datos identificables en el cuerpo enviado al proveedor', async (t) => {
-  const original = globalThis.fetch;
+test('identifica datos personales comunes y referencias familiares', () => {
+  for (const text of [
+    'correo prueba@example.com',
+    'teléfono +51 987 654 321',
+    'DNI 12345678',
+    'Mi hijo Mateo usa AshaKids',
+    'El paciente se llama Mateo Pérez',
+  ]) assert.equal(contieneDatosPersonales(text), true, text);
+  assert.equal(contieneDatosPersonales('¿Cómo agendo una cita virtual?'), false);
+});
+
+test('no envía datos personales ni clínicos individuales al proveedor', async () => {
+  let calls = 0;
+  const client = { generate: async () => { calls++; return { ok: true as const, text: 'Respuesta general.' }; } };
+  for (const question of [
+    'Agenda: correo prueba@example.com',
+    'DNI 12345678, ¿dónde agendo?',
+    'Mi hijo Mateo no pronuncia la r',
+  ]) {
+    const result = await responder(question, 'PADRE', undefined, client);
+    assert.equal(result.origen, 'reglas');
+    assert.equal(result.respuesta, RESPUESTA_PRIVACIDAD);
+  }
+  assert.equal(calls, 0);
+});
+
+test('permite al proveedor solo una pregunta general', async () => {
   let sent = '';
-  globalThis.fetch = async (_url, init) => {
-    sent = String(init?.body);
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Abre Agenda.' }] } }] }), { status: 200 });
-  };
-  t.after(() => { globalThis.fetch = original; });
-  const client = new GeminiClient({ enabled: true, apiKey: 'test', model: 'test', timeoutMs: 1000 });
-  const result = await responder('Agenda: correo prueba@example.com teléfono +51 987 654 321 DNI 12345678 enlace https://meet.google.com/abc-defg-hij', 'PADRE', undefined, client);
+  const client = { generate: async ({ userText }: { userText: string }) => { sent = userText; return { ok: true as const, text: 'Abre Agenda.' }; } };
+  const question = '¿Cómo puedo explorar el catálogo de terapeutas?';
+  const result = await responder(question, 'PADRE', undefined, client);
   assert.equal(result.origen, 'ia');
-  for (const value of ['prueba@example.com', '987 654 321', '12345678', 'meet.google.com']) assert.ok(!sent.includes(value), value);
-  assert.match(sent, /oculto/);
+  assert.equal(sent, question);
 });
 
 test('sustituye respuestas clínicas para familias y evita enviar datos clínicos', async () => {
   let calls = 0;
   const client = { generate: async () => { calls++; return { ok: true as const, text: 'El diagnóstico es un trastorno con puntaje 90%.' }; } };
   assert.equal((await responder('¿Dónde está la agenda?', 'PADRE', undefined, client)).respuesta, RESPUESTA_SEGURA);
-  assert.equal((await responder('Mi hijo tiene un diagnóstico de trastorno', 'PADRE', undefined, client)).origen, 'reglas');
+  assert.equal(contieneDatosClinicos('Mi hijo tiene un diagnóstico de trastorno'), true);
+  assert.equal(contieneDatosSensibles('Mi hijo tiene un diagnóstico de trastorno'), true);
+  assert.equal((await responder('Mi hijo tiene un diagnóstico de trastorno', 'PADRE', undefined, client)).respuesta, RESPUESTA_PRIVACIDAD);
   assert.equal(calls, 1);
 });

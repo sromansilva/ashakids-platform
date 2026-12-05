@@ -157,6 +157,8 @@ export function ImitateTimerActivity({
     setLitStars((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
   }
 
+  const nextLabel = isLast ? 'Terminar juego' : 'Siguiente';
+
   return (
     <div className="creative-interactive-block creative-imitate-stage">
       <div className="creative-scene-box creative-mirror-scene" style={{ "--timer-progress": `${percent}%` } as React.CSSProperties}>
@@ -226,13 +228,13 @@ export function ImitateTimerActivity({
 
       <p className="creative-feedback" role="status">
         {phase === 'done' || litStars.length > 0
-          ? '¡Excelente! Toca «Continuar» cuando quieras pasar a la siguiente.'
+          ? `¡Excelente! Toca «${nextLabel}» cuando quieras ${isLast ? 'terminar' : 'pasar a la siguiente'}.`
           : 'Inicia el reloj visual o toca una estrella cuando lo hayas intentado.'}
       </p>
 
       {(phase === 'done' || litStars.length > 0) && (
         <button type="button" className="creative-primary" onClick={advance}>
-          <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
+          <span>{nextLabel}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       )}
@@ -275,6 +277,8 @@ export function SoundPadsActivity({
 
   const readyToContinue = playedIds.length >= Math.min(2, pads.length);
 
+  const nextLabel = isLast ? 'Terminar juego' : 'Siguiente';
+
   return (
     <div className="creative-interactive-block creative-pads-stage">
       <div className="creative-scene-box">
@@ -304,13 +308,13 @@ export function SoundPadsActivity({
 
       <p className="creative-feedback" role="status">
         {readyToContinue
-          ? '¡Qué bonito sonó! Puedes seguir tocando botones o pulsar ?Siguiente?.'
+          ? `¡Qué bonito sonó! Puedes seguir tocando botones o pulsar «${nextLabel}».`
           : `Toca al menos ${Math.min(2, pads.length)} botones para dar vida a la escena.`}
       </p>
 
       {readyToContinue && (
         <button type="button" className="creative-primary" onClick={advance}>
-          <span>{isLast ? 'Terminar juego' : 'Siguiente'}</span>
+          <span>{nextLabel}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </button>
       )}

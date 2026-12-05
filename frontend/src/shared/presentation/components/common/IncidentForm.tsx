@@ -138,7 +138,7 @@ export function IncidentForm({
               </h3>
               <p className="text-sm mt-1 text-ok-ink">
                 {role === 'SOPORTE_TECNICO'
-                  ? 'La solicitud de acceso se envió a Administración para su revisión. No aparecerá en la bandeja de Soporte Técnico.'
+                  ? 'La solicitud de acceso se envió a Administración para su revisión. Puedes seguir su estado y responder en la pestaña «Solicitudes a Administración».'
                   : 'Tu solicitud ha sido registrada exitosamente y asignada al área correspondiente. Puedes seguir su estado en tu historial.'}
               </p>
               <button

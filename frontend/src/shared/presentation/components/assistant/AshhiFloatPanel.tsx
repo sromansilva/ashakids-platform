@@ -6,6 +6,7 @@ import type { useAshhiFloat } from "@/shared/presentation/components/assistant/u
 
 type Props = Pick<
   ReturnType<typeof useAshhiFloat>,
+  | "role"
   | "AshiAvatar"
   | "closeAshi"
   | "inputRef"
@@ -22,6 +23,7 @@ type Props = Pick<
 >;
 
 export function AshhiFloatPanel({
+  role,
   AshiAvatar,
   closeAshi,
   inputRef,
@@ -82,7 +84,26 @@ export function AshhiFloatPanel({
 
       {/* Cuerpo de conversación */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface-2 p-4">
-        {msgs.length === 0 ? (
+        {role === null ? (
+          <div className="flex flex-col gap-4">
+            <Crd tone="violet" className="p-4">
+              <p className="font-display text-base font-semibold leading-snug text-ink">
+                {greeting}
+              </p>
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-2">
+                Inicia sesión con tu cuenta de AshaKids para conversar conmigo sobre citas, reportes y actividades.
+              </p>
+              <div className="mt-4">
+                <a
+                  href="/login"
+                  className="asha-press asha-press-violet inline-flex min-h-11 items-center justify-center rounded-2xl bg-violet-600 px-5 py-2.5 font-display text-sm font-semibold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                >
+                  Iniciar sesión
+                </a>
+              </div>
+            </Crd>
+          </div>
+        ) : msgs.length === 0 ? (
           <div className="flex flex-col gap-4">
             <Crd tone="violet" className="p-4">
               <p className="font-display text-base font-semibold leading-snug text-ink">
@@ -178,40 +199,45 @@ export function AshhiFloatPanel({
       </div>
 
       {/* Área de entrada */}
-      <div className="shrink-0 border-t-2 border-line bg-surface p-3">
-        <div className="flex items-end gap-2 rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 focus-within:border-violet-600">
-          <textarea
-            ref={inputRef}
-            rows={1}
-            maxLength={500}
-            aria-label="Escribe tu pregunta para Ashi"
-            placeholder="Pregúntale algo a Ashi…"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send(input);
-              }
-            }}
-            className="min-h-6 max-h-24 flex-1 resize-none bg-transparent text-sm font-medium text-ink placeholder:text-ink-4 focus:outline-none"
-          />
-          <Btn
-            type="button"
-            variant="cta"
-            size="sm"
-            aria-label="Enviar pregunta"
-            disabled={!input.trim() || thinking}
-            onClick={() => send(input)}
-            className="min-h-11 min-w-11 shrink-0 !px-3"
-          >
-            <Send size={16} aria-hidden="true" />
-          </Btn>
+      {role !== null && (
+        <div className="shrink-0 border-t-2 border-line bg-surface p-3">
+          <div role="note" className="mb-2 rounded-xl border border-warn bg-warn-soft px-3 py-2 text-xs leading-snug text-warn-ink">
+            Las preguntas generales pueden enviarse a Google Gemini. No incluyas nombres, datos de contacto o identificación ni detalles clínicos de niños. El filtro puede bloquear mensajes sensibles; revisa el texto antes de enviarlo.
+          </div>
+          <div className="flex items-end gap-2 rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 focus-within:border-violet-600">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              maxLength={500}
+              aria-label="Escribe tu pregunta para Ashi"
+              placeholder="Pregúntale algo a Ashi…"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send(input);
+                }
+              }}
+              className="min-h-6 max-h-24 flex-1 resize-none bg-transparent text-sm font-medium text-ink placeholder:text-ink-4 focus:outline-none"
+            />
+            <Btn
+              type="button"
+              variant="cta"
+              size="sm"
+              aria-label="Enviar pregunta"
+              disabled={!input.trim() || thinking}
+              onClick={() => send(input)}
+              className="min-h-11 min-w-11 shrink-0 !px-3"
+            >
+              <Send size={16} aria-hidden="true" />
+            </Btn>
+          </div>
+          <p className="mt-1.5 text-center text-xs font-medium text-ink-3">
+            Ashi orienta sobre el uso de la plataforma; no da diagnósticos.
+          </p>
         </div>
-        <p className="mt-1.5 text-center text-xs font-medium text-ink-3">
-          Ashi orienta sobre el uso de la plataforma; no da diagnósticos.
-        </p>
-      </div>
+      )}
     </Crd>
   );
 }

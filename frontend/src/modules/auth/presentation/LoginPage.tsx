@@ -96,8 +96,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <main className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3">
+    <main className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden">
+      <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 sm:pt-5 pb-2 sm:pb-3 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onGoHome}
@@ -114,17 +114,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </Btn>
       </header>
 
-      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-10">
-        <div className="asha-card rounded-[32px] w-full max-w-4xl p-5 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-6 lg:gap-10 items-center">
+      <div className="flex-1 flex items-start lg:items-center justify-center px-4 sm:px-6 py-3 sm:py-10">
+        <div className="asha-card rounded-[32px] w-full max-w-4xl p-4 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-5 lg:gap-10 items-center">
           <Crd
             tone="violet"
-            className="p-6 sm:p-7 flex flex-col items-center lg:items-start text-center lg:text-left"
+            className="order-2 lg:order-1 p-4 sm:p-7 flex flex-col items-center lg:items-start text-center lg:text-left"
             aria-labelledby="login-welcome-title"
           >
             <img
               src="/illustrations/ashi-hero-v1.png"
               alt="Ashi saludando en AshaKids"
-              className="w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 object-contain mb-4 mx-auto"
+              className="w-24 h-24 sm:w-44 sm:h-44 lg:w-48 lg:h-48 object-contain mb-3 sm:mb-4 mx-auto"
             />
             <h2 id="login-welcome-title" className="font-display text-2xl sm:text-[26px] font-semibold text-ink leading-tight">
               El acompañamiento{" "}
@@ -149,11 +149,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           </Crd>
 
-          <section className="w-full" aria-labelledby="login-title">
+          <section className="order-1 lg:order-2 w-full min-w-0" aria-labelledby="login-title">
             <h1 id="login-title" className="font-display text-2xl sm:text-3xl font-semibold text-ink">
               {mfaTicket ? "Verificación en dos pasos" : "Bienvenido de vuelta"}
             </h1>
-            <p className="mt-1.5 mb-6 text-sm sm:text-base text-ink-2 font-medium leading-relaxed">
+            <p className="mt-1 mb-4 sm:mt-1.5 sm:mb-6 text-sm sm:text-base text-ink-2 font-medium leading-relaxed">
               {mfaTicket
                 ? "Introduce el código de 6 dígitos generado por tu app Google o Microsoft Authenticator."
                 : "Inicia sesión con tu código de usuario de AshaKids."}
@@ -224,7 +224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </Btn>
               </form>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                 <Inp
                   label="Código de usuario"
                   type="text"
@@ -232,6 +232,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   onChange={setCodigoUsuario}
                   placeholder="Código de usuario"
                   maxLength={6}
+                  autoComplete="username"
                   icon={<UserIcon size={18} aria-hidden="true" />}
                 />
 
@@ -255,6 +256,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     value={password}
                     onChange={setPassword}
                     placeholder="••••••••"
+                    autoComplete="current-password"
                     icon={<Lock size={18} aria-hidden="true" />}
                   />
                 </div>

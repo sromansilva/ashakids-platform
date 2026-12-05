@@ -73,6 +73,8 @@ export function TerapeutaAnaliticas() {
     activePatient > 0,
   );
   const evolution = evolutionQuery.data?.sesiones ?? [];
+  const evolutionLimited = Boolean(evolutionQuery.data?.limitado);
+  const evolutionLimit = evolutionQuery.data?.limite ?? 100;
   const evolutionState = patientOptions.length === 0
     ? ({ variant: 'empty', title: 'Aún no hay pacientes atendidos', description: 'Cuando atiendas a un paciente podrás consultar su evolución aquí.' } as const)
     : getRemoteState(evolutionQuery, {
@@ -256,7 +258,13 @@ export function TerapeutaAnaliticas() {
             )}
           </div>
           {evolutionState ? <StateView {...evolutionState} /> : (
-            <ul className="space-y-2" aria-label="Evolución fonológica por sesión">
+            <>
+              {evolutionLimited && (
+                <p className="mb-3 rounded-2xl border border-warn/30 bg-warn-soft px-3.5 py-2 text-xs font-semibold text-warn-ink" role="note">
+                  Mostrando las últimas {evolutionLimit} sesiones con evaluaciones confirmadas.
+                </p>
+              )}
+              <ul className="space-y-2" aria-label="Evolución fonológica por sesión">
               {evolution.map((item) => (
                 <li key={item.id_sesion} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-xs sm:grid-cols-[7rem_1fr_auto]">
                   <span className="font-bold text-ink-2">
@@ -269,6 +277,7 @@ export function TerapeutaAnaliticas() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </div>
       </div>

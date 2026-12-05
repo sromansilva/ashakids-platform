@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import { appointmentsService } from '@/modules/clinica/infrastructure/clinicalService';
 import { useRemote } from '@/shared/application/hooks/useRemoteData';
@@ -16,11 +16,12 @@ export function ScheduledSessionLaunchGate() {
   const validId = Number.isInteger(appointmentId) && appointmentId > 0;
   const destination = rawDestination === 'panel' || rawDestination === 'meet' ? rawDestination as Destination : null;
   const { role } = useAuth();
+  const isAdmin = role === 'ADMIN';
   const navigate = useNavigate();
   const appointment = useRemote(
     ['scheduled-session-launch', appointmentId, destination],
     (signal) => appointmentsService.get(appointmentId, signal),
-    validId && destination !== null,
+    validId && destination !== null && !isAdmin,
   );
   const [now, setNow] = useState(Date.now);
   const [launchError, setLaunchError] = useState<string | null>(null);
@@ -32,9 +33,10 @@ export function ScheduledSessionLaunchGate() {
   const ready = Number.isFinite(startMs) && appointment.data?.estado_sesion === 'EN_CURSO';
 
   useEffect(() => {
+    if (isAdmin) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     mounted.current = true;
@@ -43,13 +45,13 @@ export function ScheduledSessionLaunchGate() {
 
   // Mientras se espera, consulta el estado cada pocos segundos para detectar que la sesión ya inició.
   useEffect(() => {
-    if (!validId || !destination || ready || launchStarted.current) return;
+    if (isAdmin || !validId || !destination || ready || launchStarted.current) return;
     const timer = window.setInterval(() => void appointment.refetch(), 5000);
     return () => window.clearInterval(timer);
-  }, [appointment.refetch, destination, ready, validId]);
+  }, [appointment.refetch, destination, isAdmin, ready, validId]);
 
   useEffect(() => {
-    if (!validId || !destination || !appointment.data || !ready || launchStarted.current) return;
+    if (isAdmin || !validId || !destination || !appointment.data || !ready || launchStarted.current) return;
     launchStarted.current = true;
     const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
     void (async () => {
@@ -70,18 +72,20 @@ export function ScheduledSessionLaunchGate() {
         return;
       }
       if (!Number.isInteger(current.id_sesion) || !current.id_sesion) throw new Error('session-not-ready');
-      const path = role === 'ADMIN' ? `/admin/sesion/${appointmentId}` : `/terapeuta/sesion/${appointmentId}`;
+      const path = `/terapeuta/sesion/${appointmentId}`;
       navigate(path, { replace: true });
     })().catch(() => {
       if (mounted.current) setLaunchError('La cita cambió o no está lista para iniciar. Vuelve a la agenda para revisar su estado.');
     });
-  }, [appointment.data, appointmentId, destination, navigate, ready, role, validId]);
+  }, [appointment.data, appointmentId, destination, isAdmin, navigate, ready, validId]);
+
+  if (isAdmin) return <Navigate to="/admin/sesiones" replace />;
 
   const timeLabel = Number.isFinite(startMs)
     ? new Date(startMs).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' })
     : null;
   const title = destination === 'meet' ? 'Google Meet' : 'Panel clínico';
-  const agendaPath = role === 'ADMIN' ? '/admin/citas' : '/terapeuta/agenda';
+  const agendaPath = '/terapeuta/agenda';
 
   if (!validId || !destination) {
     return <LaunchMessage title="No se pudo preparar la sesión" message="La cita o el destino de inicio no son válidos." agendaPath={agendaPath} />;

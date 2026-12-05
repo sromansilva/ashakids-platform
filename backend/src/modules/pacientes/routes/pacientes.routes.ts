@@ -74,7 +74,7 @@ pacientesRouter.delete('/:key', requireRoles(['ADMIN', 'PADRE']), async (req: Re
 });
 
 // GET /api/v1/pacientes/:key/recorrido
-pacientesRouter.get('/:key/recorrido', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+pacientesRouter.get('/:key/recorrido', requireRoles(['PADRE', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertPatientAccess(req.user!, key);
@@ -86,7 +86,7 @@ pacientesRouter.get('/:key/recorrido', requireRoles(['ADMIN', 'PADRE', 'TERAPEUT
 });
 
 // GET /api/v1/pacientes/:key/tratamientos
-pacientesRouter.get('/:key/tratamientos', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+pacientesRouter.get('/:key/tratamientos', requireRoles(['PADRE', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertPatientAccess(req.user!, key);
@@ -101,7 +101,7 @@ pacientesRouter.get('/:key/tratamientos', requireRoles(['ADMIN', 'PADRE', 'TERAP
 });
 
 // GET /api/v1/pacientes/:key/juegos
-pacientesRouter.get('/:key/juegos', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']), async (req, res, next) => {
+pacientesRouter.get('/:key/juegos', requireRoles(['PADRE', 'TERAPEUTA']), async (req, res, next) => {
   try {
     await assertPatientAccess(req.user!, parseInt(String(req.params.key), 10));
     return getProgresoJuegos(req, res, next);
@@ -111,7 +111,7 @@ pacientesRouter.get('/:key/juegos', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']
 });
 
 // Clinical outcomes and at-home game practice are returned as separate datasets.
-pacientesRouter.get('/:key/analiticas/fonemas', requireRoles(['ADMIN', 'TERAPEUTA']), async (req, res, next) => {
+pacientesRouter.get('/:key/analiticas/fonemas', requireRoles(['TERAPEUTA']), async (req, res, next) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const periodDays = req.query.periodo_dias === undefined ? 30 : parseInt(String(req.query.periodo_dias), 10);
@@ -127,7 +127,7 @@ pacientesRouter.get('/:key/analiticas/fonemas', requireRoles(['ADMIN', 'TERAPEUT
 });
 
 // Curva de evolución clínica (solo evaluaciones confirmadas por el terapeuta; sin datos de juegos).
-pacientesRouter.get('/:key/analiticas/evolucion-fonologica', requireRoles(['ADMIN', 'TERAPEUTA']), async (req, res, next) => {
+pacientesRouter.get('/:key/analiticas/evolucion-fonologica', requireRoles(['TERAPEUTA']), async (req, res, next) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'El paciente indicado no es válido.' });
@@ -139,7 +139,7 @@ pacientesRouter.get('/:key/analiticas/evolucion-fonologica', requireRoles(['ADMI
 });
 
 // POST /api/v1/pacientes/:key/juegos/:world/intentos
-pacientesRouter.post('/:key/juegos/:world/intentos', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']), async (req, res, next) => {
+pacientesRouter.post('/:key/juegos/:world/intentos', requireRoles(['PADRE', 'TERAPEUTA']), async (req, res, next) => {
   try {
     await assertPatientAccess(req.user!, parseInt(String(req.params.key), 10));
     return registrarIntentoJuegos(req, res, next);
@@ -149,7 +149,7 @@ pacientesRouter.post('/:key/juegos/:world/intentos', requireRoles(['ADMIN', 'PAD
 });
 
 // POST /api/v1/pacientes/:key/juegos/:world/actividades
-pacientesRouter.post('/:key/juegos/:world/actividades', requireRoles(['ADMIN', 'PADRE', 'TERAPEUTA']), async (req, res, next) => {
+pacientesRouter.post('/:key/juegos/:world/actividades', requireRoles(['PADRE', 'TERAPEUTA']), async (req, res, next) => {
   try {
     await assertPatientAccess(req.user!, parseInt(String(req.params.key), 10));
     return registrarActividadLudica(req, res, next);

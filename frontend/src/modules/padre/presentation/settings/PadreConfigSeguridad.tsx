@@ -1,11 +1,37 @@
+import { useCallback, useEffect, useState } from "react";
 import type { usePadreConfig } from "@/modules/padre/presentation/settings/usePadreConfig";
+import { authService } from "@/modules/auth/infrastructure/authService";
 import { Trash2, Lock } from "lucide-react";
+import { Bdg } from "@/shared/presentation/components/common/Bdg";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Inp } from "@/shared/presentation/components/common/Inp";
 
-type Props = Pick<ReturnType<typeof usePadreConfig>, "pwCurrent" | "setPwCurrent" | "pwNew" | "setPwNew" | "pwConfirm" | "setPwConfirm" | "setShow2FA" | "setShowDeleteAccount" | "showToast" | "pwSaving" | "handleSavePassword">;
-export function PadreConfigSeguridad({ pwCurrent, setPwCurrent, pwNew, setPwNew, pwConfirm, setPwConfirm, setShow2FA, setShowDeleteAccount, showToast: _showToast, pwSaving, handleSavePassword }: Props) {
+type Props = Pick<ReturnType<typeof usePadreConfig>, "pwCurrent" | "setPwCurrent" | "pwNew" | "setPwNew" | "pwConfirm" | "setPwConfirm" | "setShow2FA" | "setShowDeleteAccount" | "showToast" | "pwSaving" | "handleSavePassword"> & {
+  refreshKey?: number;
+};
+export function PadreConfigSeguridad({ pwCurrent, setPwCurrent, pwNew, setPwNew, pwConfirm, setPwConfirm, setShow2FA, setShowDeleteAccount, showToast: _showToast, pwSaving, handleSavePassword, refreshKey = 0 }: Props) {
+  const [totpEnabled, setTotpEnabled] = useState<boolean | null>(null);
+  const [loading2FA, setLoading2FA] = useState(true);
+  const [error2FA, setError2FA] = useState<string | null>(null);
+
+  const load2faStatus = useCallback(async () => {
+    try {
+      setLoading2FA(true);
+      setError2FA(null);
+      const status = await authService.get2faStatus();
+      setTotpEnabled(Boolean(status.totp_activado));
+    } catch (err: unknown) {
+      setError2FA(err instanceof Error ? err.message : "No se pudo consultar el estado de 2FA.");
+    } finally {
+      setLoading2FA(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load2faStatus();
+  }, [load2faStatus, refreshKey]);
+
 return (<div className="flex flex-col gap-5">
                 <h2 className="font-display font-semibold text-ink text-xl">
                   Seguridad
@@ -68,21 +94,51 @@ return (<div className="flex flex-col gap-5">
                     <Crd className="p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="font-extrabold text-sm text-ink mb-0.5">
-                            Autenticación en dos pasos
-                          </p>
-                          <p className="text-xs text-ink-3 font-medium">
-                            Protege tu cuenta con un código
-                            adicional al iniciar sesión.
-                          </p>
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <p className="font-extrabold text-sm text-ink">
+                              Autenticación en dos pasos
+                            </p>
+                            {!loading2FA && !error2FA && totpEnabled && (
+                              <Bdg color="green">Activa</Bdg>
+                            )}
+                          </div>
+                          {loading2FA ? (
+                            <p className="text-xs text-ink-3 font-medium">
+                              Consultando estado de verificación en dos pasos...
+                            </p>
+                          ) : error2FA ? (
+                            <p className="text-xs text-danger-ink font-medium">
+                              {error2FA}
+                            </p>
+                          ) : totpEnabled ? (
+                            <p className="text-xs text-ink-3 font-medium">
+                              Tu cuenta está protegida con un código adicional al iniciar sesión.
+                            </p>
+                          ) : (
+                            <p className="text-xs text-ink-3 font-medium">
+                              Protege tu cuenta con un código adicional al iniciar sesión.
+                            </p>
+                          )}
                         </div>
-                        <Btn
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => setShow2FA(true)}
-                        >
-                          <Lock size={12} /> Activar 2FA
-                        </Btn>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {error2FA && (
+                            <Btn
+                              variant="secondary"
+                              size="sm"
+                              disabled={loading2FA}
+                              onClick={() => void load2faStatus()}
+                            >
+                              Reintentar
+                            </Btn>
+                          )}
+                          <Btn
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setShow2FA(true)}
+                          >
+                            <Lock size={12} /> {error2FA || loading2FA || totpEnabled ? "Administrar 2FA" : "Activar 2FA"}
+                          </Btn>
+                        </div>
                       </div>
                     </Crd>
                     <div className="rounded-3xl p-4 bg-danger-soft border-2 border-danger/25">

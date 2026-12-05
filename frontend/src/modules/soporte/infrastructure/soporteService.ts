@@ -4,6 +4,7 @@ import type { Incidencia } from '@/modules/comunicacion/infrastructure/incidenci
 import type { IncidentNote } from '@/shared/domain/types/IncidentNote';
 
 const base = '/soporte/incidencias';
+const escalamientosBase = '/soporte/escalamientos';
 const supportAccessTypes = ['Cuentas y Permisos', 'Seguridad y Acceso'] as const;
 type SupportAccessType = (typeof supportAccessTypes)[number];
 const isSupportAccessType = (tipo: string): tipo is SupportAccessType =>
@@ -38,4 +39,12 @@ export const soporteService = {
   estado: (id: number, estado: EstadoSoporte) => apiClient.patch<TicketSoporte>(`${base}/${id}/estado`, { estado }),
   notas: (id: number, signal?: AbortSignal) => apiClient.get<{ items: IncidentNote[] }>(`${base}/${id}/notas`, { signal }),
   responder: (id: number, contenido: string, interna: boolean) => apiClient.post<IncidentNote>(`${base}/${id}/notas`, { contenido, interna }),
+  listarEscalamientos: (params: { offset?: number; limit?: number }, signal?: AbortSignal) =>
+    apiClient.get<{ items: TicketSoporte[]; total: number }>(escalamientosBase, { params: { ...params }, signal }),
+  obtenerEscalamiento: (id: number, signal?: AbortSignal) =>
+    apiClient.get<TicketSoporte>(`${escalamientosBase}/${id}`, { signal }),
+  notasEscalamiento: (id: number, signal?: AbortSignal) =>
+    apiClient.get<{ items: IncidentNote[] }>(`${escalamientosBase}/${id}/notas`, { signal }),
+  responderEscalamiento: (id: number, contenido: string) =>
+    apiClient.post<IncidentNote>(`${escalamientosBase}/${id}/notas`, { contenido }),
 };

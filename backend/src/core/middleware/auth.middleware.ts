@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { pool } from '../database.js';
-import { settings } from '../config.js';
+import { settings, isDevelopmentAuthBypassActive } from '../config.js';
 import { hashSessionToken } from '../security/session-token.js';
 
 export type UserRole = 'ADMIN' | 'TERAPEUTA' | 'PADRE' | 'SOPORTE_TECNICO';
@@ -90,7 +90,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
 
   if (!token) {
     const mockRole = req.headers['x-mock-role'];
-    if (settings.ENVIRONMENT !== 'production' && typeof mockRole === 'string' && developmentRoles.includes(mockRole.toUpperCase())) {
+    if (isDevelopmentAuthBypassActive() && typeof mockRole === 'string' && developmentRoles.includes(mockRole.toUpperCase())) {
       const role = mockRole.toUpperCase() as UserRole;
       req.user = {
         id_usuario: 1,
@@ -136,7 +136,7 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
       return;
     }
 
-    if (settings.ENVIRONMENT !== 'production') {
+    if (isDevelopmentAuthBypassActive()) {
       const legacyUser = parseDevelopmentToken(token);
       if (legacyUser) {
         req.user = legacyUser;
@@ -157,7 +157,7 @@ export async function optionalAuthenticate(req: Request, _res: Response, next: N
 
   if (!token) {
     const mockRole = req.headers['x-mock-role'];
-    if (settings.ENVIRONMENT !== 'production' && typeof mockRole === 'string' && developmentRoles.includes(mockRole.toUpperCase())) {
+    if (isDevelopmentAuthBypassActive() && typeof mockRole === 'string' && developmentRoles.includes(mockRole.toUpperCase())) {
       const role = mockRole.toUpperCase() as UserRole;
       req.user = {
         id_usuario: 1,
@@ -199,7 +199,7 @@ export async function optionalAuthenticate(req: Request, _res: Response, next: N
       return next();
     }
 
-    if (settings.ENVIRONMENT !== 'production') {
+    if (isDevelopmentAuthBypassActive()) {
       const legacyUser = parseDevelopmentToken(token);
       if (legacyUser) {
         req.user = legacyUser;

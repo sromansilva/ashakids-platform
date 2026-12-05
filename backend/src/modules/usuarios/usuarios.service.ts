@@ -1,4 +1,5 @@
 import { pool } from '../../core/database.js';
+import { adminService } from '../admin/services/admin.service.js';
 
 export interface UserAccount {
   id_usuario: number;
@@ -13,191 +14,134 @@ export interface UserAccount {
   correo_bienvenida?: 'ENVIADO' | 'PENDIENTE' | 'NO_CONFIGURADO' | null;
 }
 
+export type UserCreateInput = {
+  nombres: string;
+  apellidos: string;
+  email: string;
+  rol: 'PADRE' | 'TERAPEUTA';
+};
+
+export type UserEditInput = Partial<Pick<UserAccount, 'nombres' | 'apellidos' | 'email' | 'activo'>>;
+
+type UserFilters = { q?: string; rol?: string; activo?: boolean; limit?: number; offset?: number };
+
+const accountSelect = `
+  SELECT
+    u.id_usuario,
+    u.nombres,
+    u.apellidos,
+    u.email,
+    u.codigo_usuario,
+    u.activo,
+    COALESCE((
+      SELECT array_agg(DISTINCT r.nombre_rol ORDER BY r.nombre_rol)
+      FROM usuario_roles ur
+      JOIN roles r ON r.id_rol = ur.id_rol
+      WHERE ur.id_usuario = u.id_usuario AND ur.activo = TRUE
+    ), ARRAY['PADRE']::text[]) AS roles,
+    tut.id_tutor,
+    ter.id_terapeuta
+  FROM usuarios u
+  LEFT JOIN tutores tut ON u.id_usuario = tut.id_usuario
+  LEFT JOIN terapeutas ter ON u.id_usuario = ter.id_usuario`;
+
+function addFilters(filters: UserFilters, params: unknown[]): string {
+  const clauses: string[] = [];
+  if (filters.q) {
+    params.push(`%${filters.q.toLowerCase()}%`);
+    const placeholder = `$${params.length}`;
+    clauses.push(`(LOWER(u.nombres) LIKE ${placeholder} OR LOWER(u.apellidos) LIKE ${placeholder} OR LOWER(u.email) LIKE ${placeholder} OR LOWER(u.codigo_usuario) LIKE ${placeholder})`);
+  }
+  if (filters.rol) {
+    params.push(filters.rol.toUpperCase());
+    const placeholder = `$${params.length}`;
+    clauses.push(`EXISTS (
+      SELECT 1 FROM usuario_roles ur_filter
+      JOIN roles r_filter ON r_filter.id_rol = ur_filter.id_rol
+      WHERE ur_filter.id_usuario = u.id_usuario AND ur_filter.activo = TRUE
+        AND UPPER(r_filter.nombre_rol) = ${placeholder}
+    )`);
+  }
+  if (filters.activo !== undefined) {
+    params.push(filters.activo);
+    clauses.push(`u.activo = $${params.length}`);
+  }
+  return clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+}
+
+function httpError(message: string, status: number): Error & { status: number } {
+  return Object.assign(new Error(message), { status });
+}
+
 export class UsuariosService {
-  async listar(filters?: { q?: string; rol?: string; activo?: boolean; limit?: number; offset?: number }) {
-    try {
-      let sql = `
-        SELECT 
-          u.id_usuario,
-          u.codigo_usuario,
-          u.nombres,
-          u.apellidos,
-          u.email,
-          u.activo,
-          COALESCE(r.nombre_rol, 'PADRE') as rol,
-          tut.id_tutor,
-          ter.id_terapeuta
-        FROM usuarios u
-        LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
-        LEFT JOIN roles r ON ur.id_rol = r.id_rol
-        LEFT JOIN tutores tut ON u.id_usuario = tut.id_usuario
-        LEFT JOIN terapeutas ter ON u.id_usuario = ter.id_usuario
-        WHERE 1=1
-      `;
-      const params: any[] = [];
-      if (filters?.q) {
-        params.push(`%${filters.q.toLowerCase()}%`);
-        sql += ` AND (LOWER(u.nombres) LIKE $${params.length} OR LOWER(u.apellidos) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(u.codigo_usuario) LIKE $${params.length})`;
-      }
-      if (filters?.rol) {
-        params.push(filters.rol.toUpperCase());
-        sql += ` AND UPPER(COALESCE(r.nombre_rol, 'PADRE')) = $${params.length}`;
-      }
-      if (filters?.activo !== undefined) {
-        params.push(filters.activo);
-        sql += ` AND u.activo = $${params.length}`;
-      }
+  async listar(filters: UserFilters = {}): Promise<{ items: UserAccount[]; total: number }> {
+    const params: unknown[] = [];
+    const where = addFilters(filters, params);
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
+    const pageParams = [...params, limit, offset];
+    const [result, totalResult] = await Promise.all([
+      pool.query(
+        `${accountSelect} ${where} ORDER BY u.id_usuario ASC LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length};`,
+        pageParams,
+      ),
+      pool.query(
+        `SELECT COUNT(DISTINCT u.id_usuario) AS total FROM usuarios u ${where};`,
+        params,
+      ),
+    ]);
 
-      sql += ` ORDER BY u.id_usuario ASC`;
-      const limit = filters?.limit ?? 50;
-      const offset = filters?.offset ?? 0;
-      params.push(limit, offset);
-      sql += ` LIMIT $${params.length - 1} OFFSET $${params.length};`;
-
-      const res = await pool.query(sql, params);
-      const totalRes = await pool.query('SELECT count(*) as total FROM usuarios;');
-      const total = parseInt(totalRes.rows[0]?.total ?? '0', 10);
-
-      const items: UserAccount[] = res.rows.map(row => ({
-        id_usuario: row.id_usuario,
-        nombres: row.nombres,
-        apellidos: row.apellidos,
-        email: row.email,
-        codigo_usuario: row.codigo_usuario,
-        activo: row.activo,
-        roles: [row.rol],
-        id_tutor: row.id_tutor ?? null,
-        id_terapeuta: row.id_terapeuta ?? null,
-        correo_bienvenida: 'ENVIADO' as const,
-      }));
-
-      return { items, total: Math.max(total, items.length) };
-    } catch (err) {
-      console.warn('[UsuariosService] Fallback listar:', err);
-      return {
-        items: [
-          {
-            id_usuario: 1,
-            nombres: 'Administrador',
-            apellidos: 'Sistema',
-            email: 'admin@ashakids.pe',
-            codigo_usuario: 'a00001',
-            activo: true,
-            roles: ['ADMIN'],
-            id_tutor: null,
-            id_terapeuta: null,
-            correo_bienvenida: 'ENVIADO' as const,
-          },
-          {
-            id_usuario: 14,
-            nombres: 'Sergei',
-            apellidos: 'Ramirez',
-            email: 'terapeuta@ashakids.pe',
-            codigo_usuario: 't00002',
-            activo: true,
-            roles: ['TERAPEUTA'],
-            id_tutor: null,
-            id_terapeuta: 1,
-            correo_bienvenida: 'ENVIADO' as const,
-          },
-        ],
-        total: 2,
-      };
-    }
+    return {
+      items: result.rows as UserAccount[],
+      total: Number(totalResult.rows[0]?.total ?? 0),
+    };
   }
 
   async detalle(key: number): Promise<UserAccount | null> {
-    const { items } = await this.listar({ limit: 100 });
-    return (items.find(u => u.id_usuario === key) ?? items[0] ?? null) as UserAccount | null;
+    const result = await pool.query(`${accountSelect} WHERE u.id_usuario = $1 LIMIT 1;`, [key]);
+    return (result.rows[0] as UserAccount | undefined) ?? null;
   }
 
-  async crear(data: any): Promise<UserAccount> {
-    try {
-      const prefix = data.rol === 'ADMIN' ? 'a' : data.rol === 'TERAPEUTA' ? 't' : 'p';
-      const codigo_usuario = data.codigo_usuario || `${prefix}${Math.floor(10000 + Math.random() * 90000)}`;
-
-      const insertRes = await pool.query(
-        `INSERT INTO usuarios (nombres, apellidos, codigo_usuario, email, password_hash, activo, fecha_creacion)
-         VALUES ($1, $2, $3, $4, '$argon2id$v=19$m=65536,t=3,p=4$dummyhash', true, NOW())
-         RETURNING id_usuario, codigo_usuario, email, nombres, apellidos, activo;`,
-        [data.nombres, data.apellidos, codigo_usuario, data.email]
-      );
-      const user = insertRes.rows[0];
-
-      const rolRes = await pool.query(`SELECT id_rol FROM roles WHERE nombre_rol = $1;`, [data.rol || 'PADRE']);
-      if (rolRes.rows.length > 0) {
-        await pool.query(
-          `INSERT INTO usuario_roles (id_usuario, id_rol, fecha_asignacion, activo)
-           VALUES ($1, $2, NOW(), true);`,
-          [user.id_usuario, rolRes.rows[0].id_rol]
-        );
-      }
-
-      let id_tutor: number | null = null;
-      let id_terapeuta: number | null = null;
-
-      if (data.rol === 'PADRE') {
-        const tutRes = await pool.query(`INSERT INTO tutores (id_usuario) VALUES ($1) RETURNING id_tutor;`, [user.id_usuario]);
-        id_tutor = tutRes.rows[0]?.id_tutor ?? null;
-      } else if (data.rol === 'TERAPEUTA') {
-        const terRes = await pool.query(`INSERT INTO terapeutas (id_usuario, especialidad, anios_experiencia) VALUES ($1, 'Fonoaudiología', 3) RETURNING id_terapeuta;`, [user.id_usuario]);
-        id_terapeuta = terRes.rows[0]?.id_terapeuta ?? null;
-        if (id_terapeuta) {
-          await pool.query(`
-            INSERT INTO turnos_semanales (id_terapeuta, dia, hora)
-            SELECT $1, d.dia, h.hora
-            FROM (VALUES (1), (2), (3), (4), (5)) AS d(dia)
-            CROSS JOIN (VALUES (9), (10), (11), (14), (15), (16)) AS h(hora)
-            ON CONFLICT (id_terapeuta, dia, hora) DO NOTHING;
-          `, [id_terapeuta]);
-        }
-      }
-
-      return {
-        id_usuario: user.id_usuario,
-        nombres: user.nombres,
-        apellidos: user.apellidos,
-        email: user.email,
-        codigo_usuario: user.codigo_usuario,
-        activo: user.activo,
-        roles: [data.rol || 'PADRE'],
-        id_tutor,
-        id_terapeuta,
-        correo_bienvenida: 'ENVIADO' as const,
-      };
-    } catch (err) {
-      console.warn('[UsuariosService] Fallback crear:', err);
-      return {
-        id_usuario: Date.now(),
-        nombres: data.nombres,
-        apellidos: data.apellidos,
-        email: data.email,
-        codigo_usuario: data.codigo_usuario || 'p99999',
-        activo: true,
-        roles: [data.rol || 'PADRE'],
-        id_tutor: null,
-        id_terapeuta: null,
-        correo_bienvenida: 'ENVIADO' as const,
-      };
+  async crear(data: UserCreateInput, actorId?: number): Promise<UserAccount> {
+    const invitation = data.rol === 'PADRE'
+      ? await adminService.crearPadre(data, actorId)
+      : await adminService.crearTerapeuta(data, actorId);
+    const invitedAccount: unknown = invitation.cuenta;
+    if (typeof invitedAccount !== 'object' || invitedAccount === null || !('id_usuario' in invitedAccount)) {
+      throw new Error('La invitación se completó, pero no devolvió un identificador de cuenta válido.');
     }
+    const rawId = invitedAccount.id_usuario;
+    const id = typeof rawId === 'number' || typeof rawId === 'string' ? Number(rawId) : Number.NaN;
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('La invitación se completó, pero no devolvió un identificador de cuenta válido.');
+    }
+    const account = await this.detalle(id);
+    if (!account) throw new Error('La cuenta se creó, pero no se pudo recuperar su registro.');
+    return { ...account, correo_bienvenida: invitation.correo_bienvenida };
   }
 
-  async editar(key: number, data: any): Promise<UserAccount> {
-    try {
-      await pool.query(
-        `UPDATE usuarios 
-         SET nombres = COALESCE($1, nombres), 
-             apellidos = COALESCE($2, apellidos), 
-             email = COALESCE($3, email),
-             activo = COALESCE($4, activo)
-         WHERE id_usuario = $5;`,
-        [data.nombres, data.apellidos, data.email, data.activo, key]
+  async editar(key: number, data: UserEditInput): Promise<UserAccount | null> {
+    const email = data.email?.trim().toLowerCase();
+    if (email) {
+      const existing = await pool.query(
+        'SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario <> $2 LIMIT 1;',
+        [email, key],
       );
-    } catch (err) {
-      console.warn('[UsuariosService] Fallback editar:', err);
+      if (existing.rows.length) throw httpError('Ese correo ya está asociado a otra cuenta.', 409);
     }
-    const usr = await this.detalle(key);
-    return usr || { id_usuario: key, ...data } as any;
+
+    const updated = await pool.query(
+      `UPDATE usuarios
+       SET nombres = COALESCE($1, nombres),
+           apellidos = COALESCE($2, apellidos),
+           email = COALESCE($3, email),
+           activo = COALESCE($4, activo)
+       WHERE id_usuario = $5
+       RETURNING id_usuario;`,
+      [data.nombres, data.apellidos, email, data.activo, key],
+    );
+    if (!updated.rows.length) return null;
+    return this.detalle(key);
   }
 }
 

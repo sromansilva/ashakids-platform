@@ -144,6 +144,7 @@ function JourneyPlanSummary({
 }
 
 export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: View) => void; embedded?: boolean; titleRef?: RefObject<HTMLHeadingElement | null> }) {
+  const headingRef = titleRef as RefObject<HTMLHeadingElement> | undefined;
   const data = useFamilyTracking();
   const columns = useJourneyColumns();
   const { patient, summary } = data;
@@ -171,7 +172,7 @@ export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: Vi
       ["PENDIENTE", "CONFIRMADA"].includes(appointment.estado_reserva) &&
       Date.parse(appointment.fecha_hora_fin) > Date.now(),
     )
-    .sort((a, b) => Date.parse(b.fecha_hora_inicio) - Date.parse(a.fecha_hora_inicio))[0];
+    .sort((a, b) => Date.parse(a.fecha_hora_inicio) - Date.parse(b.fecha_hora_inicio))[0];
   const showIntro = !!(introSession || introAppointment);
   const layout = useMemo(() => buildJourneyLayout(visibleBooks.length, columns, showIntro && chapterIndex === 0, chapterCount > 1), [visibleBooks.length, columns, showIntro, chapterIndex, chapterCount]);
   const initialAttended = introSession?.estado_sesion === "FINALIZADA" && introSession.asistencia === "ASISTIO";
@@ -198,7 +199,7 @@ export function MiCaminoAsha({ go, embedded = false, titleRef }: { go: (view: Vi
             <header className="asha-journey-titlebar">
               <img className="asha-journey-title-art" src="/illustrations/optimized/family-storybook-v88-640-384ae4ef06.webp" alt="" width="116" height="108" />
               <div>
-                <h1 ref={titleRef} className="font-display">Mi camino ASHA</h1>
+                <h1 ref={headingRef} className="font-display">Mi camino ASHA</h1>
                 <p>Sigue el camino de tus sesiones de terapia.<br />Cada librito guarda los avances y observaciones de {patient?.nombres_paciente ?? "tu hijo"}.</p>
               </div>
             </header>

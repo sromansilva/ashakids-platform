@@ -28,7 +28,7 @@ const phoneticCaptureSchema = z.object({
 
 // Family-device capture is a separate explicit flow. The clinical call never
 // consumes a remote Google Meet audio track.
-sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -73,6 +73,18 @@ sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia/:captureId/iniciar
   }
 });
 
+sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia/:captureId/liberar', requireRoles(['PADRE']), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const key = parseInt(String(req.params.key), 10);
+    if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
+    await assertSessionReadAccess(req.user!, key);
+    const capture = sesionesService.liberarClaimCapturaFamiliar(key, req.user!.id_usuario, String(req.params.captureId));
+    res.json(capture);
+  } catch (err) {
+    next(err);
+  }
+});
+
 sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia/:captureId/paquetes', requireRoles(['PADRE']), phoneticsPacketUpload, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
@@ -104,7 +116,7 @@ sesionesRouter.post('/:key/evaluacion-fonema/capturas-familia/:captureId/finaliz
   }
 });
 
-sesionesRouter.delete('/:key/evaluacion-fonema/capturas-familia/:captureId', requireRoles(['ADMIN', 'TERAPEUTA', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.delete('/:key/evaluacion-fonema/capturas-familia/:captureId', requireRoles(['TERAPEUTA', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -117,7 +129,7 @@ sesionesRouter.delete('/:key/evaluacion-fonema/capturas-familia/:captureId', req
   }
 });
 
-sesionesRouter.get('/:key/evaluacion-fonema/capturas-familia/:captureId/resultado', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.get('/:key/evaluacion-fonema/capturas-familia/:captureId/resultado', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -128,7 +140,7 @@ sesionesRouter.get('/:key/evaluacion-fonema/capturas-familia/:captureId/resultad
   }
 });
 
-sesionesRouter.post('/:key/evaluacion-fonema/capturas', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/evaluacion-fonema/capturas', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -142,7 +154,7 @@ sesionesRouter.post('/:key/evaluacion-fonema/capturas', requireRoles(['ADMIN', '
   }
 });
 
-sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/paquetes', requireRoles(['ADMIN', 'TERAPEUTA']), phoneticsPacketUpload, async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/paquetes', requireRoles(['TERAPEUTA']), phoneticsPacketUpload, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const packetNumber = Number(req.body.numero_paquete);
@@ -161,7 +173,7 @@ sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/paquetes', requ
   }
 });
 
-sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/finalizar', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/finalizar', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -173,7 +185,7 @@ sesionesRouter.post('/:key/evaluacion-fonema/capturas/:captureId/finalizar', req
   }
 });
 
-sesionesRouter.delete('/:key/evaluacion-fonema/capturas/:captureId', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.delete('/:key/evaluacion-fonema/capturas/:captureId', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -217,8 +229,27 @@ async function evaluateSessionPhonetics(req: Request, res: Response, next: NextF
   }
 }
 
-// GET /api/v1/sesiones
-sesionesRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
+// GET /api/v1/sesiones/reportes/admin — índice mínimo y de solo lectura para ADMIN.
+sesionesRouter.get('/reportes/admin', requireRoles(['ADMIN']), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z.object({
+      limit: z.coerce.number().int().min(1).max(100).default(50),
+      offset: z.coerce.number().int().min(0).default(0),
+    }).safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Los parámetros de paginación no son válidos.' });
+      return;
+    }
+    const result = await sesionesService.listarReportesAdmin(parsed.data);
+    res.header('X-Total-Count', String(result.total));
+    res.json(result.items);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/sesiones — solo para PADRE y TERAPEUTA.
+sesionesRouter.get('/', requireRoles(['TERAPEUTA', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const pacienteId = req.query.id_paciente ? parseInt(req.query.id_paciente as string, 10) : undefined;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
@@ -233,7 +264,7 @@ sesionesRouter.get('/', async (req: Request, res: Response, next: NextFunction) 
 });
 
 // POST /api/v1/sesiones
-sesionesRouter.post('/', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id_reserva } = req.body;
     const sesion = await sesionesService.crear(Number(id_reserva), req.user!);
@@ -243,8 +274,8 @@ sesionesRouter.post('/', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Reque
   }
 });
 
-// GET /api/v1/sesiones/:key
-sesionesRouter.get('/:key', async (req: Request, res: Response, next: NextFunction) => {
+// GET /api/v1/sesiones/:key — el detalle operativo no forma parte del acceso clínico de ADMIN.
+sesionesRouter.get('/:key', requireRoles(['TERAPEUTA', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertSessionReadAccess(req.user!, key);
@@ -259,7 +290,7 @@ sesionesRouter.get('/:key', async (req: Request, res: Response, next: NextFuncti
 });
 
 // POST /api/v1/sesiones/:key/iniciar
-sesionesRouter.post('/:key/iniciar', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/iniciar', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const parsed = z.object({ modo_prueba: z.boolean().optional() }).strict().safeParse(req.body ?? {});
@@ -273,7 +304,7 @@ sesionesRouter.post('/:key/iniciar', requireRoles(['ADMIN', 'TERAPEUTA']), async
 });
 
 // POST /api/v1/sesiones/:key/cerrar
-sesionesRouter.post('/:key/cerrar', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/cerrar', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const parsed = z.object({ asistencia: z.enum(['ASISTIO', 'NO_ASISTIO']) }).strict().safeParse(req.body);
@@ -295,6 +326,10 @@ sesionesRouter.get('/:key/reporte', async (req: Request, res: Response, next: Ne
     const key = parseInt(String(req.params.key), 10);
     await assertSessionReadAccess(req.user!, key);
     const rep = await sesionesService.reporte(key);
+    if (req.user!.rol === 'ADMIN' && (!rep || rep.estado_reporte !== 'FIRMADO')) {
+      res.status(404).json({ error: 'El reporte no está disponible para consulta administrativa.' });
+      return;
+    }
     if (req.user!.rol === 'PADRE' && rep && rep.estado_reporte !== 'FIRMADO') {
       res.status(404).json({ error: 'El reporte estará disponible cuando el terapeuta lo firme.' });
       return;
@@ -324,6 +359,10 @@ sesionesRouter.get('/:key/reporte/pdf', async (req: Request, res: Response, next
     ]);
     if (!session || !report) {
       res.status(404).json({ error: 'Guarda el reporte de esta sesión antes de descargarlo.' });
+      return;
+    }
+    if (req.user!.rol === 'ADMIN' && report.estado_reporte !== 'FIRMADO') {
+      res.status(404).json({ error: 'El reporte no está disponible para consulta administrativa.' });
       return;
     }
     if (req.user!.rol === 'PADRE' && report.estado_reporte !== 'FIRMADO') {
@@ -377,7 +416,7 @@ sesionesRouter.put('/:key/reporte', async (req: Request, res: Response, next: Ne
   }
 });
 
-sesionesRouter.post('/:key/reporte/firmar', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/reporte/firmar', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const report = await sesionesService.firmarReporte(key, req.user!);
@@ -388,7 +427,7 @@ sesionesRouter.post('/:key/reporte/firmar', requireRoles(['ADMIN', 'TERAPEUTA'])
 });
 
 // GET /api/v1/sesiones/:key/plan
-sesionesRouter.get('/:key/plan', async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.get('/:key/plan', requireRoles(['TERAPEUTA', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertSessionReadAccess(req.user!, key);
@@ -428,7 +467,7 @@ const planSchema = z.object({
 );
 
 // POST /api/v1/sesiones/:key/plan
-sesionesRouter.post('/:key/plan', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/plan', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -443,7 +482,7 @@ sesionesRouter.post('/:key/plan', requireRoles(['ADMIN', 'TERAPEUTA']), async (r
 });
 
 // GET /api/v1/sesiones/:key/valoracion
-sesionesRouter.get('/:key/valoracion', async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.get('/:key/valoracion', requireRoles(['PADRE', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertSessionReadAccess(req.user!, key);
@@ -455,7 +494,7 @@ sesionesRouter.get('/:key/valoracion', async (req: Request, res: Response, next:
 });
 
 // POST /api/v1/sesiones/:key/valoracion
-sesionesRouter.post('/:key/valoracion', requireRoles(['ADMIN', 'PADRE']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.post('/:key/valoracion', requireRoles(['PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const userId = req.user?.id_usuario;
@@ -469,18 +508,18 @@ sesionesRouter.post('/:key/valoracion', requireRoles(['ADMIN', 'PADRE']), async 
 });
 
 // Preferred contract: multipart WAV, kept only in memory while inference runs.
-sesionesRouter.post('/:key/evaluacion-fonema', requireRoles(['ADMIN', 'TERAPEUTA']), phoneticsAudioUpload, evaluateSessionPhonetics);
+sesionesRouter.post('/:key/evaluacion-fonema', requireRoles(['TERAPEUTA']), phoneticsAudioUpload, evaluateSessionPhonetics);
 // Backward-compatible JSON route for existing clients.
-sesionesRouter.post('/:key/evaluar-fonema-en-vivo', requireRoles(['ADMIN', 'TERAPEUTA']), evaluateSessionPhonetics);
+sesionesRouter.post('/:key/evaluar-fonema-en-vivo', requireRoles(['TERAPEUTA']), evaluateSessionPhonetics);
 
 // Retired endpoint: samples must go through the canonical, consent-checked
 // 2–3 second workflow and be saved for therapist review.
-sesionesRouter.post('/:key/evaluar-fragmento-fonetico', requireRoles(['ADMIN', 'TERAPEUTA']), (_req, res) =>
+sesionesRouter.post('/:key/evaluar-fragmento-fonetico', requireRoles(['TERAPEUTA']), (_req, res) =>
   res.status(410).json({ error: 'Esta ruta fue retirada. Usa la evaluación fonológica vigente de la sesión.' })
 );
 
 // GET /api/v1/sesiones/:key/seguimiento-articulacion
-sesionesRouter.get('/:key/seguimiento-articulacion', requireRoles(['ADMIN', 'TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+sesionesRouter.get('/:key/seguimiento-articulacion', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
@@ -492,6 +531,6 @@ sesionesRouter.get('/:key/seguimiento-articulacion', requireRoles(['ADMIN', 'TER
 });
 
 // Whole-session transcripts are outside the approved short-sample workflow.
-sesionesRouter.post('/:key/analizar-transcripcion-sesion', requireRoles(['ADMIN', 'TERAPEUTA']), (_req, res) =>
+sesionesRouter.post('/:key/analizar-transcripcion-sesion', requireRoles(['TERAPEUTA']), (_req, res) =>
   res.status(410).json({ error: 'El análisis de transcripciones de sesión fue retirado. Usa muestras breves con consentimiento y revisión profesional.' })
 );

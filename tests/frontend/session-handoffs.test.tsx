@@ -1,13 +1,15 @@
 import type { ReactElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '@/modules/auth/application/AuthContext';
 import type { SemanticRole, User } from '@/modules/auth/domain/auth';
 import { TherapistVoiceAIWidget } from '@/shared/presentation/components/common/TherapistVoiceAIWidget';
+import { FamilyPhoneticCaptureWidget } from '@/shared/presentation/components/common/FamilyPhoneticCaptureWidget';
 import { ClinicalReportEditor, emptyReport } from '@/shared/presentation/components/common/ClinicalReportEditor';
 import { FamilyAppointmentDetail } from '@/shared/presentation/components/common/FamilyAppointmentDetail';
+import { FamilyLiveSessions } from '@/modules/padre/presentation/dashboard/FamilyLiveSessions';
 import { renderRoute } from './helpers';
 import { sessionsService } from '@/modules/clinica/infrastructure/clinicalService';
 import { VoiceLevelTracker, NO_VOICE_MESSAGE } from '@/shared/application/audio/voiceSignal';
@@ -210,6 +212,29 @@ describe('avisos a la familia', () => {
     fecha_creacion: '2026-11-10T15:00:00Z', leida_en: null, meet_url: null,
   });
 
+  it('explica cuando falla la bandeja y permite reintentar hasta obtener un resultado vacío', async () => {
+    let inboxCalls = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (path === '/notificaciones') {
+        inboxCalls += 1;
+        if (inboxCalls === 1) return json({ error: 'Servicio temporalmente no disponible' }, 503);
+        return json({ items: [], total: 0, sin_leer: 0 });
+      }
+      return json([]);
+    });
+
+    renderAs(<FamilyLiveSessions />, 'PADRE');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los avisos de sesión.');
+    expect(inboxCalls).toBe(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar avisos de sesión' }));
+    await waitFor(() => expect(inboxCalls).toBe(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  expect(screen.queryByRole('button', { name: 'Reintentar avisos de sesión' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('family-session-notice')).not.toBeInTheDocument();
+  });
+
   it('la bienvenida destaca la sesión en curso y la muestra pedida sin consultar citas', async () => {
     const paths: string[] = [];
     vi.mocked(fetch).mockImplementation(async (input) => {
@@ -251,5 +276,144 @@ describe('avisos a la familia', () => {
     expect(await screen.findByRole('button', { name: 'Grabar ahora' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ver reporte' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Entrar a la reunión' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+  });
+});
+
+describe('revocación de consentimiento en tiempo real', () => {
+  it('si el consentimiento se revoca antes de grabar, no llama getUserMedia ni inicia captura', async () => {
+    let consentCalls = 0;
+    const postPaths: string[] = [];
+    const getUserMedia = vi.fn();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+
+    vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (init.method === 'POST') postPaths.push(path);
+      if (path === '/clinica/consentimientos/3') {
+        consentCalls += 1;
+        return consentCalls === 1
+          ? json({ consentido: true, estado: 'CONCEDIDO' })
+          : json({ consentido: false, estado: 'REVOCADO' });
+      }
+      if (path === '/sesiones/7') return json({ id_sesion: 7, cita: { modalidad: 'PRESENCIAL' } });
+      return json([]);
+    });
+
+    renderAs(<TherapistVoiceAIWidget sessionId={7} patientId={3} />, 'TERAPEUTA');
+    const recordButton = screen.getByRole('button', { name: 'Grabar en este dispositivo' });
+    await waitFor(() => expect(recordButton).toBeEnabled());
+
+    fireEvent.click(recordButton);
+    expect(await screen.findByText(/El tutor debe otorgar el consentimiento de voz/)).toBeInTheDocument();
+    expect(consentCalls).toBe(2);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(postPaths).toEqual([]);
+  });
+
+  it('si el consentimiento se revoca antes de solicitar muestra familiar, no envía la solicitud', async () => {
+    let consentCalls = 0;
+    const postPaths: string[] = [];
+
+    vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (init.method === 'POST') postPaths.push(path);
+      if (path === '/clinica/consentimientos/3') {
+        consentCalls += 1;
+        return consentCalls === 1
+          ? json({ consentido: true, estado: 'CONCEDIDO' })
+          : json({ consentido: false, estado: 'REVOCADO' });
+      }
+      if (path === '/sesiones/7') return json({ id_sesion: 7, cita: { modalidad: 'VIRTUAL' } });
+      return json([]);
+    });
+
+    renderAs(<TherapistVoiceAIWidget sessionId={7} patientId={3} />, 'TERAPEUTA');
+    const familyButton = await screen.findByRole('button', { name: 'Solicitar muestra en dispositivo familiar' });
+    await waitFor(() => expect(familyButton).toBeEnabled());
+
+    fireEvent.click(familyButton);
+    expect(await screen.findByText(/El tutor debe otorgar el consentimiento de voz/)).toBeInTheDocument();
+    expect(consentCalls).toBe(2);
+    expect(postPaths).toEqual([]);
+  });
+});
+
+describe('captura familiar después del claim del servidor', () => {
+  const previousMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+
+  afterEach(() => {
+    if (previousMediaDevices) Object.defineProperty(navigator, 'mediaDevices', previousMediaDevices);
+    else Reflect.deleteProperty(navigator, 'mediaDevices');
+  });
+
+  const captureId = '00000000-0000-4000-8000-000000000009';
+  const pendingCapture = {
+    id_sesion: 9,
+    id_usuario: 2,
+    captura_id: captureId,
+    palabra_objetivo: 'carro',
+    fonema_objetivo: '/rr/',
+    estado: 'SOLICITADA',
+    id_usuario_familia: null,
+  };
+
+  it('revalida y reclama antes de abrir el micrófono, y libera la solicitud si se deniega el permiso', async () => {
+    const events: string[] = [];
+    const getUserMedia = vi.fn(async () => {
+      events.push('micrófono');
+      throw new DOMException('Permission denied', 'NotAllowedError');
+    });
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (path === `/sesiones/9/evaluacion-fonema/capturas-familia/pendiente`) return json(pendingCapture);
+      if (path.endsWith(`/${captureId}/iniciar`)) {
+        events.push('claim');
+        return json({ ...pendingCapture, estado: 'EN_CAPTURA', id_usuario_familia: 1 });
+      }
+      if (path.endsWith(`/${captureId}/liberar`)) {
+        events.push('liberar');
+        return json(pendingCapture);
+      }
+      if (path.endsWith(`/${captureId}/paquetes`)) events.push('paquete');
+      return json([]);
+    });
+
+    renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar prueba de voz' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/la solicitud quedó disponible para reintentar/i);
+    await waitFor(() => expect(events).toEqual(['claim', 'micrófono', 'liberar']));
+    expect(events.indexOf('claim')).toBeLessThan(events.indexOf('micrófono'));
+    expect(events).not.toContain('paquete');
+    expect(await screen.findByRole('button', { name: 'Iniciar prueba de voz' })).toBeEnabled();
+  });
+
+  it('rechaza la captura si el servidor detecta consentimiento revocado sin abrir el micrófono', async () => {
+    const events: string[] = [];
+    const getUserMedia = vi.fn(async () => {
+      events.push('micrófono');
+      return {} as MediaStream;
+    });
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (path === `/sesiones/9/evaluacion-fonema/capturas-familia/pendiente`) return json(pendingCapture);
+      if (path.endsWith(`/${captureId}/iniciar`)) {
+        events.push('claim');
+        return json({ error: 'El consentimiento de voz fue revocado.' }, 409);
+      }
+      return json([]);
+    });
+
+    renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar prueba de voz' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se abrió el micrófono/i);
+    expect(events).toEqual(['claim']);
+    expect(getUserMedia).not.toHaveBeenCalled();
   });
 });

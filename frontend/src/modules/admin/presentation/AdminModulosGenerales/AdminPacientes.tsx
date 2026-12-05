@@ -25,7 +25,7 @@ export function AdminPacientes() {
     raw: p, id: `PAC-${p.id_paciente}`, initials: `${p.nombres_paciente} ${p.apellidos_paciente}`,
     av: `${p.nombres_paciente[0]}${p.apellidos_paciente[0]}`, color: B.violet,
     parent: (() => { const u = parents.data?.find(u => u.id_tutor === p.id_tutor); return u ? `${u.nombres} ${u.apellidos}` : `Tutor #${p.id_tutor}`; })(),
-    accountStatus: p.activo ? 'activo' : 'inactivo',
+    accountStatus: p.activo ? 'Activo' : 'Inactivo',
   }));
   const filtered = perfiles.filter(p =>
     p.id.toLowerCase().includes(search.toLowerCase()) || p.initials.toLowerCase().includes(search.toLowerCase()) ||
@@ -85,7 +85,7 @@ export function AdminPacientes() {
                     <p className="font-mono text-xs text-ink-3">{p.id}</p>
                   </div>
                 </div>
-                <Bdg color={p.accountStatus === "activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
+                <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
                   {p.accountStatus}
                 </Bdg>
               </div>
@@ -119,7 +119,7 @@ export function AdminPacientes() {
                   </td>
                   <td className="px-4 py-2 text-sm text-ink-2 font-medium max-w-[240px] truncate">{p.parent}</td>
                   <td className="px-4 py-2 whitespace-nowrap">
-                    <Bdg color={p.accountStatus === "activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
+                    <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
                       {p.accountStatus}
                     </Bdg>
                   </td>

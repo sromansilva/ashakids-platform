@@ -74,7 +74,10 @@ export function extractIncomingMessages(payload: unknown): IncomingMessage[] {
       const value = change?.value;
       if (!value || !Array.isArray(value.messages)) continue;
       const phoneId = value.metadata?.phone_number_id;
-      if (settings.WHATSAPP_PHONE_NUMBER_ID && typeof phoneId === 'string' && phoneId !== settings.WHATSAPP_PHONE_NUMBER_ID) {
+      if (
+        settings.WHATSAPP_ENABLED &&
+        (typeof phoneId !== 'string' || phoneId !== settings.WHATSAPP_PHONE_NUMBER_ID)
+      ) {
         continue;
       }
       for (const m of value.messages) {

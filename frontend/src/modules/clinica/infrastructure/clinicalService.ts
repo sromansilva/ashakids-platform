@@ -1,5 +1,5 @@
 import { apiClient, ApiError, type QueryParams } from "@/core/api/client";
-import type { Account, AccountCreate, AccountEdit, Patient, PatientData, Treatment, TreatmentData,
+import type { Account, AccountEdit, Patient, PatientData, Treatment, TreatmentData,
   Appointment, AppointmentTime, Session, Report, ReportData, Professional, Availability, AvailableSlot, JourneyState, PlanData } from "@/modules/clinica/domain/clinical";
 
 export interface ArticulationHistoryRecord {
@@ -22,6 +22,8 @@ export interface PhoneticSupportIndicators {
 
 export interface PhonemeEvolutionRecord {
   id_paciente: number;
+  limitado?: boolean;
+  limite?: number;
   sesiones: Array<{
     id_sesion: number;
     fecha_hora_inicio: string;
@@ -29,6 +31,14 @@ export interface PhonemeEvolutionRecord {
     alcanzados: number;
     porcentaje_alcanzado: number;
   }>;
+}
+
+/** Índice mínimo de reportes clínicos disponible para lectura de ADMIN. */
+export interface AdminClinicalReportSummary {
+  id_sesion: number;
+  paciente_nombre: string;
+  fecha_sesion: string;
+  estado_reporte: 'BORRADOR' | 'FIRMADO';
 }
 
 export interface PhonologicalEvaluationRecord {
@@ -100,10 +110,8 @@ const resource = <T>(path: string) => ({
 });
 export const usersService = {
   ...resource<Account>("/usuarios"),
-  create: (data: AccountCreate) => {
-    const { password, ...account } = data;
-    return apiClient.post<Account>("/usuarios", account);
-  },
+  create: (data: Pick<Account, "nombres" | "apellidos" | "email"> & { rol: "PADRE" | "TERAPEUTA" }) =>
+    apiClient.post<Account>("/usuarios", data),
   edit: (id: number, data: AccountEdit) => apiClient.patch<Account>(`/usuarios/${id}`, data),
 };
 export const patientsService = {
@@ -129,6 +137,8 @@ export const appointmentsService = {
   state: (id: number, estado_reserva: "CONFIRMADA" | "CANCELADA") => apiClient.patch<Appointment>(`/citas/${id}/estado`, { estado_reserva }),
 };
 export const sessionsService = {
+  adminReports: (params?: QueryParams, signal?: AbortSignal) =>
+    apiClient.page<AdminClinicalReportSummary>('/sesiones/reportes/admin', params, signal),
   plan: (id: number, signal?: AbortSignal) => apiClient.get<Treatment | null>(`/sesiones/${id}/plan`, { signal }),
   publishPlan: (id: number, data: PlanData) => apiClient.post<Treatment>(`/sesiones/${id}/plan`, data),
   ...resource<Session>("/sesiones"),
@@ -168,6 +178,8 @@ export const sessionsService = {
     apiClient.get<FamilyCapturePending>(`/sesiones/${id}/evaluacion-fonema/capturas-familia/pendiente`, { signal }),
   iniciarCapturaFamiliar: (id: number, captureId: string) =>
     apiClient.post<FamilyCaptureStatus>(`/sesiones/${id}/evaluacion-fonema/capturas-familia/${encodeURIComponent(captureId)}/iniciar`, {}),
+  liberarClaimCapturaFamiliar: (id: number, captureId: string) =>
+    apiClient.post<FamilyCaptureStatus>(`/sesiones/${id}/evaluacion-fonema/capturas-familia/${encodeURIComponent(captureId)}/liberar`, {}),
   enviarPaqueteCapturaFamiliar: (id: number, captureId: string, data: FormData) =>
     apiClient.upload<{ captura_id: string; paquetes_recibidos: number }>(
       `/sesiones/${id}/evaluacion-fonema/capturas-familia/${encodeURIComponent(captureId)}/paquetes`, data,

@@ -15,8 +15,9 @@ const progress: GameProgress = {id_paciente:21,version:'basica-1',experiencia:0,
 function api({empty = false, error = false}: {empty?: boolean; error?: boolean} = {}) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = new URL(String(input),'http://localhost').pathname.replace(/^\/api\/v1/,'');
-    const data = error ? {detail:'Servicio no disponible'} : path === '/pacientes' ? empty ? [] : [child,sibling] : path.endsWith('/juegos') ? {...progress,id_paciente:Number(path.split('/')[2]),mundos:path.includes('/22/') ? [] : progress.mundos} : [];
-    return new Response(JSON.stringify(data),{status:error?503:200,headers:{'Content-Type':'application/json','X-Total-Count':Array.isArray(data)?String(data.length):'1'}});
+    if (error && path === '/pacientes') throw new TypeError('Failed to fetch');
+    const data = path === '/pacientes' ? empty ? [] : [child,sibling] : path.endsWith('/juegos') ? {...progress,id_paciente:Number(path.split('/')[2]),mundos:path.includes('/22/') ? [] : progress.mundos} : [];
+    return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json','X-Total-Count':Array.isArray(data)?String(data.length):'1'}});
   });
 }
 beforeEach(()=>{
@@ -84,8 +85,10 @@ it('handles empty profiles and retries errors without falling back to sample nam
   expect(screen.getByRole('button',{name:'Registrar hijo'})).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Explorar'})).not.toBeInTheDocument();
   view.unmount(); api({error:true}); renderRoute('/padre','PADRE');
-  await screen.findByRole('alert'); api();
-  fireEvent.click(screen.getByRole('button',{name:'Reintentar'}));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('No hay conexión con el servidor. Comprueba tu conexión e inténtalo nuevamente.');
+  api();
+  fireEvent.click(within(alert).getByRole('button',{name:'Reintentar'}));
   await screen.findByRole('heading',{name:'¡Hola, Leo!'});
 });
 

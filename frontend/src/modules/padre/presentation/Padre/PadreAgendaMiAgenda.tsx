@@ -42,7 +42,20 @@ type Props = Pick<
   | "hasMultipleChildren"
   | "childFirstName"
   | "liveSessionById"
+  | "avisoReadError"
+  | "retryingAviso"
+  | "retryAvisoRead"
 >;
+
+const FULL_DAY_NAMES = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+] as const;
 
 export function PadreAgendaMiAgenda({
   toast,
@@ -72,8 +85,27 @@ export function PadreAgendaMiAgenda({
   hasMultipleChildren: _hasMultipleChildren,
   childFirstName: _childFirstName,
   liveSessionById,
+  avisoReadError,
+  retryingAviso,
+  retryAvisoRead,
 }: Props) {
-  const currentDay = selDay ?? today.getDate();
+  const monthName = MONTHS[month].toLowerCase();
+  const headerTitle =
+    selDay !== null
+      ? `Citas del ${selDay} de ${monthName} (${selectedApts.length})`
+      : `Citas de ${monthName} ${year} (${selectedApts.length})`;
+
+  const totalCells = firstDay + daysInMonth;
+  const trailingEmpty = (7 - (totalCells % 7)) % 7;
+  const calendarCells: Array<number | null> = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    ...Array.from({ length: trailingEmpty }, () => null),
+  ];
+  const weeks: Array<Array<number | null>> = [];
+  for (let i = 0; i < calendarCells.length; i += 7) {
+    weeks.push(calendarCells.slice(i, i + 7));
+  }
 
   return (
     <div className="space-y-5">
@@ -90,10 +122,13 @@ export function PadreAgendaMiAgenda({
       {/* Main Grid: Calendar (left) & Day Appointments (right) */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(360px,440px)_minmax(0,1fr)] gap-6 items-start">
         {/* Left: Calendar Card */}
-        <Crd tone="plain" className="p-4 sm:p-5 flex flex-col justify-between">
+        <Crd tone="plain" className="p-2 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-lg font-bold text-ink">
+            <div className="flex items-center justify-between mb-4 px-1 sm:px-0">
+              <h2
+                id="padre-agenda-month-heading"
+                className="font-display text-lg font-bold text-ink"
+              >
                 {MONTHS[month].toLowerCase()} {year}
               </h2>
               <div className="flex items-center gap-1">
@@ -116,53 +151,77 @@ export function PadreAgendaMiAgenda({
               </div>
             </div>
 
-            {/* Days header: L M X J V S D */}
-            <div className="grid grid-cols-7 gap-1 mb-2 text-center text-xs font-black text-ink-3">
-              {DAYS_LABEL.map((d) => (
-                <div key={d} className="py-1">
-                  {d}
-                </div>
-              ))}
-            </div>
+            <table
+              className="w-full border-collapse table-fixed"
+              aria-labelledby="padre-agenda-month-heading"
+            >
+              <thead>
+                <tr>
+                  {DAYS_LABEL.map((d, idx) => (
+                    <th
+                      key={d}
+                      scope="col"
+                      className="py-1 text-center text-xs font-black text-ink-3"
+                    >
+                      <span aria-hidden="true">{d}</span>
+                      <span className="sr-only">{FULL_DAY_NAMES[idx]}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {weeks.map((week, weekIdx) => (
+                  <tr key={weekIdx}>
+                    {week.map((day, dayIdx) => {
+                      if (day === null) {
+                        return <td key={`empty-${weekIdx}-${dayIdx}`} className="p-0 sm:p-0.5" />;
+                      }
 
-            {/* Days grid */}
-            <div className="grid grid-cols-7 gap-1 text-center">
-              {Array.from({ length: firstDay }).map((_, i) => (
-                <div key={`empty-${i}`} />
-              ))}
-              {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
-                const isToday =
-                  day === today.getDate() &&
-                  month === today.getMonth() &&
-                  year === today.getFullYear();
-                const isSelected = selDay === day || (!selDay && isToday);
-                const hasApt = aptDays.has(day);
+                      const isToday =
+                        day === today.getDate() &&
+                        month === today.getMonth() &&
+                        year === today.getFullYear();
+                      const isSelected = selDay === day || (!selDay && isToday);
+                      const hasApt = aptDays.has(day);
+                      const dayLabelParts = [
+                        `${day} de ${monthName} de ${year}`,
+                        ...(isToday ? ["Hoy"] : []),
+                        ...(isSelected ? ["Seleccionado"] : []),
+                        ...(hasApt ? ["con citas"] : []),
+                      ];
 
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => setSelDay(day)}
-                    className={`aspect-square flex flex-col items-center justify-center text-sm font-extrabold rounded-2xl transition-colors relative ${
-                      isSelected
-                        ? "bg-violet-600 text-white asha-press asha-press-violet"
-                        : isToday
-                        ? "bg-violet-100 text-violet-700"
-                        : "hover:bg-violet-50 text-ink"
-                    }`}
-                  >
-                    <span>{day}</span>
-                    {hasApt && (
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
-                          isSelected ? "bg-white" : "bg-orange-500"
-                        }`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                      return (
+                        <td key={day} className="p-0 sm:p-0.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => setSelDay(day)}
+                            aria-label={dayLabelParts.join(", ")}
+                            aria-pressed={isSelected}
+                            aria-current={isToday ? "date" : undefined}
+                            className={`min-w-[44px] min-h-[44px] w-full sm:aspect-square flex flex-col items-center justify-center text-sm font-extrabold rounded-2xl transition-colors relative ${
+                              isSelected
+                                ? "bg-violet-600 text-white asha-press asha-press-violet"
+                                : isToday
+                                ? "bg-violet-100 text-violet-700"
+                                : "hover:bg-violet-50 text-ink"
+                            }`}
+                          >
+                            <span>{day}</span>
+                            {hasApt && (
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
+                                  isSelected ? "bg-white" : "bg-orange-500"
+                                }`}
+                              />
+                            )}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           {/* Calendar Legend */}
@@ -183,7 +242,7 @@ export function PadreAgendaMiAgenda({
           <div>
             <div className="flex items-center justify-between gap-2 flex-wrap mb-4 pb-3 border-b border-line">
               <h2 className="font-display text-lg font-bold text-ink">
-                Citas del {currentDay} de {MONTHS[month].toLowerCase()} ({selectedApts.length})
+                {headerTitle}
               </h2>
               {selDay && (
                 <Btn
@@ -313,8 +372,23 @@ export function PadreAgendaMiAgenda({
                       {isExpanded && (
                         <div
                           id={detailsId}
-                          className="border-t border-line p-4 bg-surface-2"
+                          className="border-t border-line p-4 bg-surface-2 space-y-3"
                         >
+                          {avisoReadError?.citaId === apt.id && (
+                            <div className="rounded-2xl border border-warn/40 bg-warn-soft/80 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+                              <p className="text-xs font-bold text-warn-ink">
+                                No se pudo marcar el aviso como leído. Seguirá pendiente.
+                              </p>
+                              <Btn
+                                variant="secondary"
+                                size="sm"
+                                disabled={retryingAviso}
+                                onClick={retryAvisoRead}
+                              >
+                                Reintentar
+                              </Btn>
+                            </div>
+                          )}
                           <FamilyAppointmentDetail
                             id={apt.id}
                             cancel={() => setCancelId(apt.id)}

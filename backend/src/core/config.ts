@@ -13,6 +13,12 @@ if (process.env.ASHAKIDS_ENV_FILE) {
   dotenv.config(); // fallback standard local .env
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+export function isLoopbackHost(host: string): boolean {
+  return LOOPBACK_HOSTS.has(host.trim().toLowerCase());
+}
+
 const envSchema = z.object({
   PORT: z.string().default('8000').transform((v) => {
     const p = parseInt(v, 10);
@@ -24,6 +30,8 @@ const envSchema = z.object({
   DEVELOPMENT_READ_ONLY: z.string().default('false').transform((value) => value === 'true'),
   // Connect to an already prepared database without migrations, demo seeds or background jobs.
   DEVELOPMENT_SKIP_BOOTSTRAP: z.string().default('false').transform((value) => value === 'true'),
+  // Explicit opt-in for local development auth bypasses (fixed passwords, X-Mock-Role, base64 dev tokens).
+  DEVELOPMENT_AUTH_BYPASS_ENABLED: z.string().optional().default('false').transform((value) => value === 'true'),
   PROJECT_NAME: z.string().default('ASHAKids REST API'),
   VERSION: z.string().default('1.0.0'),
   API_V1_PREFIX: z.string().default('/api/v1'),
@@ -33,6 +41,17 @@ const envSchema = z.object({
   DB_USER: z.string().default('postgres'),
   DB_PASSWORD: z.string().default('1234'),
   DB_SSL_ENABLED: z.string().optional().default('false').transform((v) => v === 'true'),
+  DB_SSL_CA_PEM: z
+    .string()
+    .optional()
+    .default('')
+    .transform((v) => v.replace(/\\n/g, '\n').trim())
+    .refine(
+      (v) =>
+        v === '' ||
+        (v.includes('-----BEGIN CERTIFICATE-----') && v.includes('-----END CERTIFICATE-----')),
+      'debe ser un certificado CA en formato PEM válido'
+    ),
   SESSION_COOKIE_NAME: z.string().default('ashakids_session'),
   SESSION_TTL_HOURS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('3').transform((v) => parseInt(v, 10)),
   AUTH_MAX_FAILED_ATTEMPTS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('10').transform((v) => parseInt(v, 10)),
@@ -41,6 +60,7 @@ const envSchema = z.object({
   GEMINI_MODEL: z.string().default('gemini-2.5-flash-lite'),
   CHATBOT_AI_ENABLED: z.string().default('false').transform((v) => v === 'true'),
   GEMINI_TIMEOUT_MS: z.string().regex(/^[1-9]\d*$/).default('8000').transform((v) => Number(v)),
+  GOOGLE_API_TIMEOUT_MS: z.string().regex(/^[1-9]\d*$/).default('8000').transform((v) => Number(v)),
   ML_SERVICE_URL: z.string().default('http://127.0.0.1:8001'),
   ML_SERVICE_ENABLED: z.string().optional().default('true').transform((v) => v === 'true'),
   MEET_ENABLED: z.string().optional().default('true').transform((v) => v === 'true'),
@@ -62,11 +82,41 @@ const envSchema = z.object({
   WHATSAPP_API_VERSION: z.string().optional().default('v23.0'),
   WHATSAPP_TEMPLATE_ACTIVACION: z.string().optional().default(''),
   WHATSAPP_TEMPLATE_LANG: z.string().optional().default('es'),
-  WHATSAPP_RETENTION_DAYS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('30').transform((v) => parseInt(v, 10)),
+  WHATSAPP_RETENTION_DAYS: z
+    .string()
+    .regex(/^\d+$/, 'debe ser un número entero')
+    .default('30')
+    .transform((v) => Number(v))
+    .refine((v) => Number.isSafeInteger(v) && v >= 1, 'debe ser un entero mayor que cero'),
   PUBLIC_ORIGIN: z.string().optional().default('https://ashakids.life'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
     .transform((val) => val.split(',').map((s) => s.trim())),
 }).superRefine((env, ctx) => {
+  if (!isLoopbackHost(env.DB_HOST) && !env.DB_SSL_ENABLED) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['DB_SSL_ENABLED'],
+      message: 'debe estar habilitado (true) cuando DB_HOST no es loopback',
+    });
+  }
+
+  if (env.WHATSAPP_ENABLED) {
+    for (const key of [
+      'WHATSAPP_ACCESS_TOKEN',
+      'WHATSAPP_PHONE_NUMBER_ID',
+      'WHATSAPP_APP_SECRET',
+      'WHATSAPP_VERIFY_TOKEN',
+    ] as const) {
+      if (!env[key].trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'es obligatorio cuando WHATSAPP_ENABLED=true',
+        });
+      }
+    }
+  }
+
   if (env.ENVIRONMENT !== 'production') return;
 
   if (env.SESSION_TEST_MODE_ENABLED) {
@@ -86,6 +136,9 @@ const envSchema = z.object({
   }
   if (env.DB_PASSWORD.startsWith('REPLACE_WITH_')) {
     ctx.addIssue({ code: 'custom', path: ['DB_PASSWORD'], message: 'reemplaza el valor de ejemplo antes de desplegar' });
+  }
+  if (!env.DB_SSL_ENABLED) {
+    ctx.addIssue({ code: 'custom', path: ['DB_SSL_ENABLED'], message: 'debe estar habilitado (true) cuando ENVIRONMENT=production' });
   }
   if (env.CORS_ORIGINS.length === 0 || env.CORS_ORIGINS.some((origin) => !origin.startsWith('https://'))) {
     ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'solo se permiten orígenes HTTPS en producción' });
@@ -116,3 +169,16 @@ if (parsed.data.CHATBOT_AI_ENABLED && !parsed.data.GEMINI_API_KEY.trim()) {
 }
 
 export const settings = parsed.data;
+
+export function isLocalDevOrTestDbName(dbName: string): boolean {
+  const normalized = dbName.trim().toLowerCase();
+  return normalized.endsWith('_test') || normalized.endsWith('_e2e') || normalized.endsWith('_dev');
+}
+
+export function isDevelopmentAuthBypassActive(): boolean {
+  if (settings.ENVIRONMENT === 'production') return false;
+  if (!isLoopbackHost(settings.DB_HOST)) return false;
+  if (!isLocalDevOrTestDbName(settings.DB_NAME)) return false;
+  if (settings.ENVIRONMENT === 'test') return true;
+  return settings.DEVELOPMENT_AUTH_BYPASS_ENABLED;
+}

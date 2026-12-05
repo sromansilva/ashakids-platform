@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, UserCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -54,6 +54,8 @@ export function AdminSolicitudes() {
   const [verificandoDni, setVerificandoDni] = useState(false);
   const [dniFeedbackMap, setDniFeedbackMap] = useState<Record<number, DniFeedback>>({});
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<{ index: number } | null>(null);
 
   const cargar = useCallback(async () => {
     setLoading(true);
@@ -90,6 +92,20 @@ export function AdminSolicitudes() {
     [items, filtro],
   );
   const seleccionada = visibles.find((i) => i.id_solicitud === selectedId) ?? null;
+
+  useEffect(() => {
+    if (loading || pendingFocusRef.current === null) return;
+    const { index } = pendingFocusRef.current;
+    pendingFocusRef.current = null;
+    requestAnimationFrame(() => {
+      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("button");
+      if (buttons && buttons.length > 0) {
+        buttons[Math.min(index, buttons.length - 1)]?.focus();
+      } else {
+        listRef.current?.focus();
+      }
+    });
+  }, [loading, visibles]);
 
   const cambiarFiltro = (f: Filtro) => {
     setFiltro(f);
@@ -128,11 +144,13 @@ export function AdminSolicitudes() {
   }
 
   async function ejecutarAprobacion(s: SolicitudAcceso) {
+    const index = visibles.findIndex((item) => item.id_solicitud === s.id_solicitud);
     setBusy(true);
     try {
       const res = await adminService.aprobarSolicitudAcceso(s.id_solicitud);
       setResultado(describirResultado("aprobar", res));
       setSelectedId(null);
+      pendingFocusRef.current = { index: index >= 0 ? index : 0 };
       void queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "No se pudo completar la acción.";
@@ -145,6 +163,7 @@ export function AdminSolicitudes() {
   }
 
   async function ejecutarRechazo(s: SolicitudAcceso, motivo: string) {
+    const index = visibles.findIndex((item) => item.id_solicitud === s.id_solicitud);
     setBusy(true);
     setRejectError(null);
     try {
@@ -152,6 +171,7 @@ export function AdminSolicitudes() {
       setResultado(describirResultado("rechazar", res));
       setRejectingSolicitud(null);
       setSelectedId(null);
+      pendingFocusRef.current = { index: index >= 0 ? index : 0 };
       void queryClient.invalidateQueries({ queryKey: SOLICITUDES_QUERY_KEY });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "No se pudo rechazar la solicitud.";
@@ -280,8 +300,11 @@ export function AdminSolicitudes() {
       ) : (
         <SplitView
           detailLabel="Detalle de la solicitud"
+          detailKey={seleccionada?.id_solicitud ?? null}
+          onCloseDetail={seleccionada ? () => setSelectedId(null) : undefined}
+          backLabel="Volver a solicitudes"
           list={
-            <div className="flex flex-col gap-2.5">
+            <div ref={listRef} tabIndex={-1} className="flex flex-col gap-2.5 focus:outline-none">
               {visibles.length === 0 && (
                 <Crd className="p-8 text-center">
                   <p className="font-extrabold text-ink">
@@ -308,7 +331,7 @@ export function AdminSolicitudes() {
           }
           detail={
             !seleccionada ? (
-              <Crd className="flex flex-col items-center justify-center p-10 text-center">
+              <Crd className="hidden xl:flex flex-col items-center justify-center p-10 text-center">
                 <UserCheck size={32} className="mb-3 text-violet-600" />
                 <p className="mb-1 font-extrabold text-ink">Selecciona una solicitud</p>
                 <p className="text-sm font-medium text-ink-2">Elige una tarjeta para ver los datos y decidir.</p>

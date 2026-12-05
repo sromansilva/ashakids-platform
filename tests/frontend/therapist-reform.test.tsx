@@ -17,7 +17,7 @@ function api(overrides?: (path:string, method:string, init:RequestInit) => Respo
     if (path === '/sesiones/3') return response(session);
     if (path === '/sesiones/3/plan' || path === '/sesiones/3/valoracion') return response(null);
     if (path === '/terapeutas/me') return response({user:{nombres:'Profesional',apellidos:'Sintético',email:'test@example.invalid'},perfil_terapeuta:{id_terapeuta:2,especialidad:'Lenguaje',anios_experiencia:0}});
-    if (path === '/terapeutas/2/disponibilidad') return response({turnos:[{dia:0,hora:8}],bloqueos:[],duracion_minutos:45});
+    if (path === '/terapeutas/2/disponibilidad') return response({turnos:[{dia:1,hora:8}],bloqueos:[],duracion_minutos:45});
     return response([]);
   });
 }
@@ -49,13 +49,19 @@ it('availability changes a whole day and preserves explicit publish semantics', 
   api((path, method, init) => {if(path.endsWith('/disponibilidad') && method === 'PUT') {payload=JSON.parse(String(init.body));return response(payload);} });
   renderRoute('/terapeuta/config','TERAPEUTA');fireEvent.click(await screen.findByRole('button',{name:'Disponibilidad'}));
   await screen.findByRole('checkbox',{name:'Lunes 08:00'});
+  expect(screen.queryByRole('checkbox',{name:/Domingo/})).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox',{name:'Sábado 08:00'})).not.toBeChecked();
+  expect(screen.queryByRole('button',{name:'Añadir bloqueo'})).not.toBeInTheDocument();
+  expect(screen.getByText(/bloqueos temporales aún no están disponibles/i)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole('button',{name:'Seleccionar día'})[0]);
   expect(screen.getByRole('checkbox',{name:'Lunes 17:00'})).toBeChecked();
-  expect(screen.getByRole('checkbox',{name:'Domingo 08:00'})).not.toBeChecked();
-  fireEvent.click(screen.getByRole('checkbox',{name:'Domingo 08:00'}));
+  expect(screen.getByRole('checkbox',{name:'Viernes 08:00'})).not.toBeChecked();
+  fireEvent.click(screen.getByRole('checkbox',{name:'Viernes 08:00'}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'Sábado 08:00'}));
   expect(payload).toBeUndefined();
   fireEvent.click(screen.getByRole('button',{name:'Publicar disponibilidad'}));
-  await waitFor(() => expect(payload?.turnos.filter(t=>t.dia===0)).toHaveLength(10));
+  await waitFor(() => expect(payload?.turnos.filter(t=>t.dia===1)).toHaveLength(10));
+  expect(payload?.turnos.filter(t=>t.dia===5)).toEqual([{dia:5,hora:8}]);
   expect(payload?.turnos.filter(t=>t.dia===6)).toEqual([{dia:6,hora:8}]);
 });
 

@@ -29,6 +29,18 @@ export interface AdminOperacionTableProps {
   onToggleSort?: () => void;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  PADRE: 'Familia',
+  TERAPEUTA: 'Terapeuta',
+  ADMIN: 'Administración',
+  SOPORTE_TECNICO: 'Soporte técnico',
+};
+
+function getReporterText(usuario?: string | null, rol?: string | null): string {
+  const roleLabel = (rol && ROLE_LABELS[rol]) || 'Rol no especificado';
+  return usuario ? `${usuario} (${roleLabel})` : roleLabel;
+}
+
 export function AdminOperacionTable({
   items,
   allItems,
@@ -74,11 +86,7 @@ export function AdminOperacionTable({
                 : item.area_destino === 'TERAPEUTA'
                 ? 'Terapeuta'
                 : 'Administración';
-            const reporterText = item.usuario
-              ? `${item.usuario} (${item.rol === 'PADRE' ? 'Familia' : 'Terapeuta'})`
-              : item.rol === 'PADRE'
-              ? 'Familia'
-              : 'Terapeuta';
+            const reporterText = getReporterText(item.usuario, item.rol);
             return (
               <article key={item.id_incidencia} className="space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -149,16 +157,28 @@ export function AdminOperacionTable({
               <th className="py-3 px-4">Área</th>
               <th className="py-3 px-4">Estado</th>
               <th
-                className={`py-3 px-4 ${onToggleSort ? 'cursor-pointer hover:text-violet-600 transition-colors select-none' : ''}`}
-                onClick={onToggleSort}
-                title={onToggleSort ? 'Clic para ordenar por fecha' : undefined}
+                className="py-3 px-4"
+                aria-sort={onToggleSort ? (sortOrder === 'asc' ? 'ascending' : 'descending') : undefined}
               >
-                <div className="inline-flex items-center gap-1.5">
-                  <span>Fecha</span>
-                  {onToggleSort && (
-                    <ArrowUpDown size={12} className={sortOrder === 'desc' ? 'text-violet-600' : 'text-ink-4'} />
-                  )}
-                </div>
+                {onToggleSort ? (
+                  <button
+                    type="button"
+                    onClick={onToggleSort}
+                    title="Clic para ordenar por fecha"
+                    className="inline-flex items-center gap-1.5 cursor-pointer hover:text-violet-600 transition-colors select-none"
+                  >
+                    <span>Fecha</span>
+                    <ArrowUpDown
+                      size={12}
+                      aria-hidden="true"
+                      className={sortOrder === 'desc' ? 'text-violet-600' : 'text-ink-4'}
+                    />
+                  </button>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5">
+                    <span>Fecha</span>
+                  </div>
+                )}
               </th>
               <th className="py-3 px-4 text-right">Acciones</th>
             </tr>
@@ -194,11 +214,7 @@ export function AdminOperacionTable({
                       <div className="flex items-center gap-2 text-sm text-ink-2 font-medium">
                         <User size={15} className="text-ink-4 shrink-0" />
                         <span className="truncate">
-                          {item.usuario
-                            ? `${item.usuario} (${item.rol === 'PADRE' ? 'Familia' : 'Terapeuta'})`
-                            : item.rol === 'PADRE'
-                            ? 'Familia'
-                            : 'Terapeuta'}
+                          {getReporterText(item.usuario, item.rol)}
                         </span>
                       </div>
                     </td>

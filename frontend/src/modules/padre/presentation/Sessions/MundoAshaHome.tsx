@@ -44,7 +44,7 @@ export function MundoAshaHome({ go }: { go: (view: View) => void; padrePlan?: 'e
         {!worlds.some(w => w.asignado) ? <div className="asha-world-notice"><h2 className="font-display">Mundos pendientes para {patient.nombres_paciente}</h2><p>El profesional puede asignar los cinco mundos desde el plan de este niño.</p><Btn size="lg" onClick={() => navigate('/padre?section=journey')}>Ver el recorrido de mi hijo</Btn></div> : worlds.some(w => !w.asignado) && <p className="asha-map-help">Los mundos pendientes se habilitan cuando el terapeuta los asigna en el plan de tu hijo.</p>}
       </section>)}
       {!soundImmersionActive && progress.data?.medallas.length ? <section className="asha-world-medals"><h2 className="font-display"><Award size={22} aria-hidden="true"/> Medallas del perfil</h2><ul>{progress.data.medallas.map(m => <li key={m.codigo}>{m.nombre} · {new Date(m.fecha).toLocaleDateString('es-PE', { timeZone: 'America/Lima' })}</li>)}</ul></section> : null}
-      {patients.isSuccess && children.length === 0 && <p>Aún no tienes hijos registrados.</p>}
+      {patients.isSuccess && children.length === 0 && <section className="asha-world-notice" aria-labelledby="asha-empty-children-heading"><h2 id="asha-empty-children-heading" className="font-display">Aún no tienes hijos registrados</h2><p>Para ver los mundos asignados y guardar el progreso, registra primero el perfil de tu hijo o hija en la pestaña «Mis hijos» de tu configuración.</p><Btn size="lg" onClick={() => navigate('/padre/config?tab=hijos')}>Ir a Mis hijos</Btn></section>}
     </>}
     {!soundImmersionActive && <p role="note" className="asha-map-help">Al terminar, guardamos que jugó. Los juegos no reemplazan la terapia.</p>}
   </div></section>;

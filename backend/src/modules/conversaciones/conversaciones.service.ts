@@ -4,6 +4,10 @@ import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js
 import { pool } from '../../core/database.js';
 import { getTherapistId } from '../../core/security/clinical-access.js';
 import { emitNotificationEvent } from '../notificaciones/notification-events.js';
+import {
+  SUPPORTED_ATTACHMENT_MIME_TYPES,
+  matchesDeclaredMimeType,
+} from './attachmentValidation.js';
 
 export interface ContactItem {
   id_tutor: number;
@@ -79,22 +83,7 @@ const readableLinksSql = [
    JOIN sesiones s ON s.id_reserva = r.id_reserva`,
 ].join('\nUNION\n');
 
-const supportedMimeTypes = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'audio/mpeg',
-  'audio/mp3',
-  'audio/wav',
-  'audio/x-wav',
-  'audio/wave',
-  'audio/ogg',
-  'video/mp4',
-  'video/webm',
-  'application/pdf',
-  'text/plain',
-]);
+const supportedMimeTypes = SUPPORTED_ATTACHMENT_MIME_TYPES;
 
 function fail(message: string, status = 404): Error {
   return Object.assign(new Error(message), { status });
@@ -472,6 +461,9 @@ export class ConversacionesService {
     }
     const mimeType = String(file.mimetype || '').toLowerCase();
     if (!supportedMimeTypes.has(mimeType)) throw fail('El tipo de archivo no está permitido.', 400);
+    if (!matchesDeclaredMimeType(file.buffer, mimeType)) {
+      throw fail('El contenido del archivo no coincide con el tipo declarado.', 400);
+    }
     const cleanName = String(file.originalname || 'archivo')
       .replace(/[\\/\r\n\0]/g, '_')
       .trim()

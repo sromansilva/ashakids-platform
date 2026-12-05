@@ -44,8 +44,17 @@ export function tiempoRelativo(iso: string | null): string {
   return fecha(iso);
 }
 
+export const TEXTO_RETENCION_DEPURADA = "Datos depurados por retención";
+
+export function nombreCompleto(s: SolicitudAcceso): string {
+  const partes = [s.nombres, s.apellidos].filter((v): v is string => Boolean(v?.trim()));
+  return partes.length > 0 ? partes.join(" ") : TEXTO_RETENCION_DEPURADA;
+}
+
 export function iniciales(s: SolicitudAcceso): string {
-  return `${s.nombres.charAt(0)}${s.apellidos.charAt(0)}`.toUpperCase() || "?";
+  const n = s.nombres?.trim().charAt(0) ?? "";
+  const a = s.apellidos?.trim().charAt(0) ?? "";
+  return `${n}${a}`.toUpperCase() || "?";
 }
 
 export function describirResultado(accion: Accion, r: ResultadoSolicitudAcceso): Resultado {

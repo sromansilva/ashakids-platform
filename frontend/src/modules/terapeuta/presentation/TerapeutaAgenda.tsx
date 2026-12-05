@@ -15,58 +15,8 @@ import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { useWrite } from "@/shared/application/hooks/useRemoteData";
 import { appointmentsService } from "@/modules/clinica/infrastructure/clinicalService";
 import { SessionActions } from "@/shared/presentation/components/common/SessionActions";
-
-// ─── Calendar helpers ──────────────────────────────────────────────────────────
-const MONTHS_ES_SHORT = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
-const MONTHS_ES_FULL  = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
-const DAY_NAMES_SHORT = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
-
-function parseCalDate(s: string): Date | null {
-  const p = s.trim().split(" ");
-  if (p.length !== 3) return null;
-  const d = parseInt(p[0]);
-  const m = MONTHS_ES_SHORT.findIndex(x => x === p[1]);
-  const y = parseInt(p[2]);
-  return m === -1 || isNaN(d) || isNaN(y) ? null : new Date(y, m, d);
-}
-function isSameDay(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-function getMondayOf(date: Date): Date {
-  const d = new Date(date);
-  const dow = d.getDay();
-  d.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
-  return d;
-}
-function formatWeekRange(monday: Date) {
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  const startMonth = MONTHS_ES_SHORT[monday.getMonth()].toLowerCase();
-  const endMonth = MONTHS_ES_SHORT[sunday.getMonth()].toLowerCase();
-  if (monday.getFullYear() === sunday.getFullYear()) {
-    return `${monday.getDate()} ${startMonth} – ${sunday.getDate()} ${endMonth} ${sunday.getFullYear()}`;
-  }
-  return `${monday.getDate()} ${startMonth} ${monday.getFullYear()} – ${sunday.getDate()} ${endMonth} ${sunday.getFullYear()}`;
-}
-
-function hoyLima(): Date {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Lima",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const y = Number(parts.find((p) => p.type === "year")?.value);
-  const m = Number(parts.find((p) => p.type === "month")?.value) - 1;
-  const d = Number(parts.find((p) => p.type === "day")?.value);
-  return new Date(y, m, d);
-}
-
-function shortPatientName(fullName: string) {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1) return parts[0] ?? "";
-  return `${parts[0]} ${parts[1][0].toUpperCase()}.`;
-}
+import { DAY_NAMES_SHORT, formatWeekRange, getMondayOf, hoyLima, isSameDay, MONTHS_ES_FULL, parseCalDate, shortPatientName } from "./agenda.utils";
+import { TerapeutaAgendaMobileWeek } from "./TerapeutaAgendaMobileWeek";
 
 // ─── TerapeutaAgenda ──────────────────────────────────────────────────────────
 
@@ -77,13 +27,13 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
   const [selDate, setSelDate]     = useState<Date>(todayLima);
   const [requestNotice, setRequestNotice] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<null | { id: number; patient: string; time: string; date: string; type: string }>(null);
-  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showCancelConfirmation, setShowCancelConfirmation] = useState(false);
   const selectedAppointment = query.error ? undefined : query.data?.find(a => a.id_reserva === selectedEvent?.id);
   const canCancel = !!selectedAppointment && ['PENDIENTE','CONFIRMADA'].includes(selectedAppointment.estado_reserva) && !selectedAppointment.id_sesion;
   const update = useWrite(({ id, state }: { id: number; state: 'CONFIRMADA' | 'CANCELADA' }) => appointmentsService.state(id, state), () => {
     setRequestNotice('Cambio guardado.');
     void query.refetch();
-    setShowCancelModal(false); setSelectedEvent(null);
+    setShowCancelConfirmation(false); setSelectedEvent(null);
   });
 
   const pendingRequests  = incomingRequests.filter(r => r.status === "por confirmar");
@@ -267,7 +217,17 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
 
       {/* ── SEMANA view ── */}
       {agView === "semana" && (
-        <Crd className="overflow-hidden">
+        <>
+          <TerapeutaAgendaMobileWeek
+            weekDays={weekDays}
+            todayLima={todayLima}
+            selDate={selDate}
+            aptsForDay={aptsForDay}
+            setSelDate={setSelDate}
+            setSelectedEvent={(event) => setSelectedEvent(event)}
+          />
+          {/* Desktop: 7-day time grid */}
+          <Crd className="hidden overflow-hidden md:block">
           <div className="overflow-x-auto">
             <div className="min-w-[640px]">
               {/* Day headers */}
@@ -329,6 +289,7 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
             </div>
           </div>
         </Crd>
+        </>
       )}
 
       {/* ── DÍA view ── */}
@@ -375,12 +336,43 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
 
       {/* ── Event detail modal ── */}
       <Modal
+        key={showCancelConfirmation && canCancel ? "cancel-confirmation" : "event-detail"}
         open={!!selectedEvent}
-        onClose={() => { if (!showCancelModal) setSelectedEvent(null); }}
-        title="Detalle de la atención"
-        size="xl"
+        onClose={() => {
+          const returnToDetails = showCancelConfirmation && canCancel;
+          setShowCancelConfirmation(false);
+          if (!returnToDetails) setSelectedEvent(null);
+        }}
+        title={showCancelConfirmation && canCancel ? "Cancelar cita" : "Detalle de la atención"}
+        size={showCancelConfirmation && canCancel ? "sm" : "xl"}
       >
         {selectedEvent && (
+          showCancelConfirmation && canCancel ? (
+            <div>
+              <p className="mb-3 text-sm text-ink-2">Vas a cancelar la cita de <strong className="text-ink">{selectedEvent.patient}</strong> del <strong className="text-ink">{selectedEvent.date}</strong> a las <strong className="text-ink">{selectedEvent.time}</strong>.</p>
+              <p className="mb-4 text-xs text-ink-3">La cita quedará cancelada y el horario volverá a estar libre en tu agenda. Esta acción no se puede deshacer.</p>
+              {update.error && (
+                <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
+                  {remoteErrorMessage(update.error, update.error instanceof Error ? update.error.message : "No se pudo completar la operación.")}
+                </p>
+              )}
+              <div className="flex gap-3">
+                <Btn variant="outline" className="flex-1" onClick={() => setShowCancelConfirmation(false)}>
+                  Mantener cita
+                </Btn>
+                <Btn
+                  variant="danger"
+                  className="flex-1"
+                  disabled={update.isPending}
+                  onClick={() => {
+                    void update.submit({ id: selectedEvent.id, state: 'CANCELADA' });
+                  }}
+                >
+                  Cancelar cita
+                </Btn>
+              </div>
+            </div>
+          ) : (
           <>
             <section className="mb-5 flex flex-col gap-4 rounded-2xl border-2 border-violet-200 bg-violet-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
@@ -410,7 +402,7 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
                 {canCancel && <Btn
                   size="sm"
                   variant="danger"
-                  onClick={() => setShowCancelModal(true)}
+                  onClick={() => setShowCancelConfirmation(true)}
                 >
                   Cancelar cita
                 </Btn>}
@@ -425,41 +417,7 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
               }}
             />
           </>
-        )}
-      </Modal>
-
-      {/* ── Cancel modal ── */}
-      <Modal
-        open={showCancelModal && !!selectedEvent && canCancel}
-        onClose={() => setShowCancelModal(false)}
-        title="Cancelar cita"
-        size="sm"
-      >
-        {selectedEvent && (
-          <div>
-            <p className="mb-3 text-sm text-ink-2">Vas a cancelar la cita de <strong className="text-ink">{selectedEvent.patient}</strong> del <strong className="text-ink">{selectedEvent.date}</strong> a las <strong className="text-ink">{selectedEvent.time}</strong>.</p>
-            <p className="mb-4 text-xs text-ink-3">La cita quedará cancelada y el horario volverá a estar libre en tu agenda. Esta acción no se puede deshacer.</p>
-            {update.error && (
-              <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-ink">
-                {remoteErrorMessage(update.error, update.error instanceof Error ? update.error.message : "No se pudo completar la operación.")}
-              </p>
-            )}
-            <div className="flex gap-3">
-              <Btn variant="outline" className="flex-1" onClick={() => setShowCancelModal(false)}>
-                Mantener cita
-              </Btn>
-              <Btn
-                variant="danger"
-                className="flex-1"
-                disabled={update.isPending}
-                onClick={() => {
-                  void update.submit({ id: selectedEvent.id, state: 'CANCELADA' });
-                }}
-              >
-                Cancelar cita
-              </Btn>
-            </div>
-          </div>
+          )
         )}
       </Modal>
       </PageShell>

@@ -1,4 +1,5 @@
 import { assertReaperturaPermitida } from '../../incidencias/incidencias.service.js';
+import { registrarAuditoria } from '../../../core/audit/audit.service.js';
 import { pool } from '../../../core/database.js';
 import type { FiltrosSoporte, TicketSoporte, EstadoSoporte } from '../domain/soporte.js';
 
@@ -33,7 +34,10 @@ export const soporteRepository = {
       WHERE id_incidencia = $1 AND area_destino = 'SOPORTE_TECNICO'`, [id]);
     return result.rows[0];
   },
-  async estado(id: number, estado: EstadoSoporte) {
+  async estado(id: number, estado: EstadoSoporte, idUsuarioActor: number) {
+    if (!Number.isSafeInteger(idUsuarioActor) || idUsuarioActor <= 0) {
+      throw new Error('Actor autenticado inválido.');
+    }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -42,8 +46,39 @@ export const soporteRepository = {
       assertReaperturaPermitida(current.rows[0], estado);
       const result = await client.query<TicketSoporte>(`UPDATE incidencias SET estado = $2, fecha_actualizacion = now()
         WHERE id_incidencia = $1 AND area_destino = 'SOPORTE_TECNICO' RETURNING ${projection}`, [id, estado]);
+      await registrarAuditoria(client, {
+        idUsuarioActor,
+        tabla: 'incidencias',
+        entidad: 'SOPORTE_INCIDENCIA',
+        accion: 'UPDATE',
+        datosAnteriores: {
+          id_incidencia: id,
+          estado: current.rows[0].estado,
+          fecha_actualizacion: current.rows[0].fecha_actualizacion,
+        },
+        detalle: {
+          id_incidencia: id,
+          estado: result.rows[0].estado,
+          fecha_actualizacion: result.rows[0].fecha_actualizacion,
+        },
+        enTransaccion: true,
+      });
       await client.query('COMMIT');
       return result.rows[0];
     } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+  },
+  async listarEscalamientos(idUsuario: number, pagination: { offset: number; limit: number }) {
+    const predicate = "id_usuario = $1 AND rol_solicitante = 'SOPORTE_TECNICO' AND area_destino = 'ADMINISTRACION'";
+    const total = await pool.query<{ total: number }>(`SELECT COUNT(*)::int AS total FROM incidencias WHERE ${predicate}`, [idUsuario]);
+    const result = await pool.query<TicketSoporte>(`SELECT ${projection} FROM incidencias WHERE ${predicate}
+      ORDER BY fecha_creacion DESC, id_incidencia DESC LIMIT $2 OFFSET $3`,
+    [idUsuario, pagination.limit, pagination.offset]);
+    return { items: result.rows, total: total.rows[0].total };
+  },
+  async obtenerEscalamiento(id: number, idUsuario: number) {
+    const result = await pool.query<TicketSoporte>(`SELECT ${projection} FROM incidencias
+      WHERE id_incidencia = $1 AND id_usuario = $2 AND rol_solicitante = 'SOPORTE_TECNICO' AND area_destino = 'ADMINISTRACION'`,
+    [id, idUsuario]);
+    return result.rows[0];
   },
 };
