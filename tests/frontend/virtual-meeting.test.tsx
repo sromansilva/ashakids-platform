@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Appointment } from '@/modules/clinica/domain/clinical';
 import { VirtualMeeting, FAMILY_MEETING_REFRESH_MS } from '@/shared/presentation/components/common/VirtualMeeting';
@@ -68,6 +68,36 @@ it('no ofrece a la familia una URL de Meet sin código de sala', () => {
   expect(screen.getByText(/aún falta el enlace/)).toBeInTheDocument();
 });
 
+it('cuando la integración automática está configurada explica que falta el enlace y permite actualizar', () => {
+  const onRefresh = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_automatico_configurado: true }} professional onRefresh={onRefresh} /></QueryClientProvider>);
+
+  expect(screen.getByRole('status')).toHaveTextContent('No hay un enlace automático de Meet disponible para esta cita todavía.');
+  expect(screen.queryByText(/Crea una reunión en Google Meet/)).not.toBeInTheDocument();
+  expect(screen.getByText(/agregarlo manualmente como alternativa/i)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado de Meet' }));
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Agregar enlace manual' })).toBeInTheDocument();
+});
+
+it('cuando la integración automática no está configurada explica que el enlace manual es opcional', () => {
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_automatico_configurado: false }} professional onRefresh={vi.fn()} /></QueryClientProvider>);
+
+  expect(screen.getByRole('status')).toHaveTextContent('La integración automática de Google Meet no está configurada para este entorno.');
+  expect(screen.getByText(/Si te proporcionaron un enlace de sala, puedes agregarlo manualmente/i)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Actualizar estado de Meet' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Agregar enlace manual' })).toBeInTheDocument();
+});
+
+it('permite actualizar el estado de Meet aunque el terapeuta no pueda editar el enlace', () => {
+  const onRefresh = vi.fn();
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, puede_editar: false, meet_automatico_configurado: true }} professional onRefresh={onRefresh} /></QueryClientProvider>);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Actualizar estado de Meet' }));
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button', { name: 'Agregar enlace manual' })).not.toBeInTheDocument();
+});
+
 it('sigue consultando cuando la sesión está en curso sin enlace y se detiene al recibirlo', () => {
   vi.useFakeTimers();
   const onRefresh = vi.fn();
@@ -90,7 +120,7 @@ it('con la sesión finalizada la familia ve que la reunión terminó y no hay en
 });
 
 it.each([
-  [{ meet_url: null }, 'Agregar enlace de Meet'],
+  [{ meet_url: null }, 'Agregar enlace manual'],
   [{ meet_url: MEET, meet_origen: 'MANUAL' as const }, 'Cambiar enlace'],
   [{ meet_url: MEET, meet_origen: 'AUTOMATICA' as const }, 'Usar otro enlace'],
 ])('ofrece la acción adecuada al enlace profesional', (value, label) => {

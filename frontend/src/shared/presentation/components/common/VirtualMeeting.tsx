@@ -62,6 +62,7 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   if (!professional) return <FamilyMeeting appointment={appointment} onRefresh={onRefresh} />;
   if (appointment.estado_reserva !== 'CONFIRMADA' || appointment.estado_sesion === 'FINALIZADA') return null;
   const canEdit = appointment.puede_editar !== false;
+  const automaticConfigured = appointment.meet_automatico_configurado;
 
   return <section className="space-y-4 text-sm text-ink-2">
     <h3 className="font-display font-semibold text-ink">Reunión virtual (Google Meet)</h3>
@@ -76,11 +77,34 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
         Abrir reunión (Google Meet)
       </a>
       <p>{appointment.meet_origen === 'AUTOMATICA' ? 'La reunión de Google Meet está lista.' : 'El enlace de Google Meet está guardado.'}</p>
-    </> : <p>
-      Esta cita aún no tiene enlace de Meet. Crea una reunión en Google Meet y pega aquí su enlace.
-    </p>}
+    </> : <div className="space-y-2">
+      {automaticConfigured === true ? <p role="status" className="font-semibold text-ink-2">
+        No hay un enlace automático de Meet disponible para esta cita todavía.
+      </p> : automaticConfigured === false ? <p role="status" className="font-semibold text-ink-2">
+        La integración automática de Google Meet no está configurada para este entorno.
+      </p> : <p role="status" className="font-semibold text-ink-2">
+        Esta cita todavía no tiene un enlace de Meet disponible.
+      </p>}
+      {canEdit && <p className="text-xs text-ink-2">
+        {automaticConfigured === true
+          ? 'Si te proporcionaron un enlace de sala por otro medio, puedes agregarlo manualmente como alternativa.'
+          : 'Si te proporcionaron un enlace de sala, puedes agregarlo manualmente.'}
+      </p>}
+    </div>}
     <p>La familia verá el botón para entrar cuando inicies la sesión.</p>
-    {canEdit && !editing && <Btn variant={savedUrl && appointment.meet_origen === 'AUTOMATICA' ? 'ghost' : 'outline'} onClick={() => { setUrl(savedUrl); setEditing(true); }}>{savedUrl ? appointment.meet_origen === 'AUTOMATICA' ? 'Usar otro enlace' : 'Cambiar enlace' : 'Agregar enlace de Meet'}</Btn>}
+    {!editing && (canEdit || automaticConfigured === true && Boolean(onRefresh)) && <div className="flex flex-wrap items-center gap-2">
+      {!savedUrl && automaticConfigured === true && onRefresh && <Btn onClick={onRefresh} aria-label="Actualizar estado de Meet">
+        Actualizar estado de Meet
+      </Btn>}
+      {canEdit && <Btn
+        variant={(savedUrl && appointment.meet_origen === 'AUTOMATICA') || (!savedUrl && automaticConfigured === true) ? 'ghost' : 'outline'}
+        onClick={() => { setUrl(savedUrl); setEditing(true); }}
+      >
+        {savedUrl
+          ? appointment.meet_origen === 'AUTOMATICA' ? 'Usar otro enlace' : 'Cambiar enlace'
+          : 'Agregar enlace manual'}
+      </Btn>}
+    </div>}
     {editing && canEdit && <form className="space-y-3" onSubmit={event => {
       event.preventDefault();
       const value = url.trim();

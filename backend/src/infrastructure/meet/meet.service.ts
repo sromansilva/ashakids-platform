@@ -1,7 +1,7 @@
 import { settings } from '../../core/config.js';
+import { isGoogleMeetUrl } from '../../core/security/google-meet-url.js';
 import { GmailService } from '../mailer/gmail.service.js';
 import { isGoogleApiTimeoutError, withGoogleApiTimeout } from '../google/google-request.js';
-import { isGoogleMeetUrl } from './google-meet-url.js';
 
 export type MeetMeetingResult =
   | { id: string; status: 'READY'; join_url: string; start_url: string }

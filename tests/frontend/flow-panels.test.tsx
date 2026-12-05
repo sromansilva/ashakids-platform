@@ -111,7 +111,7 @@ it('keeps a meeting draft after server rejection and publishes only after real s
   });
   renderRoute('/terapeuta/agenda','TERAPEUTA');
   fireEvent.click(await screen.findByRole('button',{name:/Ana Demostración/}));
-  fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace de Meet'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace manual'}));
   const url = 'https://meet.google.com/abc-defg-hij';
   fireEvent.change(screen.getByLabelText('Enlace de Google Meet'),{target:{value:url}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar enlace'}));

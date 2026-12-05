@@ -622,7 +622,7 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 - [ ] **P1 · Meet automático:** si Google Calendar acepta el evento sin devolver URL, se conserva el `eventId` y la cita queda sin Meet; no se encontró reconciliación posterior. Añadir consulta/backfill idempotente y estados visibles “generando”, “listo” y “falló”; solo ofrecer enlace manual como recuperación explicada. Validar únicamente con OAuth sandbox.
 - [~] **P1 · Notificación `SESION_INICIADA`:** corregido: transición a `EN_CURSO` y evento familiar son atómicos; fallo de inserción revierte el inicio. La prueba sintética confirma rollback y estado reintentable. Falta validar este flujo sobre PostgreSQL aislado. La notificación es in-app y se consulta cada 30 s; no es push, correo ni WhatsApp.
 - [x] **P2 · Validador Meet:** frontend y backend ahora exigen un código de sala Meet válido. Pruebas sintéticas cubren path vacío/malformado y respuesta Calendar sin URL de sala.
-- [ ] **P2 · Meet familiar:** cuando no hay URL se ofrece “pega aquí tu enlace” sin explicar si la generación automática está apagada, pendiente o falló. Mostrar la causa/estado de integración y guiar a la recuperación.
+- [x] **P2 · Meet familiar:** si falta la URL, la vista distingue integración automática configurada/no configurada; con generación configurada permite actualizar el estado y ofrece el enlace manual solo como alternativa explicada. Tests focales y E2E cubren estos estados. Sigue pendiente el backfill idempotente P1.
 - [ ] **P2 · Varias sesiones familiares:** el dashboard selecciona el primer aviso activo de sesión/muestra; presentar todos o un resumen con destino por hijo/cita.
 - [x] **P2 · Adjunto de mensajería:** texto, archivo y clave de reintento se conservan por conversación al cambiar de hilo; Vitest cubre el cambio tras 503 y la repetición de la clave.
 - [ ] **P2 · Foco y tabs:** diálogos de detalle ADMIN no comparten el manejo de foco/Escape/retorno del formulario; las tabs de SOPORTE no asocian `tabpanel` ni navegan con flechas. Usar patrones accesibles coherentes.
@@ -656,8 +656,9 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 - [x] E2E headed Chromium, un worker: **116/116**. Incluye el test del badge 03 y apertura de Ashi. El primer intento concurrente a 6 workers dio 114/116 por un gesto de drag del test nuevo y una pantalla que quedó cargando; ambos casos pasaron al corregir el gesto y repetir en un worker.
 - [x] Routing frontend: **24/24**; componentes Vitest: **695/695**; tests focales de mensajes/Meet/plan: **38/38**.
 - [x] Suite backend completa: **226/231 aprobadas, 0 fallidas y 5 omitidas** por requerir PostgreSQL aislado; se ejecutó con entorno local seguro y endpoint de prueba inválido. Meet, WhatsApp, Gemini y Gmail usaron dependencias simuladas. No se conectó a producción ni a proveedores.
+- [x] En esta iteración: tests focales Meet/paneles **19/19** y Playwright headed Chromium **116/116**; el recorrido E2E volvió a pasar tras aclarar los estados de Meet.
 - [x] `git diff --check` sin errores de whitespace; Git solo advierte conversión LF/CRLF.
-- [x] GitHub: PR #178 ya está fusionado a `dev`; CI publicado en GitHub muestra backend, frontend, ML y contenedor exitosos, con deploy-production omitido. Este lote requiere una nueva PR.
+- [x] GitHub: PR #178 ya está fusionado a `dev`; PR #180 de `feat/sroman` a `dev` está abierto. El CI del commit inicial muestra backend, frontend, ML y contenedor exitosos, con deploy-production omitido; este incremento local de Meet aún debe publicarse y volver a pasar CI.
 
 ### Trabajo pendiente del objetivo integral
 
@@ -670,6 +671,6 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 
 ### Addendum de consistencia del corte · 05/12/2026
 
-Este addendum prevalece sobre los conteos y pendientes de los cortes anteriores de este documento. El estado actual es: Playwright headed **116/116**, frontend **695/695** componentes y **24/24** rutas, `check:frontend` **594 archivos**, typecheck/build frontend y backend aprobados; backend **226/231 aprobadas, 0 fallidas, 5 omitidas** por requerir PostgreSQL aislado. Se usaron APIs, proveedores y datos sintéticos; no se hicieron llamadas a servicios externos ni escrituras a bases de datos.
+Este addendum prevalece sobre los conteos y pendientes de los cortes anteriores de este documento. En el corte actual: Playwright headed **116/116** y pruebas focales Meet/paneles **19/19**; frontend **695/695** componentes y **24/24** rutas, `check:frontend` **594 archivos**, typecheck/build frontend y backend aprobados; backend **226/231 aprobadas, 0 fallidas, 5 omitidas** por requerir PostgreSQL aislado. Se usaron APIs, proveedores y datos sintéticos; no se hicieron llamadas a servicios externos ni escrituras a bases de datos.
 
 La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión visual manual; los E2E no sustituyen esa inspección. La conexión PostgreSQL segura y aislada sigue pendiente por falta de endpoint TLS/CA/hostname canónico; no se usó la base de producción. Antigravity no estaba disponible por cuota en este corte; se emplearon subagentes Codex acotados y el agente principal revisó los cambios.
