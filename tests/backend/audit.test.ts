@@ -287,6 +287,23 @@ describe('Auditoría en operaciones del Admin con pool simulado', () => {
     const rawMotivo = 'Documento no válido DNI 88776655 token 12345';
 
     (pool as any).query = async (sql: string, params: any[]) => {
+      if (sql.includes('SELECT * FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1')) {
+        return {
+          rowCount: 1,
+          rows: [{
+            id_solicitud: mockSolicitudId,
+            telefono: '51999888777',
+            nombres: 'Carlos',
+            apellidos: 'Ruiz',
+            dni: '88776655',
+            email: 'carlos@ashakids.test',
+            estado: 'PENDIENTE',
+            consentimiento_en: new Date().toISOString(),
+            ultimo_mensaje_en: new Date(Date.now() - 3600000).toISOString(),
+            creado_en: new Date().toISOString(),
+          }],
+        };
+      }
       if (sql.includes('UPDATE public.solicitudes_acceso_familia') && sql.includes('SET estado = \'RECHAZADA\'')) {
         return {
           rowCount: 1,

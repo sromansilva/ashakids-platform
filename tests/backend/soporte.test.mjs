@@ -119,16 +119,18 @@ test('Soporte Técnico: migration, account activation, real login, ticket workfl
     assert.equal(publicNotes[0].interna, false);
     assert.equal('id_autor' in publicNotes[0], false);
 
-    const adminSubmitted = await call('/incidencias', { method: 'POST', cookie: users.PADRE.cookie, body: { tipo: 'Cuentas y Permisos', descripcion: 'Solicito habilitar permisos para revisar el perfil familiar.' } });
+    const adminSubmitted = await call('/soporte/incidencias', { method: 'POST', cookie: support.cookie, body: { tipo: 'Cuentas y Permisos', descripcion: 'Solicito habilitar permisos para revisar una cuenta de soporte.' } });
     assert.equal(adminSubmitted.status, 201);
     const adminTicketId = adminSubmitted.data.id_incidencia;
-    const adminStored = (await db.query('SELECT area_destino FROM incidencias WHERE id_incidencia = $1', [adminTicketId])).rows[0];
+    const adminStored = (await db.query('SELECT area_destino, rol_solicitante, id_usuario FROM incidencias WHERE id_incidencia = $1', [adminTicketId])).rows[0];
     assert.equal(adminStored.area_destino, 'ADMINISTRACION');
+    assert.equal(adminStored.rol_solicitante, 'SOPORTE_TECNICO');
+    assert.equal(Number(adminStored.id_usuario), support.id_usuario);
     const adminReply = await call(`/incidencias/${adminTicketId}/notas`, { method: 'POST', cookie: users.ADMIN.cookie, body: { contenido: 'Seguimiento de Administración.', interna: false } });
     assert.equal(adminReply.status, 201);
     assert.equal(adminReply.data.autor, 'Respuesta de Administración');
     assert.equal('id_autor' in adminReply.data, false);
-    const adminPublicNotes = (await call(`/incidencias/${adminTicketId}/notas`, { cookie: users.PADRE.cookie })).data.items;
+    const adminPublicNotes = (await call(`/incidencias/${adminTicketId}/notas`, { cookie: users.ADMIN.cookie })).data.items;
     assert.equal(adminPublicNotes.length, 1);
     assert.equal(adminPublicNotes[0].autor, 'Respuesta de Administración');
     assert.equal(adminPublicNotes[0].interna, false);

@@ -169,7 +169,7 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
     const run = (flag: string) => spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(configUrl)});`], {
       env: {
         PATH: process.env.PATH ?? '', ASHAKIDS_ENV_FILE: path.join(process.cwd(), 'does-not-exist.env'), ENVIRONMENT: 'production',
-        DB_HOST: 'db.example.com', DB_NAME: 'ashakids', DB_USER: 'app_user', DB_PASSWORD: 'x'.repeat(24),
+        DB_HOST: 'db.example.com', DB_NAME: 'ashakids', DB_USER: 'app_user', DB_PASSWORD: 'x'.repeat(24), DB_SSL_ENABLED: 'true',
         CORS_ORIGINS: 'https://ashakids.life', SESSION_TEST_MODE_ENABLED: flag,
       },
       encoding: 'utf8',

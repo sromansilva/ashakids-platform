@@ -143,6 +143,16 @@ describe('ASHAkids E2E: Flujo Integral de Automatización Fonológica y ML Predi
         await pool.query(`DELETE FROM reservas WHERE id_reserva = $1`, [fixture.reservationId]);
       }
       if (fixture.treatmentId) {
+        // Test steps also create temporary reservations that reference the
+        // initial treatment. Remove their sessions and reservations first.
+        await pool.query(
+          `DELETE FROM sesiones
+            WHERE id_reserva IN (
+              SELECT id_reserva FROM reservas WHERE id_tratamiento = $1
+            );`,
+          [fixture.treatmentId],
+        );
+        await pool.query('DELETE FROM reservas WHERE id_tratamiento = $1;', [fixture.treatmentId]);
         await pool.query(`DELETE FROM tratamientos WHERE id_tratamiento = $1`, [fixture.treatmentId]);
       }
       if (fixture.expedienteId) {

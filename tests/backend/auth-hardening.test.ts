@@ -30,12 +30,21 @@ test('endurecimiento de acceso con base local aislada', { skip: skipDb }, async 
   t.after(async () => { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); await pool.query('DELETE FROM sesiones_autenticacion WHERE id_usuario=$1',[user.id_usuario]); await pool.query('DELETE FROM usuario_roles WHERE id_usuario=$1',[user.id_usuario]); await pool.query('DELETE FROM usuarios WHERE id_usuario=$1',[user.id_usuario]); await pool.end(); });
   const base = `http://127.0.0.1:${(server.address() as {port:number}).port}/api/v1/auth`;
   async function call(path:string, body:unknown, token?:string) { const r = await fetch(base+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)}); return {status:r.status, data:await r.json()}; }
+  function assertEquivalentAuthErrors(left: Awaited<ReturnType<typeof call>>, right: Awaited<ReturnType<typeof call>>) {
+    assert.equal(left.status, right.status);
+    const { requestId: leftRequestId, ...leftError } = left.data;
+    const { requestId: rightRequestId, ...rightError } = right.data;
+    assert.deepEqual(leftError, rightError);
+    const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    assert.match(leftRequestId, requestIdPattern);
+    assert.match(rightRequestId, requestIdPattern);
+  }
   const absent = await call('/login',{codigo_usuario:'nobody',password:'incorrecta'});
   const wrong = await call('/login',{codigo_usuario:code,password:'incorrecta'});
-  assert.equal(absent.status,wrong.status); assert.deepEqual(absent.data,wrong.data);
+  assertEquivalentAuthErrors(absent, wrong);
   await pool.query('UPDATE usuarios SET activo=false WHERE id_usuario=$1',[user.id_usuario]);
   const inactive = await call('/login',{codigo_usuario:code,password:'incorrecta'});
-  assert.equal(inactive.status,absent.status); assert.deepEqual(inactive.data,absent.data);
+  assertEquivalentAuthErrors(inactive, absent);
   await pool.query('UPDATE usuarios SET activo=true WHERE id_usuario=$1',[user.id_usuario]);
   await pool.query('UPDATE usuarios SET intentos_fallidos=0 WHERE id_usuario=$1',[user.id_usuario]);
   const attempts = await Promise.all(Array.from({length:settings.AUTH_MAX_FAILED_ATTEMPTS+2}, () => call('/login',{codigo_usuario:code,password:'incorrecta'})));

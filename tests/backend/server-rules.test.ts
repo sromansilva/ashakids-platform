@@ -49,8 +49,15 @@ test('patient overlap rejects even in immediate mode inside the transaction', as
   }
 });
 test('signing rejects a session in progress', async (t) => {
-  t.mock.method(pool, 'query', async (sql: string) => ({ rows: sql.startsWith('SELECT estado_sesion') ? [{ estado_sesion: 'EN_CURSO', asistencia: null }] : [] }));
-  await assert.rejects(sesionesService.firmarReporte(1, admin), conflict);
+  const therapist = { ...admin, id_usuario: 2, rol: 'TERAPEUTA' as const, roles: ['TERAPEUTA' as const] };
+  t.mock.method(pool, 'query', async (sql: string) => ({
+    rows: sql.includes('JOIN terapeutas t ON t.id_terapeuta = r.id_terapeuta')
+      ? [{ id_usuario: therapist.id_usuario }]
+      : sql.startsWith('SELECT estado_sesion')
+        ? [{ estado_sesion: 'EN_CURSO', asistencia: null }]
+        : [],
+  }));
+  await assert.rejects(sesionesService.firmarReporte(1, therapist), conflict);
 });
 test('family capture rejects an in-person session', async (t) => {
   t.mock.method(pool, 'query', async () => ({ rows: [{ estado_sesion: 'EN_CURSO', id_paciente: 1, modalidad: 'PRESENCIAL' }] }));

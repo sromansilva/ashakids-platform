@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import type { Request, Response } from 'express';
-import { ZodError } from 'zod';
 import {
   requestContextMiddleware,
   resolveRequestId,
@@ -10,6 +10,9 @@ import {
   errorHandler,
   notFoundHandler,
 } from '../../backend/dist/core/middleware/error.middleware.js';
+
+const backendRequire = createRequire(new URL('../../backend/package.json', import.meta.url));
+const { ZodError } = backendRequire('zod');
 
 function createMockRes() {
   const headers: Record<string, string> = {};

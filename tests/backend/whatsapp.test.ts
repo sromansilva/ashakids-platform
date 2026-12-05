@@ -363,9 +363,8 @@ describe('WhatsAppService (fetch simulado)', () => {
 });
 
 describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
-  it('confirma todas las operaciones y libera el cliente', async () => {
+  it('confirma todas las operaciones y libera el cliente', async (t) => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
-    const originalConnect = pool.connect;
     const calls: string[] = [];
     let releaseCount = 0;
     const client = {
@@ -375,20 +374,15 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
       },
       release: () => { releaseCount += 1; },
     } as unknown as import('pg').PoolClient;
-    pool.connect = (async () => client) as typeof pool.connect;
+    t.mock.method(pool, 'connect', async () => client);
 
-    try {
-      await purgeStaleData(30);
-      assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'UPDATE', 'COMMIT']);
-      assert.equal(releaseCount, 1);
-    } finally {
-      pool.connect = originalConnect;
-    }
+    await purgeStaleData(30);
+    assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'DELETE', 'DELETE', 'UPDATE', 'COMMIT']);
+    assert.equal(releaseCount, 1);
   });
 
-  it('revierte y libera el cliente cuando falla una operación', async () => {
+  it('revierte y libera el cliente cuando falla una operación', async (t) => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
-    const originalConnect = pool.connect;
     const calls: string[] = [];
     let releaseCount = 0;
     const failure = new Error('fallo sintético de purga');
@@ -400,15 +394,11 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
       },
       release: () => { releaseCount += 1; },
     } as unknown as import('pg').PoolClient;
-    pool.connect = (async () => client) as typeof pool.connect;
+    t.mock.method(pool, 'connect', async () => client);
 
-    try {
-      await assert.rejects(purgeStaleData(30), (error) => error === failure);
-      assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'ROLLBACK']);
-      assert.equal(releaseCount, 1);
-    } finally {
-      pool.connect = originalConnect;
-    }
+    await assert.rejects(purgeStaleData(30), (error) => error === failure);
+    assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'ROLLBACK']);
+    assert.equal(releaseCount, 1);
   });
 });
 
@@ -669,8 +659,16 @@ describe('Aprobación de solicitudes (BD aislada)', { skip: skipDb }, () => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
     const base = Math.floor(10000000 + Math.random() * 89999998);
     const [stale, fresh] = [`519${base}`, `519${base + 1}`];
+    const requestEmail = `purga.${base}@ashakids.test`;
     const draft = JSON.stringify({ dni: '12345678' });
     try {
+      await pool.query(
+        `INSERT INTO public.solicitudes_acceso_familia
+          (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, creado_en, ultimo_mensaje_en)
+         VALUES ($1, 'Prueba', 'Borrador', '12345678', $2, 'PENDIENTE', now() - interval '25 hours',
+           now() - interval '25 hours', now() - interval '25 hours');`,
+        [stale, requestEmail],
+      );
       await pool.query(
         `INSERT INTO public.whatsapp_conversaciones (telefono, estado, datos, ultimo_mensaje_en) VALUES
           ($1, 'CORREO', $3::jsonb, now() - interval '25 hours'), ($2, 'CORREO', $3::jsonb, now());`,
@@ -683,6 +681,7 @@ describe('Aprobación de solicitudes (BD aislada)', { skip: skipDb }, () => {
       assert.equal(byPhone.get(stale).estado, 'INICIO');
       assert.deepEqual(byPhone.get(fresh).datos, { dni: '12345678' });
     } finally {
+      await pool.query(`DELETE FROM public.solicitudes_acceso_familia WHERE telefono = $1;`, [stale]).catch(() => undefined);
       await pool.query(`DELETE FROM public.whatsapp_conversaciones WHERE telefono = ANY($1::text[]);`, [[stale, fresh]]);
     }
   });

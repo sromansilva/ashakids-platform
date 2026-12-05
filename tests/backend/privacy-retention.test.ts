@@ -53,13 +53,16 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     await scheduler.stop();
   });
 
-  it('purgeStaleData elimina conversaciones terminales antes de desvincular teléfono y usa COALESCE(revisado_en, creado_en)', async (t) => {
+  it('purgeStaleData elimina conversaciones terminales revisadas antes de borrar o anonimizar solicitudes', async (t) => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
     const calls: Array<{ sql: string; params?: unknown[] }> = [];
-    t.mock.method(pool, 'query', async (sql: string, params?: unknown[]) => {
-      calls.push({ sql, params });
-      return { rows: [], rowCount: 0 };
-    });
+    t.mock.method(pool, 'connect', async () => ({
+      query: async (sql: string, params?: unknown[]) => {
+        calls.push({ sql, params });
+        return { rows: [], rowCount: 0 };
+      },
+      release() {},
+    } as any));
 
     await purgeStaleData(30);
 
@@ -79,9 +82,10 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     assert.ok(idxRech > idxConv, 'Debe borrar RECHAZADA después de borrar whatsapp_conversaciones');
     assert.ok(idxApro > idxConv, 'Debe anonimizar APROBADA después de borrar whatsapp_conversaciones');
     assert.match(calls[idxConv].sql, /PENDIENTE.*PROCESANDO/);
-    assert.match(calls[idxConv].sql, /COALESCE\(s\.revisado_en,\s*s\.creado_en\)/i);
-    assert.match(calls[idxRech].sql, /COALESCE\(revisado_en,\s*creado_en\)/i);
-    assert.match(calls[idxApro].sql, /COALESCE\(revisado_en,\s*creado_en\)/i);
+    assert.match(calls[idxConv].sql, /s\.revisado_en IS NOT NULL/i);
+    assert.match(calls[idxRech].sql, /revisado_en IS NOT NULL/i);
+    assert.match(calls[idxApro].sql, /revisado_en IS NOT NULL/i);
+    assert.doesNotMatch(calls[idxApro].sql, /COALESCE\(revisado_en,\s*creado_en\)/i);
     assert.deepEqual(calls[idxConv].params, [30]);
     assert.deepEqual(calls[idxRech].params, [30]);
     assert.deepEqual(calls[idxApro].params, [30]);
@@ -481,7 +485,7 @@ describe('V192 - Purga y Manejo de CANCELAR (BD aislada)', { skip: skipDb }, () 
     }
   });
 
-  it('la purga elimina conversaciones terminales expiradas, respeta PENDIENTE/PROCESANDO y caduca legacy sin revisado_en', async () => {
+  it('la purga conserva solicitudes terminales legacy sin revisado_en y respeta PENDIENTE/PROCESANDO', async () => {
     const basePhone = Math.floor(10000000 + Math.random() * 89999990);
     const pTerm = `519${basePhone}`;
     const pWithActive = `519${basePhone + 1}`;
@@ -528,7 +532,7 @@ describe('V192 - Purga y Manejo de CANCELAR (BD aislada)', { skip: skipDb }, () 
       );
       inserted.push(r3.rows[0].id_solicitud);
 
-      // Legacy terminal con revisado_en NULL y creado_en antiguo -> debe caducar por creado_en
+      // Legacy terminal sin fecha de revisión: el plazo de retención aún no puede empezar.
       const r4 = await pool.query(
         `INSERT INTO public.solicitudes_acceso_familia
           (telefono, nombres, apellidos, dni, email, estado, consentimiento_en, creado_en, revisado_en)
@@ -547,10 +551,10 @@ describe('V192 - Purga y Manejo de CANCELAR (BD aislada)', { skip: skipDb }, () 
       assert.equal(convActive.rowCount, 1, 'La conversación con solicitud PENDIENTE vigente debe conservarse');
 
       const convLegacy = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pLegacy]);
-      assert.equal(convLegacy.rowCount, 0, 'La conversación legacy expirada debió ser eliminada');
+      assert.equal(convLegacy.rowCount, 1, 'La conversación legacy debe conservarse mientras no tenga fecha de revisión');
 
       const legCheck = await pool.query(`SELECT 1 FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [r4.rows[0].id_solicitud]);
-      assert.equal(legCheck.rowCount, 0, 'La solicitud RECHAZADA legacy con revisado_en NULL debió ser borrada');
+      assert.equal(legCheck.rowCount, 1, 'La solicitud RECHAZADA legacy debe conservarse mientras no tenga fecha de revisión');
 
       const convAbandoned = await pool.query(`SELECT 1 FROM public.whatsapp_conversaciones WHERE telefono = $1;`, [pAbandoned]);
       assert.equal(convAbandoned.rowCount, 0, 'La conversación abandonada (> 24 h) sin solicitud debió ser eliminada');
