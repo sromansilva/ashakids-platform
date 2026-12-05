@@ -94,8 +94,12 @@ test.describe("Admin patient reactivation", () => {
     });
     await expect(reactivateButton).toBeVisible();
 
-    page.once("dialog", (dialog) => dialog.accept());
     await reactivateButton.click();
+    const confirmation = page.getByRole("alertdialog", {
+      name: "Confirmar reactivación",
+    });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole("button", { name: "Confirmar reactivación" }).click();
 
     await expect.poll(() => api.getReactivateCalls()).toBe(1);
     await expect(page.getByText("Perfil del paciente")).toBeHidden();

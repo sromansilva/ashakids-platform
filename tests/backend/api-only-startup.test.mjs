@@ -14,8 +14,9 @@ const { appointmentReminderScheduler } = await import('../../backend/dist/module
 
 test('API-only startup serves HTTP without running migrations, demo seeds or reminder jobs', { timeout: 10000 }, async (t) => {
   const query = t.mock.method(pool, 'query', async (sql) => {
-    assert.match(sql, /^SELECT 1;?$/);
-    return { rows: [{ connected: 1 }] };
+    assert.match(sql, /pg_catalog\.pg_class/);
+    assert.match(sql, /unnest\(\$1::text\[\]\)/);
+    return { rows: [] };
   });
   const connect = t.mock.method(pool, 'connect', async () => { throw new Error('Bootstrap must not acquire a migration connection'); });
   const reminders = t.mock.method(appointmentReminderScheduler, 'start');
@@ -41,7 +42,14 @@ test('API-only startup serves HTTP without running migrations, demo seeds or rem
   await started;
   if (!server.listening) await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
-  assert.equal((await fetch(base + '/health/ready')).status, 200);
+  const readiness = await fetch(base + '/health/ready');
+  assert.equal(readiness.status, 200);
+  const body = await readiness.json();
+  assert.equal(body.database, 'connected');
+  assert.equal(body.schema, 'ready');
+  assert.equal(body.schedulers.required, false);
+  assert.equal(body.schedulers.ready, true);
+  assert.equal(body.schedulers.appointmentReminders.enabled, false);
   // A business-level rejection proves writes reach the route instead of the read-only gate.
   assert.equal((await fetch(base + '/api/v1/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
   assert.equal(connect.mock.calls.length, 0);

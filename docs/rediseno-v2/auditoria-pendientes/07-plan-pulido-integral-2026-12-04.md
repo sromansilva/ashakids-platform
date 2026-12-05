@@ -4,6 +4,8 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 
 > **Vigencia 05/12/2026:** algunos checklists fechados antes conservan estimaciones y decisiones de cortes previos. El inventario concreto actual es **64 vistas** según `08-matriz-qa-vistas-2026-12-05.md`; PENDIENTE/PROCESANDO se conservan hasta revisión; Gemini solo recibe plantillas fijas de temas aprobados y el texto libre se responde localmente. Playwright headed pasó **116/116** con APIs simuladas y Vitest de componentes **695/695**. Esto no cierra la inspección visual manual por vista ni valida persistencia/proveedores.
 
+> **Actualización 05/12/2026 (corte posterior):** la suite de componentes pasó **715/715**; backend enfocado **48/48** y ML **39/39**. Playwright headed siguió en **116/116**. Se verificó el sitio/API de producción por HTTPS con los cuatro roles, solo hasta sus paneles; no se escribieron datos ni se abrieron registros clínicos. La conexión directa PostgreSQL continúa bloqueada por TLS ausente.
+
 ## Cómo se ejecuta
 
 - Codex coordina, audita los diffs y verifica los resultados.
@@ -674,3 +676,13 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 Este addendum prevalece sobre los conteos y pendientes de los cortes anteriores de este documento. En el corte actual: Playwright headed **116/116** y pruebas focales Meet/paneles **19/19**; frontend **695/695** componentes y **24/24** rutas, `check:frontend` **594 archivos**, typecheck/build frontend y backend aprobados; backend **226/231 aprobadas, 0 fallidas, 5 omitidas** por requerir PostgreSQL aislado. Se usaron APIs, proveedores y datos sintéticos; no se hicieron llamadas a servicios externos ni escrituras a bases de datos.
 
 La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión visual manual; los E2E no sustituyen esa inspección. La conexión PostgreSQL segura y aislada sigue pendiente por falta de endpoint TLS/CA/hostname canónico; no se usó la base de producción. Antigravity no estaba disponible por cuota en este corte; se emplearon subagentes Codex acotados y el agente principal revisó los cambios.
+
+### Addendum posterior · 05/12/2026
+
+- [x] **Cambios implementados y revisados:** reconciliación explícita de Meet sobre eventos existentes; límite ADMIN de solo reportes firmados; readiness de esquema de solo lectura; manejo de cuentas, ubicación aproximada revocable y diálogos con foco; avisos familiares para cada sesión activa y tabs accesibles de Soporte. Calendar ahora usa OAuth separado de Gmail y Compose recibe sus nombres de variables sin secretos.
+- [x] **Verificación local:** `npm run typecheck`, `npm run build`, `npm --prefix frontend run check:frontend` (594 archivos, máximo 500 líneas), routing **24/24**, componentes **715/715**, E2E Playwright headed **116/116**, backend sintético enfocado **48/48**, ML **39/39** y `git diff --check` aprobados.
+- [x] **Servidor:** HTTPS de `ashakids.life` respondió listo y conectado a la base; los accesos PADRE, TERAPEUTA, ADMIN y SOPORTE llegaron a sus paneles. No se hicieron cambios de datos ni lecturas clínicas. El PostgreSQL compartido no ofrece TLS, así que el backend local rechaza correctamente esa conexión; no se desactivó el control ni se enviaron secretos por el canal sin cifrar.
+- [~] **Agentes:** Codex auditó los diffs y coordinó subagentes Codex. Antigravity sigue fuera de cuota hasta el restablecimiento previamente observado el 08/12/2026.
+- [ ] **Pendiente antes de desplegar este checkout:** habilitar TLS y su certificado en el servidor PostgreSQL o proveer un endpoint/proxy TLS con hostname y CA canónicos. `docker-compose.ec2.yml` hoy fija `DB_SSL_ENABLED=false`, incompatible con la validación `ENVIRONMENT=production`; no desplegar hasta resolverlo.
+- [ ] Se omitieron las pruebas backend de integración y E2E PostgreSQL porque no hay una base de prueba aislada confirmada. No se ejecutaron pruebas CRUD en producción. Calendar/Meet, Gmail, WhatsApp y Gemini no hicieron llamadas reales; faltan sus credenciales/sandbox y aprobaciones. Permanecen **58 vistas** con revisión visual manual pendiente y 6 parciales.
+- [ ] Rotar la contraseña PostgreSQL y las contraseñas de los roles compartidas en el chat; conservar los reemplazos en el gestor de secretos.

@@ -163,8 +163,15 @@ export async function assertReservationAccess(user: AuthenticatedUser, reservati
   if (!result.rows.length) throw fail('Cita no encontrada.');
 }
 
-export async function assertSessionReadAccess(user: AuthenticatedUser, sessionId: number): Promise<void> {
+export async function assertSessionReadAccess(
+  user: AuthenticatedUser,
+  sessionId: number,
+  options: { allowAdminReport?: boolean } = {},
+): Promise<void> {
   if (!Number.isInteger(sessionId) || sessionId <= 0) throw fail('Sesión no encontrada.');
+  if (user.rol === 'ADMIN' && !options.allowAdminReport) {
+    throw fail('Administración solo puede consultar reportes clínicos disponibles.', 403);
+  }
   const params: unknown[] = [sessionId];
   const scope = appendPatientScope(params, user, 'r.id_paciente');
   const result = await pool.query(

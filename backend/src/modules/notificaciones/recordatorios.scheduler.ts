@@ -8,6 +8,19 @@ const SCHEDULER_LOCK_B = 3;
 const POLL_MS = 30_000;
 const EMAIL_BATCH_SIZE = 20;
 
+function safeSchedulerErrorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^[A-Z0-9_-]{1,32}$/i.test(code)
+    ? code
+    : 'SCHEDULER_ERROR';
+}
+
+export interface SchedulerReadinessStatus {
+  enabled: boolean;
+  running: boolean;
+  healthy: boolean | null;
+}
+
 interface DueAppointment {
   id_reserva: number;
   fecha_hora_inicio: Date | string;
@@ -42,6 +55,15 @@ function dateParts(value: Date | string) {
 export class AppointmentReminderScheduler {
   private timer: ReturnType<typeof setInterval> | null = null;
   private inFlight: Promise<void> | null = null;
+  private lastRunSucceeded: boolean | null = null;
+
+  getReadinessStatus(): SchedulerReadinessStatus {
+    return {
+      enabled: this.timer !== null,
+      running: this.inFlight !== null,
+      healthy: this.lastRunSucceeded,
+    };
+  }
 
   start() {
     if (this.timer) return;
@@ -59,8 +81,9 @@ export class AppointmentReminderScheduler {
   runOnce() {
     if (this.inFlight) return this.inFlight;
     this.inFlight = this.execute()
-      .catch((error) => {
-        console.warn('[AppointmentReminderScheduler] Error en ciclo de recordatorios:', error instanceof Error ? error.message : String(error));
+      .catch((error: unknown) => {
+        this.lastRunSucceeded = false;
+        console.warn('[AppointmentReminderScheduler] Error en ciclo de recordatorios:', safeSchedulerErrorCode(error));
       })
       .finally(() => { this.inFlight = null; });
     return this.inFlight;
@@ -69,6 +92,7 @@ export class AppointmentReminderScheduler {
   private async execute() {
     let client;
     let locked = false;
+    let succeeded = false;
     try {
       client = await pool.connect();
       const lockResult = await client.query<{ locked: boolean }>(
@@ -76,17 +100,26 @@ export class AppointmentReminderScheduler {
         [SCHEDULER_LOCK_A, SCHEDULER_LOCK_B],
       );
       locked = Boolean(lockResult.rows[0]?.locked);
-      if (!locked) return;
+      // Otro proceso puede poseer el lock y ejecutar el mismo trabajo.
+      if (!locked) {
+        succeeded = true;
+        return;
+      }
       await this.notifyDueAppointments(client, 10);
       await this.notifyDueAppointments(client, 5);
       if (GmailService.isConfigured()) await this.deliverEmailOutbox(client);
+      succeeded = true;
     } catch (error) {
-      console.error('[AppointmentReminderScheduler] No se pudo procesar los recordatorios:', error instanceof Error ? error.message : String(error));
+      console.error('[AppointmentReminderScheduler] No se pudo procesar los recordatorios:', safeSchedulerErrorCode(error));
     } finally {
+      this.lastRunSucceeded = succeeded;
       if (client) {
         if (locked) {
           try { await client.query('SELECT pg_advisory_unlock($1, $2);', [SCHEDULER_LOCK_A, SCHEDULER_LOCK_B]); }
-          catch (error) { console.error('[AppointmentReminderScheduler] No se pudo liberar el bloqueo del planificador.'); }
+          catch (error) {
+            this.lastRunSucceeded = false;
+            console.error('[AppointmentReminderScheduler] No se pudo liberar el bloqueo del planificador:', safeSchedulerErrorCode(error));
+          }
         }
         client.release();
       }

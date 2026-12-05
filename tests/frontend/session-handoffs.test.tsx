@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthContext } from '@/modules/auth/application/AuthContext';
 import type { SemanticRole, User } from '@/modules/auth/domain/auth';
@@ -202,61 +202,107 @@ describe('formateador del reporte para la familia', () => {
 });
 
 describe('avisos a la familia', () => {
-  const live = {
-    id_reserva: 3, id_paciente: 1, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'TERAPIA', paciente_nombre: 'Ana', terapeuta_nombre: 'Luis',
-    fecha_hora_inicio: '2026-11-10T15:00:00Z', fecha_hora_fin: '2026-11-10T15:40:00Z', modalidad: 'VIRTUAL', localizacion: null,
-    estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', id_sesion: 9, meet_url: 'https://meet.google.com/abc-defg-hij', fecha_creacion: '2026-11-01T00:00:00Z',
-  };
-  const notice = (id: number, tipo: string, titulo: string) => ({
-    id_notificacion: id, tipo, titulo, texto: titulo, id_reserva: 3, id_conversacion: null,
-    fecha_creacion: '2026-11-10T15:00:00Z', leida_en: null, meet_url: null,
+  const live = (id: number, patient: string, meetUrl: string | null = null) => ({
+    id_reserva: id, id_paciente: id, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'TERAPIA', paciente_nombre: patient, terapeuta_nombre: 'Terapeuta de prueba',
+    fecha_hora_inicio: `2026-11-${String(id - 20).padStart(2, '0')}T15:00:00Z`, fecha_hora_fin: `2026-11-${String(id - 20).padStart(2, '0')}T15:40:00Z`, modalidad: 'VIRTUAL', localizacion: null,
+    estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', id_sesion: id + 100, meet_url: meetUrl, fecha_creacion: '2026-11-01T00:00:00Z',
   });
+  const notice = (id: number, tipo: string, titulo: string, reservationId: number, readAt: string | null = null) => ({
+    id_notificacion: id, tipo, titulo, texto: titulo, id_reserva: reservationId, id_conversacion: null,
+    fecha_creacion: '2026-11-10T15:00:00Z', leida_en: readAt, meet_url: null,
+    sesion_en_curso: true,
+  });
+  const appointmentPage = (items: ReturnType<typeof live>[], total: number) => new Response(JSON.stringify(items), {
+    headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(total) },
+  });
+  function CurrentPath() {
+    const location = useLocation();
+    return <output data-testid="current-path">{location.pathname}{location.search}</output>;
+  }
 
-  it('explica cuando falla la bandeja y permite reintentar hasta obtener un resultado vacío', async () => {
-    let inboxCalls = 0;
+  it('explica cuando falla la consulta de sesiones y permite reintentar hasta obtener un resultado vacío', async () => {
+    let appointmentCalls = 0;
     vi.mocked(fetch).mockImplementation(async (input) => {
       const path = new URL(String(input)).pathname.replace('/api/v1', '');
-      if (path === '/notificaciones') {
-        inboxCalls += 1;
-        if (inboxCalls === 1) return json({ error: 'Servicio temporalmente no disponible' }, 503);
-        return json({ items: [], total: 0, sin_leer: 0 });
+      if (path === '/citas') {
+        appointmentCalls += 1;
+        if (appointmentCalls === 1) return json({ error: 'Servicio temporalmente no disponible' }, 503);
+        return appointmentPage([], 0);
       }
       return json([]);
     });
 
     renderAs(<FamilyLiveSessions />, 'PADRE');
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los avisos de sesión.');
-    expect(inboxCalls).toBe(1);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar las sesiones en curso.');
+    expect(appointmentCalls).toBe(1);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Reintentar avisos de sesión' }));
-    await waitFor(() => expect(inboxCalls).toBe(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar sesiones en curso' }));
+    await waitFor(() => expect(appointmentCalls).toBe(2));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
-  expect(screen.queryByRole('button', { name: 'Reintentar avisos de sesión' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('family-session-notice')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar sesiones en curso' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('family-session-notice')).not.toBeInTheDocument());
   });
 
-  it('la bienvenida destaca la sesión en curso y la muestra pedida sin consultar citas', async () => {
-    const paths: string[] = [];
+  it('carga todas las páginas filtradas, una tarjeta por cita y usa el aviso asociado al abrirla', async () => {
+    const requests: URL[] = [];
     vi.mocked(fetch).mockImplementation(async (input) => {
-      const path = new URL(String(input)).pathname.replace('/api/v1', '');
-      paths.push(path);
+      const url = new URL(String(input));
+      const path = url.pathname.replace('/api/v1', '');
+      requests.push(url);
+      if (path === '/citas') {
+        return url.searchParams.get('offset') === '0'
+          ? appointmentPage([live(31, 'Ana Prueba', 'https://meet.google.com/abc-defg-hij'), live(32, 'Luis Prueba', 'https://example.invalid/fake')], 3)
+          : appointmentPage([live(33, 'Ana Prueba')], 3);
+      }
       if (path === '/notificaciones') {
         return json({ items: [
-          { ...notice(1, 'MUESTRA_SOLICITADA', 'Tu terapeuta pidió una muestra de voz'), sesion_en_curso: true },
-          { ...notice(2, 'SESION_INICIADA', 'Tu terapeuta inició la reunión'), sesion_en_curso: true, meet_url: 'https://meet.google.com/abc-defg-hij' },
-          { ...notice(3, 'SESION_INICIADA', 'Sesión anterior'), sesion_en_curso: false },
-        ], total: 3, sin_leer: 3 });
+          notice(101, 'SESION_INICIADA', 'Aviso de sesión de Ana', 31),
+          notice(102, 'MUESTRA_SOLICITADA', 'Palabra objetivo privada', 32),
+        ], total: 2, sin_leer: 2 });
       }
       if (path === '/pacientes') return new Response(JSON.stringify([{ id_paciente: 1, id_tutor: 1, nombres_paciente: 'Ana', apellidos_paciente: 'Prueba', fecha_nacimiento: '2020-01-01', sexo: 'F', activo: true }]), { headers: { 'Content-Type': 'application/json', 'X-Total-Count': '1' } });
       if (path === '/pacientes/1/juegos') return json({ mundos: [] });
       return json([]);
     });
-    renderRoute('/padre/welcome', 'PADRE');
+    renderAs(<><FamilyLiveSessions /><CurrentPath /></>, 'PADRE');
     const banner = await screen.findByTestId('family-session-notice');
-    expect(within(banner).getByRole('button', { name: /Grabar ahora/ })).toBeInTheDocument();
-    expect(within(banner).getByRole('link', { name: /Entrar a la reunión/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
-    expect(within(banner).queryByText('Sesión anterior')).not.toBeInTheDocument();
-    expect(paths.some((path) => /\/(sesiones|tratamientos)/.test(path))).toBe(false); // /citas sí se consulta a propósito (FAM-03)
+    await waitFor(() => expect(within(banner).getAllByTestId(/family-session-(31|32|33)/)).toHaveLength(3));
+    expect(requests.filter((url) => url.pathname.endsWith('/citas')).map((url) => url.searchParams.get('offset'))).toEqual(['0', '2']);
+    expect(requests.filter((url) => url.pathname.endsWith('/citas')).every((url) => url.searchParams.get('limit') === '100')).toBe(true);
+    expect(requests.filter((url) => url.pathname.endsWith('/citas')).every((url) => url.searchParams.get('solo_sesiones_en_curso') === 'true')).toBe(true);
+    expect(within(banner).getAllByRole('button', { name: /Ver la cita de/ })).toHaveLength(3);
+    expect(within(banner).getAllByRole('link', { name: /Entrar a la reunión de/ })).toHaveLength(1);
+    expect(within(banner).getByRole('link', { name: /Entrar a la reunión de Ana/ })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
+    expect(within(banner).queryByText('Palabra objetivo privada')).not.toBeInTheDocument();
+    fireEvent.click(await within(screen.getByTestId('family-session-32')).findByRole('button', { name: /Grabar ahora/ }));
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/padre/agenda?cita=32&aviso=102'));
+    fireEvent.click(within(screen.getByTestId('family-session-33')).getByRole('button', { name: /Ver la cita de/ }));
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/padre/agenda?cita=33'));
+    fireEvent.click(within(screen.getByTestId('family-session-31')).getByRole('button', { name: /Ver la cita de/ }));
+    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/padre/agenda?cita=31&aviso=101'));
+  });
+
+  it('mantiene la cita visible si falla la bandeja y permite reintentar las solicitudes de muestra', async () => {
+    let notificationCalls = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = new URL(String(input));
+      const path = url.pathname.replace('/api/v1', '');
+      if (path === '/citas') return appointmentPage([live(31, 'Ana Prueba', 'https://meet.google.com/abc-defg-hij')], 1);
+      if (path === '/notificaciones') {
+        notificationCalls += 1;
+        if (notificationCalls === 1) return json({ error: 'Servicio temporalmente no disponible' }, 503);
+        return json({ items: [notice(101, 'MUESTRA_SOLICITADA', 'Aviso de muestra', 31)], total: 1, sin_leer: 1 });
+      }
+      return json([]);
+    });
+
+    renderAs(<FamilyLiveSessions />, 'PADRE');
+    const banner = await screen.findByTestId('family-session-notice');
+    expect(within(banner).getByRole('heading', { name: 'Sesión de Ana en curso' })).toBeInTheDocument();
+    expect(await within(banner).findByRole('alert')).toHaveTextContent('Tus citas siguen disponibles.');
+    fireEvent.click(within(banner).getByRole('button', { name: 'Reintentar solicitudes de muestra' }));
+    expect(await within(banner).findByRole('button', { name: /Grabar ahora/ })).toBeInTheDocument();
+    await waitFor(() => expect(notificationCalls).toBe(2));
   });
 
   it('las notificaciones críticas llevan a la cita con la acción concreta', async () => {
@@ -264,9 +310,9 @@ describe('avisos a la familia', () => {
       const path = new URL(String(input)).pathname.replace('/api/v1', '');
       if (path === '/notificaciones') {
         return json({ items: [
-          notice(1, 'MUESTRA_SOLICITADA', 'Tu terapeuta pidió una muestra de voz'),
-          notice(2, 'REPORTE_PUBLICADO', 'Tu terapeuta publicó el reporte'),
-          { ...notice(3, 'SESION_INICIADA', 'Tu terapeuta inició la reunión'), meet_url: 'https://meet.google.com/abc-defg-hij' },
+          notice(1, 'MUESTRA_SOLICITADA', 'Tu terapeuta pidió una muestra de voz', 3),
+          notice(2, 'REPORTE_PUBLICADO', 'Tu terapeuta publicó el reporte', 3),
+          { ...notice(3, 'SESION_INICIADA', 'Tu terapeuta inició la reunión', 3), meet_url: 'https://meet.google.com/abc-defg-hij' },
         ], total: 3, sin_leer: 3 });
       }
       return json([]);
