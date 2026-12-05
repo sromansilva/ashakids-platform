@@ -112,6 +112,7 @@ export function AshhiFloat({
             className="fixed inset-0 z-40 bg-ink/20 sm:hidden"
           />
           <AshhiFloatPanel
+            role={props.role}
             AshiAvatar={AshiAvatar}
             closeAshi={closeAshi}
             inputRef={inputRef}

@@ -278,13 +278,13 @@ describe('Captura por plan, desenlace y exportador de cohorte', {
     }
   });
 
-  it('el catalogo diagnostico esta siempre disponible para terapeuta y admin, y no para la familia', async () => {
+  it('el catalogo diagnostico esta disponible para terapeuta y restringido para ADMIN y la familia', async () => {
     const res = await fetch(`${baseUrl}/api/v1/clinica/diagnosticos-preliminares`, { headers: auth('TERAPEUTA', fx.therapistUser) });
     assert.equal(res.status, 200);
     const body = await res.json() as { etiqueta: string; codigos: Array<{ code: number; label: string }> };
     assert.equal(body.etiqueta, ETIQUETA_DIAGNOSTICO_PRELIMINAR);
     assert.deepEqual(body.codigos, DIAGNOSTICOS_PRELIMINARES.map((item) => ({ ...item })));
-    assert.equal((await fetch(`${baseUrl}/api/v1/clinica/diagnosticos-preliminares`, { headers: auth('ADMIN', 1) })).status, 200);
+    assert.equal((await fetch(`${baseUrl}/api/v1/clinica/diagnosticos-preliminares`, { headers: auth('ADMIN', 1) })).status, 403);
     assert.equal((await fetch(`${baseUrl}/api/v1/clinica/diagnosticos-preliminares`, { headers: auth('PADRE', fx.parentUser) })).status, 403);
   });
 
@@ -323,7 +323,10 @@ describe('Captura por plan, desenlace y exportador de cohorte', {
       pool.query("UPDATE tratamientos SET estado_tratamiento = 'ACTIVO' WHERE id_tratamiento = $1;", [plans.alta.treatmentId]),
       /no puede reabrirse/,
     );
-    assert.equal((await close('abandono', 'ADMIN', 1, { desenlace: 'ABANDONO' })).status, 200);
+    assert.equal((await close('abandono', 'ADMIN', 1, { desenlace: 'ABANDONO' })).status, 403);
+    const abandonmentStillActive = await pool.query('SELECT estado_tratamiento FROM tratamientos WHERE id_tratamiento = $1;', [plans.abandono.treatmentId]);
+    assert.equal(abandonmentStillActive.rows[0].estado_tratamiento, 'ACTIVO');
+    assert.equal((await close('abandono', 'TERAPEUTA', fx.therapistUser, { desenlace: 'ABANDONO' })).status, 200);
     assert.equal((await close('ajeno', 'TERAPEUTA', fx.otherTherapistUser, { desenlace: 'ALTA' })).status, 200);
     assert.equal((await close('sinsesiones', 'TERAPEUTA', fx.therapistUser, { desenlace: 'ALTA' })).status, 200);
     assert.equal((await close('sinfonemas', 'TERAPEUTA', fx.therapistUser, { desenlace: 'ABANDONO' })).status, 200);

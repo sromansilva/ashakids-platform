@@ -20,8 +20,8 @@ export const adminService = {
   },
   crearSoporte: (payload: { nombres: string; apellidos: string; email: string }) =>
     apiClient.post<OperacionCuentaResponse>('/admin/cuentas/soporte', payload),
-  async getAuditoria(): Promise<{ items: AuditoriaItem[]; total: number }> {
-    return apiClient.get("/admin/auditoria");
+  async getAuditoria(params?: { limit?: number; cursor_fecha?: string; cursor_id?: number }): Promise<AuditoriaResponse> {
+    return apiClient.get("/admin/auditoria", { params });
   },
   /** Solicitudes de baja de cuenta enviadas por padres (GET /admin/solicitudes-baja). */
   async getSolicitudesBaja(): Promise<SolicitudesBajaResponse> {
@@ -151,10 +151,9 @@ export const adminService = {
    * Reactiva un paciente inactivo (PATCH /api/v1/admin/pacientes/{id}/reactivar).
    */
   async reactivarHijo(id_paciente: number): Promise<OperacionHijoResponse> {
-    return apiClient.put<OperacionHijoResponse>(
+    return apiClient.patch<OperacionHijoResponse>(
       `/admin/pacientes/${id_paciente}/reactivar`,
-      {},
-      { method: "PATCH" }
+      {}
     );
   },
 };
@@ -168,10 +167,10 @@ export type DniVerificacionEstado = "COINCIDE" | "NO_COINCIDE" | "NO_ENCONTRADO"
 export interface SolicitudAcceso {
   id_solicitud: number;
   telefono: string | null;
-  nombres: string;
-  apellidos: string;
+  nombres: string | null;
+  apellidos: string | null;
   dni: string | null;
-  email: string;
+  email: string | null;
   estado: SolicitudAccesoEstado;
   consentimiento_en: string;
   id_usuario_creado: number | null;
@@ -224,6 +223,18 @@ export interface SolicitudesBajaResponse {
   items: SolicitudBajaItem[];
   total: number;
 }
+
+export type AuditoriaCursor = {
+  cursor_fecha: string;
+  cursor_id: number;
+};
+
+export type AuditoriaResponse = {
+  items: AuditoriaItem[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: AuditoriaCursor | null;
+};
 
 export type AuditoriaItem = {
   id_auditoria: number;

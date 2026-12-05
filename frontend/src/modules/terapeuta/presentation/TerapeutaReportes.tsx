@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Eye, Plus, X, FileText, ChevronRight, Mic, Search } from 'lucide-react';
 import type { View } from '@/shared/domain/types/navigation';
 import type { Session } from '@/modules/clinica/domain/clinical';
@@ -30,6 +30,76 @@ const dateLabel = (session: Session) =>
     timeStyle: 'short',
   });
 
+const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
+  Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((el) => {
+    if (el.hasAttribute('disabled') || (el as HTMLButtonElement).disabled) return false;
+    if (el.getAttribute('aria-hidden') === 'true') return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    return el.getClientRects().length > 0;
+  });
+
+function useDialogFocusTrap(isOpen: boolean, onClose: () => void) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const initialFocusRef = useRef<HTMLHeadingElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    (initialFocusRef.current ?? dialogRef.current)?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusable = getFocusableElements(dialog);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        (initialFocusRef.current ?? dialog).focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (!active || !focusable.includes(active as HTMLElement) || active === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!active || !focusable.includes(active as HTMLElement) || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isOpen]);
+
+  return { dialogRef, initialFocusRef };
+}
+
 export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
   const sessions = useRemote(['report-sessions'], (signal) =>
     readAllPages((offset) => sessionsService.list({ limit: 100, offset }, signal), signal)
@@ -41,17 +111,6 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | Session['estado_sesion']>('');
   const statusSelectId = useId();
-
-  useEffect(() => {
-    if (!newReportOpen && !previewOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (previewOpen) setPreviewOpen(false);
-      else if (newReportOpen) setNewReportOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [newReportOpen, previewOpen]);
 
   const rows = sessions.error ? [] : sessions.data ?? [];
   const allReports = rows.filter((s) => s.reporte_disponible);
@@ -76,6 +135,11 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
 
   // Auto-selecciona la primera sesión con reporte o elegible para que el terapeuta nunca vea la pantalla vacía
   const selected = rows.find((s) => s.id_sesion === selectedId) ?? reports[0] ?? eligible[0];
+
+  const newReportDialog = useDialogFocusTrap(newReportOpen, () => setNewReportOpen(false));
+  const previewDialog = useDialogFocusTrap(previewOpen && Boolean(selected), () =>
+    setPreviewOpen(false)
+  );
 
   return (
     <div className="therapist-reports-page text-ink">
@@ -317,9 +381,23 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
             onClick={() => setNewReportOpen(false)}
             aria-label="Cerrar"
           />
-          <div role="dialog" aria-modal="true" aria-labelledby="new-report-modal-title" className="relative w-full max-w-lg asha-card p-6 sm:p-8">
+          <div
+            ref={newReportDialog.dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-report-modal-title"
+            tabIndex={-1}
+            className="relative w-full max-w-lg asha-card p-6 sm:p-8 focus:outline-none"
+          >
             <div className="flex items-center justify-between gap-3">
-              <h3 id="new-report-modal-title" className="font-display text-xl font-bold text-ink">Nuevo reporte</h3>
+              <h3
+                ref={newReportDialog.initialFocusRef}
+                id="new-report-modal-title"
+                tabIndex={-1}
+                className="font-display text-xl font-bold text-ink focus:outline-none"
+              >
+                Nuevo reporte
+              </h3>
               <button
                 type="button"
                 aria-label="Cerrar"
@@ -380,13 +458,22 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
             aria-label="Cerrar vista previa"
           />
           <div
+            ref={previewDialog.dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="preview-report-modal-title"
-            className="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto asha-card p-6"
+            tabIndex={-1}
+            className="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto asha-card p-6 focus:outline-none"
           >
             <div className="sticky top-0 flex items-center justify-between border-b border-line bg-surface pb-4 mb-4">
-              <h3 id="preview-report-modal-title" className="font-display font-bold text-lg text-ink">Reporte de sesión #{selected.id_sesion}</h3>
+              <h3
+                ref={previewDialog.initialFocusRef}
+                id="preview-report-modal-title"
+                tabIndex={-1}
+                className="font-display font-bold text-lg text-ink focus:outline-none"
+              >
+                Reporte de sesión #{selected.id_sesion}
+              </h3>
               <button
                 type="button"
                 aria-label="Cerrar"

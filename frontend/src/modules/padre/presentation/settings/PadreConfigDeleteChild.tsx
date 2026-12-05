@@ -7,7 +7,11 @@ import { Crd } from "@/shared/presentation/components/common/Crd";
 
 type Props = Pick<ReturnType<typeof usePadreConfig>, "setDeleteChild" | "deleteChild" | "setChildList" | "showToast">;
 export function PadreConfigDeleteChild({ setDeleteChild, deleteChild, setChildList, showToast }: Props) {
-const save = useWrite(() => patientsService.deactivate(deleteChild!.id), () => { setChildList(); setDeleteChild(null); showToast("Paciente dado de baja; se conserva su historial"); });
+const save = useWrite(() => {
+  if (!deleteChild) throw new Error("No hay un perfil seleccionado para dar de baja.");
+  return patientsService.deactivate(deleteChild.id);
+}, () => { setChildList(); setDeleteChild(null); showToast("Paciente dado de baja; se conserva su historial"); });
+if (!deleteChild) return null;
 return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm"

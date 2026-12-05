@@ -4,6 +4,27 @@ import { authenticate } from '../../core/middleware/auth.middleware.js';
 
 export const incidenciasRouter = Router();
 
+const MAX_ADMIN_OFFSET = 100_000;
+const MAX_ADMIN_LIMIT = 100;
+
+function parsePaginationParam(
+  raw: unknown,
+  defaultValue: number,
+  min: number,
+  max: number,
+  name: string
+): number {
+  if (raw === undefined || raw === '') return defaultValue;
+  if (typeof raw !== 'string' || !/^-?\d+$/.test(raw.trim())) {
+    throw Object.assign(new Error(`Parámetro ${name} inválido.`), { status: 400 });
+  }
+  const parsed = Number(raw.trim());
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    throw Object.assign(new Error(`Parámetro ${name} fuera de rango (${min}–${max}).`), { status: 400 });
+  }
+  return parsed;
+}
+
 // Todas las operaciones de incidencias requieren usuario autenticado
 incidenciasRouter.use(authenticate);
 
@@ -54,8 +75,8 @@ incidenciasRouter.get('/recibidas/admin', async (req: Request, res: Response, ne
     if (user?.rol !== 'ADMIN' && !user?.roles?.includes('ADMIN')) {
       return res.status(403).json({ error: 'Solo administradores pueden consultar esta bandeja.' });
     }
-    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const offset = parsePaginationParam(req.query.offset, 0, 0, MAX_ADMIN_OFFSET, 'offset');
+    const limit = parsePaginationParam(req.query.limit, 50, 1, MAX_ADMIN_LIMIT, 'limit');
     const result = await incidenciasService.listarRecibidasAdmin(offset, limit);
     res.json(result);
   } catch (err) {
@@ -82,6 +103,21 @@ incidenciasRouter.get('/:id/notas', async (req, res, next) => {
     // Existing participants can read public replies; internal support notes never leave its workspace.
     res.json({ items: await incidenciasService.notas(id, req.user!) });
   } catch (error) { next(error); }
+});
+
+// POST /api/v1/incidencias/:id/notas - Respuesta pública de Administración a solicitud escalada por soporte técnico
+incidenciasRouter.post('/:id/notas', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) {
+      res.status(400).json({ error: 'Identificador inválido.' });
+      return;
+    }
+    const nota = await incidenciasService.responderNotaAdmin(id, req.body?.contenido, req.user!);
+    res.status(201).json(nota);
+  } catch (error) {
+    next(error);
+  }
 });
 
 incidenciasRouter.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
@@ -136,8 +172,8 @@ incidenciasRouter.patch('/:id/revocar', async (req: Request, res: Response, next
 // Handlers heredados para compatibilidad con AdminRouter (/api/v1/admin/incidencias)
 export async function listarIncidenciasAdmin(req: Request, res: Response, next: NextFunction) {
   try {
-    const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const offset = parsePaginationParam(req.query.offset, 0, 0, MAX_ADMIN_OFFSET, 'offset');
+    const limit = parsePaginationParam(req.query.limit, 50, 1, MAX_ADMIN_LIMIT, 'limit');
     const result = await incidenciasService.listarRecibidasAdmin(offset, limit);
     res.json(result);
   } catch (err) {

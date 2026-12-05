@@ -14,8 +14,8 @@ import { GmailService } from '../../../infrastructure/mailer/gmail.service.js';
 import { pool } from '../../../core/database.js';
 import {
   createResetToken,
-  verifyResetToken,
-  decodeResetTokenPayload,
+  verifySignedResetToken,
+  verifyResetTokenFingerprint,
 } from '../../../core/security/password-reset-token.js';
 
 function setSessionCookie(res: Response, token: string): void {
@@ -228,68 +228,104 @@ export class AuthController {
 
   async createPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const token = (req.body.token || '').trim();
-      const newPassword = (req.body.new_password || req.body.nueva_password || req.body.password || '').trim();
+      const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+      const token = typeof body.token === 'string' ? body.token.trim() : '';
+      const newPassword =
+        typeof body.new_password === 'string'
+          ? body.new_password
+          : typeof body.nueva_password === 'string'
+            ? body.nueva_password
+            : typeof body.password === 'string'
+              ? body.password
+              : '';
 
       if (!token) {
         res.status(400).json({ error: 'Token de recuperación no proporcionado.' });
         return;
       }
-      if (!newPassword || newPassword.length < 12) {
-        res.status(400).json({ error: 'La nueva contraseña debe tener al menos 12 caracteres.' });
+      if (newPassword.length < 12 || newPassword.length > 128) {
+        res.status(400).json({ error: 'La nueva contraseña debe tener entre 12 y 128 caracteres.' });
         return;
       }
 
-      const decoded = decodeResetTokenPayload(token);
-      if (!decoded || !decoded.id_usuario) {
-        res.status(400).json({ error: 'El formato del enlace de recuperación es inválido.' });
+      const invalidTokenMessage = 'El enlace de recuperación no es válido o ha expirado.';
+      const signedResult = verifySignedResetToken(token);
+      if (!signedResult.valid || !signedResult.payload) {
+        res.status(400).json({ error: invalidTokenMessage });
         return;
       }
 
-      const userRes = await pool.query(
-        `SELECT id_usuario, codigo_usuario, email, password_hash, activo FROM usuarios WHERE id_usuario = $1;`,
-        [decoded.id_usuario]
-      );
-      if (userRes.rows.length === 0) {
-        res.status(404).json({ error: 'Usuario no encontrado.' });
-        return;
-      }
-
-      const user = userRes.rows[0];
-      const verifyResult = verifyResetToken(token, user.password_hash);
-      if (!verifyResult.valid) {
-        res.status(400).json({ error: verifyResult.error || 'Enlace no válido o expirado.' });
-        return;
-      }
-
-      // Hash new password with Argon2
-      const newHash = await argon2.hash(newPassword, {
-        timeCost: 3,
-        memoryCost: 65536,
-        parallelism: 4,
-      });
-
-      await pool.query(
-        `UPDATE usuarios
-         SET password_hash = $1, password_change_required = false, intentos_fallidos = 0, bloqueado_hasta = NULL
-         WHERE id_usuario = $2;`,
-        [newHash, user.id_usuario]
-      );
-
-      // Revoke past active sessions
+      const client = await pool.connect();
+      let inTransaction = false;
       try {
-        await pool.query(
-          `UPDATE sesiones_autenticacion SET revocado = true, fecha_cierre = NOW() WHERE id_usuario = $1 AND revocado = false;`,
+        await client.query('BEGIN');
+        inTransaction = true;
+
+        const userRes = await client.query(
+          `SELECT id_usuario, codigo_usuario, email, password_hash, activo
+           FROM usuarios
+           WHERE id_usuario = $1
+           FOR UPDATE;`,
+          [signedResult.payload.id_usuario]
+        );
+        if (userRes.rows.length === 0) {
+          await client.query('ROLLBACK');
+          inTransaction = false;
+          res.status(400).json({ error: invalidTokenMessage });
+          return;
+        }
+
+        const user = userRes.rows[0];
+        if (
+          user.codigo_usuario !== signedResult.payload.codigo_usuario ||
+          !verifyResetTokenFingerprint(signedResult.payload, user.password_hash)
+        ) {
+          await client.query('ROLLBACK');
+          inTransaction = false;
+          res.status(400).json({ error: invalidTokenMessage });
+          return;
+        }
+
+        // Hash new password with Argon2
+        const newHash = await argon2.hash(newPassword, {
+          timeCost: 3,
+          memoryCost: 65536,
+          parallelism: 4,
+        });
+
+        await client.query(
+          `UPDATE usuarios
+           SET password_hash = $1, password_change_required = false, intentos_fallidos = 0, bloqueado_hasta = NULL
+           WHERE id_usuario = $2;`,
+          [newHash, user.id_usuario]
+        );
+
+        await client.query(
+          `UPDATE sesiones_autenticacion
+           SET revocado = true, fecha_cierre = NOW()
+           WHERE id_usuario = $1 AND revocado = false;`,
           [user.id_usuario]
         );
-      } catch (sessErr) {
-        console.warn('[AuthController] Advertencia revocando sesiones antiguas:', sessErr);
-      }
 
-      res.json({
-        message: '¡Contraseña actualizada con éxito! Ya puedes iniciar sesión.',
-        codigo_usuario: user.codigo_usuario,
-      });
+        await client.query('COMMIT');
+        inTransaction = false;
+
+        res.json({
+          message: '¡Contraseña actualizada con éxito! Ya puedes iniciar sesión.',
+          codigo_usuario: user.codigo_usuario,
+        });
+      } catch (txErr) {
+        if (inTransaction) {
+          try {
+            await client.query('ROLLBACK');
+          } catch {
+            // Preserve original transaction error
+          }
+        }
+        throw txErr;
+      } finally {
+        client.release();
+      }
     } catch (err) {
       next(err);
     }

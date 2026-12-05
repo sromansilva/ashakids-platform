@@ -59,6 +59,13 @@ export interface ReporteItem {
   firmado_por: string | null;
 }
 
+export interface AdminClinicalReportSummary {
+  id_sesion: number;
+  paciente_nombre: string;
+  fecha_sesion: string;
+  estado_reporte: 'FIRMADO';
+}
+
 export class SesionesService {
   private readonly phoneticCaptureStore = new PhoneticCaptureStore();
   private readonly familyPhoneticCaptureStore = new FamilyPhoneticCaptureStore();
@@ -221,6 +228,12 @@ export class SesionesService {
   async iniciarCapturaFamiliar(idSesion: number, familyUserId: number, captureId: string) {
     await this.assertActivePhoneticSession(idSesion);
     return this.familyPhoneticCaptureStore.claim(idSesion, familyUserId, captureId);
+  }
+
+  liberarClaimCapturaFamiliar(idSesion: number, familyUserId: number, captureId: string) {
+    // Liberar un claim vacío es limpieza de estado; debe seguir disponible aunque
+    // el consentimiento o la sesión hayan dejado de ser válidos durante el permiso.
+    return this.familyPhoneticCaptureStore.releaseClaim(idSesion, familyUserId, captureId);
   }
 
   async guardarPaqueteCapturaFamiliar(idSesion: number, familyUserId: number, captureId: string, packetNumber: number, audioPcm: Buffer) {
@@ -455,6 +468,48 @@ export class SesionesService {
       if (payload?.audio_base64 !== undefined) payload.audio_base64 = undefined;
     }
   }
+  async listarReportesAdmin(filters: { limit?: number; offset?: number } = {}) {
+    const limit = Math.max(1, Math.min(100, Number.isInteger(filters.limit) ? Number(filters.limit) : 50));
+    const offset = Math.max(0, Number.isInteger(filters.offset) ? Number(filters.offset) : 0);
+    const [itemsResult, totalResult] = await Promise.all([
+      pool.query<{
+        id_sesion: number;
+        paciente_nombre: string | null;
+        fecha_sesion: Date | string;
+        estado_reporte: 'FIRMADO';
+      }>(
+        `SELECT rep.id_sesion,
+                NULLIF(BTRIM(CONCAT(p.nombres_paciente, ' ', COALESCE(p.apellidos_paciente, ''))), '') AS paciente_nombre,
+                r.fecha_hora_inicio AS fecha_sesion,
+                rep.estado_reporte
+         FROM public.reportes_sesion rep
+         JOIN public.sesiones s ON s.id_sesion = rep.id_sesion
+         JOIN public.reservas r ON r.id_reserva = s.id_reserva
+         LEFT JOIN public.pacientes p ON p.id_paciente = r.id_paciente
+         WHERE rep.estado_reporte = 'FIRMADO'
+         ORDER BY r.fecha_hora_inicio DESC, rep.fecha_creacion DESC, rep.id_sesion DESC
+         LIMIT $1 OFFSET $2;`,
+        [limit, offset],
+      ),
+      pool.query<{ total: string | number }>(
+        `SELECT COUNT(DISTINCT rep.id_sesion) AS total
+         FROM public.reportes_sesion rep
+         JOIN public.sesiones s ON s.id_sesion = rep.id_sesion
+         WHERE rep.estado_reporte = 'FIRMADO';`,
+      ),
+    ]);
+
+    return {
+      items: itemsResult.rows.map((row): AdminClinicalReportSummary => ({
+        id_sesion: Number(row.id_sesion),
+        paciente_nombre: row.paciente_nombre?.trim() || 'Paciente',
+        fecha_sesion: row.fecha_sesion instanceof Date ? row.fecha_sesion.toISOString() : new Date(row.fecha_sesion).toISOString(),
+        estado_reporte: row.estado_reporte,
+      })),
+      total: Number(totalResult.rows[0]?.total ?? 0),
+    };
+  }
+
   async listar(filters: { pacienteId?: number; sesionId?: number; limit?: number; offset?: number }, user: AuthenticatedUser) {
     try {
       let sql = `
@@ -513,7 +568,7 @@ export class SesionesService {
       const items: SessionData[] = res.rows.map(r => ({
         id_sesion: r.id_sesion,
         id_reserva: r.id_reserva,
-        puede_editar: user.rol === 'ADMIN' || (user.rol === 'TERAPEUTA' && Number(r.id_terapeuta_user_id) === user.id_usuario),
+        puede_editar: user.rol === 'TERAPEUTA' && Number(r.id_terapeuta_user_id) === user.id_usuario,
         reporte_disponible: parseInt(r.count_reporte ?? '0', 10) > 0,
         fecha_hora_inicio_real: r.fecha_hora_inicio_real ? new Date(r.fecha_hora_inicio_real).toISOString() : null,
         fecha_hora_fin_real: r.fecha_hora_fin_real ? new Date(r.fecha_hora_fin_real).toISOString() : null,
@@ -533,8 +588,13 @@ export class SesionesService {
           localizacion: null,
           estado_reserva: r.estado_reserva as any,
           fecha_creacion: r.fecha_creacion ? new Date(r.fecha_creacion).toISOString() : new Date().toISOString(),
-          // La familia solo ve el enlace cuando el terapeuta ya inició la sesión.
-          meet_url: isMeetingUrl(r.meet_url) && (user.rol !== 'PADRE' || r.estado_sesion === 'EN_CURSO') ? r.meet_url : null,
+          // La familia solo ve el enlace cuando el terapeuta ya inició la sesión; ADMIN no recibe enlaces de reunión.
+          meet_url:
+            isMeetingUrl(r.meet_url) &&
+            user.rol !== 'ADMIN' &&
+            (user.rol !== 'PADRE' || r.estado_sesion === 'EN_CURSO')
+              ? r.meet_url
+              : null,
           meet_origen: null,
           id_sesion: r.id_sesion,
         },
@@ -552,30 +612,40 @@ export class SesionesService {
   }
 
   async crear(id_reserva: number, user: AuthenticatedUser): Promise<SessionData> {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
+    if (user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo el terapeuta asignado puede crear una sesión.'), { status: 403 });
     }
     await assertReservationAccess(user, id_reserva);
+    const client = await pool.connect();
+    let id_sesion: number | undefined;
     try {
-      const res = await pool.query(
+      await client.query('BEGIN;');
+      const lockedReservation = await client.query<{ id_reserva: number; estado_reserva: string }>(
+        'SELECT id_reserva, estado_reserva FROM reservas WHERE id_reserva = $1 FOR UPDATE;',
+        [id_reserva]
+      );
+      if (!lockedReservation.rows[0] || lockedReservation.rows[0].estado_reserva !== 'CONFIRMADA') {
+        throw Object.assign(new Error('La cita debe estar confirmada y no tener una sesión registrada.'), { status: 409 });
+      }
+      const res = await client.query<{ id_sesion: number }>(
         `INSERT INTO sesiones (id_reserva, estado_sesion)
          SELECT $1, 'PROGRAMADA'
-         WHERE EXISTS (
-           SELECT 1 FROM reservas
-           WHERE id_reserva = $1 AND estado_reserva = 'CONFIRMADA'
-         )
-           AND NOT EXISTS (SELECT 1 FROM sesiones WHERE id_reserva = $1)
+         WHERE NOT EXISTS (SELECT 1 FROM sesiones WHERE id_reserva = $1)
          RETURNING id_sesion;`,
         [id_reserva]
       );
-      const id_sesion = res.rows[0]?.id_sesion;
+      id_sesion = res.rows[0]?.id_sesion;
       if (!id_sesion) throw Object.assign(new Error('La cita debe estar confirmada y no tener una sesión registrada.'), { status: 409 });
-      const sesion = await this.detalle(id_sesion, user);
-      if (!sesion) throw Object.assign(new Error('No se pudo recuperar la sesión creada.'), { status: 404 });
-      return sesion;
+      await client.query('COMMIT;');
     } catch (err) {
+      await client.query('ROLLBACK;').catch(() => {});
       throw err;
+    } finally {
+      client.release();
     }
+    const sesion = await this.detalle(id_sesion, user);
+    if (!sesion) throw Object.assign(new Error('No se pudo recuperar la sesión creada.'), { status: 404 });
+    return sesion;
   }
 
   async iniciar(key: number, user: AuthenticatedUser, options: { modoPrueba?: boolean } = {}): Promise<SessionData> {

@@ -18,15 +18,18 @@ app.use((req, _res, next) => {
 app.use('/educacion', educacionRouter);
 app.use((err: { code?: string }, _req: unknown, res: express.Response, _next: express.NextFunction) => res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 500).json({ error: err.code }));
 
-test('transcripción educativa: acceso, validación, consentimiento y resultado', async (t) => {
-  let consent = true, owner = true, transcriptions = 0;
+test('transcripción educativa: PADRE captura audio y ADMIN no captura ni registra intentos', async (t) => {
+  let consent = true, owner = true, transcriptions = 0, attempts = 0;
   t.mock.method(pool, 'query', async (sql: string) => {
     if (sql.includes('consentimientos_ia')) return { rows: consent ? [{ estado: 'CONCEDIDO' }] : [] };
     if (sql.includes('pacientes')) return { rows: owner ? [{ '?column?': 1 }] : [] };
     throw new Error(`Consulta inesperada: ${sql}`);
   });
   t.mock.method(speechTranscriptionService, 'transcribirAudio', async () => { transcriptions++; return { texto: 'Hola mundo' }; });
-  t.mock.method(juegosService, 'registrarIntento', async () => ({ id_intento: 7, experiencia_otorgada: 3, resumen: {} }));
+  t.mock.method(juegosService, 'registrarIntento', async () => {
+    attempts++;
+    return { id_intento: 7, experiencia_otorgada: 3, resumen: {} };
+  });
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   t.after(() => server.close());
@@ -38,7 +41,7 @@ test('transcripción educativa: acceso, validación, consentimiento y resultado'
     return fetch(url, { method: 'POST', headers: role ? { 'x-test-role': role } : {}, body: form });
   };
   assert.equal((await call()).status, 401);
-  for (const role of ['TERAPEUTA', 'SOPORTE_TECNICO']) assert.equal((await call(role)).status, 403);
+  for (const role of ['TERAPEUTA', 'SOPORTE_TECNICO', 'ADMIN']) assert.equal((await call(role)).status, 403);
   assert.equal((await call('PADRE', {})).status, 400);
   assert.equal((await call('PADRE', { id_paciente: '1', nivel: '8' })).status, 400);
   assert.equal((await call('PADRE', { id_paciente: '1', nivel: '1' })).status, 400);
@@ -53,5 +56,7 @@ test('transcripción educativa: acceso, validación, consentimiento y resultado'
   assert.equal(response.status, 200);
   const body = await response.json(); assert.equal(body.transcripcion, 'Hola mundo'); assert.equal(body.comparacion.es_coincidente, true); assert.equal(body.guardado, false);
   const saved = await call('ADMIN', { id_paciente: '1', nivel: '1', clave_intento: '123e4567-e89b-42d3-a456-426614174000' });
-  assert.equal(saved.status, 200); assert.equal((await saved.json()).id_intento, 7);
+  assert.equal(saved.status, 403);
+  assert.equal(transcriptions, 1);
+  assert.equal(attempts, 0);
 });

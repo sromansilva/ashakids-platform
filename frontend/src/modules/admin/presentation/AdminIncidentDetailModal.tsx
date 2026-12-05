@@ -33,6 +33,13 @@ interface AdminIncidentDetailModalProps {
   actionError: string;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  PADRE: 'Familia',
+  TERAPEUTA: 'Terapeuta',
+  ADMIN: 'Administración',
+  SOPORTE_TECNICO: 'Soporte técnico',
+};
+
 export function AdminIncidentDetailModal({
   item,
   onClose,
@@ -47,6 +54,11 @@ export function AdminIncidentDetailModal({
   const [targetTerapeutaId, setTargetTerapeutaId] = useState<number | null>(null);
   const [terapeutas, setTerapeutaList] = useState<TerapeutaOption[]>([]);
   const [loadingTerapeutas, setLoadingTerapeutas] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyError, setReplyError] = useState('');
+  const [replySuccess, setReplySuccess] = useState('');
+  const [threadRefreshKey, setThreadRefreshKey] = useState(0);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -54,6 +66,11 @@ export function AdminIncidentDetailModal({
       setShowRedirect(false);
       setTargetArea(item.area_destino || 'ADMINISTRACION');
       setTargetTerapeutaId(item.id_terapeuta || null);
+      setReplyText('');
+      setReplyBusy(false);
+      setReplyError('');
+      setReplySuccess('');
+      setThreadRefreshKey(0);
       closeBtnRef.current?.focus();
     }
   }, [item]);
@@ -87,6 +104,26 @@ export function AdminIncidentDetailModal({
   if (!item) return null;
 
   const isSavingThis = saving === item.id_incidencia;
+  const canReplyPublicly = item.rol === 'SOPORTE_TECNICO' && item.area_destino === 'ADMINISTRACION';
+
+  const handleReplySubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = replyText.trim();
+    if (replyBusy || !trimmed) return;
+    setReplyBusy(true);
+    setReplyError('');
+    setReplySuccess('');
+    try {
+      await incidenciasService.responderNota(item.id_incidencia, trimmed);
+      setReplyText('');
+      setReplySuccess('Respuesta pública enviada.');
+      setThreadRefreshKey((current) => current + 1);
+    } catch (cause) {
+      setReplyError(cause instanceof Error ? cause.message : 'No se pudo enviar la respuesta.');
+    } finally {
+      setReplyBusy(false);
+    }
+  };
 
   // Lógica del límite estricto de 2 días (48 horas) para revocación
   const fechaBase = item.fecha_actualizacion
@@ -184,7 +221,7 @@ export function AdminIncidentDetailModal({
               <div className="min-w-0">
                 <span className="block text-xs font-bold text-ink-3">Reportado por</span>
                 <p className="font-extrabold text-ink text-sm">{item.usuario || item.solicitante || 'Usuario'}</p>
-                <p className="text-ink-2 font-medium">{item.rol === 'PADRE' ? 'Familia' : item.rol === 'SOPORTE_TECNICO' ? 'Soporte técnico' : 'Terapeuta'}</p>
+                <p className="text-ink-2 font-medium">{(item.rol && ROLE_LABELS[item.rol]) || 'Rol no especificado'}</p>
               </div>
             </div>
 
@@ -285,7 +322,54 @@ export function AdminIncidentDetailModal({
           )}
 
           {/* Mensajes / Hilo de notas técnicas */}
-          <IncidentThread id={item.id_incidencia} load={incidenciasService.notas} />
+          <IncidentThread
+            key={`${item.id_incidencia}-${threadRefreshKey}`}
+            id={item.id_incidencia}
+            load={incidenciasService.notas}
+          />
+
+          {/* Compositor de respuesta pública solo para solicitudes de SOPORTE_TECNICO hacia ADMINISTRACION */}
+          {canReplyPublicly && (
+            <form onSubmit={handleReplySubmit} className="space-y-3 rounded-2xl border-2 border-line bg-surface-2 p-4">
+              <div>
+                <label htmlFor="admin-incident-public-reply" className="block text-sm font-bold text-ink">
+                  Responder a soporte técnico
+                </label>
+                <textarea
+                  id="admin-incident-public-reply"
+                  required
+                  maxLength={4000}
+                  rows={3}
+                  value={replyText}
+                  disabled={replyBusy}
+                  onChange={(e) => {
+                    setReplyText(e.target.value);
+                    if (replySuccess) setReplySuccess('');
+                  }}
+                  placeholder="Escribe una respuesta pública para el equipo de soporte técnico…"
+                  className="mt-2 block w-full rounded-2xl border-2 border-line bg-surface p-3.5 text-sm text-ink focus:border-violet-500 focus:outline-none"
+                />
+              </div>
+              <p className="text-xs text-ink-2">
+                Respuesta pública visible en el seguimiento de la solicitud. Evita datos clínicos o contraseñas.
+              </p>
+              {replyError && (
+                <p role="alert" className="text-xs font-bold text-danger-ink">
+                  {replyError}
+                </p>
+              )}
+              {replySuccess && (
+                <p role="status" className="text-xs font-bold text-ok-ink">
+                  {replySuccess}
+                </p>
+              )}
+              <div className="flex justify-end">
+                <Btn type="submit" size="md" variant="primary" disabled={replyBusy || !replyText.trim()}>
+                  {replyBusy ? 'Enviando…' : 'Enviar respuesta'}
+                </Btn>
+              </div>
+            </form>
+          )}
 
           {/* Mensaje de error de acción si existiese */}
           {actionError && (

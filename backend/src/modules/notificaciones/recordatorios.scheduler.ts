@@ -243,6 +243,20 @@ export class AppointmentReminderScheduler {
         continue;
       }
 
+      if (result.deliveryUncertain) {
+        await client.query(
+          `UPDATE public.notificacion_email_outbox SET estado = 'FALLO', intentos = 5, lease_hasta = NULL,
+             ultimo_error = $3, fecha_actualizacion = NOW()
+           WHERE id_usuario = $1 AND clave_evento = $2;`,
+          [
+            item.id_usuario,
+            item.clave_evento,
+            result.error ?? 'No se pudo confirmar el envío con Google. Verifica la entrega antes de reenviar.',
+          ],
+        );
+        continue;
+      }
+
       const nextState = Number(item.intentos) + 1 >= 5 ? 'FALLO' : 'PENDIENTE';
       const delayMinutes = Math.min(30, 2 ** (Number(item.intentos) + 1));
       await client.query(

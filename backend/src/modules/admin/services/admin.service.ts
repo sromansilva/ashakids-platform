@@ -27,127 +27,125 @@ export interface CuentaItem {
 }
 
 export class AdminService {
-  async getMe(userId: number = 1) {
-    try {
-      const res = await pool.query(
-        `SELECT id_usuario, codigo_usuario, email, nombres, apellidos, activo
-         FROM usuarios WHERE id_usuario = $1 LIMIT 1;`,
-        [userId]
-      );
-      if (res.rows.length > 0) {
-        const u = res.rows[0];
-        return {
-          user: {
-            id_usuario: u.id_usuario,
-            codigo_usuario: u.codigo_usuario,
-            email: u.email,
-            nombres: u.nombres,
-            apellidos: u.apellidos,
-            activo: u.activo,
-            roles: ['ADMIN'],
-            id_tutor: null,
-            id_terapeuta: null,
-          },
-          perfil_admin: {
-            id_admin: 1,
-            cargo: 'Administrador del Sistema',
-            nivel_acceso: 'SUPER_ADMIN',
-          },
-        };
-      }
-    } catch (err) {
-      console.warn('[AdminService] Fallback getMe:', err);
+  async getMe(userId: number) {
+    const res = await pool.query(
+      `SELECT id_usuario, codigo_usuario, email, nombres, apellidos, activo
+       FROM usuarios WHERE id_usuario = $1 LIMIT 1;`,
+      [userId]
+    );
+    if (res.rows.length === 0) {
+      return null;
     }
+    const u = res.rows[0];
     return {
       user: {
-        id_usuario: 1,
-        codigo_usuario: 'a00001',
-        email: 'admin@ashakids.pe',
-        nombres: 'Administrador',
-        apellidos: 'Sistema',
-        activo: true,
+        id_usuario: u.id_usuario,
+        codigo_usuario: u.codigo_usuario,
+        email: u.email,
+        nombres: u.nombres,
+        apellidos: u.apellidos,
+        activo: u.activo,
         roles: ['ADMIN'],
         id_tutor: null,
         id_terapeuta: null,
       },
-      perfil_admin: {
-        id_admin: 1,
-        cargo: 'Administrador del Sistema',
-        nivel_acceso: 'SUPER_ADMIN',
-      },
+      perfil_admin: null,
     };
   }
 
   async getCuentas(query?: { rol?: string; search?: string; activo?: boolean }) {
-    try {
-      let sql = `
-        SELECT 
-          u.id_usuario, 
-          u.codigo_usuario, 
-          u.nombres, 
-          u.apellidos, 
-          u.email, 
-          u.activo,
-          COALESCE(r.nombre_rol, 'PADRE') as rol,
-          u.fecha_creacion as creado_en,
-          tut.id_tutor,
-          ter.id_terapeuta
-        FROM usuarios u
-        LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
-        LEFT JOIN roles r ON ur.id_rol = r.id_rol
-        LEFT JOIN tutores tut ON u.id_usuario = tut.id_usuario
-        LEFT JOIN terapeutas ter ON u.id_usuario = ter.id_usuario
-        WHERE 1=1
-      `;
-      const params: any[] = [];
+    let sql = `
+      SELECT
+        u.id_usuario,
+        u.codigo_usuario,
+        u.nombres,
+        u.apellidos,
+        u.email,
+        u.activo,
+        COALESCE(r.nombre_rol, 'PADRE') as rol,
+        u.fecha_creacion as creado_en,
+        tut.id_tutor,
+        ter.id_terapeuta
+      FROM usuarios u
+      LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
+      LEFT JOIN roles r ON ur.id_rol = r.id_rol
+      LEFT JOIN tutores tut ON u.id_usuario = tut.id_usuario
+      LEFT JOIN terapeutas ter ON u.id_usuario = ter.id_usuario
+      WHERE 1=1
+    `;
+    const params: any[] = [];
 
-      if (query?.rol) {
-        params.push(query.rol.toUpperCase());
-        sql += ` AND UPPER(COALESCE(r.nombre_rol, 'PADRE')) = $${params.length}`;
-      }
-      if (query?.activo !== undefined) {
-        params.push(query.activo);
-        sql += ` AND u.activo = $${params.length}`;
-      }
-      if (query?.search) {
-        params.push(`%${query.search.toLowerCase()}%`);
-        sql += ` AND (LOWER(u.nombres) LIKE $${params.length} OR LOWER(u.apellidos) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(u.codigo_usuario) LIKE $${params.length})`;
-      }
-
-      sql += ` ORDER BY u.id_usuario ASC;`;
-
-      const result = await pool.query(sql, params);
-      return {
-        items: result.rows.map(r => ({
-          id_usuario: r.id_usuario,
-          codigo_usuario: r.codigo_usuario,
-          nombres: r.nombres,
-          apellidos: r.apellidos,
-          email: r.email,
-          activo: r.activo,
-          rol: r.rol,
-          creado_en: r.creado_en ? new Date(r.creado_en).toISOString() : new Date().toISOString(),
-          id_tutor: r.id_tutor ?? null,
-          id_terapeuta: r.id_terapeuta ?? null,
-        })),
-        total: result.rows.length,
-      };
-    } catch (err) {
-      console.warn('[AdminService] Fallback getCuentas:', err);
-      return {
-        items: [
-          { id_usuario: 1, codigo_usuario: 'a00001', nombres: 'Admin', apellidos: 'Local', email: 'admin.local@ashakids.test', rol: 'ADMIN', activo: true, id_tutor: null, id_terapeuta: null },
-          { id_usuario: 2, codigo_usuario: 't00001', nombres: 'Terapeuta', apellidos: 'Local', email: 'terapeuta.local@ashakids.test', rol: 'TERAPEUTA', activo: true, id_tutor: null, id_terapeuta: 1 },
-          { id_usuario: 3, codigo_usuario: 'p00001', nombres: 'Tutor', apellidos: 'Local', email: 'padre.local@ashakids.test', rol: 'PADRE', activo: true, id_tutor: 1, id_terapeuta: null },
-        ],
-        total: 3,
-      };
+    if (query?.rol) {
+      params.push(query.rol.toUpperCase());
+      sql += ` AND UPPER(COALESCE(r.nombre_rol, 'PADRE')) = $${params.length}`;
     }
+    if (query?.activo !== undefined) {
+      params.push(query.activo);
+      sql += ` AND u.activo = $${params.length}`;
+    }
+    if (query?.search) {
+      params.push(`%${query.search.toLowerCase()}%`);
+      sql += ` AND (LOWER(u.nombres) LIKE $${params.length} OR LOWER(u.apellidos) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(u.codigo_usuario) LIKE $${params.length})`;
+    }
+
+    sql += ` ORDER BY u.id_usuario ASC;`;
+
+    const result = await pool.query(sql, params);
+    return {
+      items: result.rows.map(r => ({
+        id_usuario: r.id_usuario,
+        codigo_usuario: r.codigo_usuario,
+        nombres: r.nombres,
+        apellidos: r.apellidos,
+        email: r.email,
+        activo: r.activo,
+        rol: r.rol,
+        creado_en: r.creado_en ? new Date(r.creado_en).toISOString() : new Date().toISOString(),
+        id_tutor: r.id_tutor ?? null,
+        id_terapeuta: r.id_terapeuta ?? null,
+      })),
+      total: result.rows.length,
+    };
   }
 
-  async getCuenta(id: number): Promise<CuentaItem> {
-    const { items } = await this.getCuentas();
-    return items.find(c => c.id_usuario === id) ?? items[0];
+  async getCuenta(id: number): Promise<CuentaItem | null> {
+    const result = await pool.query(
+      `SELECT
+        u.id_usuario,
+        u.codigo_usuario,
+        u.nombres,
+        u.apellidos,
+        u.email,
+        u.activo,
+        COALESCE(r.nombre_rol, 'PADRE') as rol,
+        u.fecha_creacion as creado_en,
+        tut.id_tutor,
+        ter.id_terapeuta
+      FROM usuarios u
+      LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
+      LEFT JOIN roles r ON ur.id_rol = r.id_rol
+      LEFT JOIN tutores tut ON u.id_usuario = tut.id_usuario
+      LEFT JOIN terapeutas ter ON u.id_usuario = ter.id_usuario
+      WHERE u.id_usuario = $1
+      LIMIT 1;`,
+      [id]
+    );
+    if (result.rows.length === 0) {
+      return null;
+    }
+    const r = result.rows[0];
+    return {
+      id_usuario: r.id_usuario,
+      codigo_usuario: r.codigo_usuario,
+      nombres: r.nombres,
+      apellidos: r.apellidos,
+      email: r.email,
+      activo: r.activo,
+      rol: r.rol,
+      creado_en: r.creado_en ? new Date(r.creado_en).toISOString() : new Date().toISOString(),
+      id_tutor: r.id_tutor ?? null,
+      id_terapeuta: r.id_terapeuta ?? null,
+    };
   }
 
   async crearCuenta(data: any) {
@@ -524,6 +522,9 @@ export class AdminService {
       false
     );
     const cuenta = await this.getCuenta(id);
+    if (!cuenta) {
+      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
+    }
     return { message: 'Cuenta suspendida correctamente', cuenta: { ...cuenta, activo: false } };
   }
 
@@ -544,6 +545,9 @@ export class AdminService {
       false
     );
     const cuenta = await this.getCuenta(id);
+    if (!cuenta) {
+      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
+    }
     return { message: 'Cuenta activada correctamente', cuenta: { ...cuenta, activo: true } };
   }
 
@@ -643,67 +647,88 @@ export class AdminService {
   }
 
   async getHijosDePadre(idUsuario: number) {
-    try {
-      const res = await pool.query(
-        `SELECT p.id_paciente, p.id_tutor, p.nombres_paciente, p.apellidos_paciente,
-                p.fecha_nacimiento, p.sexo, p.avatar_nombre, p.activo, p.fecha_registro
-         FROM pacientes p
-         JOIN tutores t ON p.id_tutor = t.id_tutor
-         WHERE t.id_usuario = $1;`,
-        [idUsuario]
-      );
-      const items = res.rows.map(r => ({
-        id_paciente: r.id_paciente,
-        id_tutor: r.id_tutor,
-        nombres_paciente: r.nombres_paciente,
-        apellidos_paciente: r.apellidos_paciente,
-        fecha_nacimiento: r.fecha_nacimiento ? new Date(r.fecha_nacimiento).toISOString().split('T')[0] : '2020-05-15',
-        sexo: r.sexo,
-        avatar_nombre: r.avatar_nombre,
-        activo: r.activo,
-        fecha_registro: new Date(r.fecha_registro).toISOString(),
-      }));
-      return { items, total: items.length };
-    } catch (err) {
-      console.warn('[AdminService] Fallback getHijosDePadre:', err);
-      return { items: [], total: 0 };
-    }
+    const res = await pool.query(
+      `SELECT p.id_paciente, p.id_tutor, p.nombres_paciente, p.apellidos_paciente,
+              p.fecha_nacimiento, p.sexo, p.avatar_nombre, p.activo, p.fecha_registro
+       FROM pacientes p
+       JOIN tutores t ON p.id_tutor = t.id_tutor
+       WHERE t.id_usuario = $1;`,
+      [idUsuario]
+    );
+    const items = res.rows.map(r => ({
+      id_paciente: r.id_paciente,
+      id_tutor: r.id_tutor,
+      nombres_paciente: r.nombres_paciente,
+      apellidos_paciente: r.apellidos_paciente,
+      fecha_nacimiento: r.fecha_nacimiento ? new Date(r.fecha_nacimiento).toISOString().split('T')[0] : null,
+      sexo: r.sexo,
+      avatar_nombre: r.avatar_nombre,
+      activo: r.activo,
+      fecha_registro: new Date(r.fecha_registro).toISOString(),
+    }));
+    return { items, total: items.length };
   }
 
   async reactivarHijo(idPaciente: number) {
-    try {
-      await pool.query(`UPDATE pacientes SET activo = true WHERE id_paciente = $1;`, [idPaciente]);
-    } catch (err) {
-      console.warn('[AdminService] Fallback reactivarHijo:', err);
+    const result = await pool.query(
+      `UPDATE pacientes SET activo = true WHERE id_paciente = $1 RETURNING id_paciente;`,
+      [idPaciente]
+    );
+    if (!result.rows[0]) {
+      throw Object.assign(new Error('Paciente no encontrado.'), { status: 404 });
     }
     return { message: 'Paciente reactivado con éxito' };
   }
 
-  async getAuditoria() {
-    try {
-      const res = await pool.query(
-        `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
-                u.nombres, u.apellidos, u.codigo_usuario
-         FROM public.auditoria_cambios a
-         LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
-         ORDER BY a.fecha_evento DESC, a.id_auditoria DESC
-         LIMIT 100;`
-      );
-      const items = res.rows.map(r => ({
-        id_auditoria: Number(r.id_auditoria),
-        actor: r.id_usuario_actor
-          ? (r.nombres ? `${r.nombres} ${r.apellidos || ''}`.trim() + (r.codigo_usuario ? ` (${r.codigo_usuario})` : '') : `Usuario #${r.id_usuario_actor}`)
-          : 'Sistema',
-        nombre_tabla: r.nombre_tabla,
-        nombre_entidad: r.nombre_entidad || '1',
-        accion: r.accion,
-        fecha_evento: new Date(r.fecha_evento).toISOString(),
-      }));
-      return { items, total: items.length };
-    } catch (err) {
-      console.warn('[AdminService] Error al obtener auditoria:', (err as any)?.message || err);
-      return { items: [], total: 0 };
-    }
+  async getAuditoria(params?: { limit?: number; cursor_fecha?: string; cursor_id?: number }) {
+    const limit = Math.min(100, Math.max(1, Math.trunc(params?.limit ?? 100)));
+    const hasCursor = Boolean(params?.cursor_fecha && params?.cursor_id !== undefined);
+
+    const dataQuery = hasCursor
+      ? pool.query(
+          `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
+                  u.nombres, u.apellidos, u.codigo_usuario
+           FROM public.auditoria_cambios a
+           LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
+           WHERE (a.fecha_evento, a.id_auditoria) < ($1::timestamptz, $2::bigint)
+           ORDER BY a.fecha_evento DESC, a.id_auditoria DESC
+           LIMIT $3;`,
+          [params!.cursor_fecha, params!.cursor_id, limit + 1]
+        )
+      : pool.query(
+          `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
+                  u.nombres, u.apellidos, u.codigo_usuario
+           FROM public.auditoria_cambios a
+           LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
+           ORDER BY a.fecha_evento DESC, a.id_auditoria DESC
+           LIMIT $1;`,
+          [limit + 1]
+        );
+
+    const [countRes, res] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS total FROM public.auditoria_cambios;`),
+      dataQuery,
+    ]);
+
+    const total = Number(countRes.rows[0]?.total ?? 0);
+    const hasMore = res.rows.length > limit;
+    const rows = hasMore ? res.rows.slice(0, limit) : res.rows;
+    const items = rows.map(r => ({
+      id_auditoria: Number(r.id_auditoria),
+      actor: r.id_usuario_actor
+        ? (r.nombres ? `${r.nombres} ${r.apellidos || ''}`.trim() + (r.codigo_usuario ? ` (${r.codigo_usuario})` : '') : `Usuario #${r.id_usuario_actor}`)
+        : 'Sistema',
+      nombre_tabla: r.nombre_tabla,
+      nombre_entidad: r.nombre_entidad || '1',
+      accion: r.accion,
+      fecha_evento: new Date(r.fecha_evento).toISOString(),
+    }));
+    const lastItem = items[items.length - 1];
+    const nextCursor = hasMore && lastItem
+      ? { cursor_fecha: lastItem.fecha_evento, cursor_id: lastItem.id_auditoria }
+      : null;
+
+    return { items, total, hasMore, nextCursor };
   }
 }
 

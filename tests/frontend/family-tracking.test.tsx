@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderRoute } from "./helpers";
-import { buildJourneyBookSlots, summarizeFamily } from "@/modules/padre/application/familyTracking";
+import { buildJourneyBookSlots, familyDate, summarizeFamily } from "@/modules/padre/application/familyTracking";
 import type { Appointment, Patient, Report, Session, Treatment } from "@/modules/clinica/domain/clinical";
 
 const now = Date.parse("2026-10-09T12:00:00Z");
@@ -14,14 +14,14 @@ const report: Report = { id_sesion: 1, id_reporte_sesion: 1, fecha_creacion: "20
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "X-Total-Count": String(Array.isArray(body) ? body.length : 1) } });
 
 beforeEach(() => sessionStorage.clear());
-function api(options: { patients?: Patient[]; error?: boolean; emptyReport?: boolean; reportError?: boolean; pending?: boolean } = {}) {
+function api(options: { patients?: Patient[]; appointments?: Appointment[]; error?: boolean; emptyReport?: boolean; reportError?: boolean; pending?: boolean } = {}) {
   vi.mocked(fetch).mockImplementation(async input => {
     const path = new URL(String(input), "http://localhost").pathname.replace(/^\/api\/v1/, "");
     if (options.pending) return new Promise<Response>(() => {});
-    if (options.error) return response({ detail: "Servidor de seguimiento no disponible" }, 503);
+    if (options.error && path === "/pacientes") throw new TypeError("Failed to fetch");
     if (path === "/pacientes") return response(options.patients ?? [patient, sibling]);
     if (path.endsWith('/juegos')) return response({id_paciente:Number(path.split('/')[2]),mundos:[],experiencia:0,nivel:1,medallas:[],intentos_totales:0,experiencia_siguiente_nivel:200});
-    if (path === "/citas") return response([appointment, session.cita]);
+    if (path === "/citas") return response(options.appointments ?? [appointment, session.cita]);
     if (path === "/sesiones") return response([{ ...session, reporte_disponible: !options.emptyReport }]);
     if (path === "/pacientes/1/tratamientos") return response([treatment]);
     if (path === "/sesiones/1/reporte") return options.reportError ? response({ detail: "Reporte no disponible" }, 503) : response(report);
@@ -108,9 +108,11 @@ it("Shows loading instead of synthetic or zero-value metrics", async () => {
 
 it("Keeps server failures visible and retries a read", async () => {
   api({ error: true }); renderRoute("/padre", "PADRE");
-  expect(await screen.findByRole("alert")).toHaveTextContent("Servidor de seguimiento no disponible");
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("No hay conexión con el servidor. Comprueba tu conexión e inténtalo nuevamente.");
+  expect(alert).not.toHaveTextContent("Servidor de seguimiento no disponible");
   expect(screen.queryByLabelText("Registros del hijo seleccionado")).not.toBeInTheDocument();
-  api(); fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+  api(); fireEvent.click(within(alert).getByRole("button", { name: "Reintentar" }));
   fireEvent.click(await screen.findByRole('button',{name:/^Ir a Para mi familia$|^Para mi familia$/}));
   expect(await screen.findByText("Recomendación persistente")).toBeInTheDocument();
 });
@@ -136,4 +138,38 @@ it("A failed report read offers retry without presenting a made-up report", asyn
   expect(await screen.findByRole("alert")).toHaveTextContent("No pudimos cargar las observaciones.");
   expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   expect(screen.queryByText("Recomendación persistente")).not.toBeInTheDocument();
+});
+
+it("Shows the nearest upcoming introductory appointment (+2 days) instead of the furthest (+7 days)", async () => {
+  const baseMs = Date.now();
+  const in2Days = new Date(baseMs + 2 * 24 * 60 * 60 * 1000);
+  const in7Days = new Date(baseMs + 7 * 24 * 60 * 60 * 1000);
+  const intro2: Appointment = {
+    ...appointment,
+    id_reserva: 102,
+    id_sesion: null,
+    tipo_cita: "INTRODUCTORIA",
+    estado_reserva: "CONFIRMADA",
+    fecha_hora_inicio: in2Days.toISOString(),
+    fecha_hora_fin: new Date(in2Days.getTime() + 45 * 60 * 1000).toISOString(),
+  };
+  const intro7: Appointment = {
+    ...appointment,
+    id_reserva: 107,
+    id_sesion: null,
+    tipo_cita: "INTRODUCTORIA",
+    estado_reserva: "PENDIENTE",
+    fecha_hora_inicio: in7Days.toISOString(),
+    fecha_hora_fin: new Date(in7Days.getTime() + 45 * 60 * 1000).toISOString(),
+  };
+  api({ appointments: [intro7, intro2] });
+  renderRoute("/padre/seguimiento", "PADRE");
+  fireEvent.click(await screen.findByRole("button", { name: /Reunión inicial/i }));
+  const dialog = await screen.findByRole("dialog");
+  const date2 = familyDate(intro2.fecha_hora_inicio);
+  const date7 = familyDate(intro7.fecha_hora_inicio);
+  expect(dialog).toHaveTextContent(date2);
+  if (date2 !== date7) {
+    expect(dialog).not.toHaveTextContent(date7);
+  }
 });

@@ -3,22 +3,34 @@ import { Loader2, Save, UserPlus } from "lucide-react";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { useWrite } from "@/shared/application/hooks/useRemoteData";
 import { usersService } from "@/modules/clinica/infrastructure/clinicalService";
-import type { Account, AccountCreate } from "@/modules/clinica/domain/clinical";
+import type { Account } from "@/modules/clinica/domain/clinical";
 import { AdminFormDialog, adminFormInputClass, adminFormLabelClass } from "../AdminFormDialog";
 import { Btn } from "@/shared/presentation/components/common/Btn";
 
+type EditableRole = "PADRE" | "TERAPEUTA";
+type UserForm = { nombres: string; apellidos: string; email: string; rol: EditableRole };
+
 export function UserEditor({ user, close }: { user?: Account; close: () => void }) {
-  const [form, setForm] = useState<AccountCreate>({ nombres: user?.nombres ?? "", apellidos: user?.apellidos ?? "", email: user?.email ?? "", codigo_usuario: user?.codigo_usuario ?? "", password: "", rol: user?.roles[0] ?? "PADRE" });
-  const save = useWrite(() => user ? usersService.edit(user.id_usuario, { nombres: form.nombres, apellidos: form.apellidos, email: form.email, ...(form.password ? { password: form.password } : {}) }) : usersService.create(form), close);
-  const invalidPassword = form.password.length > 128 || (!!user && !!form.password && form.password.length < 12);
-  const disabled = save.isPending || !form.nombres.trim() || !form.apellidos.trim() || !form.email || invalidPassword;
+  const [form, setForm] = useState<UserForm>({
+    nombres: user?.nombres ?? "",
+    apellidos: user?.apellidos ?? "",
+    email: user?.email ?? "",
+    rol: user?.roles.includes("TERAPEUTA") ? "TERAPEUTA" : "PADRE",
+  });
+  const save = useWrite(
+    () => user
+      ? usersService.edit(user.id_usuario, { nombres: form.nombres, apellidos: form.apellidos, email: form.email })
+      : usersService.create({ nombres: form.nombres, apellidos: form.apellidos, email: form.email, rol: form.rol }),
+    close,
+  );
+  const disabled = save.isPending || !form.nombres.trim() || !form.apellidos.trim() || !form.email;
 
   return (
     <AdminFormDialog
       ariaLabelledBy="user-editor-title"
       eyebrow={user ? "Usuarios · Edición" : "Usuarios · Nueva cuenta"}
       title={user ? "Editar usuario" : "Crear usuario"}
-      subtitle={user ? "Actualiza los datos generales y, si corresponde, la contraseña." : "Registra los datos de acceso y el rol del nuevo usuario."}
+      subtitle={user ? "Actualiza los datos generales de la cuenta." : "Invita a una familia o terapeuta con un enlace seguro de activación."}
       icon={UserPlus}
       onClose={close}
       footer={<>
@@ -33,13 +45,10 @@ export function UserEditor({ user, close }: { user?: Account; close: () => void 
             <label className={adminFormLabelClass}>Nombres *<input required maxLength={60} value={form.nombres} onChange={event => setForm({ ...form, nombres: event.target.value })} className={adminFormInputClass} /></label>
             <label className={adminFormLabelClass}>Apellidos *<input required maxLength={80} value={form.apellidos} onChange={event => setForm({ ...form, apellidos: event.target.value })} className={adminFormInputClass} /></label>
             <label className={`${adminFormLabelClass} sm:col-span-2`}>Correo electrónico *<input required type="email" maxLength={150} value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} className={adminFormInputClass} /></label>
-            {!user && <>
-              <label className={adminFormLabelClass}>Código de usuario *<input required minLength={6} maxLength={6} value={form.codigo_usuario} onChange={event => setForm({ ...form, codigo_usuario: event.target.value })} className={adminFormInputClass} /><span className="mt-1.5 block text-xs font-medium text-ink-2">6 letras o números.</span></label>
-              <label className={adminFormLabelClass}>Rol *<select required value={form.rol} onChange={event => setForm({ ...form, rol: event.target.value as AccountCreate["rol"] })} className={adminFormInputClass}><option value="PADRE">Padre</option><option value="TERAPEUTA">Terapeuta</option><option value="ADMIN">Administrador</option></select></label>
-            </>}
-            {user && <label className={`${adminFormLabelClass} sm:col-span-2`}>Nueva contraseña (opcional)<input type="password" minLength={12} maxLength={128} value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} className={adminFormInputClass} /><span className="mt-1.5 block text-xs font-medium text-ink-2">12–128 caracteres. El cambio revoca las sesiones activas.</span></label>}
+            {!user && <label className={`${adminFormLabelClass} sm:col-span-2`}>Tipo de cuenta *<select required value={form.rol} onChange={event => setForm({ ...form, rol: event.target.value as EditableRole })} className={adminFormInputClass}><option value="PADRE">Familia</option><option value="TERAPEUTA">Terapeuta</option></select></label>}
           </div>
-          {!user && <p className="mt-4 text-sm font-medium text-ink-2">El usuario recibirá un enlace para crear su contraseña.</p>}
+          {user && <p className="mt-4 text-sm font-medium text-ink-2">La contraseña se cambia desde el flujo seguro de recuperación de cuenta.</p>}
+          {!user && <p className="mt-4 text-sm font-medium text-ink-2">AshaKids generará el código de acceso y enviará el enlace de activación. Las cuentas ADMIN no se crean desde este formulario.</p>}
         </div>
         <RemoteFeedback error={save.error} />
       </form>

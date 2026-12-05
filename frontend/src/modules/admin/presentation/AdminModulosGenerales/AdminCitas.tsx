@@ -6,10 +6,10 @@ import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
 import { PageShell } from "@/shared/presentation/components/common/PageShell";
 import { useAppointments } from "@/shared/application/hooks/useAppointments";
 import { StateView, remoteErrorMessage } from "@/shared/presentation/components/common/StateView";
-import { SessionActions } from "@/shared/presentation/components/common/SessionActions";
 import { formatDuration } from "@/shared/domain/formatDuration";
 import { AdminCitasFilters } from "./AdminCitasFilters";
 import { AdminCitasRow } from "./AdminCitasRow";
+import { AdminCitaDetailReadOnly } from "./AdminCitaDetailReadOnly";
 
 export function AdminCitas() {
   const [statusFilter, setStatusFilter] = useState("todas");
@@ -177,7 +177,13 @@ export function AdminCitas() {
                 : undefined
             }
           >
-            {selectedCita && <SessionActions key={selectedCita.id} appointmentId={selectedCita.id} layout="wide" />}
+            {selectedCita && (
+              <AdminCitaDetailReadOnly
+                appointment={selectedCita.raw}
+                dateLabel={selectedCita.date}
+                durationLabel={selectedCita.dur}
+              />
+            )}
           </Modal>
         </>
       )}

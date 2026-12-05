@@ -19,7 +19,7 @@ export default function AppRouter() {
 const { view, role, authRole, go, navigate, handleLogin, handleLogout, padreUserName, padrePlan, setPadreUserName } = useAppShell();
 return <RouteAccess><PageBoundary><Routes>
 <Route path="/terapeuta/sesion/espera/:appointmentId/:destination" element={<ScheduledSessionLaunchGate />} />
-<Route path="/admin/sesion/espera/:appointmentId/:destination" element={<ScheduledSessionLaunchGate />} />
+<Route path="/admin/sesion/espera/:appointmentId/:destination" element={<Navigate to="/admin/sesiones" replace />} />
 <Route element={<PageFrame view={view} role={role} go={go} logout={handleLogout} padreUserName={padreUserName} />}>
 <Route path="/soporte" element={<SoporteIncidencias />} />
 <Route path="/soporte/incidencias" element={<SoporteIncidencias />} />
@@ -85,7 +85,7 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/terapeuta/datos-actividad" element={<TerapeutaDatosActividad />} />
 <Route path="/terapeuta/incidencias" element={<TerapeutaIncidencias go={go} />} />
 <Route path="/admin" element={<AdminDashboardPage go={go} />} />
-<Route path="/admin/sesion/:appointmentId" element={<ActiveClinicalSessionPage />} />
+<Route path="/admin/sesion/:appointmentId" element={<Navigate to="/admin/sesiones" replace />} />
 <Route path="/admin/usuarios" element={<AdminUsuarios />} />
 <Route path="/admin/pacientes" element={<AdminPacientes />} />
 <Route path="/admin/citas" element={<AdminCitas />} />

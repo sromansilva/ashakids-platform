@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-export function Inp({ label, type = "text", placeholder, value, onChange, icon, hint, error, minLength, maxLength }: {
+export function Inp({ label, type = "text", placeholder, value, onChange, icon, hint, error, minLength, maxLength, autoComplete }: {
   label?: string; type?: string; placeholder?: string; value: string;
   onChange: (v: string) => void; icon?: React.ReactNode; hint?: string; error?: string;
-  minLength?: number; maxLength?: number;
+  minLength?: number; maxLength?: number; autoComplete?: string;
 }) {
   const [show, setShow] = useState(false);
   const id = useId();
@@ -14,7 +14,7 @@ export function Inp({ label, type = "text", placeholder, value, onChange, icon, 
       {label && <label htmlFor={id} className="text-sm font-bold text-ink">{label}</label>}
       <div className="relative">
         {icon && <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4">{icon}</div>}
-        <input id={id} aria-invalid={!!error} aria-describedby={hint || error ? `${id}-feedback` : undefined} type={t} placeholder={placeholder} minLength={minLength} maxLength={maxLength} value={value} onChange={e => onChange(e.target.value)}
+        <input id={id} aria-invalid={!!error} aria-describedby={hint || error ? `${id}-feedback` : undefined} type={t} placeholder={placeholder} minLength={minLength} maxLength={maxLength} autoComplete={autoComplete} value={value} onChange={e => onChange(e.target.value)}
           className={`w-full min-h-12 rounded-2xl border-2 ${error ? "border-danger" : "border-line"} bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-4 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 transition-all font-medium ${icon ? "pl-11" : ""} ${type === "password" ? "pr-12" : ""}`} />
         {type === "password" && (
           <button

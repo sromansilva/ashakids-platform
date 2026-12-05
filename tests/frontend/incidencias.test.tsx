@@ -159,3 +159,31 @@ it('envía solo la categoría y la descripción; el servidor determina el destin
   expect(request).not.toHaveProperty('area_destino');
   expect(request).not.toHaveProperty('id_terapeuta');
 });
+
+it('filtra incidencias de Administración por los cuatro roles remitentes', async () => {
+  vi.mocked(incidenciasService.listar).mockResolvedValue({
+    total: 4,
+    items: [
+      { id_incidencia: 101, usuario: 'Familia Uno', rol: 'PADRE', tipo: 'Otro', titulo: 'Caso familia', descripcion: 'Caso sintético', estado: 'RECIBIDA', fecha_creacion: '2026-12-01T10:00:00Z' },
+      { id_incidencia: 102, usuario: 'Terapeuta Uno', rol: 'TERAPEUTA', tipo: 'Otro', titulo: 'Caso terapeuta', descripcion: 'Caso sintético', estado: 'RECIBIDA', fecha_creacion: '2026-12-02T10:00:00Z' },
+      { id_incidencia: 103, usuario: 'Admin Uno', rol: 'ADMIN', tipo: 'Otro', titulo: 'Caso administración', descripcion: 'Caso sintético', estado: 'RECIBIDA', fecha_creacion: '2026-12-03T10:00:00Z' },
+      { id_incidencia: 104, usuario: 'Soporte Uno', rol: 'SOPORTE_TECNICO', tipo: 'Otro', titulo: 'Caso soporte', descripcion: 'Caso sintético', estado: 'RECIBIDA', fecha_creacion: '2026-12-04T10:00:00Z' },
+    ],
+  } as never);
+
+  render(<AdminOperacion go={vi.fn()} />);
+
+  const roleFilter = await screen.findByLabelText('Filtrar por rol');
+  expect(Array.from((roleFilter as HTMLSelectElement).options).map((option) => option.value)).toEqual([
+    'TODOS', 'PADRE', 'TERAPEUTA', 'ADMIN', 'SOPORTE_TECNICO',
+  ]);
+
+  fireEvent.change(roleFilter, { target: { value: 'ADMIN' } });
+  expect(await screen.findAllByText('Admin Uno (Administración)')).toHaveLength(2);
+  expect(screen.queryByText('Familia Uno (Familia)')).not.toBeInTheDocument();
+  expect(screen.queryByText('Soporte Uno (Soporte técnico)')).not.toBeInTheDocument();
+
+  fireEvent.change(roleFilter, { target: { value: 'SOPORTE_TECNICO' } });
+  expect(await screen.findAllByText('Soporte Uno (Soporte técnico)')).toHaveLength(2);
+  expect(screen.queryByText('Admin Uno (Administración)')).not.toBeInTheDocument();
+});

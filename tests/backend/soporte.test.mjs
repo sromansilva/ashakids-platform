@@ -107,12 +107,34 @@ test('Soporte Técnico: migration, account activation, real login, ticket workfl
     for (const interna of [false, true]) {
       const response = await call(`/soporte/incidencias/${id}/notas`, { method: 'POST', cookie: support.cookie, body: { contenido: interna ? 'Nota privada del diagnóstico técnico' : 'Se corrigió la pantalla. Prueba nuevamente.', interna } });
       assert.equal(response.status, 201);
+      assert.equal(response.data.autor, interna ? 'Nota interna de soporte' : 'Respuesta de soporte');
+      assert.equal('id_autor' in response.data, false);
     }
-    assert.equal((await call(`/soporte/incidencias/${id}/notas`, { cookie: support.cookie })).data.items.length, 2);
+    const supportNotes = (await call(`/soporte/incidencias/${id}/notas`, { cookie: support.cookie })).data.items;
+    assert.equal(supportNotes.length, 2);
+    assert.deepEqual(supportNotes.map((n) => n.autor), ['Respuesta de soporte', 'Nota interna de soporte']);
     const publicNotes = (await call(`/incidencias/${id}/notas`, { cookie: users.PADRE.cookie })).data.items;
     assert.equal(publicNotes.length, 1);
+    assert.equal(publicNotes[0].autor, 'Respuesta de soporte');
     assert.equal(publicNotes[0].interna, false);
     assert.equal('id_autor' in publicNotes[0], false);
+
+    const adminSubmitted = await call('/soporte/incidencias', { method: 'POST', cookie: support.cookie, body: { tipo: 'Cuentas y Permisos', descripcion: 'Solicito habilitar permisos para revisar una cuenta de soporte.' } });
+    assert.equal(adminSubmitted.status, 201);
+    const adminTicketId = adminSubmitted.data.id_incidencia;
+    const adminStored = (await db.query('SELECT area_destino, rol_solicitante, id_usuario FROM incidencias WHERE id_incidencia = $1', [adminTicketId])).rows[0];
+    assert.equal(adminStored.area_destino, 'ADMINISTRACION');
+    assert.equal(adminStored.rol_solicitante, 'SOPORTE_TECNICO');
+    assert.equal(Number(adminStored.id_usuario), support.id_usuario);
+    const adminReply = await call(`/incidencias/${adminTicketId}/notas`, { method: 'POST', cookie: users.ADMIN.cookie, body: { contenido: 'Seguimiento de Administración.', interna: false } });
+    assert.equal(adminReply.status, 201);
+    assert.equal(adminReply.data.autor, 'Respuesta de Administración');
+    assert.equal('id_autor' in adminReply.data, false);
+    const adminPublicNotes = (await call(`/incidencias/${adminTicketId}/notas`, { cookie: users.ADMIN.cookie })).data.items;
+    assert.equal(adminPublicNotes.length, 1);
+    assert.equal(adminPublicNotes[0].autor, 'Respuesta de Administración');
+    assert.equal(adminPublicNotes[0].interna, false);
+    assert.equal('id_autor' in adminPublicNotes[0], false);
     for (const estado of ['RECIBIDA', 'EN ATENCIÓN', 'RESUELTA']) {
       const response = await call(`/soporte/incidencias/${id}/estado`, { method: 'PATCH', cookie: support.cookie, body: { estado } });
       assert.equal(response.status, 200);

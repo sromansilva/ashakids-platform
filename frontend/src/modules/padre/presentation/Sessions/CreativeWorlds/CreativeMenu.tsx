@@ -34,7 +34,7 @@ export function CreativeMenu({ title, subtitle, games, visited, onSelect, onLega
       </header>
       <section className="creative-menu-panel" aria-label="Juegos del mundo">
         <div className="creative-today">
-          <strong>Tu ronda de hoy</strong>
+          <strong>En esta visita</strong>
           <span className="creative-today-stars" aria-hidden="true">
             {games.map(item => (
               <Star key={item.id} fill={visited.includes(item.id) ? 'currentColor' : 'none'} />
@@ -50,7 +50,7 @@ export function CreativeMenu({ title, subtitle, games, visited, onSelect, onLega
               <div className="creative-menu-copy">
                 <h2>{item.title}</h2>
                 <p>{item.description}</p>
-                {visited.includes(item.id) && <small>Jugado hoy</small>}
+                {visited.includes(item.id) && <small>Jugado en esta visita</small>}
                 <button
                   type="button"
                   className="asha-press asha-press-violet"

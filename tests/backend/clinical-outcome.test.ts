@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluacionFonologicaSchema, revisionEvaluacionFonologicaSchema } from '../../backend/src/modules/clinica/dtos/clinica.dto.ts';
+import { consentimientoSchema, evaluacionFonologicaSchema, revisionEvaluacionFonologicaSchema } from '../../backend/src/modules/clinica/dtos/clinica.dto.ts';
 
 const confirmed = {
   estado: 'CONFIRMADO_TERAPEUTA' as const,
@@ -33,4 +33,10 @@ test('structured phoneme evaluations must belong to an in-session clinical flow'
   assert.equal(evaluacionFonologicaSchema.safeParse({ ...valid, id_sesion: undefined }).success, false);
   assert.equal(evaluacionFonologicaSchema.safeParse({ ...valid, origen_evaluacion: 'LUDICO' }).success, false);
   assert.equal(evaluacionFonologicaSchema.safeParse({ ...valid, similitud_porcentaje: 87 }).success, false);
+});
+
+test('clinical consent requires an explicit estado without defaulting to CONCEDIDO', () => {
+  assert.equal(consentimientoSchema.safeParse({ id_paciente: 18 }).success, false);
+  assert.equal(consentimientoSchema.safeParse({ id_paciente: 18, estado: 'CONCEDIDO' }).success, true);
+  assert.equal(consentimientoSchema.safeParse({ id_paciente: 18, estado: 'REVOCADO' }).success, true);
 });

@@ -33,7 +33,7 @@ export const titles: Partial<Record<View, string>> = {
     "admin/cuentas": "Gestión de cuentas",
     "admin/pacientes": "Pacientes",
     "admin/citas": "Citas",
-    "admin/sesiones": "Sesiones",
+    "admin/sesiones": "Reportes clínicos",
     "admin/operacion": "Incidencias y soporte",
     "admin/usuarios": "Roles y acceso",
     "admin/contenido": "Contenido",

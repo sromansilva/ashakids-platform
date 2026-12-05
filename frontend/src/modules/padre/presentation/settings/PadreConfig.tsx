@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { usePadreConfig } from "./usePadreConfig";
 import { useAuth } from "@/modules/auth/application/useAuth";
 import { useRoleProfile } from "@/shared/application/hooks/useRoleProfile";
@@ -18,6 +19,7 @@ import { PageShell } from "@/shared/presentation/components/common/PageShell";
 
 export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
   const state = usePadreConfig(props);
+  const [twoFactorRefreshKey, setTwoFactorRefreshKey] = useState(0);
   const profile = useRoleProfile();
   const { tab, setTab, toast, childList, setShowAddChildModal, setEditChild, setDeleteChild, editChild, deleteChild } = state;
 
@@ -200,7 +202,11 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
             setPwNew={state.setPwNew}
             pwConfirm={state.pwConfirm}
             setPwConfirm={state.setPwConfirm}
-            setShow2FA={state.setShow2FA}
+            setShow2FA={(open) => {
+              state.setShow2FA(open);
+              setTwoFactorRefreshKey((k) => k + 1);
+            }}
+            refreshKey={twoFactorRefreshKey}
             setShowDeleteAccount={state.setShowDeleteAccount}
             showToast={state.showToast}
             pwSaving={state.pwSaving}
@@ -244,7 +250,11 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
       )}
       {state.show2FA && (
         <PadreConfigShow2FA
-          setShow2FA={state.setShow2FA}
+          setShow2FA={(open) => {
+            state.setShow2FA(open);
+            setTwoFactorRefreshKey((k) => k + 1);
+          }}
+          onStatusChange={() => setTwoFactorRefreshKey((k) => k + 1)}
           setTwoFADone={state.setTwoFADone}
           twoFADone={state.twoFADone}
           showToast={state.showToast}

@@ -1,11 +1,10 @@
 import { settings } from '../../core/config.js';
 import { GmailService } from '../mailer/gmail.service.js';
+import { isGoogleApiTimeoutError, withGoogleApiTimeout } from '../google/google-request.js';
 
-export interface MeetMeetingResult {
-  id: string;
-  join_url: string;
-  start_url: string;
-}
+export type MeetMeetingResult =
+  | { id: string; status: 'READY'; join_url: string; start_url: string }
+  | { id: string; status: 'PENDING' | 'ACCEPTED_WITHOUT_URL' };
 
 export class MeetService {
   /**
@@ -15,6 +14,7 @@ export class MeetService {
   static isConfigured(): boolean {
     return (
       Boolean(settings.MEET_ENABLED) &&
+      Boolean(settings.GOOGLE_CALENDAR_ENABLED) &&
       GmailService.isConfigured()
     );
   }
@@ -42,55 +42,75 @@ export class MeetService {
       const endIso = new Date(new Date(startIso).getTime() + duration * 60000).toISOString();
       const requestId = `ashakids-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
 
-      const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          summary: params.topic || 'AshaKids · Sesión Terapéutica',
-          description: 'Sesión terapéutica en la plataforma Ashakids • https://ashakids.life',
-          start: { dateTime: startIso },
-          end: { dateTime: endIso },
-          conferenceData: {
-            createRequest: {
-              requestId,
-              conferenceSolutionKey: {
-                type: 'hangoutsMeet',
+      return await withGoogleApiTimeout(async (signal) => {
+        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            summary: params.topic || 'AshaKids · Sesión Terapéutica',
+            description: 'Sesión terapéutica en la plataforma Ashakids • https://ashakids.life',
+            start: { dateTime: startIso },
+            end: { dateTime: endIso },
+            conferenceData: {
+              createRequest: {
+                requestId,
+                conferenceSolutionKey: {
+                  type: 'hangoutsMeet',
+                },
               },
             },
-          },
-        }),
-      });
+          }),
+          signal,
+        });
 
-      if (!res.ok) {
-        const errText = await res.text();
-        console.warn('[MeetService] Google Calendar API error:', res.status, errText);
-        return null;
-      }
+        if (!res.ok) {
+          const errText = await res.text();
+          console.warn('[MeetService] Google Calendar API error:', res.status, errText);
+          return null;
+        }
 
-      const data = (await res.json()) as {
-        id?: string;
-        hangoutLink?: string;
-        conferenceData?: {
-          entryPoints?: Array<{ entryPointType?: string; uri?: string }>;
+        const data = (await res.json()) as {
+          id?: string;
+          hangoutLink?: string;
+          conferenceData?: {
+            createRequest?: { status?: { statusCode?: string } };
+            entryPoints?: Array<{ entryPointType?: string; uri?: string }>;
+          };
         };
-      };
 
-      const meetUrl =
-        data.hangoutLink ||
-        data.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
+        const meetUrl =
+          data.hangoutLink ||
+          data.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
 
-      if (!meetUrl) return null;
+        if (!meetUrl) {
+          if (!data.id) return null;
+          return {
+            id: data.id,
+            status: data.conferenceData?.createRequest?.status?.statusCode === 'pending'
+              ? 'PENDING' as const
+              : 'ACCEPTED_WITHOUT_URL' as const,
+          };
+        }
 
-      return {
-        id: data.id || requestId,
-        join_url: meetUrl,
-        start_url: meetUrl,
-      };
+        return {
+          id: data.id || requestId,
+          status: 'READY',
+          join_url: meetUrl,
+          start_url: meetUrl,
+        };
+      });
     } catch (err) {
-      console.warn('[MeetService] Excepción creando reunión en Google Meet:', err);
+      if (isGoogleApiTimeoutError(err)) {
+        console.warn('[MeetService] La petición a Google excedió el tiempo límite; el resultado de creación es incierto.');
+        throw err;
+      }
+      console.warn(
+        '[MeetService] Excepción creando reunión en Google Meet:',
+        err,
+      );
       return null;
     }
   }

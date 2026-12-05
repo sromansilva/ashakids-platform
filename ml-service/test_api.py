@@ -7,7 +7,7 @@ import numpy as np
 import soundfile as sf
 from fastapi.testclient import TestClient
 
-from app import app, engine
+from app import app, engine, treatment_predictor
 from wav2vec_engine import MODEL_REVISION
 
 
@@ -162,6 +162,28 @@ class LocalAudioApiTests(unittest.TestCase):
                 self.assertEqual(plan_response.status_code, 503)
         finally:
             engine.initialize = original_initialize
+
+    def test_readiness_requires_wav2vec_but_not_the_optional_treatment_predictor(self):
+        original_initialize = engine.initialize
+        original_engine_ready = engine._is_ready
+        original_predictor_bundle = treatment_predictor._bundle
+        engine.initialize = lambda: None
+        treatment_predictor._bundle = None
+        try:
+            with TestClient(app) as client:
+                engine._is_ready = False
+                not_ready = client.get("/health/ready")
+                self.assertEqual(not_ready.status_code, 503)
+
+                engine._is_ready = True
+                ready = client.get("/health/ready")
+                self.assertEqual(ready.status_code, 200)
+                self.assertTrue(ready.json()["modelo_listo"])
+                self.assertFalse(ready.json()["predictor_listo"])
+        finally:
+            engine.initialize = original_initialize
+            engine._is_ready = original_engine_ready
+            treatment_predictor._bundle = original_predictor_bundle
 
 
 if __name__ == "__main__":

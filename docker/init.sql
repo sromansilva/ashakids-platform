@@ -3666,3 +3666,14 @@ ALTER TABLE public.valoraciones_sesion ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
+-- Shared rate-limit storage, kept in sync with rate-limit.migration.ts.
+CREATE TABLE IF NOT EXISTS public.api_rate_limit_buckets (
+    bucket_key character(64) PRIMARY KEY CHECK (bucket_key ~ '^[0-9a-f]{64}$'),
+    request_count integer NOT NULL CHECK (request_count > 0),
+    window_started_at timestamptz NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS api_rate_limit_buckets_expires_idx
+    ON public.api_rate_limit_buckets (expires_at);
+

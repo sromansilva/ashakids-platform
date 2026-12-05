@@ -39,6 +39,7 @@ it("valida confirmación, conserva entradas ante rechazo y no pide DNI", async (
   fireEvent.change(screen.getByLabelText("Repite la contraseña"), { target: { value: "Nueva-Clave-Sintetica" } });
   fireEvent.click(screen.getByRole("button", { name: "Crear mi contraseña" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Enlace vencido"));
+  expect(screen.getByRole("link", { name: "Solicitar enlace de recuperación" })).toHaveAttribute("href", "/forgot-password");
   expect(screen.getByLabelText("Nueva contraseña")).toHaveValue("Nueva-Clave-Sintetica");
   expect(window.location.hash).toBe("");
 });
@@ -61,8 +62,9 @@ it("permite pedir enlace sin tener una sesión", async () => {
   window.history.replaceState(null, "", "/crear-contrasena");
   const resend = vi.spyOn(authService, "resendActivation").mockResolvedValue({ message: "Si está pendiente, recibirás un enlace", success: true });
   render(<MemoryRouter><CreatePassword /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Solicitar enlace de recuperación" })).toHaveAttribute("href", "/forgot-password");
   fireEvent.change(screen.getByLabelText("Código de usuario"), { target: { value: "P00010" } });
-  fireEvent.click(screen.getByRole("button", { name: "Enviar otro enlace" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reenviar activación" }));
   await waitFor(() => expect(resend).toHaveBeenCalledWith("P00010"));
 });
 

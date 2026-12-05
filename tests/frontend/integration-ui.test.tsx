@@ -7,7 +7,7 @@ import { apiClient, invalidateIdentityRequests } from '@/core/api/client';
 const patient = { id_paciente: 12, id_tutor: 7, nombres_paciente: 'Paciente', apellidos_paciente: 'Aislado', fecha_nacimiento: '2019-02-01', sexo: 'M', activo: true, fecha_registro: '2026-01-01' };
 const account = { id_usuario: 17, id_tutor: 7, id_terapeuta: null, nombres: 'Tutor', apellidos: 'Aislado', codigo_usuario: 'p90001', email: 'test@example.invalid', roles: ['PADRE'], activo: true };
 const appointment = { id_reserva: 25, id_paciente: 12, id_tratamiento: 5, id_terapeuta: 4, paciente_nombre: 'Paciente Aislado', terapeuta_nombre: 'Profesional Aislado', fecha_hora_inicio: '2026-01-01T10:00:00-05:00', fecha_hora_fin: '2026-01-01T11:00:00-05:00', modalidad: 'PRESENCIAL', localizacion: 'Consultorio', estado_reserva: 'CONFIRMADA', id_sesion: 9 };
-const report = { id_sesion: 9, observaciones_iniciales: 'Observación guardada', objetivos_trabajados: 'Objetivo guardado', nivel_ayuda: 'Apoyo mínimo', proximos_pasos: 'Continuar', fecha_creacion: '2026-01-01', id_reporte_sesion: 1 };
+const report = { id_sesion: 9, estado_reporte: 'FIRMADO', observaciones_iniciales: 'Observación guardada', objetivos_trabajados: 'Objetivo guardado', nivel_ayuda: 'Apoyo mínimo', proximos_pasos: 'Continuar', fecha_creacion: '2026-01-01', id_reporte_sesion: 1 };
 const session = { id_sesion: 9, id_reserva: 25, cita: appointment, reporte_disponible: true, estado_sesion: 'EN_CURSO', asistencia: null, fecha_hora_inicio_real: appointment.fecha_hora_inicio, fecha_hora_fin_real: null };
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'X-Total-Count': String(Array.isArray(body) ? body.length : 1) } });
 function mockApi(overrides?: (path: string, init: RequestInit) => Response | Promise<Response> | undefined) {
@@ -47,12 +47,20 @@ it('Family cannot simulate professional confirmation of a pending appointment', 
   expect(screen.queryByRole('button', { name: /Simular confirmación/ })).not.toBeInTheDocument();
 });
 
-it('Shows the simplified admin patient table and opens the real treatment selector', async () => {
-  mockApi(); renderRoute('/admin/pacientes', 'ADMIN');
+it('Admin patient editor keeps demographic details and does not request clinical plans', async () => {
+  const requests = mockApi(); renderRoute('/admin/pacientes', 'ADMIN');
   expect(await screen.findByRole('row', { name: /Paciente Aislado/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', {name:'Pacientes'})).toBeInTheDocument();
   fireEvent.click(screen.getByTitle('Ver detalle operativo'));
-  expect(await screen.findByText(/Lenguaje · Profesional Aislado · ACTIVO/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Guardar paciente' })).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Paciente')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Aislado')).toBeInTheDocument();
+  expect(screen.getByText('Actualiza los datos personales del paciente.')).toBeInTheDocument();
+  expect(screen.queryByText('Planes del profesional')).not.toBeInTheDocument();
+  expect(requests.mock.calls.filter(([url, init]) => {
+    const pathname = new URL(String(url), 'http://localhost').pathname;
+    return pathname === '/api/v1/pacientes/12/tratamientos' && (init?.method ?? 'GET').toUpperCase() === 'GET';
+  })).toHaveLength(0);
 });
 
 it('Keeps patient input and displays a server failure instead of fake success', async () => {
@@ -107,15 +115,12 @@ it('Shows saved session report fields to the family without clinical mutation co
   expect(screen.queryByRole('button', { name: 'Guardar reporte' })).not.toBeInTheDocument();
 });
 
-it('Edits the four real report fields inside the administrator appointment detail', async () => {
-  const requests = mockApi(); renderRoute('/admin/citas', 'ADMIN');
+it('Shows saved session report fields in read-only mode inside the administrator appointment detail', async () => {
+  mockApi(); renderRoute('/admin/citas', 'ADMIN');
   fireEvent.click(await screen.findByRole('button', { name: 'Detalle' }));
-  await screen.findByDisplayValue('Observación guardada');
-  fireEvent.change(screen.getByLabelText('Objetivos trabajados'), { target: { value: 'Objetivo actualizado' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar reporte' }));
-  await screen.findByText('Reporte guardado en el servidor.');
-  const call = requests.mock.calls.find(([, init]) => init?.method === 'PUT');
-  expect(JSON.parse(String(call?.[1]?.body))).toEqual({ observaciones_iniciales: 'Observación guardada', objetivos_trabajados: 'Objetivo actualizado', nivel_ayuda: 'Apoyo mínimo', proximos_pasos: 'Continuar' });
+  expect(await screen.findByText('Observación guardada')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Guardar reporte' })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Objetivos trabajados')).not.toBeInTheDocument();
 });
 
 it('Does not populate the users table with demo accounts on a network error', async () => {

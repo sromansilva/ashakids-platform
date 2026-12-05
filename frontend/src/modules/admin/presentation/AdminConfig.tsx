@@ -27,8 +27,20 @@ const apiTools: ToolItem[] = [
 ];
 
 const integrationTools: ToolItem[] = [
-  { name: 'Gmail', logo: 'gmail', area: 'Integraciones', detail: 'Correos de activación y avisos', note: 'Disponible según la configuración del servicio' },
-  { name: 'Google Meet y Calendar', logo: 'google', area: 'Integraciones', detail: 'Eventos de citas y videollamadas', note: 'Crea eventos de agenda y enlaces de Meet para sesiones virtuales' },
+  {
+    name: 'Gmail',
+    logo: 'gmail',
+    area: 'Integraciones',
+    detail: 'Capacidad implementada para envío de correos de activación y avisos',
+    note: 'Esta vista no valida credenciales ni el estado OAuth en tiempo real',
+  },
+  {
+    name: 'Google Meet y Calendar',
+    logo: 'google',
+    area: 'Integraciones',
+    detail: 'Capacidad implementada para eventos de agenda y enlaces de Meet en sesiones virtuales',
+    note: 'Esta vista no valida credenciales ni el estado OAuth en tiempo real',
+  },
 ];
 
 export function AdminConfig() {

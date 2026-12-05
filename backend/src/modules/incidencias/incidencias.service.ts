@@ -73,6 +73,45 @@ export class IncidenciasService {
     await this.obtenerPorId(id, user);
     return notasRepository.listar(id, false);
   }
+
+  async responderNotaAdmin(id: number, contenido: unknown, user: AuthenticatedUser) {
+    const esAdmin = user?.rol === 'ADMIN' || user?.roles?.includes('ADMIN');
+    if (!esAdmin || !Number.isSafeInteger(user?.id_usuario) || user.id_usuario < 1) {
+      throw Object.assign(new Error('Solo Administración puede responder por esta vía.'), { status: 403 });
+    }
+
+    if (typeof contenido !== 'string') {
+      throw Object.assign(new Error('El contenido de la nota debe tener entre 1 y 4000 caracteres.'), { status: 400 });
+    }
+    const trimmed = contenido.trim();
+    if (trimmed.length < 1 || trimmed.length > 4000) {
+      throw Object.assign(new Error('El contenido de la nota debe tener entre 1 y 4000 caracteres.'), { status: 400 });
+    }
+
+    const res = await pool.query(
+      'SELECT id_incidencia, id_usuario, rol_solicitante, area_destino FROM public.incidencias WHERE id_incidencia = $1;',
+      [id]
+    );
+    if (res.rows.length === 0) {
+      throw Object.assign(new Error('Incidencia no encontrada.'), { status: 404 });
+    }
+
+    const r = res.rows[0];
+    const hasSoporteRemitente =
+      r.id_usuario !== null &&
+      r.id_usuario !== undefined &&
+      Number.isSafeInteger(Number(r.id_usuario)) &&
+      Number(r.id_usuario) > 0;
+
+    if (!hasSoporteRemitente || r.rol_solicitante !== 'SOPORTE_TECNICO' || r.area_destino !== 'ADMINISTRACION') {
+      throw Object.assign(
+        new Error('Solo se puede responder a solicitudes escaladas por soporte técnico a Administración.'),
+        { status: 403 }
+      );
+    }
+
+    return notasRepository.agregar(id, user.id_usuario, trimmed, false);
+  }
   /**
    * Clasifica automáticamente el área de destino según el rol, tipo, área explícita y descripción
    */
@@ -377,26 +416,7 @@ export class IncidenciasService {
         fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
       };
     } catch (err) {
-      if (rol === 'SOPORTE_TECNICO' || (err instanceof Error && 'status' in err)) throw err;
-      console.warn('[IncidenciasService] Fallback crear:', err);
-      return {
-        id_incidencia: Date.now(),
-        ticket: `INC-${Math.floor(10000 + Math.random() * 90000)}`,
-        tipo: data.tipo,
-        titulo: data.titulo || data.tipo,
-        descripcion: data.descripcion,
-        solicitante: solicitanteNombre,
-        rol_solicitante: rol,
-        area_destino: clasif.area_destino,
-        responsable: clasif.responsable,
-        id_terapeuta: clasif.id_terapeuta,
-        prioridad,
-        prioridad_texto: this.prioridadTexto(prioridad),
-        estado: 'RECIBIDA',
-        es_prueba: false,
-        fecha_creacion: new Date().toISOString(),
-        fecha_actualizacion: new Date().toISOString(),
-      };
+      throw err;
     }
   }
 
@@ -436,8 +456,7 @@ export class IncidenciasService {
         fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
       }));
     } catch (err) {
-      console.warn('[IncidenciasService] Fallback listarMisIncidencias:', err);
-      return [];
+      throw err;
     }
   }
 
@@ -482,8 +501,7 @@ export class IncidenciasService {
         fecha_actualizacion: new Date(r.fecha_actualizacion || r.fecha_creacion).toISOString(),
       }));
     } catch (err) {
-      console.warn('[IncidenciasService] Fallback listarRecibidasTerapeuta:', err);
-      return [];
+      throw err;
     }
   }
 
@@ -545,8 +563,7 @@ export class IncidenciasService {
 
       return { items, total: Math.max(total, items.length) };
     } catch (err) {
-      console.warn('[IncidenciasService] Fallback listarRecibidasAdmin:', err);
-      return { items: [], total: 0 };
+      throw err;
     }
   }
 
@@ -740,8 +757,7 @@ export class IncidenciasService {
         })),
       };
     } catch (err) {
-      console.warn('[IncidenciasService] Fallback terapeutas relacionados:', err);
-      return { previos: [], disponibles: [] };
+      throw err;
     }
   }
 

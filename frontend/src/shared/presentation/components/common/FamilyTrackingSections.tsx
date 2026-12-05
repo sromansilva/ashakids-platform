@@ -155,6 +155,7 @@ export function ReportSummary({ data }: { data: Tracking }) {
   const is404 =
     report.error instanceof ApiError && (report.error.status === 404 || report.error.message.includes("404"));
   const hasNoReport = !session || is404 || (!report.isPending && !report.data && !report.error);
+  const reportData = report.data;
 
   return (
     <section className="relative space-y-3" aria-label="Último reporte">
@@ -183,7 +184,7 @@ export function ReportSummary({ data }: { data: Tracking }) {
         </p>
       )}
       {session && !is404 && report.error && <ReadError error={report.error} retry={() => void report.refetch()} />}
-      {session && !is404 && report.data && !report.error && (
+      {session && !is404 && reportData && !report.error && (
         <dl className="grid gap-2.5 sm:grid-cols-2">
           {(Object.entries(labels) as [keyof typeof labels, string][]).map(([key, label]) => {
             const Icon = reportFieldIcons[key];
@@ -194,7 +195,7 @@ export function ReportSummary({ data }: { data: Tracking }) {
                   <span>{label}</span>
                 </dt>
                 <dd className="mt-0.5 text-sm text-ink-2 font-medium whitespace-pre-wrap break-words leading-snug">
-                  {report.data[key] || "No registrado"}
+                  {reportData[key] || "No registrado"}
                 </dd>
               </div>
             );

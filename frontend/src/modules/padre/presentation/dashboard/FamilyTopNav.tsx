@@ -1,6 +1,20 @@
-import { useRef, useEffect, useLayoutEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useLayoutEffect, useState, useCallback, useId } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Check, Users, LogOut, Sparkles, Compass, User } from 'lucide-react';
+import {
+  ChevronDown,
+  Check,
+  Users,
+  LogOut,
+  Sparkles,
+  Compass,
+  User,
+  Calendar,
+  MessageSquare,
+  Heart,
+  FileText,
+  Settings,
+  AlertTriangle,
+} from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelectedFamilyPatient';
 import { getPacienteAvatarImage } from '@/core/config/avatars';
@@ -33,6 +47,10 @@ export function FamilyTopNav({
   const { children, patient, selectPatient } = useSelectedFamilyPatient();
   const pickerRef = useRef<HTMLDetailsElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuId = useId();
 
   useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
@@ -53,8 +71,25 @@ export function FamilyTopNav({
     { label: 'Para mi familia', path: '/padre?section=family', section: 'family' as const, icon: Users },
   ];
 
+  const moreLinks = [
+    { label: 'Para mi familia', path: '/padre?section=family', icon: Users },
+    { label: 'Agenda y citas', path: '/padre/agenda', icon: Calendar },
+    { label: 'Mensajes', path: '/padre/mensajes', icon: MessageSquare },
+    { label: 'Terapeutas', path: '/padre/psicologos', icon: Heart },
+    { label: 'Reportes', path: '/padre/reportes', icon: FileText },
+    { label: 'Configuración', path: '/padre/config', icon: Settings },
+    { label: 'Mis incidencias', path: '/padre/incidencias', icon: AlertTriangle },
+  ];
+
   const currentSection = activeSection || searchParams.get('section');
-  const isFamilySubmodule = location.pathname.startsWith('/padre/') && location.pathname !== '/padre/welcome';
+  const isWorldRoute =
+    location.pathname === '/padre/recompensas' ||
+    location.pathname === '/mundo-asha' ||
+    location.pathname.startsWith('/mundo-asha/');
+  const isFamilySubmodule =
+    location.pathname.startsWith('/padre/') &&
+    location.pathname !== '/padre/welcome' &&
+    !isWorldRoute;
 
   const handleNavClick = (item: typeof navLinks[number]) => {
     if (location.pathname === '/padre' && onSelectSection) {
@@ -66,7 +101,7 @@ export function FamilyTopNav({
 
   const isItemActive = (item: typeof navLinks[number]) => {
     if (item.section === 'world') {
-      return location.pathname === '/padre' && currentSection === 'world';
+      return (location.pathname === '/padre' && currentSection === 'world') || isWorldRoute;
     }
     if (item.section === 'journey') {
       return location.pathname === '/padre' && currentSection === 'journey';
@@ -75,6 +110,48 @@ export function FamilyTopNav({
       return (location.pathname === '/padre' && (currentSection === 'family' || !currentSection)) || isFamilySubmodule;
     }
     return false;
+  };
+
+  const isMoreItemActive = (item: typeof moreLinks[number]) => {
+    if (item.path.includes('section=family')) {
+      const section = new URLSearchParams(location.search).get('section');
+      return location.pathname === '/padre' && (section === 'family' || !section);
+    }
+    const path = item.path.split('?')[0];
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
+
+  const activeMoreLink = moreLinks.find(isMoreItemActive);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMoreOpen(false);
+        moreTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreOpen]);
+
+  const handleMoreNavigation = (path: string) => {
+    navigate(path);
+    setMoreOpen(false);
+    moreTriggerRef.current?.focus();
   };
 
   const activeIndex = navLinks.findIndex((item) => isItemActive(item));
@@ -131,7 +208,7 @@ export function FamilyTopNav({
           onClick={() => {
             navigate('/padre/welcome');
           }}
-          className="ftn-brand-btn flex items-center gap-2.5 text-left focus:outline-hidden cursor-pointer"
+          className="ftn-brand-btn flex items-center gap-2.5 text-left rounded-xl focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer"
         >
           <Isotipo size={34} />
           <span className="font-display font-bold text-ink text-xl tracking-tight hidden sm:inline">AshaKids</span>
@@ -232,6 +309,45 @@ export function FamilyTopNav({
           })}
         </div>
       </nav>
+
+      <div className="ftn-more-row" ref={moreMenuRef}>
+        <button
+          ref={moreTriggerRef}
+          type="button"
+          className="ftn-more-trigger"
+          aria-label={`Más opciones de navegación familiar${activeMoreLink ? `, sección actual: ${activeMoreLink.label}` : ''}`}
+          aria-expanded={moreOpen}
+          aria-controls={moreMenuId}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <span>Más opciones</span>
+          {activeMoreLink && <span className="ftn-more-current" aria-hidden="true">· {activeMoreLink.label}</span>}
+          <ChevronDown size={16} aria-hidden="true" className={moreOpen ? 'ftn-more-chevron ftn-more-chevron--open' : 'ftn-more-chevron'} />
+        </button>
+
+        {moreOpen && (
+          <nav id={moreMenuId} className="ftn-more-menu" aria-label="Navegación móvil familiar">
+            {moreLinks.map((item) => {
+              const Icon = item.icon;
+              const active = isMoreItemActive(item);
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  aria-label={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => handleMoreNavigation(item.path)}
+                  className={`ftn-more-item${active ? ' ftn-more-item--active' : ''}`}
+                >
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {active && <Check size={16} aria-hidden="true" className="ftn-more-check" />}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </div>
 
       {/* Right side: User Profile Badge + Notification Bell + Salir Button */}
       <div className="ftn-user-section flex items-center gap-3">

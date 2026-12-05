@@ -6,6 +6,7 @@ import path from 'node:path';
 import { settings } from './core/config.js';
 import { pool } from './core/database.js';
 import { securityHeaders } from './core/middleware/security.middleware.js';
+import { requestContextMiddleware } from './core/middleware/request-context.middleware.js';
 import { rateLimit } from './core/middleware/rate-limit.js';
 import { optionalAuthenticate } from './core/middleware/auth.middleware.js';
 import { restrictSupportAccess } from './core/middleware/support-access.middleware.js';
@@ -48,14 +49,15 @@ export function createApp() {
   const servesFrontend = existsSync(frontendIndexPath);
 
   // Basic security and parsing middlewares
+  app.use(requestContextMiddleware);
   app.use(securityHeaders);
   app.use(
     cors({
       origin: settings.CORS_ORIGINS,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-mock-role'],
-      exposedHeaders: ['X-Total-Count'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Request-Id', 'x-mock-role'],
+      exposedHeaders: ['X-Total-Count', 'X-Request-Id'],
     })
   );
   app.use(cookieParser());
@@ -95,6 +97,16 @@ export function createApp() {
     }
 
     if (!sourceOrigin) {
+      const sessionCookie = req.cookies?.[settings.SESSION_COOKIE_NAME];
+      const authorization = req.headers.authorization;
+      const bearerToken = authorization?.startsWith('Bearer ')
+        ? authorization.slice('Bearer '.length).trim()
+        : '';
+
+      if (sessionCookie && !bearerToken) {
+        res.status(403).json({ detail: 'Se requiere un origen permitido para esta sesión.', error: 'Origen requerido.' });
+        return;
+      }
       return next();
     }
 
@@ -151,7 +163,7 @@ export function createApp() {
 
   // Mount Standard REST Routers (Catalog Specification)
   app.use(settings.API_V1_PREFIX, optionalAuthenticate, restrictSupportAccess);
-  app.post(`${settings.API_V1_PREFIX}/newsletter/suscripciones`, rateLimit(20, 15 * 60_000)); app.post(`${settings.API_V1_PREFIX}/educacion/voz/transcribir`, rateLimit(20, 15 * 60_000)); app.post(`${settings.API_V1_PREFIX}/auth/resend-activation`, rateLimit(20, 15 * 60_000));
+  app.post(`${settings.API_V1_PREFIX}/newsletter/suscripciones`, rateLimit(20, 15 * 60_000)); app.post(`${settings.API_V1_PREFIX}/educacion/voz/transcribir`, rateLimit(20, 15 * 60_000));
   app.use(`${settings.API_V1_PREFIX}/soporte`, soporteRouter);
   app.use(`${settings.API_V1_PREFIX}/asistente`, asistenteRouter);
   app.use(`${settings.API_V1_PREFIX}/auth`, authRouter);

@@ -17,10 +17,10 @@ export interface SolicitudAcceso {
   id_solicitud: number;
   /** NULL cuando la solicitud aprobada se anonimizó por retención (V192). */
   telefono: string | null;
-  nombres: string;
-  apellidos: string;
+  nombres: string | null;
+  apellidos: string | null;
   dni: string | null;
-  email: string;
+  email: string | null;
   estado: SolicitudEstado;
   consentimiento_en: string;
   id_usuario_creado: number | null;
@@ -52,15 +52,30 @@ export function httpError(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
 }
 
+function requireNombresApellidos(s: SolicitudAcceso): { nombres: string; apellidos: string } {
+  if (!s.nombres || !s.apellidos) {
+    throw httpError(409, 'La solicitud no tiene nombres y apellidos vigentes.');
+  }
+  return { nombres: s.nombres, apellidos: s.apellidos };
+}
+
+function requireDatosContacto(s: SolicitudAcceso): { nombres: string; apellidos: string; email: string } {
+  const { nombres, apellidos } = requireNombresApellidos(s);
+  if (!s.email) {
+    throw httpError(409, 'La solicitud no tiene datos de contacto vigentes.');
+  }
+  return { nombres, apellidos, email: s.email };
+}
+
 function toSolicitud(row: Record<string, unknown>): SolicitudAcceso {
   const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v == null ? null : String(v));
   return {
     id_solicitud: Number(row.id_solicitud),
     telefono: row.telefono == null ? null : String(row.telefono),
-    nombres: String(row.nombres),
-    apellidos: String(row.apellidos),
+    nombres: row.nombres == null ? null : String(row.nombres),
+    apellidos: row.apellidos == null ? null : String(row.apellidos),
     dni: row.dni == null ? null : String(row.dni),
-    email: String(row.email),
+    email: row.email == null ? null : String(row.email),
     estado: row.estado as SolicitudEstado,
     consentimiento_en: iso(row.consentimiento_en) as string,
     id_usuario_creado: row.id_usuario_creado == null ? null : Number(row.id_usuario_creado),
@@ -133,12 +148,23 @@ export async function aprobarSolicitud(id: number, adminId: number): Promise<Res
   if (claim.rowCount === 0) throw await conflictOrMissing(id, 'La solicitud ya fue procesada.');
   const claimed = toSolicitud(claim.rows[0]);
 
+  let datosContacto: { nombres: string; apellidos: string; email: string };
+  try {
+    datosContacto = requireDatosContacto(claimed);
+  } catch (err) {
+    await pool.query(
+      `UPDATE public.solicitudes_acceso_familia SET estado = 'PENDIENTE' WHERE id_solicitud = $1 AND estado = 'PROCESANDO';`,
+      [id],
+    );
+    throw err;
+  }
+
   let created: Awaited<ReturnType<typeof adminService.crearPadre>>;
   try {
     created = await adminService.crearPadre({
-      nombres: claimed.nombres,
-      apellidos: claimed.apellidos,
-      email: claimed.email,
+      nombres: datosContacto.nombres,
+      apellidos: datosContacto.apellidos,
+      email: datosContacto.email,
       telefono: claimed.telefono && claimed.telefono.length <= TUTOR_PHONE_MAX ? claimed.telefono : undefined,
     }, adminId);
   } catch (err) {
@@ -167,13 +193,13 @@ export async function aprobarSolicitud(id: number, adminId: number): Promise<Res
   // Solo se avisa a la familia si el correo realmente salió.
   let aviso: AvisoWhatsAppEstado = 'OMITIDO';
   if (correo === 'ENVIADO') {
-    const masked = maskEmail(solicitud.email);
+    const masked = maskEmail(datosContacto.email);
     const text =
       `¡Buenas noticias! Aprobamos tu solicitud. Te enviamos a tu correo (${masked}) el enlace para activar tu cuenta ` +
       'y crear tu contraseña. El enlace vence en 2 horas. 💜';
     aviso = await notify(solicitud, text, {
       name: settings.WHATSAPP_TEMPLATE_ACTIVACION,
-      params: [solicitud.nombres, masked],
+      params: [datosContacto.nombres, masked],
     });
   }
   const saved = await pool.query(
@@ -206,6 +232,12 @@ export async function aprobarSolicitud(id: number, adminId: number): Promise<Res
 }
 
 export async function rechazarSolicitud(id: number, adminId: number, motivo: string): Promise<ResultadoSolicitud> {
+  const found = await pool.query(`SELECT * FROM public.solicitudes_acceso_familia WHERE id_solicitud = $1;`, [id]);
+  if (!found.rowCount) throw httpError(404, 'Solicitud no encontrada.');
+  const current = toSolicitud(found.rows[0]);
+  if (current.estado !== 'PENDIENTE') throw httpError(409, 'La solicitud ya fue procesada.');
+  const datosContacto = requireDatosContacto(current);
+
   const updated = await pool.query(
     `UPDATE public.solicitudes_acceso_familia
         SET estado = 'RECHAZADA', revisado_por = $2, revisado_en = now(), motivo_rechazo = $3
@@ -232,8 +264,8 @@ export async function rechazarSolicitud(id: number, adminId: number, motivo: str
 
   // El correo llega siempre, también fuera de la ventana de 24 h de WhatsApp.
   const correo = await GmailService.sendAccessRequestRejectionEmail({
-    to: solicitud.email,
-    name: solicitud.nombres,
+    to: datosContacto.email,
+    name: datosContacto.nombres,
     motivo: motivoLimpio,
   })
     .then((result) => result.status)
@@ -276,6 +308,7 @@ export async function verificarDniSolicitud(id: number, adminId?: number) {
   if (solicitud.estado !== 'PENDIENTE') throw httpError(409, 'La solicitud ya fue procesada.');
   const dni = solicitud.dni;
   if (!dni) throw httpError(409, 'La solicitud no tiene un DNI que verificar.');
+  const { nombres: nombresSolicitud, apellidos: apellidosSolicitud } = requireNombresApellidos(solicitud);
 
   let estado: DniVerificacionEstado = 'NO_CONFIGURADO';
   let nombreReniec: string | undefined;
@@ -284,9 +317,9 @@ export async function verificarDniSolicitud(id: number, adminId?: number) {
       const result = await DecolectaService.consultarDni(dni);
       if (result.success && result.data) {
         const normalizar = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
-        const nombres = normalizar(solicitud.nombres).split(' ');
+        const nombres = normalizar(nombresSolicitud).split(' ');
         const nombresReniec = normalizar(result.data.nombres).split(' ');
-        const apellidos = normalizar(solicitud.apellidos);
+        const apellidos = normalizar(apellidosSolicitud);
         const apellidosReniec = normalizar(result.data.apellidos);
         // Se exige el primer nombre y todos los apellidos en el mismo orden; no se infiere identidad por coincidencias parciales.
         estado = nombres[0] && nombres[0] === nombresReniec[0] && apellidos && apellidos === apellidosReniec ? 'COINCIDE' : 'NO_COINCIDE';

@@ -1,5 +1,7 @@
 # Planning de pendientes y mejoras · AshaKids (03/12/2026)
 
+> **Estado actualizado al 05/12/2026:** este archivo conserva el plan histórico. La descripción inicial de Ashi como chatbot fijo/demo quedó desactualizada: existe un backend Gemini opcional con fallback por reglas, pero no se verificó su configuración activa ni la política de datos permitidos. Para prioridades y evidencia actuales, consultar `07-plan-pulido-integral-2026-12-04.md`.
+
 Fuentes: `A1-chatbot.md` (Codex), `A2-pendientes-tecnicos.md` (Antigravity), `A3-mejoras-ux.md` (Antigravity). Revisado por Claude: se verificaron en el código el chatbot simulado (`useAshhiFloat.tsx`, niño de ejemplo «Mateo»), el modo simulado de Decolecta sin token (`decolecta.service.ts:72`) y el estado demo en `AppRouter.tsx:19`.
 
 ## Estado actual (lo ya terminado en esta rama, sin subir)

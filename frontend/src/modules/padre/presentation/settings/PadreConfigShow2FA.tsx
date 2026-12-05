@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import type { usePadreConfig } from "@/modules/padre/presentation/settings/usePadreConfig";
 import { Btn } from "@/shared/presentation/components/common/Btn";
-import { Crd } from "@/shared/presentation/components/common/Crd";
 import { Inp } from "@/shared/presentation/components/common/Inp";
+import { Modal } from "@/shared/presentation/components/common/Modal";
 import { authService } from "@/modules/auth/infrastructure/authService";
 import type { TwoFactorSetupData } from "@/modules/auth/domain/auth";
-import { CheckCircle2, Copy, Loader2, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
 
-type Props = Pick<ReturnType<typeof usePadreConfig>, "setShow2FA" | "setTwoFADone" | "twoFADone" | "showToast">;
+type Props = Pick<ReturnType<typeof usePadreConfig>, "setShow2FA" | "setTwoFADone" | "twoFADone" | "showToast"> & {
+  onStatusChange?: () => void;
+};
 
-export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFADone, showToast }: Props) {
+export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFADone, showToast, onStatusChange }: Props) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [isEnabled, setIsEnabled] = useState(false);
@@ -22,6 +24,19 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
   const [showDisableConfirm, setShowDisableConfirm] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const closeDialog = () => {
+    setShow2FA(false);
+    setTwoFADone(false);
+  };
+
+  const modalTitle = loading
+    ? "Configuración de seguridad"
+    : isEnabled && !replacing
+      ? showDisableConfirm
+        ? "Confirmar desactivación de 2FA"
+        : "2FA activado"
+      : `${isEnabled ? "Reemplazar" : "Activar"} autenticación en dos pasos`;
 
   useEffect(() => {
     let active = true;
@@ -87,6 +102,7 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
       setReplacing(false);
       setCode("");
       setTwoFADone(true);
+      onStatusChange?.();
       showToast("Autenticación en dos pasos (2FA) activada con éxito.");
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "Código de verificación incorrecto.");
@@ -104,8 +120,9 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
       await authService.disable2fa({ password: disablePassword.trim() || undefined });
       setIsEnabled(false);
       setShowDisableConfirm(false);
+      onStatusChange?.();
       showToast("Autenticación en dos pasos desactivada.");
-      setShow2FA(false);
+      closeDialog();
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : "No se pudo desactivar 2FA.");
     } finally {
@@ -114,27 +131,8 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="modal-2fa-title" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-ink/50 backdrop-blur-xs"
-        onClick={() => {
-          setShow2FA(false);
-          setTwoFADone(false);
-        }}
-      />
-      <Crd className="relative w-full max-w-md p-6 sm:p-7 text-center max-h-[92vh] overflow-y-auto">
-        <button
-          type="button"
-          onClick={() => {
-            setShow2FA(false);
-            setTwoFADone(false);
-          }}
-          className="absolute top-4 right-4 min-w-11 min-h-11 rounded-full bg-surface-2 hover:bg-violet-100 text-ink-2 flex items-center justify-center cursor-pointer transition-colors"
-          aria-label="Cerrar modal"
-        >
-          <X size={16} />
-        </button>
-
+    <Modal open onClose={closeDialog} title={modalTitle} size="sm">
+      <div className="mx-auto w-full max-w-md text-center">
         {loading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3">
             <Loader2 size={32} className="animate-spin text-violet-600" />
@@ -145,7 +143,6 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
             <div className="w-16 h-16 rounded-2xl bg-ok-soft text-ok-ink flex items-center justify-center mb-3 border border-ok/30">
               <ShieldCheck size={32} />
             </div>
-            <h2 id="modal-2fa-title" className="font-display text-xl font-semibold text-ink">2FA Activado</h2>
             <p className="text-xs font-semibold text-ink-2 mt-1.5 mb-5 max-w-xs">
               Tu cuenta está protegida. Al iniciar sesión, se te solicitará el código de 6 dígitos de tu aplicación autenticadora.
             </p>
@@ -194,10 +191,7 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
                 <Btn
                   variant="cta"
                   className="w-full justify-center"
-                  onClick={() => {
-                    setShow2FA(false);
-                    setTwoFADone(false);
-                  }}
+                  onClick={closeDialog}
                 >
                   Entendido
                 </Btn>
@@ -227,7 +221,6 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
             <div className="w-14 h-14 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-2">
               <ShieldCheck size={28} />
             </div>
-            <h2 id="modal-2fa-title" className="font-display text-xl font-semibold text-ink">{isEnabled ? "Reemplazar" : "Activar"} autenticación en dos pasos</h2>
             <p className="text-xs font-semibold text-ink-2 mt-1 mb-4 max-w-sm">
               {setupData ? "Escanea el código con tu aplicación autenticadora." : "Confirma tu identidad para continuar."}
             </p>
@@ -322,7 +315,7 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
                 <Btn
                   type="button"
                   variant="secondary"
-                  onClick={() => setShow2FA(false)}
+                  onClick={closeDialog}
                   disabled={submitting}
                 >
                   Cancelar
@@ -331,7 +324,7 @@ export function PadreConfigShow2FA({ setShow2FA, setTwoFADone, twoFADone: _twoFA
             </form>}
           </div>
         )}
-      </Crd>
-    </div>
+      </div>
+    </Modal>
   );
 }

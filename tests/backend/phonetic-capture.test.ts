@@ -108,6 +108,35 @@ test('family capture hands off the therapist request, accepts only the claimed f
   assert.throws(() => store.result(session, captureId), /expiró o fue cancelada/);
 });
 
+test('a family can release only its own empty claim and retry the same request', () => {
+  const store = new FamilyPhoneticCaptureStore();
+  const familyUser = 56;
+  const otherFamilyUser = 57;
+  const captureId = randomUUID();
+  store.create({
+    id_sesion: session,
+    id_usuario: user,
+    captura_id: captureId,
+    palabra_objetivo: word,
+    fonema_objetivo: phoneme,
+  });
+
+  store.claim(session, familyUser, captureId);
+  assert.throws(() => store.releaseClaim(session, otherFamilyUser, captureId), /no pertenece a esta cuenta familiar/);
+  assert.equal(store.pending(session, familyUser)?.estado, 'EN_CAPTURA');
+
+  const released = store.releaseClaim(session, familyUser, captureId);
+  assert.equal(released.estado, 'SOLICITADA');
+  assert.equal(released.id_usuario_familia, null);
+  assert.throws(() => store.append(session, familyUser, captureId, 0, packet()), /no está activa/);
+
+  store.claim(session, familyUser, captureId);
+  store.append(session, familyUser, captureId, 0, packet(100));
+  assert.throws(() => store.releaseClaim(session, familyUser, captureId), /ya recibió paquetes/);
+  assert.equal(store.pending(session, familyUser)?.estado, 'EN_CAPTURA');
+  store.discard(session, captureId, familyUser);
+});
+
 test('session cleanup erases unprocessed clinical and family audio buffers', () => {
   const clinicalStore = new PhoneticCaptureStore();
   const familyStore = new FamilyPhoneticCaptureStore();

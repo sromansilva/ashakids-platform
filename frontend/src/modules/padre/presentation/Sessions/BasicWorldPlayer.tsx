@@ -362,6 +362,11 @@ export function BasicWorldPlayer({
             title={`Nivel ${level.number}: ${level.title}`}
             pending={pending}
             onClose={() => setLevelNumber(null)}
+            note={
+              world.id === 'VOZ'
+                ? 'Puede usar el micrófono solo con consentimiento vigente. La transcripción es orientativa y no constituye diagnóstico.'
+                : undefined
+            }
           >
             {world.id === 'VOZ' ? (
               <VoiceSpeechGame

@@ -164,7 +164,7 @@ if [[ "$TLS_MODE" == "domain" ]]; then
 fi
 
 echo "[3.5/5] Pre-descargando modelo Wav2Vec 2.0 en ashakids-ml-cache..."
-compose run --rm ml-service python download_model.py || true
+compose run --rm ml-service python download_model.py
 
 echo "[4/5] Levantando PostgreSQL 18, la API y Caddy con HTTPS..."
 compose up --detach --build --wait --wait-timeout 300

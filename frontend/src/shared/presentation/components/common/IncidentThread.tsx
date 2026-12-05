@@ -37,8 +37,9 @@ interface Props {
   id: number;
   load: (id: number, signal?: AbortSignal) => Promise<{ items: IncidentNote[] }>;
   reply?: (id: number, contenido: string, interna: boolean) => Promise<IncidentNote>;
+  allowInternal?: boolean;
 }
-export function IncidentThread({ id, load, reply }: Props) {
+export function IncidentThread({ id, load, reply, allowInternal = true }: Props) {
   const [notes, setNotes] = useState<IncidentNote[]>([]);
   const [text, setText] = useState('');
   const [internal, setInternal] = useState(false);
@@ -69,7 +70,7 @@ export function IncidentThread({ id, load, reply }: Props) {
     {reply && <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault(); if (busy || !text.trim()) return;
       setBusy(true); setError('');
-      try { const note = await reply(id, text.trim(), internal); setNotes((current) => [...current, note]); setText(''); }
+      try { const note = await reply(id, text.trim(), allowInternal ? internal : false); setNotes((current) => [...current, note]); setText(''); }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo guardar.'); }
       finally { setBusy(false); }
     }}>
@@ -77,9 +78,9 @@ export function IncidentThread({ id, load, reply }: Props) {
         <label htmlFor="incident-reply-message" className="block text-sm font-bold text-ink">Mensaje</label>
         <textarea id="incident-reply-message" required maxLength={4000} value={text} disabled={busy} onChange={(event) => setText(event.target.value)} className="mt-2 block w-full rounded-2xl border-2 border-line bg-surface p-3.5 text-sm text-ink focus:border-violet-500 focus:outline-none" rows={3} />
       </div>
-      <label htmlFor="incident-reply-internal" className="flex min-h-11 items-center gap-2 text-sm text-ink cursor-pointer"><input id="incident-reply-internal" type="checkbox" checked={internal} disabled={busy} onChange={(event) => setInternal(event.target.checked)} className="h-4 w-4 accent-violet-600" />Nota interna (no se muestra al solicitante)</label>
+      {allowInternal && <label htmlFor="incident-reply-internal" className="flex min-h-11 items-center gap-2 text-sm text-ink cursor-pointer"><input id="incident-reply-internal" type="checkbox" checked={internal} disabled={busy} onChange={(event) => setInternal(event.target.checked)} className="h-4 w-4 accent-violet-600" />Nota interna (no se muestra al solicitante)</label>}
       <p className="text-xs text-ink-2">Incluye solo información técnica. Evita datos clínicos, contraseñas y datos personales innecesarios.</p>
-      <Btn type="submit" disabled={busy || !text.trim()}>{busy ? 'Guardando…' : internal ? 'Guardar nota interna' : 'Enviar respuesta'}</Btn>
+      <Btn type="submit" disabled={busy || !text.trim()}>{busy ? 'Guardando…' : allowInternal && internal ? 'Guardar nota interna' : 'Enviar respuesta'}</Btn>
     </form>}
   </section>;
 }

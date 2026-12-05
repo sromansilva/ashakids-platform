@@ -171,7 +171,7 @@ it('si falla la consulta del permiso muestra «No pudimos consultar el permiso»
 
   const alert = await screen.findByText('No pudimos consultar el permiso.');
   expect(alert).toBeInTheDocument();
-  expect(screen.getAllByRole('button', { name: 'Reintentar' }).length).toBeGreaterThan(0);
+  expect(await screen.findByRole('button', { name: 'Reintentar consulta de permiso de voz' })).toBeInTheDocument();
   expect(screen.queryByText(/Sin autorización/i)).not.toBeInTheDocument();
 });
 

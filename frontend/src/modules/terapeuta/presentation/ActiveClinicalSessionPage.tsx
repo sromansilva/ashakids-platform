@@ -34,7 +34,11 @@ export function ActiveClinicalSessionPage() {
       ? reservationStatusLabel(data.estado_reserva)
       : 'Sesión';
   const meetUrl = data?.meet_url;
-  const canOpenMeet = !isFinalized && data?.modalidad === 'VIRTUAL' && isMeetingUrl(meetUrl);
+  const canOpenMeet =
+    data?.modalidad === 'VIRTUAL' &&
+    data.estado_reserva === 'CONFIRMADA' &&
+    data.estado_sesion !== 'FINALIZADA' &&
+    isMeetingUrl(meetUrl);
 
   return (
     <PageShell>

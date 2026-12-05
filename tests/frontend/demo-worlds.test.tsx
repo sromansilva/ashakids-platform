@@ -39,7 +39,7 @@ function api(failOnce=false) {
     return reply([]);
   });
 }
-async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'},{timeout:15000}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
+async function open(){const view=renderRoute('/mundo-asha','PADRE');fireEvent.click(await screen.findByRole('button',{name:/Abrir Taller de los Sonidos.*9 juegos para ti/},{timeout:15000}));await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'});fireEvent.click(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/}));fireEvent.click(screen.getByText('Para la familia'));fireEvent.click(screen.getByRole('button',{name:/Actividades con progreso guardado/}));return view;}
 it('permite jugar nivel 3 primero y solo completa ese nivel después de guardar',async()=>{
   api();await open();
   expect(screen.getByRole('button',{name:'Jugar nivel 3'})).toBeEnabled();
@@ -77,7 +77,7 @@ it('abre el mundo solicitado por la landing sólo si está asignado y permite vo
   expect(await screen.findByRole('region',{name:'Mapa del Bosque Mágico de los Sonidos'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:/Abrir El Jardín de los Sonidos/})).toBeEnabled();
   fireEvent.click(screen.getByRole('button',{name:'Volver a Mi mundo'}));
-  expect(await screen.findByRole('button',{name:'Abrir Taller de los Sonidos'})).toBeEnabled();
+  expect(await screen.findByRole('button',{name:/Abrir Taller de los Sonidos.*9 juegos para ti/})).toBeEnabled();
 });
 it('rechaza el mundo solicitado para un niño sin asignación',async()=>{
   api();sessionStorage.setItem('ashakids:selected-patient:1','2');
@@ -86,12 +86,13 @@ it('rechaza el mundo solicitado para un niño sin asignación',async()=>{
   expect(screen.queryByRole('button',{name:'Jugar nivel 1'})).not.toBeInTheDocument();
 });
 it('muestra los cinco mundos y distingue los que aún no están asignados',async()=>{
-  api();progress.mundos[1].asignado=false;
+  api();progress.mundos[1].asignado=false;progress.mundos[2].recomendado_esta_semana=true;
   renderRoute('/mundo-asha','PADRE');
   const map=await screen.findByRole('list',{name:'Los cinco mundos de ASHA'});
   expect(within(map).getAllByRole('button')).toHaveLength(5);
-  expect(within(map).getByRole('button',{name:'Sin asignar: La Isla de las Palabras'})).toBeDisabled();
-  expect(within(map).getByRole('button',{name:'Abrir Taller de los Sonidos'})).toBeEnabled();
+  expect(within(map).getByRole('button',{name:/Sin asignar: La Isla de las Palabras.*Pendiente de asignación/})).toBeDisabled();
+  expect(within(map).getByRole('button',{name:/Abrir Taller de los Sonidos.*9 juegos para ti/})).toBeEnabled();
+  expect(within(map).getByRole('button',{name:/Abrir Ritmo de las Palabras.*0\/3 niveles.*Recomendado esta semana/})).toBeEnabled();
 });
 it('abre el juego en modal y cerrar no guarda ni completa el nivel',async()=>{
   const fetch=api();await open();

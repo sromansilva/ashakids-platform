@@ -67,14 +67,15 @@
 .message-bubble.is-own { margin-left:auto; background:var(--color-violet-100); border-bottom-right-radius:5px; }
 .message-bubble.is-received { margin-right:auto; background:var(--color-surface); border:2px solid var(--color-line); border-bottom-left-radius:5px; }
 .message-bubble time { font-size:.75rem; display:block; margin-top:8px; }
-.message-composer { padding-top:16px; border-top:2px solid var(--color-line); }
+.message-composer { position:relative; padding-top:16px; border-top:2px solid var(--color-line); }
 .message-composer-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .message-composer-heading > span { display:inline-flex; align-items:center; gap:5px; color:var(--color-ink-2); font-size:.72rem; }
 .message-composer-bar { display:flex; align-items:flex-end; gap:8px; margin-top:10px; border:2px solid var(--color-line); border-radius:16px; padding:8px 8px 8px 13px; background:var(--color-surface); transition:border-color .14s,box-shadow .14s; }
 .message-composer-bar:focus-within { border-color:var(--color-violet-600); box-shadow:0 0 0 3px var(--color-violet-100); }
-.message-composer-input { flex:1; min-width:0; min-height:40px; max-height:110px; resize:vertical; border:0; outline:0; background:transparent; padding:10px 0; color:var(--color-ink); font-size:.9rem; line-height:1.45; }
+.message-composer-input { flex:1; min-width:0; min-height:44px; max-height:110px; resize:vertical; border:0; outline:0; background:transparent; padding:10px 0; color:var(--color-ink); font-size:.9rem; line-height:1.45; }
+.messages-center .message-composer-input:focus-visible { outline:0; box-shadow:none; }
 .message-composer-input::placeholder { color:var(--color-ink-4); }
-.message-composer-tool,.message-composer-send { width:40px; height:40px; display:grid; place-items:center; flex:none; border:0; border-radius:12px; cursor:pointer; transition:background-color .14s,color .14s,transform .08s,box-shadow .08s; }
+.message-composer-tool,.message-composer-send { width:44px; height:44px; display:grid; place-items:center; flex:none; border:0; border-radius:12px; cursor:pointer; transition:background-color .14s,color .14s,transform .08s,box-shadow .08s; }
 .message-composer-tool { color:var(--color-ink-2); background:var(--color-violet-50); border:2px solid var(--color-line); }
 .message-composer-tool:hover:not(:disabled) { background:var(--color-violet-100); color:var(--color-violet-800); }
 .message-composer-send { color:var(--color-surface); background:var(--color-violet-600); box-shadow:0 var(--press) 0 var(--color-violet-800); }
@@ -82,6 +83,9 @@
 .message-composer-send:active:not(:disabled) { transform:translateY(calc(var(--press) - 1px)); box-shadow:0 1px 0 var(--color-violet-800); }
 .message-composer-tool:disabled,.message-composer-send:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
 .message-composer-meta { display:flex; justify-content:space-between; gap:12px; color:var(--color-ink-3); font-size:.68rem; line-height:1.4; margin-top:7px; }
+.message-emoji-picker { position:absolute; right:0; bottom:calc(100% - 6px); z-index:20; display:grid; grid-template-columns:repeat(6,44px); gap:4px; padding:8px; border:2px solid var(--color-line); border-radius:16px; background:var(--color-surface); box-shadow:0 var(--press) 0 var(--color-line-strong); }
+.message-emoji-option { width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:12px; background:transparent; font-size:1.2rem; line-height:1; cursor:pointer; transition:background-color .12s; }
+.message-emoji-option:hover { background:var(--color-violet-100); }
 .message-file-pill { display:flex; align-items:center; gap:7px; width:fit-content; max-width:100%; margin-top:8px; padding:7px 9px; border-radius:12px; color:var(--color-violet-800); background:var(--color-violet-100); font-size:.72rem; }
 .message-file-pill span { min-width:0; }
 .message-file-pill button { display:grid; place-items:center; width:22px; height:22px; border:0; border-radius:6px; color:var(--color-ink-2); cursor:pointer; background:transparent; }

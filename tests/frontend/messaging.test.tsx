@@ -20,7 +20,8 @@ it('sends a file without text and clears it only after server confirmation', asy
   expect((uploaded?.body as FormData).get('archivo')).toBeInstanceOf(File);
   expect(new Headers(uploaded?.headers).has('Content-Type')).toBe(false);
   expect(screen.queryByRole('button', { name: 'Quitar archivo' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Descargar archivo' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Descargar archivo nota.txt (mensaje)' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Descargar archivo nota.txt (archivos compartidos)' })).toBeInTheDocument();
 });
 
 it('retains file and upload key after a network error and rejects oversized selection', async () => {
@@ -78,6 +79,17 @@ it('explains an empty assignment list without fallback chats', async () => {
   expect(await screen.findByText('No hay asignaciones activas para iniciar un chat.')).toBeInTheDocument();
   expect(screen.getByText('Todavía no tienes conversaciones.')).toBeInTheDocument();
   expect(screen.queryByLabelText('Escribir mensaje')).not.toBeInTheDocument();
+});
+
+it('explains when a conversation search has no matches and restores focus when cleared', async () => {
+  api(); renderRoute('/padre/mensajes', 'PADRE');
+  const search = screen.getByRole('textbox', { name: 'Buscar una conversación' });
+  fireEvent.change(search, { target: { value: 'no existe' } });
+  expect(await screen.findByRole('status')).toHaveTextContent('No encontramos conversaciones para “no existe”.');
+  fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
+  expect(search).toHaveValue('');
+  await waitFor(() => expect(document.activeElement).toBe(search));
+  expect(screen.getByRole('button', { name: /Profesional sintético Asignación activa$/ })).toBeInTheDocument();
 });
 
 it('opens only a server-supplied contact with participant ids', async () => {
@@ -250,4 +262,41 @@ it('does not reuse therapist contacts from another identity in the query cache',
   expect(await screen.findByRole('button', { name: /Familia de terapeuta B Asignación activa$/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Familia de terapeuta A Asignación activa$/ })).not.toBeInTheDocument();
   expect(requests.mock.calls.filter(([input]) => String(input).includes('/conversaciones/contactos'))).toHaveLength(2);
+});
+
+it('manages focus and Escape/close semantics for the attachment dialog', async () => {
+  api();
+  renderRoute('/padre/mensajes', 'PADRE');
+  await open();
+
+  const trigger = screen.getByRole('button', { name: 'Adjuntar archivo' });
+  expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.click(trigger);
+  const dialog = screen.getByRole('dialog', { name: 'Compartir un archivo' });
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const closeBtn = within(dialog).getByRole('button', { name: 'Cerrar adjuntos' });
+  const cancelBtn = within(dialog).getByRole('button', { name: 'Cancelar' });
+  expect(within(dialog).getByRole('button', { name: 'Usar archivo' })).toBeDisabled();
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement).toBe(cancelBtn);
+
+  fireEvent.keyDown(document, { key: 'Tab' });
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: 'Compartir un archivo' })).not.toBeInTheDocument();
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.click(trigger);
+  const reopenedDialog = screen.getByRole('dialog', { name: 'Compartir un archivo' });
+  expect(reopenedDialog.contains(document.activeElement)).toBe(true);
+  fireEvent.click(within(reopenedDialog).getByRole('button', { name: 'Cerrar adjuntos' }));
+  expect(screen.queryByRole('dialog', { name: 'Compartir un archivo' })).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(trigger);
 });

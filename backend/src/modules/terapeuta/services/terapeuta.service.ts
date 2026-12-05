@@ -152,8 +152,8 @@ export class TerapeutaService {
     const seen = new Set<string>();
     for (const slot of normalized) {
       const key = slot.dia + ':' + slot.hora;
-      if (!Number.isInteger(slot.dia) || slot.dia < 1 || slot.dia > 5 || !Number.isInteger(slot.hora) || slot.hora < 8 || slot.hora > 17 || seen.has(key)) {
-        throw Object.assign(new Error('Cada turno debe ser único y estar entre lunes y viernes, de 08:00 a 17:00.'), { status: 400 });
+      if (!Number.isInteger(slot.dia) || slot.dia < 1 || slot.dia > 6 || !Number.isInteger(slot.hora) || slot.hora < 8 || slot.hora > 17 || seen.has(key)) {
+        throw Object.assign(new Error('Cada turno debe ser único y estar entre lunes y sábado, de 08:00 a 17:00.'), { status: 400 });
       }
       seen.add(key);
     }

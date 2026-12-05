@@ -164,7 +164,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
                       )}
                       {role === 'PADRE' && item.meet_url && (
                         <a
-                          className="inline-flex min-h-9 items-center justify-center rounded-2xl border-2 border-line-strong bg-surface px-3 text-[11px] font-bold text-ink-2 hover:bg-violet-50 asha-press asha-press-light"
+                          className="inline-flex min-h-11 items-center justify-center rounded-2xl border-2 border-line-strong bg-surface px-3 text-[11px] font-bold text-ink-2 hover:bg-violet-50 asha-press asha-press-light"
                           href={item.meet_url}
                           target="_blank"
                           rel="noopener noreferrer"

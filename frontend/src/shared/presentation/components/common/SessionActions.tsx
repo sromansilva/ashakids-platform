@@ -43,7 +43,9 @@ export function SessionActions({
   const [now, setNow] = useState(Date.now);
   const [justClosed, setJustClosed] = useState(false);
   const [phoneticAppend, setPhoneticAppend] = useState<{ seq: number; result: ReviewedArticulationResult } | null>(null);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
+  const planTriggerWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -51,7 +53,8 @@ export function SessionActions({
   }, []);
 
   const { role } = useAuth();
-  const professional = role === 'ADMIN' || role === 'TERAPEUTA';
+  const isAdmin = role === 'ADMIN';
+  const professional = isAdmin || role === 'TERAPEUTA';
   const wideLayout = layout === 'wide' && professional;
   const appointment = useRemote(['appointment', appointmentId], (s) => appointmentsService.get(appointmentId, s));
   const id = appointment.data?.id_sesion;
@@ -68,7 +71,7 @@ export function SessionActions({
   const busy = create.isPending || close.isPending;
   const refetchAppointment = appointment.refetch;
   const refetchSession = session.refetch;
-  const ownsSession = professional && s?.puede_editar !== false;
+  const ownsSession = role === 'TERAPEUTA' && s?.puede_editar !== false;
   const canEdit = ownsSession && !!s && canDocumentClinicalSession(s);
   const isReport404 = report.error instanceof ApiError && (report.error.status === 404 || report.error.message.includes('404'));
 
@@ -147,7 +150,7 @@ export function SessionActions({
             </Btn>
           )}
           <Btn variant="ghost" onClick={() => void session.refetch()}>
-            Actualizar estado
+            {isAdmin ? 'Actualizar datos' : 'Actualizar estado'}
           </Btn>
         </div>
       )}
@@ -186,14 +189,15 @@ export function SessionActions({
   );
 
   const renderReadOnlyReport = () => {
-    if (report.data && !report.error) {
+    const reportData = report.data;
+    if (reportData && !report.error) {
       return (
         <dl className="space-y-2">
           {Object.entries(labels).map(([key, label]) => (
             <div key={key}>
               <dt className="text-sm font-bold">{label}</dt>
               <dd className="whitespace-pre-wrap text-sm">
-                {report.data[key as keyof ReportData] || 'No registrado'}
+                {reportData[key as keyof ReportData] || 'No registrado'}
               </dd>
             </div>
           ))}
@@ -207,8 +211,13 @@ export function SessionActions({
   };
 
   if (wideLayout) {
-    const showVirtualBlock = showMeeting && appointment.data && !appointment.error &&
-      appointment.data.modalidad === 'VIRTUAL' && appointment.data.estado_reserva !== 'CANCELADA';
+    const isConfirmedActiveVirtual =
+      appointment.data?.modalidad === 'VIRTUAL' &&
+      appointment.data.estado_reserva === 'CONFIRMADA' &&
+      appointment.data.estado_sesion !== 'FINALIZADA' &&
+      s?.estado_sesion !== 'FINALIZADA';
+    const showVirtualBlock = !isAdmin && showMeeting && appointment.data && !appointment.error &&
+      (professional ? isConfirmedActiveVirtual : appointment.data.modalidad === 'VIRTUAL' && appointment.data.estado_reserva !== 'CANCELADA');
     return (
       <section className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start">
         <div className="min-w-0 space-y-4">
@@ -226,14 +235,19 @@ export function SessionActions({
               />
             </Crd>
           )}
-          {!s && appointment.data && appointment.isSuccess && appointment.data.puede_editar !== false && (
+          {!isAdmin && !s && appointment.data && appointment.isSuccess && appointment.data.puede_editar !== false && (
             <Crd className="space-y-3 p-4">
               <p className="text-sm text-ink-3">Sin sesión registrada.</p>
               <SessionLaunchControls appointment={appointment.data} now={now} disabled={busy} panelMode={activeSessionPanel} />
             </Crd>
           )}
+          {isAdmin && !s && appointment.data && appointment.isSuccess && (
+            <Crd className="p-4">
+              <p className="text-sm text-ink-3">Sin sesión registrada.</p>
+            </Crd>
+          )}
           {s && <Crd className="space-y-3 p-4">{sessionControlsNode}</Crd>}
-          {s && canEdit && !signed && (
+          {s && s.estado_sesion === 'EN_CURSO' && !justClosed && canEdit && !signed && (
             <details className="asha-card group p-3">
               <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-violet-50">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-violet-600"><Mic size={17} /></span>
@@ -253,10 +267,40 @@ export function SessionActions({
               </div>
             </details>
           )}
-          {s && (
-            <Crd className="p-4">
-              <SessionPlan session={s} />
-            </Crd>
+          {!isAdmin && s && (
+            <>
+              <Crd className="space-y-3 p-4">
+                <div className="space-y-1">
+                  <h3 className="font-display text-base font-semibold text-ink">Plan de trabajo</h3>
+                  <p className="text-xs leading-relaxed text-ink-2">
+                    Abre el plan completo en una vista amplia para facilitar su lectura durante la sesión.
+                  </p>
+                </div>
+                <div ref={planTriggerWrapperRef}>
+                  <Btn
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-haspopup="dialog"
+                    onClick={() => setPlanModalOpen(true)}
+                  >
+                    <FileText size={16} aria-hidden="true" />
+                    Ver plan en vista amplia
+                  </Btn>
+                </div>
+              </Crd>
+              <SessionPlan
+                session={s}
+                modal
+                open={planModalOpen}
+                onClose={() => {
+                  setPlanModalOpen(false);
+                  window.requestAnimationFrame(() => {
+                    planTriggerWrapperRef.current?.querySelector('button')?.focus();
+                  });
+                }}
+              />
+            </>
           )}
         </div>
 
@@ -288,7 +332,11 @@ export function SessionActions({
                 )}
               </>
             ) : (
-              <p className="text-sm text-ink-2">Inicia la sesión en el panel izquierdo para redactar y firmar el reporte clínico.</p>
+              <p className="text-sm text-ink-2">
+                {isAdmin
+                  ? 'Todavía no hay una sesión ni un reporte guardado para esta cita.'
+                  : 'Inicia la sesión en el panel izquierdo para redactar y firmar el reporte clínico.'}
+              </p>
             )}
           </Crd>
         </div>
@@ -306,7 +354,7 @@ export function SessionActions({
         {activeSessionPanel && appointment.data && (
           <ActiveSessionOverview appointment={appointment.data} session={s} now={now} />
         )}
-        {showMeeting && appointment.data && !appointment.error && (
+        {!isAdmin && showMeeting && appointment.data && !appointment.error && (
           <VirtualMeeting
             key={appointmentId}
             appointment={appointment.data}
@@ -318,7 +366,7 @@ export function SessionActions({
           <FamilyConsentPrompt patientId={appointment.data.id_paciente} patientName={appointment.data.paciente_nombre} />
         )}
 
-        {professional && !s && appointment.data && appointment.isSuccess && appointment.data.puede_editar !== false && (
+        {!isAdmin && professional && !s && appointment.data && appointment.isSuccess && appointment.data.puede_editar !== false && (
           <>
             <p className="text-sm text-ink-3">Sin sesión registrada.</p>
             <SessionLaunchControls appointment={appointment.data} now={now} disabled={busy} panelMode={activeSessionPanel} />
@@ -372,6 +420,7 @@ export function SessionActions({
                       patientName={s.cita.paciente_nombre}
                       patientId={s.cita.id_paciente}
                       sessionType={s.cita.tipo_cita}
+                      hidePhoneticWidget={s.estado_sesion !== 'EN_CURSO' || justClosed}
                     />
                   </div>
                 )}
@@ -387,6 +436,7 @@ export function SessionActions({
                 patientName={s.cita.paciente_nombre}
                 patientId={s.cita.id_paciente}
                 sessionType={s.cita.tipo_cita}
+                hidePhoneticWidget={s.estado_sesion !== 'EN_CURSO' || justClosed}
               />
             )
           )}
@@ -400,7 +450,7 @@ export function SessionActions({
 
           {!canEdit && renderReadOnlyReport()}
 
-          <SessionPlan session={s} />
+          {!isAdmin && <SessionPlan session={s} />}
 
           {role === 'PADRE' && s.estado_sesion === 'FINALIZADA' && s.asistencia === 'ASISTIO' && (
             <SessionReview key={s.id_sesion} id={s.id_sesion} therapist={s.cita.terapeuta_nombre} />

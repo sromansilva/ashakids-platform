@@ -38,6 +38,7 @@ it('pide completar y firmar el reporte cuando sigue en borrador', async () => {
   setup('BORRADOR');
   await finalize();
   expect(await screen.findByText('Sesión finalizada. Completa y firma el reporte.')).toBeInTheDocument();
+  expect(screen.queryByText('Evaluación fonológica opcional')).not.toBeInTheDocument();
 });
 
 it('indica que el reporte ya está firmado y no pide firmarlo otra vez', async () => {
