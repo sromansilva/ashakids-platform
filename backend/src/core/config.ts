@@ -19,6 +19,10 @@ export function isLoopbackHost(host: string): boolean {
   return LOOPBACK_HOSTS.has(host.trim().toLowerCase());
 }
 
+function isComposePostgresServiceHost(host: string): boolean {
+  return host.trim().toLowerCase() === 'postgres';
+}
+
 const envSchema = z.object({
   PORT: z.string().default('8000').transform((v) => {
     const p = parseInt(v, 10);
@@ -35,7 +39,7 @@ const envSchema = z.object({
   PROJECT_NAME: z.string().default('ASHAKids REST API'),
   VERSION: z.string().default('1.0.0'),
   API_V1_PREFIX: z.string().default('/api/v1'),
-  DB_HOST: z.string().default('127.0.0.1'),
+  DB_HOST: z.string().trim().default('127.0.0.1'),
   DB_PORT: z.string().default('5432').transform((v) => parseInt(v, 10) || 5432),
   DB_NAME: z.string().default('ashakids'),
   DB_USER: z.string().default('postgres'),
@@ -95,11 +99,11 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
     .transform((val) => val.split(',').map((s) => s.trim())),
 }).superRefine((env, ctx) => {
-  if (!isLoopbackHost(env.DB_HOST) && !env.DB_SSL_ENABLED) {
+  if (!isLoopbackHost(env.DB_HOST) && !isComposePostgresServiceHost(env.DB_HOST) && !env.DB_SSL_ENABLED) {
     ctx.addIssue({
       code: 'custom',
       path: ['DB_SSL_ENABLED'],
-      message: 'debe estar habilitado (true) cuando DB_HOST no es loopback',
+      message: 'debe estar habilitado (true) cuando DB_HOST no es loopback ni el servicio interno postgres',
     });
   }
 
@@ -140,7 +144,7 @@ const envSchema = z.object({
   if (env.DB_PASSWORD.startsWith('REPLACE_WITH_')) {
     ctx.addIssue({ code: 'custom', path: ['DB_PASSWORD'], message: 'reemplaza el valor de ejemplo antes de desplegar' });
   }
-  if (!env.DB_SSL_ENABLED) {
+  if (!env.DB_SSL_ENABLED && !isComposePostgresServiceHost(env.DB_HOST)) {
     ctx.addIssue({ code: 'custom', path: ['DB_SSL_ENABLED'], message: 'debe estar habilitado (true) cuando ENVIRONMENT=production' });
   }
   if (env.CORS_ORIGINS.length === 0 || env.CORS_ORIGINS.some((origin) => !origin.startsWith('https://'))) {
