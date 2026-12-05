@@ -270,6 +270,8 @@ export function InteractiveDetectiveFace({
           onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Orejas'); } }}
           className={`creative-hotspot ${selectedPart === 'Orejas' ? 'is-selected' : ''}`}
         >
+          <rect x="24" y="76" width="44" height="48" rx="16" fill="transparent" />
+          <rect x="172" y="76" width="44" height="48" rx="16" fill="transparent" />
           <circle cx="52" cy="100" r="18" fill="#FFD2A6" stroke="#1C1135" strokeWidth="4" />
           <circle cx="188" cy="100" r="18" fill="#FFD2A6" stroke="#1C1135" strokeWidth="4" />
         </g>
@@ -286,7 +288,7 @@ export function InteractiveDetectiveFace({
           onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Ojos'); } }}
           className={`creative-hotspot ${selectedPart === 'Ojos' ? 'is-selected' : ''}`}
         >
-          <rect x="74" y="68" width="92" height="34" rx="17" fill="transparent" />
+          <rect x="74" y="54" width="92" height="38" rx="18" fill="transparent" />
           <circle cx="96" cy="84" r="11" fill="#FFFFFF" stroke="#1C1135" strokeWidth="3.5" />
           <circle cx="96" cy="84" r="5" fill="#1C1135" />
           <circle cx="144" cy="84" r="11" fill="#FFFFFF" stroke="#1C1135" strokeWidth="3.5" />
@@ -302,7 +304,7 @@ export function InteractiveDetectiveFace({
           onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Nariz'); } }}
           className={`creative-hotspot ${selectedPart === 'Nariz' ? 'is-selected' : ''}`}
         >
-          <circle cx="120" cy="106" r="14" fill="transparent" />
+          <rect x="98" y="93" width="44" height="38" rx="16" fill="transparent" />
           <path d="M114 106 Q120 96 126 106 Q120 112 114 106 Z" fill="#FF9E45" stroke="#1C1135" strokeWidth="3" />
         </g>
 
@@ -315,7 +317,7 @@ export function InteractiveDetectiveFace({
           onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Boca'); } }}
           className={`creative-hotspot ${selectedPart === 'Boca' ? 'is-selected' : ''}`}
         >
-          <rect x="86" y="118" width="68" height="30" rx="14" fill="transparent" />
+          <rect x="86" y="132" width="68" height="38" rx="16" fill="transparent" />
           <path d="M96 128 Q120 148 144 128" fill="#FFFFFF" stroke="#1C1135" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       </svg>

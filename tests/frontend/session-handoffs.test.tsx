@@ -462,4 +462,47 @@ describe('captura familiar después del claim del servidor', () => {
     expect(events).toEqual(['claim']);
     expect(getUserMedia).not.toHaveBeenCalled();
   });
+
+  it('muestra estado vacío solo en 200/null y distingue 403, 404 y errores de red con reintento', async () => {
+    let mode: 'empty' | '403' | '404' | 'network' = 'empty';
+    let calls = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const path = new URL(String(input)).pathname.replace('/api/v1', '');
+      if (path === '/sesiones/9/evaluacion-fonema/capturas-familia/pendiente') {
+        calls += 1;
+        if (mode === 'empty') return json(null, 200);
+        if (mode === '403') return json({ error: 'Acceso denegado' }, 403);
+        if (mode === '404') return json({ error: 'Sesión no encontrada' }, 404);
+        throw new TypeError('Failed to fetch');
+      }
+      return json([]);
+    });
+
+    const emptyView = renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    expect(await screen.findByText('Tu terapeuta no ha pedido una muestra hoy.')).toBeInTheDocument();
+    emptyView.unmount();
+
+    mode = '403';
+    const forbiddenView = renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    const forbiddenAlert = await screen.findByRole('alert');
+    expect(forbiddenAlert).toHaveTextContent(/no se pudo verificar el acceso/i);
+    expect(screen.queryByText('Tu terapeuta no ha pedido una muestra hoy.')).not.toBeInTheDocument();
+    const callsBeforeRetry = calls;
+    fireEvent.click(within(forbiddenAlert).getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(calls).toBeGreaterThan(callsBeforeRetry));
+    forbiddenView.unmount();
+
+    mode = '404';
+    const notFoundView = renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    const notFoundAlert = await screen.findByRole('alert');
+    expect(notFoundAlert).toHaveTextContent(/sesión no está disponible/i);
+    expect(screen.queryByText('Tu terapeuta no ha pedido una muestra hoy.')).not.toBeInTheDocument();
+    notFoundView.unmount();
+
+    mode = 'network';
+    renderAs(<FamilyPhoneticCaptureWidget sessionId={9} patientName="Nina" />, 'PADRE');
+    const networkAlert = await screen.findByRole('alert');
+    expect(networkAlert).toHaveTextContent(/no pudimos consultar si hay una solicitud pendiente/i);
+    expect(within(networkAlert).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
 });

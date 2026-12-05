@@ -271,3 +271,17 @@
 | P-17 | Baja | Rendimiento / Consola | Precarga errónea de imagen hero en `index.html` (416 avisos) | `frontend/index.html:8` | Baja | S |
 | P-18 | Baja | Pulido UI / Móvil | Botones de sonido sin texto en móvil y detalles de `auditoria-flujos` | `frontend/src/modules/padre/presentation/Sessions/shared/WorldJourney.tsx` | Baja | S |
 | R-01 | Info | Regla ML | Pronóstico/ML apagado por regla (`503` / `disponible: false`) | `ml-artifacts/README.md:1` | — | — |
+
+### Verificación contra el código vigente · 05/12/2026
+
+Este anexo conserva el diagnóstico original del 03/12 y corrige su vigencia. Revisión estática de Codex y evidencia local sintética; no se consultaron proveedores, bases ni datos clínicos.
+
+- **P-01 · Parcial:** el backend y el parser familiar limitan los planes a secciones marcadas para PADRE; `previousResults` sigue editable para TERAPEUTA, sin exponerse a la familia. Pruebas backend/frontend de visibilidad del plan.
+- **P-02 · Corregido:** los planes heredados sin marcadores muestran contenido neutral; no se entrega el texto completo a PADRE. Pruebas backend/frontend.
+- **P-03 · Corregido:** Decolecta no simula datos en producción cuando falta token; responde `NOT_CONFIGURED`. Pruebas para DNI y RUC.
+- **P-04 · Parcial/corregido en los juegos citados:** hay alternativas táctiles y de continuar sin micrófono. El tamaño de los hotspots de “Detectives de la carita” se elevó a 44×44 CSS px y Playwright headed verificó las cuatro partes a 360×800 y 390×844.
+- **P-05 · Parcial:** los mundos 4 y 5 tienen actividades diferenciadas. Dos IDs de actividades lúdicas (`voice:breath` y `gesture:blow`) faltaban en el backend y causaban 400; se añadieron al mundo correcto. El fallo de locator de un recorrido móvil era del script, no del juego. La usabilidad infantil de los ocho juegos aún requiere revisión con usuarios.
+- **P-06 · Parcial; afirmación anterior de pérdida durante juego no confirmada:** el cliente avisa y cierra tras 5 minutos de inactividad; pruebas sintéticas cubren juego activo y expiración inactiva. No relajar el control de sesión sin evidencia de abandono de progreso.
+- **P-07 · Corregido en UI/backend:** el backend devuelve `200/null` cuando no hay solicitud; el prompt de consentimiento es inline y no modal. El widget diferencia ausencia real, 403 de acceso, 404 de sesión y error de red, con reintento. `session-handoffs.test.tsx` pasó 18/18.
+
+La matriz actual tiene 64 vistas, 6 parciales y 58 pendientes de inspección visual manual. Los E2E locales usan API sintética y no sustituyen revisión clínica ni de usabilidad con niñas y niños.

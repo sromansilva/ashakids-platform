@@ -703,6 +703,24 @@ La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión v
 - [x] Playwright headed Chromium: **116/116**; typecheck y build frontend/backend aprobados; `check:frontend` revisó 594 archivos (máximo 500 líneas); `git diff --check` sin errores.
 - [x] No se ejecutaron CRUD en producción ni llamadas a proveedores. La verificación de interfaz local utilizó datos/APIs simulados.
 
+### Seguimiento de A2 y corrección de acceso familiar · 05/12/2026
+
+- [x] Auditoría Codex contrastó A2 con el código actual: **P-02** (planes históricos sin marcadores) y **P-03** (Decolecta sin token en producción) ya están corregidos y tienen pruebas. **P-01** ya no expone resultados internos a PADRE; el campo sigue editable para TERAPEUTA, una mejora secundaria.
+- [x] **P-04 · Juegos sin micrófono/arrastre:** las alternativas por toque y de continuar sin grabar ya están implementadas. **P-05 · Mundos 4–5:** hay actividades diferenciadas y arte por emoción; sigue faltando validación de usabilidad infantil, y un recorrido móvil guardado contiene un timeout que se está investigando. **P-06 · Inactividad:** el navegador mantiene el guard de seguridad de 5 minutos y renueva durante el juego activo; pruebas cubren juego prolongado y expiración tras inactividad. Estos hallazgos A2 son parciales o están desactualizados, no evidencia de que las pantallas estén aprobadas visualmente.
+- [x] **P-07 · Captura familiar:** el backend responde `200/null` cuando no existe solicitud y el consentimiento es un aviso en línea que no tapa Meet. Se corrigió el frontend para separar ese estado de `403` (acceso no verificado), `404` (sesión no disponible) y errores de red, con reintento accesible. Prueba `session-handoffs.test.tsx`: **18/18**; frontend typecheck, `check:frontend` (**594 archivos**), build y `git diff --check`: pasan.
+- [ ] Actualizar A2 y el reporte de familia para retirar las descripciones antiguas de P-01/02/03/07; conservar como pendientes solo las validaciones manuales que no se han ejecutado.
+
+### Plan de ejecución restante · corte 05/12/2026
+
+1. **P0 · Conexión de datos:** obtener endpoint PostgreSQL con TLS y CA/hostname canónicos o una base aislada `_test`; ejecutar migraciones y suites de integración solo contra esa base. La instancia compartida publicada en el chat no ofrece TLS y el guard la rechaza. No degradar a conexión remota sin cifrar.
+2. **P0 · Secretos compartidos:** rotar la contraseña PostgreSQL y las credenciales de aplicación expuestas en el chat; guardar reemplazos en un gestor de secretos. No registrarlos en issues, logs, fixtures o commits.
+3. **P0/P1 · Recorrido visual:** usar la matriz `08-matriz-qa-vistas-2026-12-05.md` en orden de prioridad (consentimiento, sesión clínica, reportes, cuentas y mensajería), y revisar viewports 360/390/768/1440. La cobertura continúa en **6 parciales y 58 pendientes**; Playwright headed anterior fue con APIs sintéticas.
+4. **P1 · Mundos 4–5:** cerrar el análisis de timeout/HTTP 400 del recorrido sintético; después realizar una revisión manual de los ocho juegos, con controles táctiles/teclado y alternativas sin voz.
+5. **P1 · Integraciones:** probar Gemini solo con intenciones predefinidas y sandbox; WhatsApp con Meta sandbox/plantillas/opt-in; Gmail y Calendar con OAuth/scopes renovados y sandbox. No enviar mensajes ni crear eventos reales durante QA.
+6. **P1 clínico · ML:** Wav2Vec conserva el límite de transcripción tentativa revisada por terapeuta y audio efímero; falta evaluación con voz infantil autorizada. El predictor tabular permanece apagado hasta recibir cohorte desidentificada, evaluación independiente y aprobación clínica.
+
+Los bloques de implementación van a Antigravity en archivos delimitados; Codex revisa cada diff y ejecuta pruebas locales. Los agentes no hacen commits ni push. Las escrituras a producción, el despliegue y la activación de proveedores quedan fuera de esta verificación.
+
 ### Revisión transversal y corrección de Meet · 05/12/2026
 
 - [x] **TERAPEUTA · Meet obsoleto:** se corrigió el estado del widget para que, tras guardar y borrar un enlace, el valor confirmado null oculte el enlace reconciliado antiguo; un error al guardar conserva el estado visible. Se añadieron regresiones para borrado, alta de enlace y fallo de guardado.
@@ -711,3 +729,31 @@ La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión v
 - [x] **Mensajería y SOPORTE_TECNICO:** la revisión estática encontró permisos por rol, filtrado por participante/área técnica y auditoría transaccional; no confirmó bypasses.
 - [ ] **Pendientes de validación aislada:** recorrido E2E de descarga y autorización de adjuntos y flujo completo de asignación/resolución de incidencias. No se usó la base de producción para estas comprobaciones.
 - [ ] La matriz sigue con 64 vistas: 6 parciales y 58 pendientes de inspección visual manual.
+
+### Auditoría de requisitos del PDF y correcciones · 05/12/2026
+
+La tabla separa implementación en código de validación con proveedores o datos reales. No se usó producción ni se enviaron datos a servicios externos.
+
+| Req. PDF | Estado | Evidencia / brecha actual |
+|---|---|---|
+| 1. Alta y acceso familiar | Parcial | Alta administrativa, solicitud de acceso, selector de varios hijos y código Decolecta; autenticación real de proveedores no se probó en este corte. |
+| 2. Reserva de citas | Implementada en código | Validación de disponibilidad, duración de 40 min y consulta introductoria/plan activo; persistencia de BD no se probó por falta de PostgreSQL de prueba con TLS. |
+| 3. Meet/Calendar | Parcial | Creación/reconciliación y avisos temporizados en código; la familia recibe `SESION_INICIADA`. Falta OAuth/sandbox y el flujo no abre Meet y sesión simultáneamente como lo describe el PDF. |
+| 4. Prueba fonológica | Parcial | Wav2Vec español produce transcripción tentativa de muestras de 2–3 s. La similitud actual compara texto; no es similitud acústica y nunca es diagnóstico. Falta validación clínica con voz infantil autorizada. |
+| 5. Persistencia/notas | Mayormente implementada en código | Resultado estructurado, audio en memoria y autoguardado del informe; falta prueba de caída/recuperación con DB aislada. |
+| 6. Reporte clínico | Implementada en código | Firma condicionada a sesión/asistencia, apoyo 1–5 y generación PDF; faltó verificar persistencia/descarga contra una DB de prueba. |
+| 7. Predictor tabular | Bloqueado intencionalmente | Contrato Random Forest presente y endpoint cerrado sin artefacto aprobado. Requiere cohorte desidentificada, validación independiente/calibración y aprobación clínica. |
+| 8. Cinco mundos | Parcial | Asignación y métricas lúdicas separadas en código. Se corrigieron 2 IDs backend que daban 400 y los hotspots de cara de 21–27 px; E2E headed pasó 2/2 en 360/390. Falta estudio de usabilidad infantil. |
+| 9. Analíticas | Implementada en código; predictor limita proyección | Evolución clínica y participación lúdica son fuentes separadas; la meta pronosticada no se puede mostrar hasta aprobar el modelo. |
+| 10. Consentimiento/privacidad | Implementada en código | Consentimiento opcional, revocación revalidada, captura separada de Meet y limpieza de buffers; no equivale a análisis forense de memoria. |
+| 11. IA dual | Parcial | Wav2Vec funciona como transcriptor experimental; el predictor continúa desactivado. No hay benchmarks clínicos ni datos autorizados para activarlo. |
+
+### Estado del lote actual
+
+- [x] Backend: `voice:breath` aceptado solo en VOZ y `gesture:blow` solo en OROFACIAL; cruces e IDs desconocidos devuelven 400. Prueba aislada `games-idempotency.test.ts`: **5/5**.
+- [x] PADRE: el endpoint vacío real (`200/null`) ya no se confunde con errores 403, 404 ni de red. `session-handoffs.test.tsx`: **18/18**.
+- [x] Mundo OROFACIAL: Playwright headed con API sintética comprobó hitboxes >=44×44 px, ausencia de intersección, clic y teclado en **360×800** y **390×844**: **2/2**.
+- [x] Backend build; frontend typecheck, `check:frontend` (594 archivos) y build; `git diff --check`: pasan.
+- [~] El timeout móvil del registro antiguo fue una falla de locator del script: el mismo registro muestra 4/4 juegos completos y `timeout: false`. Los 400 de actividades sí eran del producto y quedan corregidos. La usabilidad con usuarios infantiles sigue pendiente.
+- [ ] Siguen pendientes la conexión PostgreSQL con TLS o DB aislada, las integraciones en sandbox (Gemini/Meta/Gmail/Calendar), la revisión manual de 64 vistas y los insumos clínicos aprobados para ML.
+- [ ] La contraseña de PostgreSQL y credenciales de roles compartidas en el chat deben rotarse y guardarse en gestor de secretos.
