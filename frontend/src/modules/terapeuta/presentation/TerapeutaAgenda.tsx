@@ -251,41 +251,51 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
                   );
                 })}
               </div>
-              {/* Time grid */}
-              <div className="overflow-y-auto xl:max-h-[calc(100dvh-180px)]">
-                {displayHours.map(h => {
-                  const hourLabel = `${String(h).padStart(2, '0')}:00`;
-                  return (
-                    <div key={h} className="grid border-b border-line last:border-0" style={{ gridTemplateColumns: "68px repeat(7, 1fr)", minHeight: "52px" }}>
-                      <div className="border-r border-line p-2 pr-2.5 pt-2.5 text-right text-xs font-medium text-ink-2">{hourLabel}</div>
-                      {weekDays.map((wd, di) => {
-                        const slotApts = aptsForSlot(wd, h);
-                        return (
-                          <div key={di} className="relative border-r border-line last:border-0 p-1 flex flex-col gap-1">
-                            {slotApts.map(apt => {
-                              const isPresencial = apt.type === "presencial";
-                              return (
-                                <button key={apt.id} type="button"
-                                  title={apt.child}
-                                  className={`w-full text-left rounded-2xl border-2 px-2.5 py-1.5 cursor-pointer transition-colors ${
-                                    isPresencial
-                                      ? "bg-violet-50 border-violet-200 shadow-[0_2px_0_var(--color-violet-200)] hover:bg-violet-100 text-violet-900"
-                                      : "bg-teal-50 border-teal-200 shadow-[0_2px_0_var(--color-teal-200)] hover:bg-teal-100 text-teal-900"
-                                  }`}
-                                  onClick={() => setSelectedEvent({ id: apt.id, patient: apt.child, time: apt.time, date: apt.date, type: apt.type })}
-                                >
-                                  <p className="text-[11px] font-extrabold truncate">{shortPatientName(apt.child)}</p>
-                                  <p className="text-[10px] font-semibold truncate opacity-80">{apt.time}</p>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
+              {/* Time grid or weekly empty state */}
+              {weekAppointments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2.5 px-6 py-12 text-center">
+                  <Calendar size={32} className="text-ink-4" aria-hidden="true" />
+                  <h3 className="font-display text-lg font-semibold text-ink">Sin citas esta semana</h3>
+                  <p className="max-w-prose text-sm text-ink-2">
+                    No tienes citas confirmadas para {headerLabel}. Usa las flechas para navegar a otra semana o cambia a la vista por día.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-y-auto xl:max-h-[calc(100dvh-180px)]">
+                  {displayHours.map(h => {
+                    const hourLabel = `${String(h).padStart(2, '0')}:00`;
+                    return (
+                      <div key={h} className="grid border-b border-line last:border-0" style={{ gridTemplateColumns: "68px repeat(7, 1fr)", minHeight: "52px" }}>
+                        <div className="border-r border-line p-2 pr-2.5 pt-2.5 text-right text-xs font-medium text-ink-2">{hourLabel}</div>
+                        {weekDays.map((wd, di) => {
+                          const slotApts = aptsForSlot(wd, h);
+                          return (
+                            <div key={di} className="relative border-r border-line last:border-0 p-1 flex flex-col gap-1">
+                              {slotApts.map(apt => {
+                                const isPresencial = apt.type === "presencial";
+                                return (
+                                  <button key={apt.id} type="button"
+                                    title={apt.child}
+                                    className={`w-full text-left rounded-2xl border-2 px-2.5 py-1.5 cursor-pointer transition-colors ${
+                                      isPresencial
+                                        ? "bg-violet-50 border-violet-200 shadow-[0_2px_0_var(--color-violet-200)] hover:bg-violet-100 text-violet-900"
+                                        : "bg-teal-50 border-teal-200 shadow-[0_2px_0_var(--color-teal-200)] hover:bg-teal-100 text-teal-900"
+                                    }`}
+                                    onClick={() => setSelectedEvent({ id: apt.id, patient: apt.child, time: apt.time, date: apt.date, type: apt.type })}
+                                  >
+                                    <p className="text-[11px] font-extrabold truncate">{shortPatientName(apt.child)}</p>
+                                    <p className="text-[10px] font-semibold truncate opacity-80">{apt.time}</p>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </Crd>

@@ -4,12 +4,15 @@ import { Btn } from "@/shared/presentation/components/common/Btn";
 import { PageHeader } from "@/shared/presentation/components/common/PageHeader";
 import { PageShell } from "@/shared/presentation/components/common/PageShell";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
+import { StateView, remoteErrorMessage } from "@/shared/presentation/components/common/StateView";
 import { usePadreAgenda } from "./usePadreAgenda";
 import { PadreAgendaMiAgenda } from "./PadreAgendaMiAgenda";
 import { MONTHS } from "./MONTHS";
 
 export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
   const agenda = usePadreAgenda(props);
+  const hasAgendaData =
+    agenda.appointmentsQuery.data !== undefined && agenda.patientsQuery.data !== undefined;
 
   return (
     <PageShell>
@@ -27,7 +30,12 @@ export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
                 {agenda.showAllFamily ? `Solo de ${agenda.childFirstName || "este hijo"}` : "Ver citas de toda la familia"}
               </Btn>
             )}
-            <Btn variant="primary" size="md" onClick={() => agenda.setShowNew(true)}>
+            <Btn
+              variant="primary"
+              size="md"
+              disabled={Boolean(agenda.readError)}
+              onClick={() => agenda.setShowNew(true)}
+            >
               <Plus size={16} aria-hidden="true" />
               <span>Agendar cita</span>
             </Btn>
@@ -35,19 +43,25 @@ export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
         }
       />
 
-      <RemoteFeedback
-        pending={agenda.appointmentsQuery.isPending || agenda.patientsQuery.isPending}
-        error={agenda.appointmentsQuery.error || agenda.patientsQuery.error || agenda.cancel.error}
-        retry={() => {
-          void agenda.appointmentsQuery.refetch();
-          void agenda.patientsQuery.refetch();
-        }}
-      />
-      {agenda.showNew && (
+      <RemoteFeedback error={agenda.cancel.error} />
+      {hasAgendaData && agenda.readError && (
+        <RemoteFeedback error={agenda.readError} retry={agenda.retryRead} />
+      )}
+      {agenda.showNew && !agenda.readError && (
         <BookingDialog patientId={agenda.patient?.id_paciente} close={() => agenda.setShowNew(false)} />
       )}
 
-      <PadreAgendaMiAgenda {...agenda} />
+      {!hasAgendaData && agenda.readError ? (
+        <StateView
+          variant="error"
+          message={remoteErrorMessage(agenda.readError, "No se pudo cargar la agenda. Intenta nuevamente.")}
+          onRetry={agenda.retryRead}
+        />
+      ) : !hasAgendaData && agenda.isReadLoading ? (
+        <StateView variant="loading" text="Cargando agenda…" />
+      ) : (
+        <PadreAgendaMiAgenda {...agenda} />
+      )}
     </PageShell>
   );
 }

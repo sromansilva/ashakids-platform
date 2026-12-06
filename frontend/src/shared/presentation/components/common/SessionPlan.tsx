@@ -247,9 +247,20 @@ export function SessionPlan({
     </label>
   );
 
+  const retryPlanAction = query.error
+    ? () => void query.refetch()
+    : reportQuery.error
+      ? () => void reportQuery.refetch()
+      : undefined;
+
   const planContent = (
     <div className="space-y-4">
-      <RemoteFeedback pending={query.isPending} error={query.error || reportQuery.error || save.error} retry={() => void query.refetch()} />
+      <RemoteFeedback pending={query.isPending} error={query.error || reportQuery.error || save.error} retry={retryPlanAction} />
+      {save.error && editing && (
+        <p className="text-xs text-ink-2">
+          No se pudo guardar el plan. Revisa el formulario actual y vuelve a enviarlo manualmente.
+        </p>
+      )}
 
       {query.data && !editing && (
         <SavedPlanSummary plan={query.data} narrative={savedNarrative} showPredictionDetails={role === 'TERAPEUTA' || role === 'ADMIN'} />
