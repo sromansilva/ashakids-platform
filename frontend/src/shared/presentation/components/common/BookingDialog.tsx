@@ -119,7 +119,7 @@ export function BookingDialog({
   }, [therapist, professionals.data]);
   const journey = useRemote(['journey', patient], s => patientsService.journey(patient, s), !!patient && !appointment);
   const plans = useRemote(['treatments', patient], s => readAllPages(o => treatmentsService.list(patient, { limit: 100, offset: o }, s), s), !!patient && !appointment);
-  const slots = useRemote(['slots', therapist, day], s => agendaService.slots(therapist, day, s), !!therapist && !!day);
+  const slots = useRemote(['slots', therapist, day, patient], s => agendaService.slots(therapist, day, patient, s), !!patient && !!therapist && !!day);
   const type = appointment?.tipo_cita ?? (journey.data?.terapia_habilitada ? 'TERAPIA' : 'INTRODUCTORIA');
   const activePlans = plans.data?.filter(t => t.estado_tratamiento === 'ACTIVO') ?? [];
   const selectedPlan = treatment || activePlans[0]?.id_tratamiento;
@@ -142,7 +142,11 @@ export function BookingDialog({
     return appointment ? appointmentsService.reschedule(appointment.id_reserva, body) : appointmentsService.create({ ...body,
       id_paciente: patient, id_terapeuta: therapist, id_tratamiento: type === 'TERAPIA' ? (selectedPlan || null) : null, tipo_cita: type, modo_prueba: isImmediateDebug ? true : undefined });
   }, () => setConfirmedLabel(pendingLabel.current));
-  const change = () => { setStart(''); setIsImmediateDebug(false); setImmediateSlot(null); setReview(false); };
+  const resetSave = save.reset;
+  const change = () => { resetSave(); setStart(''); setIsImmediateDebug(false); setImmediateSlot(null); setReview(false); };
+  useEffect(() => {
+    resetSave();
+  }, [patient, therapist, day, start, mode, selectedPlan, isImmediateDebug, immediateSlot?.inicio, resetSave]);
   const isFixedTherapist = Boolean(fixedTherapist || appointment);
   const selectedChild = family.children.find(p => p.id === patient);
   const patientName = selectedChild
@@ -350,7 +354,7 @@ export function BookingDialog({
           <RemoteFeedback error={save.error} />
         </fieldset>
       </div>
-      <footer className="booking-dialog-footer"><p>{review ? 'La cita se confirmará con los datos que aparecen arriba.' : journey.data?.introduccion_pendiente && !isImmediateDebug && !appointment ? 'Reserva bloqueada: ya existe una primera consulta pendiente en tu agenda.' : blocked ? 'Completa o valida el estado del niño para poder continuar.' : 'Podrás revisar los datos antes de confirmar.'}</p><div><Btn variant="secondary" disabled={save.isPending} onClick={() => review ? setReview(false) : close()}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
+      <footer className="booking-dialog-footer"><p>{review ? 'La cita se confirmará con los datos que aparecen arriba.' : journey.data?.introduccion_pendiente && !isImmediateDebug && !appointment ? 'Reserva bloqueada: ya existe una primera consulta pendiente en tu agenda.' : blocked ? 'Completa o valida el estado del niño para poder continuar.' : 'Podrás revisar los datos antes de confirmar.'}</p><div><Btn variant="secondary" disabled={save.isPending} onClick={() => { if (review) { save.reset(); setReview(false); } else { close(); } }}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
     </form>
   </div>, document.body);
 }

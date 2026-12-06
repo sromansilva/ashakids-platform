@@ -267,7 +267,7 @@ test.describe('TerapeutaAgenda mobile responsive', () => {
 
       await expect(page.getByText('Detalle de la atención')).toBeVisible();
 
-      const planButton = page.getByRole('button', { name: 'Ver plan en vista amplia' });
+      const planButton = page.getByRole('button', { name: 'Ver plan completo' });
       await expect(planButton).toBeVisible();
 
       const overflowInDetail = await page.evaluate(

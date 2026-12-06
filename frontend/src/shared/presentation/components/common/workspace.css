@@ -95,7 +95,7 @@
 .message-attachment-dialog { position:relative; width:min(100%,390px); border:2px solid var(--color-line); border-radius:24px; background:var(--color-surface); padding:20px; box-shadow:0 var(--press) 0 var(--color-line-strong); }
 .message-attachment-dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .message-attachment-dialog-heading h3 { margin-top:4px; color:var(--color-ink); font-family:var(--font-display); font-size:1.15rem; font-weight:700; }
-.message-modal-close { display:grid; place-items:center; width:40px; height:40px; border:2px solid var(--color-line); border-radius:12px; color:var(--color-ink-2); background:var(--color-violet-50); cursor:pointer; }
+.message-modal-close { display:grid; place-items:center; width:44px; height:44px; border:2px solid var(--color-line); border-radius:12px; color:var(--color-ink-2); background:var(--color-violet-50); cursor:pointer; }
 .message-modal-close:hover { background:var(--color-violet-100); color:var(--color-violet-800); }
 .message-attachment-dialog-copy { margin-top:10px; color:var(--color-ink-2); font-size:.8rem; line-height:1.5; }
 .message-attachment-picker { display:flex; align-items:center; gap:12px; width:100%; margin-top:16px; border:2px dashed var(--color-violet-300); border-radius:16px; padding:15px; color:var(--color-violet-800); background:var(--color-surface-2); text-align:left; cursor:pointer; }
@@ -167,6 +167,14 @@
   .availability-slot svg { width:12px; }
 }
 @media(min-width:768px) { .messages-workspace > section.hidden { display:flex; } }
+@media(min-width:768px) and (max-width:1023px) {
+  .asha-family .family-messages-center .messages-workspace { height:calc(100dvh - 168px); min-height:440px; max-height:calc(100dvh - 168px); overflow:hidden; }
+  .asha-family .family-messages-center .messages-thread-panel { flex:1 1 auto; min-height:0; height:100%; overflow:hidden; }
+  .asha-family .family-messages-center .message-history { flex:1 1 0%; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  .asha-family .family-messages-center .message-composer { flex:none; padding-top:12px; }
+  .asha-family .family-messages-center .message-composer-input { min-height:58px; padding:8px 0; }
+  .asha-family .family-messages-center .message-composer-meta { flex-wrap:wrap; gap:4px 12px; margin-top:6px; }
+}
 @media(max-width:767px) {
   .messages-workspace { min-height:450px; border-radius:24px; }
   .messages-sidebar { padding:16px; }

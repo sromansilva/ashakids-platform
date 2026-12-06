@@ -717,6 +717,52 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
           intersects,
           "composer-send y botón flotante Ashi no deben intersectarse en 768px",
         ).toBe(false);
+
+        expect(
+          inputBox!.height,
+          "composer-input alto mínimo táctil >= 44px en 768px",
+        ).toBeGreaterThanOrEqual(44);
+        const inputHeightCheck768 = await inputEl.evaluate((el) => ({
+          clientHeight: el.clientHeight,
+          scrollHeight: el.scrollHeight,
+        }));
+        expect(
+          inputHeightCheck768.clientHeight,
+          "composer-input sin recorte vertical del placeholder en 768px",
+        ).toBeGreaterThanOrEqual(inputHeightCheck768.scrollHeight);
+
+        const metaEl = page.locator(".message-composer-meta");
+        const barEl = page.locator(".message-composer-bar");
+        await expect(metaEl, "composer-meta visible en 768px").toBeVisible();
+        const metaBox = await metaEl.boundingBox();
+        const barBox = await barEl.boundingBox();
+        const contentRect768 = await page
+          .locator(".family-content")
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+          });
+        expect(metaBox, "composer-meta boundingBox en 768px").not.toBeNull();
+        expect(barBox, "composer-bar boundingBox en 768px").not.toBeNull();
+        expect(
+          metaBox!.y,
+          "composer-meta debajo de composer-bar sin solapamiento en 768px",
+        ).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+        expect(
+          metaBox!.y + metaBox!.height,
+          "composer-meta dentro del área visible inferior en 768px",
+        ).toBeLessThanOrEqual(contentRect768.bottom);
+        const metaIntersectsAshi = !(
+          metaBox!.x + metaBox!.width <= ashiBox!.x ||
+          ashiBox!.x + ashiBox!.width <= metaBox!.x ||
+          metaBox!.y + metaBox!.height <= ashiBox!.y ||
+          ashiBox!.y + ashiBox!.height <= metaBox!.y
+        );
+        expect(
+          metaIntersectsAshi,
+          "composer-meta y botón flotante Ashi no deben intersectarse en 768px",
+        ).toBe(false);
       }
       await assertNoOverflowAndCapture("padre-mensajes", viewport);
     }

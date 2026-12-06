@@ -245,4 +245,84 @@ test.describe("BookingDialog confirmation focus & Tab trap", () => {
     await expect(rescheduleDialog.getByText(/Modalidad:\s*Virtual/i)).toBeVisible();
     await expect(rescheduleDialog.getByText("La modalidad y el lugar se conservarán al reprogramar.")).toBeVisible();
   });
+
+  test("shows 409 conflict error on failed POST /citas and clears it when choosing a different slot", async ({
+    page,
+  }) => {
+    const secondSlotInicio = "2026-12-10T16:00:00.000Z";
+    const secondSlotFin = "2026-12-10T16:40:00.000Z";
+
+    await mockFamilyBookingApi(page);
+
+    // Override /turnos to expose two slots and POST /citas to return 409 Conflict
+    await page.route(/\/api\/v1\/terapeutas\/\d+\/turnos(?:\?.*)?$/, async (route) => {
+      if (route.request().method() === "GET") {
+        return route.fulfill(
+          jsonResponse([
+            {
+              inicio: slotInicio,
+              fin: slotFin,
+              disponible: true,
+              motivo: "Disponible",
+            },
+            {
+              inicio: secondSlotInicio,
+              fin: secondSlotFin,
+              disponible: true,
+              motivo: "Disponible",
+            },
+          ])
+        );
+      }
+      return route.fallback();
+    });
+
+    await page.route("**/api/v1/citas", async (route) => {
+      if (route.request().method() === "POST") {
+        return route.fulfill(
+          jsonResponse(
+            {
+              detail: "El horario seleccionado ya no está disponible.",
+            },
+            409
+          )
+        );
+      }
+      return route.fallback();
+    });
+
+    await page.goto("/padre/agenda");
+
+    const trigger = page.getByRole("button", { name: /Agendar cita|Nueva cita/i }).first();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const formDialog = page.getByRole("dialog", { name: /Agendar cita/i });
+    await expect(formDialog).toBeVisible();
+
+    // Select first slot, advance to review, and submit
+    const firstSlotBtn = formDialog.locator("button").filter({ hasText: /10:00/ }).first();
+    await expect(firstSlotBtn).toBeVisible();
+    await firstSlotBtn.click();
+
+    await formDialog.getByRole("button", { name: /Continuar|Revisar/i }).click();
+    const confirmBtn = formDialog.getByRole("button", { name: /Confirmar cita/i });
+    await expect(confirmBtn).toBeVisible();
+    await confirmBtn.click();
+
+    // Assert the 409 error appears
+    const errorAlert = formDialog.getByRole("alert");
+    await expect(errorAlert).toBeVisible();
+    await expect(errorAlert).toContainText(/El horario seleccionado ya no está disponible/i);
+
+    // Return to slot selection, then choose a different slot
+    await formDialog.getByRole("button", { name: "Editar selección" }).click();
+
+    const secondSlotBtn = formDialog.locator("button").filter({ hasText: /11:00/ }).first();
+    await expect(secondSlotBtn).toBeVisible();
+    await secondSlotBtn.click();
+
+    // Assert the previous error clears
+    await expect(errorAlert).toBeHidden();
+  });
 });

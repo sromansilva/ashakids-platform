@@ -37,6 +37,7 @@ export function SessionPlanView({
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
+      event.stopImmediatePropagation();
       closePlanView();
     };
 
@@ -50,7 +51,9 @@ export function SessionPlanView({
         <div className="space-y-1">
           <h3 className="font-display text-base font-semibold text-ink">Plan de trabajo</h3>
           <p className="text-xs leading-relaxed text-ink-2">
-            Abre el plan completo en una vista amplia para facilitar su lectura durante la sesión.
+            {embeddedInModal
+              ? 'Despliega el plan completo aquí mismo para facilitar su lectura durante la sesión.'
+              : 'Abre el plan completo en una vista amplia para facilitar su lectura durante la sesión.'}
           </p>
         </div>
         <div ref={planTriggerWrapperRef}>
@@ -63,7 +66,7 @@ export function SessionPlanView({
             onClick={() => setPlanModalOpen(true)}
           >
             <FileText size={16} aria-hidden="true" />
-            Ver plan en vista amplia
+            {embeddedInModal ? 'Ver plan completo' : 'Ver plan en vista amplia'}
           </Btn>
         </div>
       </Crd>
@@ -74,7 +77,7 @@ export function SessionPlanView({
             tabIndex={-1}
             role="region"
             aria-labelledby={`embedded-plan-heading-${appointmentId}`}
-            className="space-y-3 rounded-3xl border-2 border-line bg-surface p-4 outline-none"
+            className="w-full min-w-0 max-w-full space-y-3 overflow-x-hidden rounded-3xl border-2 border-line bg-surface p-4 outline-none"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <h4
