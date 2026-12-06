@@ -238,3 +238,15 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 - **Gemini (entorno local):** apagado por defecto y sin clave local; no se llamó a Gemini. El código solo permite enviar prompts construidos por intención permitida, manteniendo el texto libre en local.
 - **ML y voz:** el predictor de tratamientos mantiene **HTTP 503** hasta aprobación humana y cohorte real conforme a `ml-artifacts/README.md`. El servicio Wav2Vec cuenta con pruebas en CI; no hubo captura de voz.
 - **Retención (`VOZ` 30 días):** se mantiene la retención de **30 días** para la transcripción guardada de intentos de juego `VOZ`, sin purgar informes clínicos ni puntuaciones.
+
+### Corte operativo · 06/12/2026 (TLS de PostgreSQL y smoke de roles)
+
+> **Nota de vigencia:** esta sección actualiza la evidencia del corte anterior sin borrar ni reescribir el historial previo.
+
+- **PostgreSQL 18 con TLS en EC2 (`us-east-2`):** la instancia ejecuta PostgreSQL 18 en Docker. Se habilitó TLS con certificado de SAN IP y el parámetro se aplicó por recarga sin reiniciar el servicio; la llave del servidor quedó con permisos `0600` y ownership de `postgres`. El backend local ignorado por Git quedó configurado con `DB_SSL_ENABLED=true` y CA pública para verificación estricta.
+- **Acceso de red y autenticación:** PostgreSQL permite conexiones internas de la red Docker existente y exige TLS más SCRAM para acceso externo; el Security Group restringe TCP `5432` únicamente a la IP pública actual de la estación en `/32`.
+- **Prueba directa de solo lectura (`ashakids`):** desde el backend se consultó `pg_stat_ssl`, verificando `ssl=true`, `TLSv1.3` y `TLS_AES_256_GCM_SHA384`. No se ejecutó ninguna escritura, migración ni fixture sobre producción.
+- **Health de la aplicación:** `GET https://ashakids.life/health/ready` y el health de la app respondieron healthy / **HTTP 200** con `status=ready` y `database=connected`.
+- **Smoke de roles (solo lectura):** se verificó login y carga de vistas en PADRE (`/padre/agenda`), TERAPEUTA (`/terapeuta/agenda` y `/terapeuta/sesion`), ADMIN (`/admin/sesiones` y `/admin/ml`) y SOPORTE (`/soporte/incidencias`). No se reservó cita, no se abrió Meet ni se capturó voz. Para el paciente ficticio `id_paciente=3` el consentimiento está concedido, pero no hay cita activa/iniciable; el predictor de pronóstico continúa no disponible (**HTTP 503**) por la aprobación/cohorte requerida.
+- **CI (PR #180 → `dev`):** run `47613122830` terminó con `backend`, `frontend`, `ml-service` y `container` en **PASS**, y `deploy-production` en **SKIPPED**. El PR sigue abierto hacia `dev`.
+- **Estado visual e integraciones:** el corte visual previo se mantiene sin cambios (**64 vistas**, **13 parciales**, **51 pendientes** y `SYS-01` sin E2E; persiste `PAD-12` en tablet `768 px`). En integraciones externas, Gmail OAuth local sigue con `invalid_grant`, y Calendar, WhatsApp y Gemini permanecen no disponibles/no configurados en la instancia local según el corte previo.
