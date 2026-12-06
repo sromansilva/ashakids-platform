@@ -221,4 +221,32 @@ test.describe('TerapeutaReportes modal focus and keyboard trap', () => {
     await expect(previewDialog).toBeHidden();
     await expect(previewTrigger).toBeFocused();
   });
+
+  test('filtering by patient updates detail panel to visible session', async ({ page }) => {
+    await page.goto('/terapeuta/reportes');
+
+    await expect(page.getByRole('heading', { name: 'Reportes', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toBeVisible();
+
+    const searchInput = page.getByRole('textbox', { name: 'Buscar por paciente' });
+    await searchInput.fill('Dos');
+
+    const viewports = [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 768, height: 900 },
+      { width: 1440, height: 900 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+      await expect(page.getByRole('heading', { name: 'Reporte de sesión #102' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toHaveCount(0);
+
+      const hasHorizontalOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(hasHorizontalOverflow).toBe(false);
+    }
+  });
 });
