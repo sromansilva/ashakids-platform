@@ -28,7 +28,7 @@ async function open(options: { readonly?: boolean; published?: boolean; fail?: b
   });
   renderRoute('/terapeuta/agenda','TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Ver plan en vista amplia' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver plan completo' }));
   await screen.findByRole('region', { name: /plan de (continuidad|trabajo)/i });
   return calls;
 }
@@ -53,7 +53,9 @@ it('convierte el reporte guardado en contexto editable y exige completar objetiv
   fireEvent.change(screen.getByLabelText('Objetivos del plan *'),{target:{value:'Practicar el objetivo confirmado según criterio profesional.'}});
   fireEvent.change(screen.getByLabelText('Actividades propuestas *'),{target:{value:'Actividad definida por el terapeuta.'}});
   fireEvent.click(screen.getByRole('button',{name:/Continuar/}));
-  fireEvent.change(screen.getByLabelText('Recomendaciones'),{target:{value:'Pautas para la familia'}});
+  const recommendations = screen.getByLabelText('Recomendaciones *');
+  expect(recommendations).toBeRequired();
+  fireEvent.change(recommendations,{target:{value:'Pautas para la familia'}});
   fireEvent.click(screen.getByRole('button',{name:'Aprobar y publicar plan'}));
   expect(await screen.findByText('Plan de Ana · ACTIVO')).toBeInTheDocument();
   const write=calls.mock.calls.find(([,init])=>init?.method==='POST');
@@ -80,7 +82,7 @@ it('conserva el borrador si el servidor rechaza la publicación', async () => {
   fireEvent.change(screen.getByLabelText('Objetivos del plan *'),{target:{value:'Objetivo editable de prueba'}});
   fireEvent.change(screen.getByLabelText('Actividades propuestas *'),{target:{value:'Actividad editable de prueba'}});
   fireEvent.click(screen.getByRole('button',{name:/Continuar/}));
-  fireEvent.change(screen.getByLabelText('Recomendaciones'),{target:{value:'Pautas para la familia'}});
+  fireEvent.change(screen.getByLabelText('Recomendaciones *'),{target:{value:'Pautas para la familia'}});
   fireEvent.click(screen.getByRole('button',{name:'Aprobar y publicar plan'}));
   expect(await screen.findByRole('alert')).toHaveTextContent('Conflicto del servidor');
   fireEvent.click(screen.getByRole('button',{name:'Paso anterior'}));
@@ -131,4 +133,12 @@ it('presenta plan y reporte ajenos en lectura según permiso de la API', async (
   expect(screen.queryByRole('button',{name:'Guardar reporte'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Iniciar borrador desde línea base guardada'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Finalizar sesión'})).not.toBeInTheDocument();
+});
+it('en modo embebido Escape cierra solo el panel del plan y conserva el diálogo de cita', async () => {
+  await open({ published: true });
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  expect(screen.getByRole('region', { name: /plan de (continuidad|trabajo)/i })).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('region', { name: /plan de (continuidad|trabajo)/i })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
 });

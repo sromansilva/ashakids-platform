@@ -339,3 +339,43 @@ it('manages focus and Escape/close semantics for the attachment dialog', async (
   expect(screen.queryByRole('dialog', { name: 'Compartir un archivo' })).not.toBeInTheDocument();
   expect(document.activeElement).toBe(trigger);
 });
+
+it('manages accessible dialog semantics, focus trap, Escape and backdrop close for the mobile details drawer', async () => {
+  api();
+  renderRoute('/padre/mensajes', 'PADRE');
+  await open();
+
+  expect(screen.getByRole('complementary', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+
+  const trigger = screen.getByRole('button', { name: 'Detalles' });
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  trigger.focus();
+  fireEvent.click(trigger);
+
+  const dialog = screen.getByRole('dialog', { name: 'Detalles de la conversación' });
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+  const closeBtn = within(dialog).getByRole('button', { name: 'Cerrar detalles' });
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+  expect(dialog.contains(document.activeElement)).toBe(true);
+
+  fireEvent.keyDown(document, { key: 'Tab' });
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: 'Detalles de la conversación' })).not.toBeInTheDocument();
+  expect(screen.getByRole('complementary', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.click(trigger);
+  expect(screen.getByRole('dialog', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+  const backdrop = screen.getAllByRole('button', { name: 'Cerrar detalles' }).find(btn => !dialog.contains(btn))!;
+  fireEvent.click(backdrop);
+  expect(screen.queryByRole('dialog', { name: 'Detalles de la conversación' })).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(trigger);
+});

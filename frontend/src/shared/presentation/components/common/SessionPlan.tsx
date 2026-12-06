@@ -376,7 +376,7 @@ export function SessionPlan({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  {renderNarrativeField('recommendations', 'Recomendaciones', 5)}
+                  {renderNarrativeField('recommendations', 'Recomendaciones', 5, true)}
                 </div>
               </div>
               <div className="rounded-2xl border border-violet-100 bg-violet-50 p-3 text-xs leading-relaxed text-ink-2">

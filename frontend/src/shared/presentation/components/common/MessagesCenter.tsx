@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Archive, ArrowRight, CheckCircle2, FileText, Info, MessageCircle, Paperclip, RefreshCw, Search, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/modules/auth/application/useAuth';
@@ -31,6 +31,59 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const conversationButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const lastOpenedTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const detailsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const detailsDrawerRef = useRef<HTMLElement | null>(null);
+  const closeDetailsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeDetails = useCallback(() => {
+    setShowDetails(false);
+    detailsTriggerRef.current?.focus();
+  }, []);
+  const toggleDetails = useCallback(() => {
+    setShowDetails(prev => {
+      if (!prev) {
+        detailsTriggerRef.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+        return true;
+      }
+      return false;
+    });
+  }, []);
+  useEffect(() => {
+    if (!showDetails) return;
+    closeDetailsButtonRef.current?.focus();
+    const getFocusable = () => Array.from(
+      detailsDrawerRef.current?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      ) ?? []
+    ).filter(el => el.getAttribute('aria-hidden') !== 'true');
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDetails();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        detailsDrawerRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (!active || active === first || !detailsDrawerRef.current?.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !detailsDrawerRef.current?.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showDetails, closeDetails]);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [attachmentDrafts, setAttachmentDrafts] = useState<Record<number, MessageAttachmentDraft>>({});
   const [sharedFilesState, setSharedFilesState] = useState<SharedFilesState | null>(null);
@@ -104,7 +157,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
         {activeId === null ? <div className="message-welcome relative flex-1 min-h-0 overflow-y-auto">
           {!isTherapist && (
             <div className="absolute right-0 top-0 xl:hidden">
-              <Btn size="sm" variant="outline" className="min-h-11 text-sm" aria-expanded={showDetails} onClick={() => setShowDetails(v => !v)}>
+              <Btn size="sm" variant="outline" className="min-h-11 text-sm" aria-expanded={showDetails} onClick={toggleDetails}>
                 <Info size={16} aria-hidden="true" />
                 Detalles
               </Btn>
@@ -134,16 +187,16 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
             <span>Tus mensajes y archivos se guardan de forma segura en cada conversación.</span>
           </div>}
         </div> :
-          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} attachmentDraft={activeAttachmentDraft} setAttachmentDraft={updateAttachmentDraft} onBack={() => { setShowList(true); setShowDetails(false); requestAnimationFrame(() => { const target = conversationButtonRefs.current[activeId] ?? (lastOpenedTriggerRef.current?.isConnected ? lastOpenedTriggerRef.current : null) ?? searchInputRef.current; target?.focus(); }); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
+          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} attachmentDraft={activeAttachmentDraft} setAttachmentDraft={updateAttachmentDraft} onBack={() => { setShowList(true); setShowDetails(false); requestAnimationFrame(() => { const target = conversationButtonRefs.current[activeId] ?? (lastOpenedTriggerRef.current?.isConnected ? lastOpenedTriggerRef.current : null) ?? searchInputRef.current; target?.focus(); }); }} showDetails={showDetails} onToggleDetails={toggleDetails} onSharedFilesChange={handleSharedFilesChange} />}
       </section>
       {showDetails && (
-        <button type="button" aria-label="Cerrar detalles" className="xl:hidden absolute inset-0 z-20 bg-ink/20" onClick={() => setShowDetails(false)} />
+        <button type="button" aria-label="Cerrar detalles" className="xl:hidden absolute inset-0 z-20 bg-ink/20" onClick={closeDetails} />
       )}
-      <aside aria-label="Detalles de la conversación" className={`messages-context !gap-3.5 !p-4 xl:h-full xl:min-h-0 xl:overflow-y-auto ${showDetails ? 'flex absolute inset-y-0 right-0 z-30 w-72 max-w-[85vw] xl:static xl:w-auto' : 'hidden xl:flex'} ${isTherapist && activeId === null ? 'messages-context--empty' : ''}`}>
+      <aside ref={detailsDrawerRef} tabIndex={showDetails ? -1 : undefined} role={showDetails ? 'dialog' : undefined} aria-modal={showDetails ? true : undefined} aria-label="Detalles de la conversación" className={`messages-context !gap-3.5 !p-4 xl:h-full xl:min-h-0 xl:overflow-y-auto ${showDetails ? 'flex absolute inset-y-0 right-0 z-30 w-72 max-w-[85vw] xl:static xl:w-auto' : 'hidden xl:flex'} ${isTherapist && activeId === null ? 'messages-context--empty' : ''}`}>
         <div className="messages-context-profile !pb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="messages-context-icon !w-9 !h-9 !mb-2"><UserRound size={17} aria-hidden="true" /></div>
-            <button type="button" aria-label="Cerrar detalles" className="xl:hidden grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:bg-violet-50 hover:text-ink" onClick={() => setShowDetails(false)}>
+            <button ref={closeDetailsButtonRef} type="button" aria-label="Cerrar detalles" className="xl:hidden grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:bg-violet-50 hover:text-ink" onClick={closeDetails}>
               <X size={16} aria-hidden="true" />
             </button>
           </div>

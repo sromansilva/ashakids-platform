@@ -810,4 +810,37 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+
+  for (const viewport of [
+    { label: "desktop", width: 1280, height: 800 },
+    { label: "mobile", width: 360, height: 800 },
+  ]) {
+    test(`9. /admin/cuentas (${viewport.label}): direct row edit opens single modal with visible form, no horizontal scroll, and restores focus on Cancel`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await installSyntheticApi(page, "ADMIN");
+      await page.goto("/admin/cuentas");
+
+      const editTrigger = page
+        .getByRole("button", { name: "Editar cuenta de Sofía Mendoza" })
+        .and(page.locator(":visible"));
+      await expect(editTrigger).toBeVisible();
+      await editTrigger.click();
+
+      const dialogs = page.locator('[role="dialog"][aria-modal="true"]');
+      await expect(dialogs).toHaveCount(1);
+      await expect(dialogs.first()).toBeVisible();
+      await expect(dialogs.locator("form")).toBeVisible();
+
+      const hasHorizontalScroll = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasHorizontalScroll).toBe(false);
+
+      await dialogs.getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expect(dialogs).toHaveCount(0);
+      await expect(editTrigger).toBeFocused();
+    });
+  }
 });

@@ -95,7 +95,7 @@
 .message-attachment-dialog { position:relative; width:min(100%,390px); border:2px solid var(--color-line); border-radius:24px; background:var(--color-surface); padding:20px; box-shadow:0 var(--press) 0 var(--color-line-strong); }
 .message-attachment-dialog-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .message-attachment-dialog-heading h3 { margin-top:4px; color:var(--color-ink); font-family:var(--font-display); font-size:1.15rem; font-weight:700; }
-.message-modal-close { display:grid; place-items:center; width:40px; height:40px; border:2px solid var(--color-line); border-radius:12px; color:var(--color-ink-2); background:var(--color-violet-50); cursor:pointer; }
+.message-modal-close { display:grid; place-items:center; width:44px; height:44px; border:2px solid var(--color-line); border-radius:12px; color:var(--color-ink-2); background:var(--color-violet-50); cursor:pointer; }
 .message-modal-close:hover { background:var(--color-violet-100); color:var(--color-violet-800); }
 .message-attachment-dialog-copy { margin-top:10px; color:var(--color-ink-2); font-size:.8rem; line-height:1.5; }
 .message-attachment-picker { display:flex; align-items:center; gap:12px; width:100%; margin-top:16px; border:2px dashed var(--color-violet-300); border-radius:16px; padding:15px; color:var(--color-violet-800); background:var(--color-surface-2); text-align:left; cursor:pointer; }
