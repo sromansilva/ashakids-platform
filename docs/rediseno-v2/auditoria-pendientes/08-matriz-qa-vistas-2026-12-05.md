@@ -224,3 +224,17 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 - **Retención (`VOZ` 30 días):** confirmado el plazo de **30 días** para la transcripción guardada en intentos de `VOZ`; el código purga solo el campo `respuestas` del JSONB de intentos `VOZ >30d` y conserva puntaje, progreso, estrellas e informes clínicos. `privacy-retention.test.ts`: **17/17 PASS** con DB forzada a loopback local; el bloque E2E de DB aislada fue omitido y no se conectó a remoto.
 - **Evidencia de capturas:** `output/playwright/padre-admin-responsive-2026-12-05/` (12 imágenes PADRE y 6 del panel ADMIN).
 - **Abiertos y limitaciones:** en `PAD-12` (`/padre/mensajes`) a `768×900` sigue abierto el defecto visual donde el placeholder del textarea se parte y queda cortado verticalmente, y el contador/meta del compositor llega al borde inferior (por ello `PAD-12` queda **Parcial**). Toda la evidencia de este corte usa APIs simuladas y DB en loopback local/aislada; no se realizaron pruebas en producción ni contra proveedores externos reales (calendario, correo, WhatsApp o Meet).
+
+### Corte incremental · 06/12/2026 (Comprobaciones de backend real e integraciones)
+
+> **Totales vigentes de matriz:** **64 vistas**, **13 parciales**, **51 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E**. El corte visual previo queda vigente; el defecto `PAD-12` a `768px` sigue abierto.
+
+- **Producción (lectura no mutante):** `GET https://ashakids.life/health/ready` respondió **HTTP 200** con `status=ready` y `database=connected`. No se probaron login, reserva/cita, Meet ni audio.
+- **PostgreSQL directo (`backend/.env`):** apunta a un host remoto con `DB_SSL_ENABLED=false`; el backend exige TLS para hosts no loopback y el handshake solo con TLS devolvió `The server does not support SSL connections`. No hubo conexión sin cifrado ni escrituras.
+- **CI (PR #180, `feat/sroman` → `dev`):** run `47610999518` terminó **SUCCESS** (`backend`, `frontend`, `ml-service` y `container` **PASS**; `deploy-production` **SKIPPED**). El PR sigue **OPEN**.
+- **Gmail OAuth (entorno local):** configurado localmente, pero la prueba de refresh de token sin envío de correo recibió **HTTP 400 `invalid_grant`**; no se envió ningún mensaje.
+- **Google Calendar / Meet (entorno local):** en `backend/.env` local no están configuradas `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET` ni `GOOGLE_CALENDAR_REFRESH_TOKEN`; aunque `MEET_ENABLED=true`, `MeetService` no queda configurado en esta instancia local (no se afirma lo mismo del host productivo sin leer su entorno).
+- **WhatsApp (entorno local):** desactivado y sin credenciales en esta instancia local; no se llamó a Meta.
+- **Gemini (entorno local):** apagado por defecto y sin clave local; no se llamó a Gemini. El código solo permite enviar prompts construidos por intención permitida, manteniendo el texto libre en local.
+- **ML y voz:** el predictor de tratamientos mantiene **HTTP 503** hasta aprobación humana y cohorte real conforme a `ml-artifacts/README.md`. El servicio Wav2Vec cuenta con pruebas en CI; no hubo captura de voz.
+- **Retención (`VOZ` 30 días):** se mantiene la retención de **30 días** para la transcripción guardada de intentos de juego `VOZ`, sin purgar informes clínicos ni puntuaciones.
