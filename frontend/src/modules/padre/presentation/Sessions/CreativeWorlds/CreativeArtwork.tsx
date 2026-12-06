@@ -256,6 +256,22 @@ export function InteractiveDetectiveFace({
   disabled: boolean;
   selectedPart: string | null;
 }) {
+  const handleHotspotKeyDown = (
+    event: React.KeyboardEvent<SVGGElement>,
+    part: 'Ojos' | 'Orejas' | 'Nariz' | 'Boca',
+  ) => {
+    const isActivateKey =
+      event.key === 'Enter' ||
+      event.key === ' ' ||
+      event.key === 'Spacebar' ||
+      event.code === 'Space';
+    if (!isActivateKey) return;
+
+    event.preventDefault();
+    if (disabled || event.repeat) return;
+    onSelectPart(part);
+  };
+
   return (
     <div className="creative-detective-wrap">
       <svg viewBox="0 0 240 200" className="creative-scene-svg creative-detective-svg" role="img" aria-label="Carita interactiva: toca ojos, orejas, nariz o boca">
@@ -267,7 +283,7 @@ export function InteractiveDetectiveFace({
           tabIndex={disabled ? -1 : 0}
           aria-label="Tocar Orejas"
           onClick={() => !disabled && onSelectPart('Orejas')}
-          onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Orejas'); } }}
+          onKeyDown={(e) => handleHotspotKeyDown(e, 'Orejas')}
           className={`creative-hotspot ${selectedPart === 'Orejas' ? 'is-selected' : ''}`}
         >
           <rect x="24" y="76" width="44" height="48" rx="16" fill="transparent" />
@@ -285,7 +301,7 @@ export function InteractiveDetectiveFace({
           tabIndex={disabled ? -1 : 0}
           aria-label="Tocar Ojos"
           onClick={() => !disabled && onSelectPart('Ojos')}
-          onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Ojos'); } }}
+          onKeyDown={(e) => handleHotspotKeyDown(e, 'Ojos')}
           className={`creative-hotspot ${selectedPart === 'Ojos' ? 'is-selected' : ''}`}
         >
           <rect x="74" y="54" width="92" height="38" rx="18" fill="transparent" />
@@ -301,7 +317,7 @@ export function InteractiveDetectiveFace({
           tabIndex={disabled ? -1 : 0}
           aria-label="Tocar Nariz"
           onClick={() => !disabled && onSelectPart('Nariz')}
-          onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Nariz'); } }}
+          onKeyDown={(e) => handleHotspotKeyDown(e, 'Nariz')}
           className={`creative-hotspot ${selectedPart === 'Nariz' ? 'is-selected' : ''}`}
         >
           <rect x="98" y="93" width="44" height="38" rx="16" fill="transparent" />
@@ -314,7 +330,7 @@ export function InteractiveDetectiveFace({
           tabIndex={disabled ? -1 : 0}
           aria-label="Tocar Boca"
           onClick={() => !disabled && onSelectPart('Boca')}
-          onKeyDown={(e) => { if (!disabled && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelectPart('Boca'); } }}
+          onKeyDown={(e) => handleHotspotKeyDown(e, 'Boca')}
           className={`creative-hotspot ${selectedPart === 'Boca' ? 'is-selected' : ''}`}
         >
           <rect x="86" y="132" width="68" height="38" rx="16" fill="transparent" />
