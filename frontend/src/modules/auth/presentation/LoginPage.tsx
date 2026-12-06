@@ -238,7 +238,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-ink">Contraseña</span>
+                    <label htmlFor="login-password" className="text-sm font-bold text-ink">Contraseña</label>
                     {onForgotPassword && (
                       <Btn
                         type="button"
@@ -252,6 +252,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     )}
                   </div>
                   <Inp
+                    id="login-password"
                     type="password"
                     value={password}
                     onChange={setPassword}

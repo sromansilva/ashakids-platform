@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { soporteService } from '../infrastructure/soporteService';
 import { estadosSoporte, type TicketSoporte } from '../domain/soporte';
@@ -30,6 +30,26 @@ export function SoporteIncidencias() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'tecnica' | 'escalamientos'>('tecnica');
   const [escalamientoRefresh, setEscalamientoRefresh] = useState(0);
+  const tabId = useId().replace(/:/g, '');
+  const technicalTabRef = useRef<HTMLButtonElement>(null);
+  const escalationsTabRef = useRef<HTMLButtonElement>(null);
+
+  const focusSupportTab = (index: number) => {
+    const nextTab = index === 0 ? 'tecnica' : 'escalamientos';
+    setActiveTab(nextTab);
+    (index === 0 ? technicalTabRef : escalationsTabRef).current?.focus();
+  };
+
+  const onSupportTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % 2;
+    if (event.key === 'ArrowLeft') nextIndex = (index + 1) % 2;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    focusSupportTab(nextIndex);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -42,6 +62,12 @@ export function SoporteIncidencias() {
           throw new Error('Respuesta inválida de la bandeja de soporte.');
         }
         if (!controller.signal.aborted) {
+          if (data.total === 0 && offset > 0) {
+            setOffset(0);
+            setItems([]);
+            setTotal(0);
+            return;
+          }
           if (data.total > 0 && offset >= data.total) {
             setOffset(Math.floor((data.total - 1) / 30) * 30);
             return;
@@ -145,14 +171,16 @@ export function SoporteIncidencias() {
         </div>
       )}
 
-      <div className="flex gap-3">
-        <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
-          Anterior
-        </Btn>
-        <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
-          Siguiente
-        </Btn>
-      </div>
+      {!loading && !error && total > 30 && (
+        <div className="flex gap-3">
+          <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
+            Anterior
+          </Btn>
+          <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
+            Siguiente
+          </Btn>
+        </div>
+      )}
     </div>
   );
 
@@ -187,11 +215,16 @@ export function SoporteIncidencias() {
         />
       )}
 
-      <div role="tablist" aria-label="Vistas de soporte" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Vistas de soporte" aria-orientation="horizontal" className="flex flex-wrap gap-2">
         <button
+          ref={technicalTabRef}
+          id={`${tabId}-tab-tecnica`}
           type="button"
           role="tab"
           aria-selected={activeTab === 'tecnica'}
+          aria-controls={`${tabId}-panel-tecnica`}
+          tabIndex={activeTab === 'tecnica' ? 0 : -1}
+          onKeyDown={(event) => onSupportTabKeyDown(event, 0)}
           onClick={() => setActiveTab('tecnica')}
           className={`min-h-11 rounded-2xl border-2 px-4 py-2 text-sm font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
             activeTab === 'tecnica'
@@ -202,9 +235,14 @@ export function SoporteIncidencias() {
           Bandeja técnica
         </button>
         <button
+          ref={escalationsTabRef}
+          id={`${tabId}-tab-escalamientos`}
           type="button"
           role="tab"
           aria-selected={activeTab === 'escalamientos'}
+          aria-controls={`${tabId}-panel-escalamientos`}
+          tabIndex={activeTab === 'escalamientos' ? 0 : -1}
+          onKeyDown={(event) => onSupportTabKeyDown(event, 1)}
           onClick={() => setActiveTab('escalamientos')}
           className={`min-h-11 rounded-2xl border-2 px-4 py-2 text-sm font-bold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
             activeTab === 'escalamientos'
@@ -216,9 +254,14 @@ export function SoporteIncidencias() {
         </button>
       </div>
 
-      {activeTab === 'escalamientos' ? (
-        <SoporteEscalamientos refreshTrigger={escalamientoRefresh} />
-      ) : (
+      <div
+        role="tabpanel"
+        id={`${tabId}-panel-tecnica`}
+        aria-labelledby={`${tabId}-tab-tecnica`}
+        tabIndex={0}
+        hidden={activeTab !== 'tecnica'}
+      >
+      {activeTab === 'tecnica' && (
         <>
           <form className="asha-card p-3.5 flex flex-wrap items-end gap-3" onSubmit={(event) => event.preventDefault()}>
         <label className="flex flex-1 min-w-[200px] flex-col gap-1 text-xs font-bold text-ink">
@@ -315,6 +358,16 @@ export function SoporteIncidencias() {
       )}
         </>
       )}
+      </div>
+      <div
+        role="tabpanel"
+        id={`${tabId}-panel-escalamientos`}
+        aria-labelledby={`${tabId}-tab-escalamientos`}
+        tabIndex={0}
+        hidden={activeTab !== 'escalamientos'}
+      >
+        {activeTab === 'escalamientos' && <SoporteEscalamientos refreshTrigger={escalamientoRefresh} />}
+      </div>
     </PageShell>
   );
 }

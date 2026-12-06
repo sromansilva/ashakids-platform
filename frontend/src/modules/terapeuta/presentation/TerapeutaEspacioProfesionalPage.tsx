@@ -12,6 +12,8 @@ import { Crd } from '@/shared/presentation/components/common/Crd';
 import { Bdg } from '@/shared/presentation/components/common/Bdg';
 import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { PageHeader } from '@/shared/presentation/components/common/PageHeader';
+import { StateView, remoteErrorMessage } from '@/shared/presentation/components/common/StateView';
+import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 import type { View } from '@/shared/domain/types/navigation';
 import type { Appointment, Session } from '@/modules/clinica/domain/clinical';
 
@@ -51,7 +53,7 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
     }
   };
 
-  // Buscar si hay una sesión activa en curso
+  // Buscar si hay una sesión activa en curso (hooks siempre incondicionales antes de returns tempranos)
   const sessions: Session[] = sessionsQuery.data ?? [];
   const appointments: Appointment[] = appointmentsQuery.data ?? [];
 
@@ -68,6 +70,37 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
       setTrackedAppointmentId(activeAppointmentId);
     }
   }, [activeAppointmentId]);
+
+  const hasBothData = sessionsQuery.data !== undefined && appointmentsQuery.data !== undefined;
+  const failedError = sessionsQuery.error ?? appointmentsQuery.error;
+  const retryFailedQueries = () => {
+    if (sessionsQuery.error) void sessionsQuery.refetch();
+    if (appointmentsQuery.error) void appointmentsQuery.refetch();
+  };
+
+  if (failedError && !hasBothData) {
+    return (
+      <PageShell>
+        <StateView
+          variant="error"
+          message={remoteErrorMessage(failedError, 'No se pudo cargar el espacio profesional. Intenta nuevamente.')}
+          onRetry={retryFailedQueries}
+        />
+      </PageShell>
+    );
+  }
+
+  if (
+    sessionsQuery.isLoading ||
+    appointmentsQuery.isLoading ||
+    !hasBothData
+  ) {
+    return (
+      <PageShell>
+        <StateView variant="loading" text="Cargando espacio profesional…" />
+      </PageShell>
+    );
+  }
 
   const displayAppointmentId = activeAppointmentId ?? trackedAppointmentId;
   const trackedSession = displayAppointmentId
@@ -142,6 +175,8 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
           }
         />
 
+        <RemoteFeedback error={failedError} retry={retryFailedQueries} />
+
         <SessionActions
           appointmentId={displayAppointmentId}
           activeSessionPanel
@@ -170,6 +205,8 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
           </>
         }
       />
+
+      <RemoteFeedback error={failedError} retry={retryFailedQueries} />
 
       <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:items-start">
         <Crd className="space-y-5 p-6">

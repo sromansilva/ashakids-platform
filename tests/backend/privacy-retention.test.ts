@@ -91,6 +91,28 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     assert.deepEqual(calls[idxApro].params, [30]);
   });
 
+  it('purgeStaleData elimina solo el campo JSONB respuestas de intentos del mundo VOZ mayores a 30 días sin borrar progreso', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    t.mock.method(pool, 'connect', async () => ({
+      query: async (sql: string, params?: unknown[]) => {
+        calls.push({ sql, params });
+        return { rows: [], rowCount: 0 };
+      },
+      release() {},
+    } as any));
+
+    await purgeStaleData(30);
+
+    const idxVoz = calls.findIndex((c) => /UPDATE public\.resultados_nivel/i.test(c.sql));
+    assert.ok(idxVoz >= 0, 'Debe ejecutar UPDATE sobre public.resultados_nivel');
+    assert.match(calls[idxVoz].sql, /detalle_resultados\s*=\s*r\.detalle_resultados\s*-\s*'respuestas'/i);
+    assert.match(calls[idxVoz].sql, /a\.codigo_juego\s*=\s*'VOZ'/i);
+    assert.match(calls[idxVoz].sql, /r\.detalle_resultados\s*\?\s*'respuestas'/i);
+    assert.match(calls[idxVoz].sql, /r\.fecha_realizacion\s*<\s*now\(\)\s*-\s*interval\s*'30 days'/i);
+    assert.doesNotMatch(calls[idxVoz].sql, /DELETE FROM public\.resultados_nivel/i);
+  });
+
   it('los errores 500 ocultan el mensaje técnico incluso en development y propagan requestId', () => {
     const originalEnv = settings.ENVIRONMENT;
     try {

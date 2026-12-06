@@ -175,21 +175,29 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {childList.length > 0 ? (
-              childList.map((child) => (
-                <FamilyConsentManager
-                  key={child.id}
-                  patientId={child.id}
-                  patientName={child.name}
-                />
-              ))
-            ) : (
-              <p className="md:col-span-2 rounded-2xl bg-surface-2 border border-line p-4 text-xs font-medium text-ink-2">
-                Registra a tus hijos en la pestaña "Mis hijos" para gestionar sus consentimientos individuales.
-              </p>
-            )}
-          </div>
+          <RemoteFeedback
+            pending={state.patientsPending}
+            error={state.patientsError}
+            retry={state.retryPatients}
+          />
+
+          {!state.patientsPending && !state.patientsError && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {childList.length > 0 ? (
+                childList.map((child) => (
+                  <FamilyConsentManager
+                    key={child.id}
+                    patientId={child.id}
+                    patientName={child.name}
+                  />
+                ))
+              ) : (
+                <p className="md:col-span-2 rounded-2xl bg-surface-2 border border-line p-4 text-xs font-medium text-ink-2">
+                  Registra a tus hijos en la pestaña "Mis hijos" para gestionar sus consentimientos individuales.
+                </p>
+              )}
+            </div>
+          )}
         </Crd>
       )}
 

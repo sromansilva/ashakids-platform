@@ -13,6 +13,11 @@ function mockApi(read: (path: string, init: RequestInit) => Response | undefined
 
 it('accepts only HTTPS Google Meet links without custom ports or embedded credentials', () => {
   expect(isMeetingUrl('https://meet.google.com/abc-defg-hij')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/ABC-1234-xyz?hs=122')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/abc-defg-hij/')).toBe(true);
+  expect(isMeetingUrl('https://meet.google.com/')).toBe(false);
+  expect(isMeetingUrl('https://meet.google.com/abc')).toBe(false);
+  expect(isMeetingUrl('https://meet.google.com/abc-defg-hij/extra')).toBe(false);
   expect(isMeetingUrl('https://meet.google.com.evil.example/abc')).toBe(false);
   expect(isMeetingUrl('https://user:pass@meet.google.com/abc')).toBe(false);
   expect(isMeetingUrl('https://meet.google.com:8443/abc')).toBe(false);
@@ -106,7 +111,7 @@ it('keeps a meeting draft after server rejection and publishes only after real s
   });
   renderRoute('/terapeuta/agenda','TERAPEUTA');
   fireEvent.click(await screen.findByRole('button',{name:/Ana Demostración/}));
-  fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace de Meet'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Agregar enlace manual'}));
   const url = 'https://meet.google.com/abc-defg-hij';
   fireEvent.change(screen.getByLabelText('Enlace de Google Meet'),{target:{value:url}});
   fireEvent.click(screen.getByRole('button',{name:'Guardar enlace'}));

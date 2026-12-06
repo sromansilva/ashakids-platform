@@ -79,7 +79,7 @@ export function TherapistVoiceAIWidget({
     enabled: !!user && !!patientId,
     refetchInterval: 10_000,
   });
-  const pending: PendingPhoneticReview[] = (pendingQuery.error ? [] : pendingQuery.data ?? [])
+  const pending: PendingPhoneticReview[] = (pendingQuery.isError ? [] : pendingQuery.data ?? [])
     .filter((row) => row.id_sesion === sessionId && row.estado === 'PENDIENTE_REVISION' && !!row.palabra_objetivo)
     .map((row) => {
       const known = originsRef.current.get(row.id_evaluacion);
@@ -451,7 +451,21 @@ export function TherapistVoiceAIWidget({
       {error && <p role="alert" className="flex items-start gap-2 rounded-2xl bg-warn-soft p-3 text-xs font-semibold text-warn-ink"><AlertCircle size={15} />{error}</p>}
       {saved && <p role="status" className="flex items-center gap-2 text-xs font-bold text-ok-ink"><CheckCircle2 size={15} />{saved === 'discarded' ? 'Muestra descartada; no se añadió al reporte.' : onConfirmResult ? 'Revisión añadida al borrador. Guarda el reporte para conservarla.' : 'Revisión confirmada.'}</p>}
 
-      {pending.length > 0 && (
+      {!!user && !!patientId && pendingQuery.isPending && (
+        <p role="status" className="text-xs font-medium text-ink-3">Cargando muestras pendientes de revisión…</p>
+      )}
+      {!!user && !!patientId && pendingQuery.isError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-danger-soft p-3 text-xs font-semibold text-danger-ink">
+          <span>No se pudieron cargar las muestras pendientes de revisión.</span>
+          <Btn variant="outline" size="sm" onClick={() => void pendingQuery.refetch()}>
+            Reintentar
+          </Btn>
+        </div>
+      )}
+      {!!user && !!patientId && pendingQuery.isSuccess && pending.length === 0 && (
+        <p className="text-xs text-ink-3">No hay muestras pendientes de revisión en esta sesión.</p>
+      )}
+      {pendingQuery.isSuccess && pending.length > 0 && (
         <div className="space-y-2">
           <h4 className="font-display text-xs font-semibold text-ink">Muestras pendientes de revisión ({pending.length})</h4>
           <ul className="space-y-3">

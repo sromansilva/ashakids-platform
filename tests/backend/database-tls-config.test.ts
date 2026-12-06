@@ -81,6 +81,48 @@ test('loopback DB_HOST in development accepts DB_SSL_ENABLED=false', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('ENVIRONMENT=production accepts DB_SSL_ENABLED=false for internal compose host postgres (trim/case-insensitive)', () => {
+  const result = runConfigInIsolatedProcess({
+    ENVIRONMENT: 'production',
+    DB_HOST: '  PoStGrEs  ',
+    DB_SSL_ENABLED: 'false',
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('ENVIRONMENT=production rejects DB_SSL_ENABLED=false for loopback hosts', () => {
+  for (const host of ['127.0.0.1', 'localhost']) {
+    const result = runConfigInIsolatedProcess({
+      ENVIRONMENT: 'production',
+      DB_HOST: host,
+      DB_SSL_ENABLED: 'false',
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /DB_SSL_ENABLED/);
+  }
+});
+
+test('ENVIRONMENT=production still rejects DB_USER=postgres even when DB_HOST=postgres', () => {
+  const result = runConfigInIsolatedProcess({
+    ENVIRONMENT: 'production',
+    DB_HOST: 'postgres',
+    DB_USER: 'postgres',
+    DB_SSL_ENABLED: 'false',
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /DB_USER/);
+});
+
+test('remote DB_HOST in development rejects DB_SSL_ENABLED=false even if it contains postgres', () => {
+  const result = runConfigInIsolatedProcess({
+    ENVIRONMENT: 'development',
+    DB_HOST: 'postgres.remote.internal',
+    DB_SSL_ENABLED: 'false',
+  });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /DB_SSL_ENABLED/);
+});
+
 test('WHATSAPP_RETENTION_DAYS defaults to 30', () => {
   const result = runConfigInIsolatedProcess({
     DB_SSL_ENABLED: 'true',

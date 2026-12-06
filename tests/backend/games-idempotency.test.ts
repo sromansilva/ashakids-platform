@@ -13,16 +13,17 @@ type MockPriorRow = {
 function withMockedPool(
   priorRow: MockPriorRow | null,
   fn: () => Promise<void>,
+  world = 'HABLA',
 ): Promise<void> {
   const originalQuery = pool.query.bind(pool);
   const originalConnect = pool.connect.bind(pool);
 
   (pool as any).query = async (sql: string) => {
     if (sql.includes('FROM tratamientos t')) {
-      return { rows: [{ mundos_asignados: ['HABLA'] }] };
+      return { rows: [{ mundos_asignados: [world] }] };
     }
     if (sql.includes('SELECT codigo_juego FROM actividades')) {
-      return { rows: [{ codigo_juego: 'HABLA' }] };
+      return { rows: [{ codigo_juego: world }] };
     }
     return { rows: [] };
   };
@@ -34,6 +35,15 @@ function withMockedPool(
       }
       if (sql.includes('pg_advisory_xact_lock')) {
         return { rows: [] };
+      }
+      if (sql.includes('SELECT id_actividad FROM actividades')) {
+        return { rows: [{ id_actividad: 1 }] };
+      }
+      if (sql.includes('SELECT id_mundo FROM mundos')) {
+        return { rows: [{ id_mundo: 10 }] };
+      }
+      if (sql.includes('SELECT 1 FROM niveles')) {
+        return { rows: [{ '?column?': 1 }] };
       }
       if (sql.includes('SELECT n.id_nivel FROM niveles n')) {
         return { rows: [{ id_nivel: 99 }] };
@@ -138,5 +148,91 @@ test('registrarActividadLudica rejects with 409 when clave_intento is reused for
         (err: any) => err?.status === 409,
       );
     },
+  );
+});
+
+test('registrarActividadLudica accepts voice:breath in VOZ and gesture:blow in OROFACIAL', async () => {
+  await withMockedPool(
+    {
+      id_resultado_nivel: 43,
+      id_nivel: 99,
+      id_paciente: 7,
+      actividad: 'voice:breath',
+    },
+    async () => {
+      const result = await juegosService.registrarActividadLudica(7, 'VOZ', {
+        actividad: 'voice:breath',
+        duracion_segundos: 25,
+        completada: true,
+        clave_intento: VALID_UUID,
+      });
+      assert.deepEqual(result, { id_actividad: 43, repetida: true });
+    },
+    'VOZ',
+  );
+
+  await withMockedPool(
+    {
+      id_resultado_nivel: 44,
+      id_nivel: 99,
+      id_paciente: 7,
+      actividad: 'gesture:blow',
+    },
+    async () => {
+      const result = await juegosService.registrarActividadLudica(7, 'OROFACIAL', {
+        actividad: 'gesture:blow',
+        duracion_segundos: 25,
+        completada: true,
+        clave_intento: VALID_UUID,
+      });
+      assert.deepEqual(result, { id_actividad: 44, repetida: true });
+    },
+    'OROFACIAL',
+  );
+});
+
+test('registrarActividadLudica rejects voice:breath, gesture:blow in wrong worlds and unknown IDs with 400', async () => {
+  await withMockedPool(
+    null,
+    async () => {
+      await assert.rejects(
+        () =>
+          juegosService.registrarActividadLudica(7, 'OROFACIAL', {
+            actividad: 'voice:breath',
+            duracion_segundos: 25,
+            completada: true,
+            clave_intento: VALID_UUID,
+          }),
+        (err: any) => err?.status === 400,
+      );
+    },
+    'OROFACIAL',
+  );
+
+  await withMockedPool(
+    null,
+    async () => {
+      await assert.rejects(
+        () =>
+          juegosService.registrarActividadLudica(7, 'VOZ', {
+            actividad: 'gesture:blow',
+            duracion_segundos: 25,
+            completada: true,
+            clave_intento: VALID_UUID,
+          }),
+        (err: any) => err?.status === 400,
+      );
+      await assert.rejects(
+        () =>
+          juegosService.registrarActividadLudica(7, 'VOZ', {
+            actividad: 'voice:unknown',
+            duracion_segundos: 25,
+            completada: true,
+            clave_intento: VALID_UUID,
+          }),
+        (err: any) => err?.status === 400,
+      );
+    },
+    'VOZ',
   );
 });

@@ -41,8 +41,47 @@ it('retains file and upload key after a network error and rejects oversized sele
   expect(screen.getByText('Selecciona un archivo no vacío de hasta 10 MB.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Enviar mensaje' })).toBeDisabled();
 });
+
+it('keeps an attachment draft and its retry key when switching conversations', async () => {
+  const keys: FormDataEntryValue[] = [];
+  api((path, method, init) => {
+    if (path === '/conversaciones' && method === 'GET') return response({ items: [conversation, secondConversation], next_before_id: null });
+    if (path === '/conversaciones/13') return response(secondConversation);
+    if (path === '/conversaciones/13/mensajes') return response({ items: [], next_before_id: null });
+    if (path.endsWith('/mensajes/adjunto') && method === 'POST') {
+      keys.push((init.body as FormData).get('clave_envio')!);
+      return response({ detail: 'No se confirmó el envío' }, 503);
+    }
+  });
+
+  renderRoute('/padre/mensajes', 'PADRE');
+  const input = await open();
+  fireEvent.change(document.getElementById('attachment-12')!, {
+    target: { files: [new File(['Nota'], 'nota.txt', { type: 'text/plain' })] },
+  });
+  fireEvent.change(input, { target: { value: 'Texto con adjunto' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+  await screen.findByRole('alert');
+  expect(screen.getByText('nota.txt')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Profesional alternativo Asignación activa$/ }));
+  const otherInput = await screen.findByLabelText('Escribir mensaje');
+  await waitFor(() => expect(otherInput).not.toBeDisabled());
+  expect(screen.queryByText('nota.txt')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Profesional sintético Asignación activa$/ }));
+  const restoredInput = await screen.findByLabelText('Escribir mensaje');
+  await waitFor(() => expect(restoredInput).not.toBeDisabled());
+  expect(restoredInput).toHaveValue('Texto con adjunto');
+  expect(screen.getByText('nota.txt')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }));
+  await waitFor(() => expect(keys).toHaveLength(2));
+  expect(keys[0]).toBe(keys[1]);
+});
 const contact = { id_tutor: 3, id_terapeuta: 4, tutor_nombre: 'Familia sintética', terapeuta_nombre: 'Profesional sintético' };
 const conversation = { ...contact, id_conversacion: 12, estado: 'ACTIVA', ultima_actividad: '2026-10-09T15:00:00Z', puede_enviar: true, id_usuario_tutor: 1, id_usuario_terapeuta: 2 };
+const secondConversation = { ...conversation, id_conversacion: 13, terapeuta_nombre: 'Profesional alternativo' };
 const message = { id_mensaje: 10, id_conversacion: 12, id_usuario_emisor: 2, texto_mensaje: 'Mensaje persistente del profesional', fecha_envio: '2026-10-09T15:00:00Z' };
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'X-Total-Count': '1' } });
 function api(overrides?: (path: string, method: string, init: RequestInit) => Response | Promise<Response> | undefined) {

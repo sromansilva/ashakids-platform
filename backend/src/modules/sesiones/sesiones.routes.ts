@@ -324,7 +324,7 @@ sesionesRouter.post('/:key/cerrar', requireRoles(['TERAPEUTA']), async (req: Req
 sesionesRouter.get('/:key/reporte', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
-    await assertSessionReadAccess(req.user!, key);
+    await assertSessionReadAccess(req.user!, key, { allowAdminReport: true });
     const rep = await sesionesService.reporte(key);
     if (req.user!.rol === 'ADMIN' && (!rep || rep.estado_reporte !== 'FIRMADO')) {
       res.status(404).json({ error: 'El reporte no está disponible para consulta administrativa.' });
@@ -352,7 +352,7 @@ sesionesRouter.get('/:key/reporte', async (req: Request, res: Response, next: Ne
 sesionesRouter.get('/:key/reporte/pdf', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
-    await assertSessionReadAccess(req.user!, key);
+    await assertSessionReadAccess(req.user!, key, { allowAdminReport: true });
     const [session, report] = await Promise.all([
       sesionesService.detalle(key, req.user!),
       sesionesService.reporte(key),

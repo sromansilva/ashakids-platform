@@ -133,8 +133,10 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
     setStatusFilter('');
   };
 
-  // Auto-selecciona la primera sesión con reporte o elegible para que el terapeuta nunca vea la pantalla vacía
-  const selected = rows.find((s) => s.id_sesion === selectedId) ?? reports[0] ?? eligible[0];
+  // Auto-selecciona la primera sesión visible con reporte o elegible para que el detalle coincida con la lista filtrada
+  const visibleSessions = [...reports, ...eligible];
+  const selected =
+    visibleSessions.find((s) => s.id_sesion === selectedId) ?? reports[0] ?? eligible[0];
 
   const newReportDialog = useDialogFocusTrap(newReportOpen, () => setNewReportOpen(false));
   const previewDialog = useDialogFocusTrap(previewOpen && Boolean(selected), () =>
@@ -438,6 +440,10 @@ export function TerapeutaReportes({ go: _go }: { go: (v: View) => void }) {
                 variant="cta"
                 disabled={!allEligible.some((s) => s.id_sesion === candidate)}
                 onClick={() => {
+                  const chosen = allEligible.find((s) => s.id_sesion === candidate);
+                  if (chosen && !matchesFilters(chosen)) {
+                    clearFilters();
+                  }
                   setSelectedId(candidate);
                   setNewReportOpen(false);
                 }}

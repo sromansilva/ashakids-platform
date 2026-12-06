@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adminService } from "@/modules/admin/infrastructure/adminService";
 import {
   CheckCircle,
@@ -30,6 +30,16 @@ interface AdminCuentasDetalleModalProps {
   onConfirmEliminar: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const ROL_LABELS: Record<string, string> = {
+  PADRE: "Familia",
+  TERAPEUTA: "Terapeuta",
+  ADMIN: "Administración",
+  SOPORTE_TECNICO: "Soporte técnico",
+};
+
 export function AdminCuentasDetalleModal({
   modal,
   selected,
@@ -48,6 +58,17 @@ export function AdminCuentasDetalleModal({
   const [mensajeReenvio, setMensajeReenvio] = useState('');
   const [devActivationUrl, setDevActivationUrl] = useState<string | null>(null);
   const [enlaceCopiado, setEnlaceCopiado] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const onSetModalRef = useRef(onSetModal);
+  const submittingRef = useRef(submitting);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onSetModalRef.current = onSetModal;
+    submittingRef.current = submitting;
+  });
 
   async function reenviarActivacion() {
     if (!selected) return;
@@ -73,14 +94,89 @@ export function AdminCuentasDetalleModal({
       setReenviando(false);
     }
   }
+  const isActiveModal = Boolean(
+    modal && selected && modal !== "nueva" && modal !== "editar"
+  );
+
   useEffect(() => {
-    if (!modal || !selected || modal === "nueva" || modal === "editar") return;
+    if (!isActiveModal) {
+      const prev = previousFocusRef.current;
+      if (prev && document.contains(prev)) {
+        prev.focus();
+      }
+      previousFocusRef.current = null;
+      return;
+    }
+
+    if (!previousFocusRef.current) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null;
+    }
+
+    const focusTimer = window.setTimeout(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
+      );
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    }, 0);
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !submitting) onClose();
+      if (event.key === "Escape") {
+        if (submittingRef.current) return;
+        event.preventDefault();
+        if (modal === "detail") {
+          onCloseRef.current();
+        } else {
+          onSetModalRef.current("detail");
+        }
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
+      );
+      if (focusables.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (!active || active === first || !container.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !container.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [modal, selected, submitting, onClose]);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isActiveModal, modal]);
+
+  useEffect(() => {
+    return () => {
+      const prev = previousFocusRef.current;
+      if (prev && document.contains(prev)) {
+        prev.focus();
+      }
+      previousFocusRef.current = null;
+    };
+  }, []);
 
   if (!modal || !selected) return null;
 
@@ -88,7 +184,7 @@ export function AdminCuentasDetalleModal({
     <>
       {/* ── Modal: Detalle de Cuenta ── */}
       {modal === "detail" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
           <Crd role="dialog" aria-modal="true" aria-labelledby="account-detail-title" className="relative w-full max-w-md overflow-hidden">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-line">
@@ -137,7 +233,7 @@ export function AdminCuentasDetalleModal({
               <div className="bg-surface-2 border border-line rounded-2xl p-4 flex flex-col gap-2.5 text-xs">
                 <div className="flex justify-between gap-2">
                   <span className="text-ink-3 font-bold">Rol en el sistema</span>
-                  <span className="font-extrabold text-ink">{selected.rol}</span>
+                  <span className="font-extrabold text-ink">{ROL_LABELS[selected.rol] ?? selected.rol}</span>
                 </div>
                 {selected.rol === "PADRE" && (
                   <>
@@ -260,7 +356,7 @@ export function AdminCuentasDetalleModal({
 
       {/* ── Modal de Confirmación: Suspender Cuenta ── */}
       {modal === "suspender" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
           <Crd role="dialog" aria-modal="true" aria-labelledby="suspend-account-title" className="relative w-full max-w-sm p-6 text-center">
             <div className="w-14 h-14 rounded-full bg-warn-soft text-warn-ink flex items-center justify-center mx-auto mb-4 border border-warn/30">
@@ -303,7 +399,7 @@ export function AdminCuentasDetalleModal({
 
       {/* ── Modal de Confirmación: Activar Cuenta ── */}
       {modal === "activar" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
           <Crd role="dialog" aria-modal="true" aria-labelledby="activate-account-title" className="relative w-full max-w-sm p-6 text-center">
             <div className="w-14 h-14 rounded-full bg-ok-soft text-ok-ink flex items-center justify-center mx-auto mb-4 border border-ok/30">
@@ -346,7 +442,7 @@ export function AdminCuentasDetalleModal({
 
       {/* ── Modal de Confirmación: Eliminar Cuenta Permanentemente ── */}
       {modal === "eliminar" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={() => !submitting && onSetModal("detail")} />
           <Crd role="dialog" aria-modal="true" aria-labelledby="delete-account-title" className="relative w-full max-w-sm p-6 text-center">
             <div className="w-14 h-14 rounded-full bg-danger-soft text-danger-ink flex items-center justify-center mx-auto mb-4 border border-danger/30">

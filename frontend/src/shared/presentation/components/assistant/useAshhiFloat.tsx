@@ -91,7 +91,7 @@ const ashiCSS = `
   .landing-dock-whatsapp svg{width:32px;height:32px;}
   .landing-dock-label{padding:2px 8px;background:var(--color-surface);border:1.5px solid var(--color-line);border-radius:12px;box-shadow:0 2px 0 var(--color-line);font-size:11px;font-weight:800;color:var(--color-ink);margin-top:4px;}
   @media (max-width:1023px){.landing-assistant-dock{right:12px;bottom:16px;}.landing-dock-ashi img,.landing-dock-whatsapp svg{width:34px;height:34px;}}
-  @media (max-width:639px){.assistant-safe-content.assistant-safe-content{--float-safe-area:calc(128px + env(safe-area-inset-bottom));}.landing-assistant-dock{gap:8px;}.landing-dock-ashi,.landing-dock-whatsapp{width:48px;height:48px;}.landing-dock-label{display:none;}}
+  @media (max-width:639px){main > div:has(> .family-content.assistant-safe-content){margin-bottom:calc(80px + env(safe-area-inset-bottom));}.assistant-safe-content.assistant-safe-content{--float-safe-area:calc(128px + env(safe-area-inset-bottom));}.family-content.assistant-safe-content{--float-safe-area:24px;}.landing-assistant-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));gap:8px;}.landing-dock-ashi,.landing-dock-whatsapp{width:48px;height:48px;}.landing-dock-label{display:none;}}
   @media (min-width:1024px){
     [data-portal="pro"] .assistant-safe-content.assistant-safe-content{--float-safe-area:0px;}
     [data-portal="pro"] .landing-assistant-dock{left:20px;right:auto;bottom:16px !important;gap:8px;}
@@ -100,6 +100,7 @@ const ashiCSS = `
     [data-portal="pro"] .landing-dock-label{display:none;}
     [data-portal="pro"]:has(.landing-assistant-dock) aside > nav{margin-bottom:128px;}
   }
+  @media (min-width:1440px){.asha-landing.asha-ui .landing-dock-label{display:none;}}
   @media (prefers-reduced-motion: reduce){.ashi-up,.ashi-dot1,.ashi-dot2,.ashi-dot3{animation:none!important}}
 `;
 
@@ -174,8 +175,8 @@ export function useAshhiFloat({ role }: { role: Role }) {
     dragData.current = null;
   };
 
-  const onBtnClick = () => {
-    if (!hasMoved.current) setOpen(true);
+  const onBtnClick = (allowAfterMovement = false) => {
+    if (allowAfterMovement || !hasMoved.current) setOpen(true);
   };
 
   const displayName =

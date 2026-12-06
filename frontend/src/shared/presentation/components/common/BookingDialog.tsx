@@ -218,9 +218,16 @@ export function BookingDialog({
               {family.query.isSuccess && family.children.length === 0 && <p className="booking-inline-hint">No hay perfiles infantiles asociados. Añade uno en “Gestionar familia” para agendar una cita.</p>}
               {!!patient && <>
                 <RemoteFeedback pending={journey.isPending} error={journey.error || plans.error} retry={() => { void journey.refetch(); void plans.refetch(); }} />
-                <div className={`booking-guidance ${blocked ? 'is-blocked' : ''}`} role="status">
+                <div className={`booking-guidance ${blocked ? 'is-blocked' : ''}`} role={blocked ? 'alert' : 'status'}>
                   <span className="booking-guidance-icon"><Stethoscope size={17} aria-hidden="true" /></span>
-                  <span>{journey.isPending ? 'Estamos comprobando qué tipo de cita necesita este niño.' : journey.error ? 'No pudimos validar el proceso de este niño. Vuelve a intentarlo antes de agendar.' : journey.data?.introduccion_pendiente ? 'Este niño ya tiene una primera consulta agendada. Puedes verla en la agenda.' : journey.data?.introduccion_atendida && !journey.data.terapia_habilitada ? 'El profesional debe guardar el plan antes de agendar una cita de terapia.' : type === 'INTRODUCTORIA' ? 'Primera consulta: un encuentro para conocer sus necesidades y definir los próximos pasos. No necesitas un plan previo.' : 'Cita de terapia: elige un profesional y un horario disponible.'}</span>
+                  <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+                    <span>{journey.isPending ? 'Estamos comprobando qué tipo de cita necesita este niño.' : journey.error ? 'No pudimos validar el proceso de este niño. Vuelve a intentarlo antes de agendar.' : journey.data?.introduccion_pendiente ? 'Este niño ya tiene una primera consulta pendiente. No puedes agendar otra cita hasta que se realice; puedes revisarla o reprogramarla en tu agenda.' : journey.data?.introduccion_atendida && !journey.data.terapia_habilitada ? 'El profesional debe guardar el plan antes de agendar una cita de terapia.' : type === 'INTRODUCTORIA' ? 'Primera consulta: un encuentro para conocer sus necesidades y definir los próximos pasos. No necesitas un plan previo.' : 'Cita de terapia: elige un profesional y un horario disponible.'}</span>
+                    {journey.data?.introduccion_pendiente && (
+                      <Btn type="button" variant="secondary" onClick={() => { close(); navigate('/padre/agenda'); }}>
+                        Ir a mi agenda
+                      </Btn>
+                    )}
+                  </div>
                 </div>
                 {type === 'TERAPIA' && (activePlans.length > 0 ? (
                   <label htmlFor="booking-plan" className="booking-field-label">Plan vigente<select id="booking-plan" required className={field} value={selectedPlan ?? ''} onChange={e => { setTreatment(Number(e.target.value)); setReview(false); }}>{activePlans.map(t => <option key={t.id_tratamiento} value={t.id_tratamiento}>{t.nombre_tratamiento}</option>)}</select></label>
@@ -230,7 +237,7 @@ export function BookingDialog({
               </>}
             </div>}
             <RemoteFeedback pending={professionals.isPending} error={professionals.error} retry={() => void professionals.refetch()} />
-            <div className="booking-selection-grid">
+            <div className={`booking-selection-grid ${blocked ? 'opacity-60' : ''}`} aria-disabled={blocked}>
               <div className="booking-selection-controls">
                 <label htmlFor="booking-therapist" className="booking-field-label">Profesional
                   {isFixedTherapist ? (
@@ -244,20 +251,20 @@ export function BookingDialog({
                       aria-label="Profesional asignado"
                     />
                   ) : (
-                    <select id="booking-therapist" required className={field} value={therapist || ''} onChange={e => { setTherapist(Number(e.target.value)); change(); }}>
+                    <select id="booking-therapist" required disabled={blocked} className={field} value={therapist || ''} onChange={e => { setTherapist(Number(e.target.value)); change(); }}>
                       <option value="">Selecciona un terapeuta</option>
                       {professionals.data?.map(p => <option key={p.id_terapeuta} value={p.id_terapeuta}>{p.nombres} {p.apellidos}{p.especialidad ? ` · ${p.especialidad}` : ''}</option>)}
                     </select>
                   )}
                 </label>
-                <label htmlFor="booking-day" className="booking-field-label">Día<input id="booking-day" required type="date" aria-label="Día" className={field} min={localDate(new Date().toISOString())} max={localDate(new Date(Date.now() + 90 * 86400000).toISOString())} value={day} onInput={e => { setDay(e.currentTarget.value); change(); }} onChange={e => { setDay(e.target.value); change(); }} /></label>
+                <label htmlFor="booking-day" className="booking-field-label">Día<input id="booking-day" required disabled={blocked} type="date" aria-label="Día" className={field} min={localDate(new Date().toISOString())} max={localDate(new Date(Date.now() + 90 * 86400000).toISOString())} value={day} onInput={e => { setDay(e.currentTarget.value); change(); }} onChange={e => { setDay(e.target.value); change(); }} /></label>
                 {appointment ? (
                   <div className="booking-location" aria-live="polite">
                     <span className="booking-location-icon">{mode === 'PRESENCIAL' ? <Building2 size={17} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}</span>
                     <span><strong>Modalidad: {mode === 'PRESENCIAL' ? 'Presencial' : 'Virtual'}</strong><small>La modalidad y el lugar se conservarán al reprogramar.</small></span>
                   </div>
                 ) : (
-                  <fieldset className="booking-mode-picker" role="radiogroup" aria-label="Modalidad"><legend>Modalidad</legend>
+                  <fieldset className="booking-mode-picker" role="radiogroup" aria-label="Modalidad" disabled={blocked}><legend>Modalidad</legend>
                     <label className={`booking-mode-option ${mode === 'PRESENCIAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="PRESENCIAL" checked={mode === 'PRESENCIAL'} onChange={() => setMode('PRESENCIAL')} /><span className="booking-mode-icon"><Building2 size={17} aria-hidden="true" /></span><span><strong>Presencial</strong><small>En el centro</small></span>{mode === 'PRESENCIAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
                     <label className={`booking-mode-option ${mode === 'VIRTUAL' ? 'is-selected' : ''}`}><input type="radio" name="booking-mode" value="VIRTUAL" checked={mode === 'VIRTUAL'} onChange={() => setMode('VIRTUAL')} /><span className="booking-mode-icon"><Video size={17} aria-hidden="true" /></span><span><strong>Virtual</strong><small>Por Google Meet</small></span>{mode === 'VIRTUAL' && <Check size={16} className="booking-mode-check" aria-hidden="true" />}</label>
                   </fieldset>
@@ -265,12 +272,19 @@ export function BookingDialog({
                 <div className="booking-location" aria-live="polite"><span className="booking-location-icon">{mode === 'PRESENCIAL' ? <MapPin size={17} aria-hidden="true" /> : <Video size={17} aria-hidden="true" />}</span><span><strong>{mode === 'PRESENCIAL' ? 'Lugar de atención' : 'Conexión virtual'}</strong><small>{location}</small></span></div>
               </div>
               <div className="booking-schedule">
-                <div className="booking-schedule-heading"><div><h3>Elige un horario</h3><p>Horario en Lima · {durationMinutes} minutos</p></div>{selected && <span className="booking-selected-badge"><Check size={13} aria-hidden="true" /> Seleccionado</span>}</div>
+                <div className="booking-schedule-heading"><div><h3>Elige un horario</h3><p>Horario en Lima · {durationMinutes} minutos</p></div>{selected && !blocked && <span className="booking-selected-badge"><Check size={13} aria-hidden="true" /> Seleccionado</span>}</div>
+                {blocked && (
+                  <p className="booking-inline-hint" role="status">
+                    {journey.data?.introduccion_pendiente
+                      ? 'La selección de horarios está deshabilitada porque ya existe una primera consulta pendiente para este niño.'
+                      : 'La selección de horarios está deshabilitada hasta validar el estado del niño.'}
+                  </p>
+                )}
                 {!!therapist && <>
                   <RemoteFeedback pending={slots.isPending} error={slots.error} retry={() => void slots.refetch()} />
                   {!slots.isPending && !slots.error && slots.data?.length === 0 && <div className="booking-no-slots"><CalendarDays size={22} aria-hidden="true" /><strong>No hay horarios para este día</strong><span>Prueba con otra fecha para ver más opciones.</span></div>}
                   <div className="booking-slots" role="group" aria-label={`Horarios disponibles para el ${formattedDay}`}>
-                    {!slots.error && slots.data?.map(s => <button type="button" key={s.inicio} disabled={!s.disponible} aria-pressed={!isImmediateDebug && start === s.inicio} title={!s.disponible ? (s.motivo ?? 'Horario ocupado') : undefined} aria-label={`${clock(s.inicio)} · ${s.disponible ? 'Disponible' : `Ocupado: ${s.motivo ?? 'no disponible'}`}`} onClick={() => { setStart(s.inicio); setIsImmediateDebug(false); setImmediateSlot(null); }} className={`booking-slot ${!isImmediateDebug && start === s.inicio ? 'is-selected' : ''}`}><span className="booking-slot-time">{clock(s.inicio)}</span><span className="booking-slot-state">{s.disponible ? 'Disponible' : 'Ocupado'}</span></button>)}
+                    {!slots.error && slots.data?.map(s => <button type="button" key={s.inicio} disabled={!s.disponible || blocked} aria-pressed={!blocked && !isImmediateDebug && start === s.inicio} title={blocked ? 'Reserva bloqueada por estado del proceso' : !s.disponible ? (s.motivo ?? 'Horario ocupado') : undefined} aria-label={`${clock(s.inicio)} · ${blocked ? 'No disponible: reserva bloqueada' : s.disponible ? 'Disponible' : `Ocupado: ${s.motivo ?? 'no disponible'}`}`} onClick={() => { setStart(s.inicio); setIsImmediateDebug(false); setImmediateSlot(null); }} className={`booking-slot ${!blocked && !isImmediateDebug && start === s.inicio ? 'is-selected' : ''}`}><span className="booking-slot-time">{clock(s.inicio)}</span><span className="booking-slot-state">{s.disponible ? 'Disponible' : 'Ocupado'}</span></button>)}
                   </div>
                 </>}
                 {!therapist && <div className="booking-no-slots"><Stethoscope size={22} aria-hidden="true" /><strong>Selecciona un profesional</strong><span>Mostraremos aquí los turnos disponibles.</span></div>}
@@ -336,7 +350,7 @@ export function BookingDialog({
           <RemoteFeedback error={save.error} />
         </fieldset>
       </div>
-      <footer className="booking-dialog-footer"><p>{review ? 'La cita se confirmará con los datos que aparecen arriba.' : 'Podrás revisar los datos antes de confirmar.'}</p><div><Btn variant="secondary" disabled={save.isPending} onClick={() => review ? setReview(false) : close()}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
+      <footer className="booking-dialog-footer"><p>{review ? 'La cita se confirmará con los datos que aparecen arriba.' : journey.data?.introduccion_pendiente && !isImmediateDebug && !appointment ? 'Reserva bloqueada: ya existe una primera consulta pendiente en tu agenda.' : blocked ? 'Completa o valida el estado del niño para poder continuar.' : 'Podrás revisar los datos antes de confirmar.'}</p><div><Btn variant="secondary" disabled={save.isPending} onClick={() => review ? setReview(false) : close()}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
     </form>
   </div>, document.body);
 }

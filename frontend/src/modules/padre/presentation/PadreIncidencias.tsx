@@ -40,6 +40,7 @@ export function PadreIncidencias({ go: _go }: { go: (v: View) => void }) {
     <div className="flex flex-wrap items-center gap-1.5 bg-surface p-1.5 rounded-2xl border-2 border-line">
       <button
         type="button"
+        aria-pressed={tab === 'ENVIAR'}
         onClick={() => setTab('ENVIAR')}
         className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
           tab === 'ENVIAR'
@@ -51,6 +52,7 @@ export function PadreIncidencias({ go: _go }: { go: (v: View) => void }) {
       </button>
       <button
         type="button"
+        aria-pressed={tab === 'HISTORIAL'}
         onClick={() => setTab('HISTORIAL')}
         className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
           tab === 'HISTORIAL'

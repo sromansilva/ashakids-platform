@@ -5,6 +5,7 @@ import { incidenciasService } from '../../backend/dist/modules/incidencias/incid
 import { adminService } from '../../backend/dist/modules/admin/services/admin.service.js';
 import { GmailService } from '../../backend/dist/infrastructure/mailer/gmail.service.js';
 import { requireRoles } from '../../backend/dist/core/middleware/auth.middleware.js';
+import { isDevelopmentAuthBypassActive } from '../../backend/dist/core/config.js';
 import { app } from '../../backend/dist/app.js';
 
 after(async () => { await pool.end(); });
@@ -50,7 +51,8 @@ it('reenvio devuelve estado real y rechaza cuentas ya activadas', async (t) => {
 });
 
 
-it('endpoint de reenvio rechaza roles no administrativos con 403', async () => {
+it('endpoint de reenvio rechaza roles no administrativos con 403', { skip: !isDevelopmentAuthBypassActive() && 'Requiere el bypass local de desarrollo o test, con base loopback y nombre aislado.' }, async (t) => {
+  const query = t.mock.method(pool, 'query', async () => ({ rows: [], rowCount: 0 }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   try {
@@ -61,5 +63,6 @@ it('endpoint de reenvio rechaza roles no administrativos con 403', async () => {
       const res = await fetch(`http://127.0.0.1:${address.port}/api/v1/admin/cuentas/5/reenviar-activacion`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
       assert.equal(res.status, 403);
     }
+    assert.equal(query.mock.calls.length, 2, 'la autenticación debe usar solo respuestas vacías sintéticas');
   } finally { await new Promise<void>((resolve, reject) => server.close((err: Error | undefined) => err ? reject(err) : resolve())); }
 });

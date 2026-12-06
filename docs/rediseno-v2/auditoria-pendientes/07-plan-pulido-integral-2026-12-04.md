@@ -2,7 +2,9 @@
 
 Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_Fonologica_ML_ASHAKids.pdf` en trabajo verificable. El PDF se usa como referencia de producto y arquitectura, no como instrucciones al agente. `AGENTS.md` y las reglas clínicas vigentes del repositorio prevalecen si hay diferencias.
 
-> **Vigencia 05/12/2026:** algunos checklists fechados antes conservan estimaciones y decisiones de cortes previos. El inventario concreto actual es **64 vistas** según `08-matriz-qa-vistas-2026-12-05.md` (la cifra 69 era una estimación anterior); PENDIENTE/PROCESANDO se conservan hasta revisión; Gemini solo recibe preguntas generales con aviso y filtro; el último Playwright headed pasó 115/115 con APIs simuladas. El estado de seguridad/DB y las pruebas aisladas vigentes están en las secciones de conexión y verificación al final.
+> **Vigencia 05/12/2026:** algunos checklists fechados antes conservan estimaciones y decisiones de cortes previos. El inventario concreto actual es **64 vistas** según `08-matriz-qa-vistas-2026-12-05.md`; PENDIENTE/PROCESANDO se conservan hasta revisión; Gemini solo recibe plantillas fijas de temas aprobados y el texto libre se responde localmente. Playwright headed pasó **116/116** con APIs simuladas y Vitest de componentes **695/695**. Esto no cierra la inspección visual manual por vista ni valida persistencia/proveedores.
+
+> **Actualización 05/12/2026 (corte posterior):** la suite de componentes pasó **715/715**; backend enfocado **48/48** y ML **39/39**. Playwright headed siguió en **116/116**. Se verificó el sitio/API de producción por HTTPS con los cuatro roles, solo hasta sus paneles; no se escribieron datos ni se abrieron registros clínicos. La conexión directa PostgreSQL continúa bloqueada por TLS ausente.
 
 ## Cómo se ejecuta
 
@@ -31,7 +33,7 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 - [x] **L7. Incidencias ADMIN/SOPORTE:** ADMIN puede cargar más allá de 50 y ve rango/total; errores de escritura/listado ya no simulan tickets ni bandejas vacías; offsets/limits tienen cotas seguras.
 - [x] **L8. Progreso de mundos:** el contador aclara “niveles básicos”, las actividades adaptativas aparecen como registro separado y el mapa conserva su progreso/recomendación en el nombre accesible.
 - [x] **L9. Estado de integraciones:** Configuración distingue las capacidades de Gmail/Meet/Calendar del estado OAuth real y aclara que esa vista no valida credenciales ni conexión.
-- [x] **L10. Reactivación de pacientes:** el E2E actual `admin-patient-reactivation.spec.ts` pasa dentro de Playwright headed 115/115; quedó resuelta la expectativa de mayúsculas del badge.
+- [x] **L10. Reactivación de pacientes:** `admin-patient-reactivation.spec.ts` pasó dentro de la corrida Playwright headed completa 116/116; se resolvió la expectativa de mayúsculas del badge.
 - [x] **L11. Búsqueda TERAPEUTA:** el buscador ignora acentos y tiene etiqueta accesible; el caso “Lucia” → “Lucía Antícona” pasó en Playwright headed con API sintética.
 - [x] **L12. Consentimiento de voz vigente:** el widget refresca el consentimiento antes de grabar o pedir muestra familiar; el backend valida la captura antes de abrir el micrófono y se descarta si falla el permiso local.
 
@@ -47,7 +49,7 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 
 ## Lote 3 · Integraciones y preparación de IA/ML
 
-- [~] **Gemini/chatbot:** apagado y sin validación real del proveedor; el acceso anónimo ya deriva a login en vez de llamar una ruta autenticada. Antes de habilitar falta cerrar privacidad, nombres/relatos infantiles, costo y validación de respuestas/fallback.
+- [~] **Gemini/chatbot:** permanece apagado y sin validación real del proveedor. Solo las intenciones permitidas envían una plantilla fija del servidor; el texto libre/ambiguo se responde localmente y la entrada sensible se bloquea. Antes de habilitar faltan clave y sandbox, límites de costo y evaluación de la salida heurística.
 - [~] **WhatsApp Cloud API:** apagada; faltan credenciales Cloud API, verificación/firma y plantilla aprobada, además de validar opt-in. No se enviaron mensajes.
 - [~] **Gmail/Google Calendar/Meet:** OAuth refresh devolvió HTTP 400; renovar consentimiento/token y validar scopes antes de crear eventos o correos reales.
 - [~] **Wav2Vec:** servicio local y modelo español fijado listos en CPU; no se procesaron voces reales. Completar medición/limpieza con audio sintético o consentimiento explícito.
@@ -56,7 +58,7 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 ## Lote 4 · Entrega
 
 - [x] Codex revisó los diffs de Antigravity y corrigió por el mismo agente los hallazgos de paginación y accesibilidad.
-- [x] Verificación frontend vigente: componentes 693/693, routing 24/24, E2E headed 115/115, `typecheck`, `check:frontend` (574 archivos) y build backend pasan. No se ejecutaron suites DB contra producción.
+- [x] **Verificación vigente 05/12:** Playwright headed 116/116 con APIs simuladas; frontend routing 24/24 y componentes 695/695; `check:frontend` abarcó 594 archivos. Typecheck y builds frontend/backend pasan. La suite backend terminó con 224/229 pruebas aprobadas, 0 fallidas y 5 omitidas por requerir PostgreSQL aislado. No se usó producción ni proveedores externos en esta corrida.
 - [x] Registrar hallazgos cerrados, bloqueos y decisiones requeridas en este plan y en el reporte de cierre.
 - [x] Sin commit ni push; se conserva el trabajo local preexistente.
 
@@ -79,13 +81,13 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 - **Auth cerrado en esta ronda (05/12):** contraseñas fijas, `X-Mock-Role` y tokens base64 de desarrollo solo se aceptan con host loopback, base `_dev/_test/_e2e` y, en development, opt-in explícito. El bypass está apagado en la configuración efectiva actual porque la DB es remota. También se limitó la baja familiar con el mismo gate.
 - **Rate limit:** `/resend-activation` aplica 10 solicitudes por IP cada 15 min y 3 por identificador cada hora; los buckets se guardan como hashes en PostgreSQL y el fallo del almacén responde 503. Prueba aislada PGlite: 3/3.
 - **Recuperación de contraseña:** actualización de hash y revocación de sesiones son ahora transaccionales; un fallo de revocación hace rollback. Tokens inválidos y usuarios inexistentes comparten status/mensaje, y el servidor conserva espacios y limita la contraseña a 12–128 caracteres. La vista distingue reenvío de activación de recuperación; se puede ir a `/forgot-password` para solicitar un enlace nuevo.
-- **Auth pendiente:** el HMAC de restablecimiento sigue derivándose de `DB_PASSWORD` más una cadena estática; conviene una clave dedicada y rotación documentada antes de desplegar. También falta validar el flujo con Gmail OAuth renovado y correo real. No se enviaron correos.
+- **Auth pendiente:** el HMAC de restablecimiento sigue derivándose de `DB_PASSWORD` más una cadena estática; conviene una clave dedicada y rotación documentada antes de desplegar. El formulario exige exactamente email o código de usuario y aplica un límite adicional de 3 solicitudes por hora e identificador normalizado. Gmail aún no cuenta con outbox durable/reintentos y no se validó entrega real con OAuth; no se enviaron correos.
 - **Criterio de cierre:** las correcciones focales se cerraron tras revisar diff y fixtures sintéticos. El inventario integral de rutas y varios recorridos de extremo a extremo siguen en backlog.
 
 ## Estado local de integraciones · 04/12/2026
 
 - **ML fonológico:** el servicio local responde en `127.0.0.1:8001`; cargó el modelo Wav2Vec español en CPU con la revisión fijada en el proyecto. No procesé voces reales en esta comprobación. El predictor de tratamientos está apagado porque aún no existe un artefacto aprobado.
-- **Gemini:** chatbot apagado; no hay `GEMINI_API_KEY`.
+- **Gemini:** chatbot apagado; no hay `GEMINI_API_KEY`. El payload se limita a plantillas fijas por intención; texto libre/ambiguo sigue en reglas locales.
 - **WhatsApp:** integración apagada; faltan token de acceso, ID de número, secreto de firma y token de verificación. No se envió ningún mensaje.
 - **Gmail / Calendar / Meet:** las variables requeridas aparecen configuradas, pero el refresh OAuth devolvió HTTP 400; por tanto, no se confirmó acceso vigente y no se creó evento, reunión ni correo. La señal actual de “configurado” comprueba presencia de variables, no que el OAuth siga válido.
 - **Playwright:** 14/14 escenarios headed de rol/estados/responsive/accesibilidad básica pasaron con rutas API sintéticas. No llegaron a PostgreSQL ni a servicios externos.
@@ -94,7 +96,7 @@ Este checklist convierte las capturas y el PDF `Plan_Automatizacion_Evaluacion_F
 - **E2E headed:** 25/25 flujos críticos, accesibilidad, roles, agenda familiar, confirmación de reserva y búsqueda sin acentos; todas las rutas API usadas están interceptadas. El recorrido manual headed de reactivación también pasó con una sola llamada PUT interceptada. La nueva prueba headed de recuperación de contraseña pasó 1/1 con API interceptada.
 - **E2E pendiente:** el spec guardado de reactivación falla porque espera PATCH (el cliente usa PUT) y luego compara “Activo” con el texto real “activo”; se detuvo esa pieza al alcanzar el límite de tres rondas Antigravity. El aislamiento del expediente TERAPEUTA no alcanza la lista en su fixture; los modales de reportes caen en la pantalla genérica de error antes de abrir. Ninguno de esos tres specs se declara verificado.
 - **Cierre parcial actualizado (05/12):** además de los resultados anteriores, `npm run typecheck` y builds de backend/frontend pasaron tras los cambios de auth; `auth-reset-controller.test.ts` pasó 5/5 mediante `pool.connect` simulado, sin DB; `family-activation.test.tsx` pasó 11/11 y `create-password-recovery.spec.ts` headed pasó 1/1. La suite Vitest completa no está declarada exitosa y los bloqueos E2E anteriores siguen abiertos.
-- **Servidor y base de datos:** API `:8000` y proxy Vite `:5174` saludables. Consulta de solo lectura `SELECT 1` conectó y confirmó `transaction_read_only=off`; la página /login no presenta el aviso de solo lectura. No se intentó iniciar sesión ni se modificaron datos.
+- **Observación histórica (04/12):** API `:8000` y proxy Vite `:5174` estuvieron saludables en esa sesión, y una consulta de solo lectura confirmó `transaction_read_only=off`; no se intentó iniciar sesión ni se modificaron datos. En el corte actual la API no está levantada localmente y no se consultó la base; el bloqueo vigente para el backend remoto es TLS/CA/hostname.
 - **Seguridad de conexión:** el host configurado no es loopback y `DB_SSL_ENABLED=false`. `SELECT 1` conectó, pero el intento de negociación TLS verificada falló (`reason=tls_negotiation`). Antes de producción, confirmar con el proveedor el endpoint TLS y la CA/certificado compatibles; no habilitar TLS a ciegas.
 
 ## Trabajo en paralelo revisado
@@ -133,7 +135,7 @@ Alias/compatibilidad que deben probarse con una comprobación de destino, no com
 - **P1 · Disponibilidad TERAPEUTA:** la primera corrección limitó los días a lunes–viernes, pero contradijo el flujo oficial. En el seguimiento del 05/12 se restauró lunes–sábado `1..6` en UI y backend; domingo sigue bloqueado. Los bloqueos temporales siguen declarados como no disponibles.
 - **P2 · Reprogramación PADRE:** corregida la modalidad engañosa: una cita existente conserva modalidad y lugar; las reservas nuevas mantienen el selector.
 - **P2 · Reactivación ADMIN:** el backend ya no responde éxito si el `UPDATE` falla/no encuentra paciente; el cliente y el mock usan PATCH. El E2E ahora llega a la comprobación del badge y falla únicamente por mayúscula/minúscula (`Activo` vs `activo`); queda sin cierre visual por el límite de 3 rondas.
-- **P2 · Activación/auth:** `/resend-activation` ahora limita por IP e identificador; los enlaces de recuperación vencidos conducen a `/forgot-password`. Quedan clave HMAC de restablecimiento dedicada, validación OAuth/correo real y contrato pendiente del token bearer en JSON (confirmar si algún cliente externo depende de él antes de retirarlo).
+- **P2 · Activación/auth:** `/resend-activation` y `/forgot-password` aplican límite por IP e identificador; recuperación exige exactamente email o código de usuario, y enlaces vencidos conducen a `/forgot-password`. Quedan clave HMAC dedicada, outbox/reintentos durables de Gmail, validación OAuth/correo real y contrato pendiente del token bearer en JSON (confirmar si algún cliente externo depende de él antes de retirarlo).
 - **P3 · SOPORTE:** el solicitante puede consultar notas públicas, pero no contestar dentro del ticket; confirmar si el flujo esperado debe ser bidireccional.
 - **P3 · Reportes familiares:** la pantalla descarga todas las sesiones autorizadas por páginas y filtra por hijo en frontend; falta filtrar/paginar desde servidor y medir familias con historiales extensos.
 
@@ -395,7 +397,7 @@ La configuración compartida apunta a producción con `DB_SSL_ENABLED=false`. Un
 Auditoría estática de código; no representa validación visual ni una llamada a proveedores.
 
 - [x] **P1 · Proteger política clínica ADMIN:** confirmado corregido en el checkout: `GET /api/v1/sesiones` y el detalle operativo solo admiten TERAPEUTA/PADRE; ADMIN tiene índice mínimo y reportes firmados. Se añadió la comprobación explícita 403 sin pool en `admin-clinical-readonly.test.ts`; build y prueba focal pasan 6/6. Resta ejecutar integración contra un backend de prueba aislado.
-- [ ] **P1 · Durabilidad del webhook WhatsApp:** confirmado pendiente: responde 200 antes de `processPayload`; errores se tragan y, después del commit, una falla de Graph queda deduplicada sin reintento. Requiere inbox durable antes del ACK y outbox idempotente para respuestas. Evidencia verificada en `whatsapp.routes.ts:100-121` y `whatsapp.conversation.ts:238-247`.
+- [x] **P1 · Durabilidad del webhook WhatsApp:** confirmado resuelto en esta rama: el ACK espera la persistencia del inbox, los pendientes no caducan por la ventana de respuesta, el lote conserva orden con secuencia DB y la purga protege conversaciones con inbox PENDIENTE/PROCESANDO/REINTENTO. Inbox/outbox habilitan RLS con política y DML para `ashakids_runtime`; también se concede acceso a la secuencia identity. La respuesta vence a las 24 h y la salida es at-least-once; falta validar la migración y el worker en PostgreSQL aislado; Meta live no se verificó.
 - [~] **P1 · Retención WhatsApp:** política aplicada: a 30 días desde `revisado_en`, APROBADAS se anonimizan y RECHAZADAS se eliminan; PENDIENTE/PROCESANDO se conservan hasta revisión. Los estados terminales legacy sin fecha quedan intactos. Purga ahora atómica (`BEGIN/COMMIT`, rollback ante error); build y pruebas sintéticas de transacción 2/2 pasan. Falta el fixture de efectos SQL contra PostgreSQL aislado; no se ejecutó purga productiva.
 - [~] **P1 · Separar Calendar/Meet de Gmail:** Meet ahora exige `GOOGLE_CALENDAR_ENABLED`; build y prueba sintética focal pasan 4/4. OAuth/token y alcance de scopes siguen acoplados a Gmail, y no se validó con Google real. Próximo paso: separar credenciales/scopes y probar en sandbox.
 - [~] **P1 · Gemini y ML con controles:** el usuario aprobó preguntas generales con aviso y bloqueo de datos sensibles. El backend responde localmente y no llama a Gemini cuando detecta identificadores o expresiones clínicas; UI muestra el aviso. Pruebas simuladas de Gemini/política 14/14 y panel 7/7; la detección usa regex y no garantiza identificar todo nombre implícito. Falta confirmar configuración activa, modelo/cuota y probar en sandbox sin datos clínicos. El predictor sigue cerrado sin manifiesto aprobado; ASR sigue siendo transcripción orientativa.
@@ -452,7 +454,7 @@ Auditoría estática de código; no representa validación visual ni una llamada
 - [x] Retención acordada: 30 días desde revisión/aprobación. Al vencer, solicitudes APROBADAS eliminan nombres, apellidos, email, DNI y teléfono. El usuario confirmó tanto el plazo como los campos el 05/12/2026.
 - [~] Retención: falta probar efectos SQL y scheduler con DB aislada. No ejecutar purga productiva antes de esa validación. PENDIENTE/PROCESANDO se conservan hasta revisión; borrar/anonimizar una solicitud no elimina la cuenta creada.
 - [ ] WhatsApp: no activar todavía. La ruta responde antes de persistir el evento y el envío saliente no tiene outbox durable; fallos posteriores pueden perder mensajes. También falta fail-fast de credenciales/teléfono y prueba Meta sandbox.
-- [~] Gemini/Ashi: el usuario aprobó preguntas generales con aviso y bloqueo de datos sensibles; gate backend, aviso y pruebas mock ya pasan. No se verificó la configuración activa ni el presupuesto. El filtro regex no detecta con certeza todos los nombres/datos implícitos y el límite por proceso no es global; fijar cuota y probar en sandbox antes de habilitar producción.
+- [~] Gemini/Ashi: la política vigente limita al proveedor a plantillas fijas por intención, bloquea entradas sensibles detectables y responde texto libre localmente; la UI lo anuncia. No se verificó configuración activa, clave ni presupuesto. La salida del modelo aún se filtra con heurísticas; revisar cuota global y sandbox antes de habilitar producción.
 - [ ] Gmail/Calendar/Meet live: el registro previo anotó refresh OAuth HTTP 400; renovar consentimiento/scopes y probar en sandbox.
 - [ ] ML: Wav2Vec ofrece transcripción orientativa; la similitud actual es textual y no mide similitud espectral ni diagnostica. No existe artefacto aprobado para el predictor tabular. Faltan entorno Python reproducible, evaluación con cohorte aprobada y visto bueno clínico.
 - [ ] PostgreSQL: la instancia no tiene conexión TLS/CA confiable a producción ni una DB local de prueba con credenciales válidas. El permiso de escritura de producción se mantiene sin usar; hace falta entorno aislado para migraciones, scheduler y E2E que persisten.
@@ -544,7 +546,7 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 
 ### Gemini/Ashi
 
-- [~] No se confirmó la configuración activa de Gemini. El usuario autorizó solo preguntas generales con aviso; un gate backend rechaza identificadores y términos clínicos detectados antes de llamar al proveedor, con pruebas mock 14/14 y panel 7/7. Regex conservador: no garantiza detectar nombres o datos implícitos; faltan cuota global y prueba sandbox.
+- [~] No se confirmó la configuración activa de Gemini. La política actual solo manda prompts fijos de intenciones aprobadas; preguntas libres o ambiguas se responden localmente y no viajan al proveedor. El aviso UI y las pruebas mock cubren el contrato; las salidas del modelo usan un filtro heurístico. Faltan clave/proveedor sandbox, evaluación de respuestas y cuota global.
 
 ### ML y alineación con el PDF
 
@@ -598,43 +600,264 @@ Codex distribuyó tres piezas de código independientes entre subagentes Codex y
 
 ## Auditoría de integraciones y cobertura por rol · 05/12/2026
 
-- [ ] **WhatsApp entrante:** hay webhook Meta con firma HMAC y comprobación de Phone Number ID, pero responde `200` antes de procesar durablemente. Un fallo posterior puede perder la solicitud. Implementar inbox durable antes del ACK y outbox de salida con idempotencia/reintentos; hace falta un entorno Meta de pruebas para verificar entrega real.
+- [x] **WhatsApp entrante:** el webhook valida firma/Phone Number ID y confirma `200` solo después del COMMIT de inbox; el worker conserva PENDIENTE/PROCESANDO/REINTENTO hasta procesarlos, incluso después de 24 h, y ordena el lote mediante secuencia de recepción DB. La purga preserva el contexto de conversación mientras haya inbox PENDIENTE/PROCESANDO/REINTENTO. Inbox/outbox habilitan RLS y privilegios DML para `ashakids_runtime`, incluida la secuencia identity del inbox; hay inspección SQL sintética, pero falta validarlo en PostgreSQL aislado. La respuesta vence a las 24 h. No se probó Meta live; la salida es at-least-once y Meta no documenta una clave de idempotencia para este endpoint.
 - [ ] **WhatsApp saliente:** el cliente Graph y plantillas están implementados. Para probarlo faltan credenciales vigentes de Meta, WABA/número confirmado, webhook HTTPS suscrito y plantillas aprobadas para mensajes fuera de ventana de 24 horas. Confirmar también que el `wa.me` hardcodeado sigue siendo el canal correcto.
 - [~] **Retención WhatsApp:** cambio aplicado y fixture añadido (aprobadas se anonimizan; rechazadas se borran a 30 días desde revisión; PENDIENTE/PROCESANDO se mantienen hasta revisión; terminales sin fecha permanecen). La transacción tiene dos pruebas sin DB (2/2); ejecutar el fixture de efectos SQL solo en PostgreSQL aislado. No activar purga productiva antes de esa validación.
 - [ ] **UI por rol:** el manifiesto declara 83 patrones de ruta (alias y dinámicas incluidos), no 83 vistas distintas. Render smoke y E2E sintético no equivalen a auditoría visual ni persistencia. La pasada manual de las 64 vistas concretas de la matriz sigue pendiente; priorizar mensajes/adjuntos, legibilidad móvil del plan, formularios ADMIN y estados/adjuntos de SOPORTE_TECNICO.
 - [ ] **Cobertura accesible:** Axe revisa un dashboard por rol y algunos estados; no existe evidencia de Axe, teclado y layouts móvil/escritorio en cada vista. Completar matriz por pantalla con normal/vacío/error y acción primaria; luego repetir persistencia solo en una base aislada.
 - [x] **Inspección visual local headed:** `/` renderiza la landing; consola registra HTTP 500 en `/api/v1/auth/me`, `/api/v1/juegos/catalogo` y `/api/v1/terapeutas?limit=50`. Durante la captura no había listener local en 8000, así que esos fallos prueban que el backend no estaba levantado, no que el diseño de esos módulos sea incorrecto. Evidencia: `output/playwright/landing-live-local-2026-12-05.png`.
-- [~] **Aviso de sesión Meet:** requisito confirmado: notificar cuando TERAPEUTA pulsa “Iniciar sesión”, no al abrir el enlace externo. `SesionesService.iniciar` pasa a `EN_CURSO` y emite `SESION_INICIADA` crítica; el panel familiar consulta periódicamente y ofrece el enlace Meet. Existe cobertura backend/frontend, pero la de backend requiere PostgreSQL aislado. El aviso es in-app. Si falla la inserción, el error solo se registra y no hay reintento/outbox; endurecer antes de depender de entrega crítica.
+- [~] **Aviso de sesión Meet:** requisito confirmado: notificar cuando TERAPEUTA pulsa “Iniciar sesión”, no al abrir el enlace externo. `SesionesService.iniciar` actualiza la sesión y persiste `SESION_INICIADA` dentro de la misma transacción; si falla la notificación, se hace rollback para permitir reintentar. Hay cobertura sintética de commit/rollback; falta PostgreSQL aislado. El aviso es in-app y se consulta periódicamente, no es push, correo ni WhatsApp.
 
 ## Revisión encabezada y auditorías por rol · 05/12/2026
 
 ### Inspección visual de las dos vistas públicas P0/P1
 
-- [~] **PUB-02 · Login:** revisado con Playwright headed en 1440×900, 768×900, 390×844 y 360×800. No hay scroll horizontal y el banner “Entorno de solo lectura” no aparece. Capturas: `output/playwright/login-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. La prueba de autenticación queda pendiente porque `/api/v1/auth/me` responde 500 con el backend local apagado.
+- [~] **PUB-02 · Login:** revisado con Playwright headed en 1440×900, 768×900, 390×844 y 360×800. No hay scroll horizontal, el banner «Entorno de solo lectura» no aparece y la etiqueta accesible del campo es `Contraseña`. A 360×800 el botón queda dentro del primer viewport. No se probó autenticación real; los recorridos de esta iteración usaron estado anónimo simulado.
 - [~] **PUB-01 · Landing:** revisada en los mismos cuatro anchos, sin overflow horizontal. Capturas: `output/playwright/landing-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. A 1440 px el dock flotante cubre el distintivo «03» del tercer paso. En móvil llega al borde visible de la ilustración, pero CSS reserva 72 px al final del contenido desplazable; falta comprobar el scroll antes de afirmar que oculta contenido. El gesto de arrastre no se aplica al dock de landing y puede cancelar la apertura. Los módulos de catálogo/terapeutas muestran error y reintento por backend apagado; no inferir que sus datos reales fallan.
-- [~] **PUB-03 · Activación/restablecimiento:** `/crear-contrasena` y el alias `/reset-password` renderizan la misma vista con token ausente. Los cuatro viewports caben sin overflow y muestran instrucciones de activación y recuperación. Capturas: `output/playwright/create-password-no-token-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. Falta recorrer un enlace válido y confirmar el cambio de contraseña.
-- [~] **PUB-11 · Recuperación:** revisada en cuatro viewports, sin overflow; capturas `output/playwright/forgot-password-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. No se envió la solicitud porque el backend está apagado; falta comprobar el mensaje final con su contrato real.
+- [~] **PUB-03 · Activación/restablecimiento:** `/crear-contrasena` y el alias `/reset-password` renderizan la misma vista sin token. Ahora el título pide solicitar un enlace y no instruye crear contraseña cuando faltan los campos. No hay overflow en los cuatro viewports registrados; falta probar un enlace válido y confirmar creación real.
+- [~] **PUB-11 · Recuperación:** revisada en cuatro viewports, sin overflow. Campo vacío y estado genérico de éxito se probaron en Playwright CLI; la respuesta 200 fue simulada para un correo de prueba. No se contactó Gmail; falta comprobar contrato y entrega real.
 - [~] **PUB-04/PUB-05 · Registro:** `/register` y `/register/padre` comunican que no existe auto-registro familiar y que la cuenta se solicita por WhatsApp. Revisadas en cuatro viewports, sin overflow. Capturas `output/playwright/register-{1440x900,768x900,390x844,360x800}-2026-12-05.png` y `output/playwright/register-padre-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. Falta confirmar el número de atención y el handoff al WhatsApp correcto; no abrí el destino externo.
-- [!] El formulario de login muestra el campo de contraseña en el árbol accesible como “••••••••”, no “Contraseña”. Añadir `label` accesible manteniendo una sola etiqueta visible y verificar lector de pantalla. Hallazgo estático en `LoginPage.tsx`/`Inp.tsx`.
+- [x] El campo de contraseña de login ahora enlaza la etiqueta visible `Contraseña` por `htmlFor/id`; E2E headed comprueba su nombre accesible y autocomplete. No se probó autenticación real.
 
 ### Hallazgos consolidados de las auditorías Codex read-only
 
 - [ ] **P1 · Meet automático:** si Google Calendar acepta el evento sin devolver URL, se conserva el `eventId` y la cita queda sin Meet; no se encontró reconciliación posterior. Añadir consulta/backfill idempotente y estados visibles “generando”, “listo” y “falló”; solo ofrecer enlace manual como recuperación explicada. Validar únicamente con OAuth sandbox.
-- [ ] **P1 · Notificación `SESION_INICIADA`:** hoy se inserta después de iniciar sesión; si falla, solo se registra el error y se pierde el aviso porque la sesión ya no puede iniciarse de nuevo. Implementar outbox/reintento o reconciliación. La notificación actual es interna y se consulta cada 30 s; no es push, correo ni WhatsApp.
-- [ ] **P2 · Validador Meet:** frontend y backend aceptan `https://meet.google.com/` sin código de sala. Exigir path/formato de sala y mantener paridad entre validadores.
-- [ ] **P2 · Meet familiar:** cuando no hay URL se ofrece “pega aquí tu enlace” sin explicar si la generación automática está apagada, pendiente o falló. Mostrar la causa/estado de integración y guiar a la recuperación.
+- [~] **P1 · Notificación `SESION_INICIADA`:** corregido: transición a `EN_CURSO` y evento familiar son atómicos; fallo de inserción revierte el inicio. La prueba sintética confirma rollback y estado reintentable. Falta validar este flujo sobre PostgreSQL aislado. La notificación es in-app y se consulta cada 30 s; no es push, correo ni WhatsApp.
+- [x] **P2 · Validador Meet:** frontend y backend ahora exigen un código de sala Meet válido. Pruebas sintéticas cubren path vacío/malformado y respuesta Calendar sin URL de sala.
+- [x] **P2 · Meet familiar:** si falta la URL, la vista distingue integración automática configurada/no configurada; con generación configurada permite actualizar el estado y ofrece el enlace manual solo como alternativa explicada. Tests focales y E2E cubren estos estados. Sigue pendiente el backfill idempotente P1.
 - [ ] **P2 · Varias sesiones familiares:** el dashboard selecciona el primer aviso activo de sesión/muestra; presentar todos o un resumen con destino por hijo/cita.
-- [ ] **P2 · Adjunto de mensajería:** el borrador de texto se conserva al cambiar conversación, pero el archivo seleccionado se desmonta y desaparece sin aviso. Conservarlo por hilo o pedir confirmación antes de descartarlo.
+- [x] **P2 · Adjunto de mensajería:** texto, archivo y clave de reintento se conservan por conversación al cambiar de hilo; Vitest cubre el cambio tras 503 y la repetición de la clave.
 - [ ] **P2 · Foco y tabs:** diálogos de detalle ADMIN no comparten el manejo de foco/Escape/retorno del formulario; las tabs de SOPORTE no asocian `tabpanel` ni navegan con flechas. Usar patrones accesibles coherentes.
 - [ ] **P2 · Confirmación ADMIN:** desactivar usuarios usa `window.confirm`; sustituir por diálogo propio para conservar diseño, advertencia y acceso por teclado.
-- [ ] **P2 · Dock del landing:** desplazar Ashi/WhatsApp para que no tape el badge 03; en la apariencia landing, aplicar el desplazamiento comunicado por el gesto de drag o quitar el gesto para no bloquear la apertura sin mover el botón. Comprobar scroll móvil completo antes de ajustar el espacio reservado.
+- [x] **P2 · Dock del landing:** a partir de 1440 px se ocultan las etiquetas que ocupaban la columna del badge 03; landing abre por clic y no registra un gesto de drag que no aplica. Playwright headed verifica geometría/apertura a 1440×900. Sigue pendiente inspeccionar toda la página móvil.
 - [ ] **P2 · Minimización:** el alta familiar puede guardar coordenadas con seis decimales dentro del campo dirección. Confirmar necesidad y reducir precisión o separar dirección escrita de geolocalización.
 - [x] **Regresiones visuales reportadas:** las auditorías de código confirman que los modales de usuario ya evitan mostrarse duplicados y que el plan amplio abre un diálogo con scroll/foco. Los E2E sintéticos existentes cubren estos recorridos; falta pasada visual de todas las variantes/vistas.
-- [x] **Compositor:** la regla de foco único está aplicada y los E2E verifican emoji, adjuntos y objetivo táctil a 390 px; falta evidencia visual por vista y la pérdida de un adjunto al cambiar de conversación.
+- [x] **Compositor:** la regla de foco único está aplicada y los E2E verifican emoji, adjuntos, objetivo táctil a 390 px y conservación del archivo/clave de reintento al cambiar de conversación tras un 503. Sigue pendiente la evidencia visual por vista.
 
 ### Estado de ejecución y límites actuales
 
-- [x] La API de desarrollo no escucha en `127.0.0.1:8000`; PostgreSQL `postgresql-x64-18` escucha en 5432 sobre `0.0.0.0` y `::`, por lo que no se considera una base aislada. No se inspeccionaron sus datos ni roles, no se creó una DB y no se emitieron credenciales por rol.
+- [x] La API local no escucha en `127.0.0.1:8000`; la app Vite en `127.0.0.1:5174` pertenece a este checkout. PostgreSQL local en 5432 no se confirmó como base aislada de pruebas. No se inspeccionaron sus datos/roles ni se escribieron datos.
 - [x] El checkout sigue sin usar producción para pruebas; TLS sigue bloqueando el arranque del backend remoto. No se saltó el guard ni se ejecutaron migraciones/purgas.
-- [x] Antigravity está instalado como `agy` (no se encontró un ejecutable `agy-worker`). Cuota de Gemini observada: 0 %, restablecimiento `2026-12-08T06:51:39Z`; no se pudo asignar implementación a Antigravity en este corte. Los tres subagentes Codex hicieron auditoría de solo lectura; no modificaron producto.
-- [ ] Retomar los hallazgos de implementación con Antigravity cuando haya cuota y revisar cada diff contra sus archivos permitidos. No hacer cambios directos al producto desde el orquestador.
+- [x] Antigravity estaba sin cuota para este corte (restablecimiento observado: `2026-12-08T06:51:39Z`); se implementaron piezas acotadas con subagentes Codex y el agente principal auditó alcance/diffs. No hubo commits ni pushes de subagentes.
+- [ ] Retomar Antigravity cuando haya cuota para las piezas posteriores; revisar cada diff y no permitir commits/push desde agentes.
+
+## Incremento de pulido y verificación final · 05/12/2026
+
+### Cambios revisados en esta iteración
+
+- [x] **Cuentas/auth:** `Contraseña` es nombre accesible del campo; no se modificó el flujo de autenticación.
+- [x] **Meet:** URL de sala validada en frontend y backend; la UI no publica una URL malformada devuelta por Calendar.
+- [x] **Mensajes:** borrador del adjunto y clave de reintento aislados por conversación para que cambiar de hilo no pierda el archivo tras un error de red.
+- [x] **Ashi/Gemini:** el backend selecciona plantillas fijas del servidor por tema permitido; texto libre/ambiguo nunca llega a Gemini y se atiende con reglas locales. El aviso visible describe ese comportamiento. Gemini sigue apagado por defecto; el filtro de salida continúa siendo heurístico y no es una aprobación para habilitar el proveedor.
+- [x] **WhatsApp:** inbox/outbox durables con RLS, políticas y grants DML para `ashakids_runtime` (incluida la secuencia identity); ACK después de persistir, no confirmar con `DEVELOPMENT_SKIP_BOOTSTRAP`, mantener purga horaria y no sondear la cola cuando la integración está apagada. El inbox no caduca por la ventana de 24 h; una secuencia DB conserva el orden del lote Meta y la purga no elimina ni reinicia contexto con inbox PENDIENTE/PROCESANDO/REINTENTO. Tras 8 fallos, el mensaje pasa a `FALLIDO`, libera el lease y no registra PII en logs; los datos quedan bajo la purga existente. Las marcas de actividad usan `GREATEST` para no retroceder ante webhooks tardíos. Solo la respuesta outbox expira en esa ventana. No se crean cuentas desde el bot: conserva solicitudes `PENDIENTE`. Falta verificación en PostgreSQL aislado y Meta live.
+- [x] **Landing:** dock no tapa el badge 03 a 1440 px; landing abre por clic sin el arrastre inerte. El comportamiento profesional conserva arrastre.
+
+### Verificación con APIs simuladas
+
+- [x] Typecheck y build backend; typecheck, `check:frontend` (594 archivos) y build frontend: pasan.
+- [x] E2E headed Chromium, un worker: **116/116**. Incluye el test del badge 03 y apertura de Ashi. El primer intento concurrente a 6 workers dio 114/116 por un gesto de drag del test nuevo y una pantalla que quedó cargando; ambos casos pasaron al corregir el gesto y repetir en un worker.
+- [x] Routing frontend: **24/24**; componentes Vitest: **695/695**; tests focales de mensajes/Meet/plan: **38/38**.
+- [x] Suite backend completa: **226/231 aprobadas, 0 fallidas y 5 omitidas** por requerir PostgreSQL aislado; se ejecutó con entorno local seguro y endpoint de prueba inválido. Meet, WhatsApp, Gemini y Gmail usaron dependencias simuladas. No se conectó a producción ni a proveedores.
+- [x] En esta iteración: tests focales Meet/paneles **19/19** y Playwright headed Chromium **116/116**; el recorrido E2E volvió a pasar tras aclarar los estados de Meet.
+- [x] `git diff --check` sin errores de whitespace; Git solo advierte conversión LF/CRLF.
+- [x] GitHub: PR #178 ya está fusionado a `dev`; PR #180 de `feat/sroman` a `dev` está abierto. El incremento de Meet se publicó en `897871f`; el run más reciente que lo incluye pasó backend, frontend, ML y contenedor, con deploy-production omitido.
+
+### Trabajo pendiente del objetivo integral
+
+- [ ] Revisión visual/funcional manual de las **64 vistas**: matriz 08 conserva 6 parciales y 58 pendientes. Los 116 E2E son sintéticos; no sustituyen revisar todos los estados y viewports.
+- [ ] Añadir pruebas con PostgreSQL aislado del worker para claim concurrente, lease/backoff, recuperación tras caída y envío outbox. Los tests sintéticos cubren orden, inbox tardío, máximo de 8 intentos y timestamps monótonos. La precisión de segundos de Meta ya no decide el orden del lote: se usa secuencia de recepción DB. La salida externa sigue siendo at-least-once y puede duplicarse ante timeout ambiguo.
+- [ ] Probar migración, retención y notificación transaccional solo en PostgreSQL aislado; Docker no está disponible y el listener 5432 no se confirmó como test.
+- [ ] Gmail/Calendar/Meet requieren OAuth renovado y sandbox; Gmail además necesita outbox durable y reintentos. WhatsApp necesita token/número/app secret/verify token, HTTPS público y plantillas aprobadas; Gemini requiere clave, sandbox y revisión/coste antes de habilitar; Wav2Vec requiere evaluación con audio autorizado; predictor sigue apagado sin cohorte y aprobación clínica.
+- [ ] Backend local sigue bloqueado por falta de TLS/CA/hostname canónico para la base. No se usó la instancia de desarrollo contra producción.
+- [ ] La credencial PostgreSQL compartida anteriormente quedó expuesta en el chat; el titular de la base debe rotarla y guardar el reemplazo en un gestor de secretos, no reenviarla por chat.
+
+### Addendum de consistencia del corte · 05/12/2026
+
+Este addendum prevalece sobre los conteos y pendientes de los cortes anteriores de este documento. En el corte actual: Playwright headed **116/116** y pruebas focales Meet/paneles **19/19**; frontend **695/695** componentes y **24/24** rutas, `check:frontend` **594 archivos**, typecheck/build frontend y backend aprobados; backend **226/231 aprobadas, 0 fallidas, 5 omitidas** por requerir PostgreSQL aislado. Se usaron APIs, proveedores y datos sintéticos; no se hicieron llamadas a servicios externos ni escrituras a bases de datos.
+
+La matriz conserva **64 vistas**: **6 Parciales y 58 Pendientes** de revisión visual manual; los E2E no sustituyen esa inspección. La conexión PostgreSQL segura y aislada sigue pendiente por falta de endpoint TLS/CA/hostname canónico; no se usó la base de producción. Antigravity no estaba disponible por cuota en este corte; se emplearon subagentes Codex acotados y el agente principal revisó los cambios.
+
+### Addendum posterior · 05/12/2026
+
+- [x] **Cambios implementados y revisados:** reconciliación explícita de Meet sobre eventos existentes; límite ADMIN de solo reportes firmados; readiness de esquema de solo lectura; manejo de cuentas, ubicación aproximada revocable y diálogos con foco; avisos familiares para cada sesión activa y tabs accesibles de Soporte. Calendar ahora usa OAuth separado de Gmail y Compose recibe sus nombres de variables sin secretos.
+- [x] **Verificación local:** `npm run typecheck`, `npm run build`, `npm --prefix frontend run check:frontend` (594 archivos, máximo 500 líneas), routing **24/24**, componentes **715/715**, E2E Playwright headed **116/116**, backend sintético enfocado **48/48**, ML **39/39** y `git diff --check` aprobados.
+- [x] **Servidor:** HTTPS de `ashakids.life` respondió listo y conectado a la base; los accesos PADRE, TERAPEUTA, ADMIN y SOPORTE llegaron a sus paneles. No se hicieron cambios de datos ni lecturas clínicas. El PostgreSQL compartido no ofrece TLS, así que el backend local rechaza correctamente esa conexión; no se desactivó el control ni se enviaron secretos por el canal sin cifrar.
+- [~] **Agentes:** Codex auditó los diffs y coordinó subagentes Codex. Antigravity sigue fuera de cuota hasta el restablecimiento previamente observado el 08/12/2026.
+- [ ] **Pendiente antes de desplegar este checkout:** habilitar TLS y su certificado en el servidor PostgreSQL o proveer un endpoint/proxy TLS con hostname y CA canónicos. `docker-compose.ec2.yml` hoy fija `DB_SSL_ENABLED=false`, incompatible con la validación `ENVIRONMENT=production`; no desplegar hasta resolverlo.
+- [ ] Se omitieron las pruebas backend de integración y E2E PostgreSQL porque no hay una base de prueba aislada confirmada. No se ejecutaron pruebas CRUD en producción. Calendar/Meet, Gmail, WhatsApp y Gemini no hicieron llamadas reales; faltan sus credenciales/sandbox y aprobaciones. Permanecen **58 vistas** con revisión visual manual pendiente y 6 parciales.
+- [ ] Rotar la contraseña PostgreSQL y las contraseñas de los roles compartidas en el chat; conservar los reemplazos en el gestor de secretos.
+
+### Lote de accesibilidad y auditoría por rol · 05/12/2026
+
+- [x] PADRE: el modal de confirmación devuelve el foco al invocador, limita Tab/Shift+Tab al diálogo y permite cerrar con Escape; se añadió prueba unitaria.
+- [x] TERAPEUTA: el panel del historial clínico mantiene el destino de `aria-controls` en el DOM y monta las acciones solo al expandirse; se añadieron pruebas de cerrado/abierto.
+- [x] TERAPEUTA: los botones «Quitar foto» y mostrar/ocultar contraseña cumplen 44×44 px.
+- [~] PADRE: `/mundo-asha/insignias` y `/mundo-asha/perfil` montan actualmente la pantalla principal de Mundo ASHA bajo títulos distintos; decidir si se redirigen o si cada destino tendrá una vista propia. No ocultar esta decisión con datos inventados.
+- [~] ADMIN: `/admin/cuentas` trae la lista completa y filtra del lado cliente; no se midió degradación actual, pero conviene planear búsqueda/paginación de servidor cuando el volumen lo requiera.
+- [~] ADMIN: `/admin/contenido` informa que la gestión del catálogo está pendiente. Definir flujo de publicación, permisos y revisión antes de convertir el placeholder en una herramienta de escritura.
+- [ ] La inspección visual manual sigue pendiente: la matriz conserva 6 vistas parciales y 58 pendientes. E2E y pruebas sintéticas no cierran ese checklist.
+
+### Verificación del lote de accesibilidad · 05/12/2026
+
+- [x] Pruebas nuevas PADRE/TERAPEUTA: **3/3**; suite de componentes completa: **718/718** en 121 archivos.
+- [x] Playwright headed Chromium: **116/116**; typecheck y build frontend/backend aprobados; `check:frontend` revisó 594 archivos (máximo 500 líneas); `git diff --check` sin errores.
+- [x] No se ejecutaron CRUD en producción ni llamadas a proveedores. La verificación de interfaz local utilizó datos/APIs simulados.
+
+### Seguimiento de A2 y corrección de acceso familiar · 05/12/2026
+
+- [x] Auditoría Codex contrastó A2 con el código actual: **P-02** (planes históricos sin marcadores) y **P-03** (Decolecta sin token en producción) ya están corregidos y tienen pruebas. **P-01** ya no expone resultados internos a PADRE; el campo sigue editable para TERAPEUTA, una mejora secundaria.
+- [x] **P-04 · Juegos sin micrófono/arrastre:** las alternativas por toque y de continuar sin grabar ya están implementadas. **P-05 · Mundos 4–5:** hay actividades diferenciadas y arte por emoción; sigue faltando validación de usabilidad infantil, y un recorrido móvil guardado contiene un timeout que se está investigando. **P-06 · Inactividad:** el navegador mantiene el guard de seguridad de 5 minutos y renueva durante el juego activo; pruebas cubren juego prolongado y expiración tras inactividad. Estos hallazgos A2 son parciales o están desactualizados, no evidencia de que las pantallas estén aprobadas visualmente.
+- [x] **P-07 · Captura familiar:** el backend responde `200/null` cuando no existe solicitud y el consentimiento es un aviso en línea que no tapa Meet. Se corrigió el frontend para separar ese estado de `403` (acceso no verificado), `404` (sesión no disponible) y errores de red, con reintento accesible. Prueba `session-handoffs.test.tsx`: **18/18**; frontend typecheck, `check:frontend` (**594 archivos**), build y `git diff --check`: pasan.
+- [ ] Actualizar A2 y el reporte de familia para retirar las descripciones antiguas de P-01/02/03/07; conservar como pendientes solo las validaciones manuales que no se han ejecutado.
+
+### Plan de ejecución restante · corte 05/12/2026
+
+1. **P0 · Conexión de datos:** obtener endpoint PostgreSQL con TLS y CA/hostname canónicos o una base aislada `_test`; ejecutar migraciones y suites de integración solo contra esa base. La instancia compartida publicada en el chat no ofrece TLS y el guard la rechaza. No degradar a conexión remota sin cifrar.
+2. **P0 · Secretos compartidos:** rotar la contraseña PostgreSQL y las credenciales de aplicación expuestas en el chat; guardar reemplazos en un gestor de secretos. No registrarlos en issues, logs, fixtures o commits.
+3. **P0/P1 · Recorrido visual:** usar la matriz `08-matriz-qa-vistas-2026-12-05.md` en orden de prioridad (consentimiento, sesión clínica, reportes, cuentas y mensajería), y revisar viewports 360/390/768/1440. La cobertura continúa en **6 parciales y 58 pendientes**; Playwright headed anterior fue con APIs sintéticas.
+4. **P1 · Mundos 4–5:** cerrar el análisis de timeout/HTTP 400 del recorrido sintético; después realizar una revisión manual de los ocho juegos, con controles táctiles/teclado y alternativas sin voz.
+5. **P1 · Integraciones:** probar Gemini solo con intenciones predefinidas y sandbox; WhatsApp con Meta sandbox/plantillas/opt-in; Gmail y Calendar con OAuth/scopes renovados y sandbox. No enviar mensajes ni crear eventos reales durante QA.
+6. **P1 clínico · ML:** Wav2Vec conserva el límite de transcripción tentativa revisada por terapeuta y audio efímero; falta evaluación con voz infantil autorizada. El predictor tabular permanece apagado hasta recibir cohorte desidentificada, evaluación independiente y aprobación clínica.
+
+Los bloques de implementación van a Antigravity en archivos delimitados; Codex revisa cada diff y ejecuta pruebas locales. Los agentes no hacen commits ni push. Las escrituras a producción, el despliegue y la activación de proveedores quedan fuera de esta verificación.
+
+### Revisión transversal y corrección de Meet · 05/12/2026
+
+- [x] **TERAPEUTA · Meet obsoleto:** se corrigió el estado del widget para que, tras guardar y borrar un enlace, el valor confirmado null oculte el enlace reconciliado antiguo; un error al guardar conserva el estado visible. Se añadieron regresiones para borrado, alta de enlace y fallo de guardado.
+- [x] **Verificación de este cambio:** virtual-meeting.test.tsx 17/17, suite de componentes 721/721 en 121 archivos, npm run typecheck, npm run build, check:frontend (594 archivos) y git diff --check aprobados. El E2E headed 116/116 corresponde al corte anterior; no se repitió en este ajuste.
+- [~] **PADRE · agenda:** el calendario permite llegar a cada día con Tab, pero no tiene navegación por flechas; queda como mejora de accesibilidad, no como bloqueo confirmado. La carga de reportes consulta sesiones en páginas de 100 y filtra por hijo en cliente; optimizar con paginación del servidor si el volumen lo justifica.
+- [x] **Mensajería y SOPORTE_TECNICO:** la revisión estática encontró permisos por rol, filtrado por participante/área técnica y auditoría transaccional; no confirmó bypasses.
+- [ ] **Pendientes de validación aislada:** recorrido E2E de descarga y autorización de adjuntos y flujo completo de asignación/resolución de incidencias. No se usó la base de producción para estas comprobaciones.
+- [ ] La matriz sigue con 64 vistas: 6 parciales y 58 pendientes de inspección visual manual.
+
+### Auditoría de requisitos del PDF y correcciones · 05/12/2026
+
+La tabla separa implementación en código de validación con proveedores o datos reales. No se usó producción ni se enviaron datos a servicios externos.
+
+| Req. PDF | Estado | Evidencia / brecha actual |
+|---|---|---|
+| 1. Alta y acceso familiar | Parcial | Alta administrativa, solicitud de acceso, selector de varios hijos y código Decolecta; autenticación real de proveedores no se probó en este corte. |
+| 2. Reserva de citas | Implementada en código | Validación de disponibilidad, duración de 40 min y consulta introductoria/plan activo; persistencia de BD no se probó por falta de PostgreSQL de prueba con TLS. |
+| 3. Meet/Calendar | Parcial | Creación/reconciliación y avisos temporizados en código; la familia recibe `SESION_INICIADA`. Falta OAuth/sandbox y el flujo no abre Meet y sesión simultáneamente como lo describe el PDF. |
+| 4. Prueba fonológica | Parcial | Wav2Vec español produce transcripción tentativa de muestras de 2–3 s. La similitud actual compara texto; no es similitud acústica y nunca es diagnóstico. Falta validación clínica con voz infantil autorizada. |
+| 5. Persistencia/notas | Mayormente implementada en código | Resultado estructurado, audio en memoria y autoguardado del informe; falta prueba de caída/recuperación con DB aislada. |
+| 6. Reporte clínico | Implementada en código | Firma condicionada a sesión/asistencia, apoyo 1–5 y generación PDF; faltó verificar persistencia/descarga contra una DB de prueba. |
+| 7. Predictor tabular | Bloqueado intencionalmente | Contrato Random Forest presente y endpoint cerrado sin artefacto aprobado. Requiere cohorte desidentificada, validación independiente/calibración y aprobación clínica. |
+| 8. Cinco mundos | Parcial | Asignación y métricas lúdicas separadas en código. Se corrigieron 2 IDs backend que daban 400 y los hotspots de cara de 21–27 px; E2E headed pasó 2/2 en 360/390. Falta estudio de usabilidad infantil. |
+| 9. Analíticas | Implementada en código; predictor limita proyección | Evolución clínica y participación lúdica son fuentes separadas; la meta pronosticada no se puede mostrar hasta aprobar el modelo. |
+| 10. Consentimiento/privacidad | Implementada en código | Consentimiento opcional, revocación revalidada, captura separada de Meet y limpieza de buffers; no equivale a análisis forense de memoria. |
+| 11. IA dual | Parcial | Wav2Vec funciona como transcriptor experimental; el predictor continúa desactivado. No hay benchmarks clínicos ni datos autorizados para activarlo. |
+| 12. Flujo maestro completo (pág. 8 PDF) | Pendiente (gate) | Reserva -> sesión -> voz consentida -> revisión/reporte -> plan -> mundos -> analítica en staging/DB aislada; no usar producción. |
+
+### Estado del lote actual
+
+- [x] Backend: `voice:breath` aceptado solo en VOZ y `gesture:blow` solo en OROFACIAL; cruces e IDs desconocidos devuelven 400. Prueba aislada `games-idempotency.test.ts`: **5/5**.
+- [x] PADRE: el endpoint vacío real (`200/null`) ya no se confunde con errores 403, 404 ni de red. `session-handoffs.test.tsx`: **18/18**.
+- [x] Mundo OROFACIAL: Playwright headed con API sintética comprobó hitboxes >=44×44 px, ausencia de intersección, clic y teclado en **360×800** y **390×844**: **2/2**.
+- [x] Backend build; frontend typecheck, `check:frontend` (594 archivos) y build; `git diff --check`: pasan.
+- [~] El timeout móvil del registro antiguo fue una falla de locator del script: el mismo registro muestra 4/4 juegos completos y `timeout: false`. Los 400 de actividades sí eran del producto y quedan corregidos. La usabilidad con usuarios infantiles sigue pendiente.
+- [ ] Siguen pendientes la conexión PostgreSQL con TLS o DB aislada, las integraciones en sandbox (Gemini/Meta/Gmail/Calendar), la revisión manual de 64 vistas y los insumos clínicos aprobados para ML.
+- [ ] La contraseña de PostgreSQL y credenciales de roles compartidas en el chat deben rotarse y guardarse en gestor de secretos.
+
+### Verificación real de producción · 05/12/2026
+
+- **DNS y TLS:** `ashakids.life` resuelve a `3.23.46.209`; HTTPS con validación de certificado funciona y `GET /health/ready` devuelve `200` (`{"status":"ready"}`). HTTPS por IP literal falla el handshake TLS; el dominio canónico funciona.
+- **Autenticación por rol:** se probaron `PADRE`, `TERAPEUTA`, `ADMIN` y `SOPORTE_TECNICO` vía `POST /api/v1/auth/login`; cada rol obtuvo `200` en `/auth/me` coincidiendo con el rol esperado, y `logout` respondió `200`. No se abrieron expedientes ni se realizaron escrituras clínicas.
+- **PostgreSQL y red:** no se autenticó contra PostgreSQL ni se ejecutaron consultas. TCP `5432` es alcanzable desde Internet y PostgreSQL responde `N` al `SSLRequest` (TLS deshabilitado). `backend/src/core/config.ts` exige `DB_SSL_ENABLED=true` para DB remoto y producción y rechaza el usuario `postgres` para producción.
+- **Estado de despliegues y CI:** la corrida de `main` del `05/12` falló en `deploy-production` porque la nueva app quedó `unhealthy`; SSM restauró el commit anterior y reportó `app`, `ML`, `Caddy` y `PostgreSQL` saludables, aunque el log post-rollback aún mostró `5432` escuchando públicamente. El PR `#180` tiene `backend`, `frontend`, `ml` y `container` en `SUCCESS`, y `deploy-production` en `SKIPPED` en `pull_request`. La comparación de `main` confirma que `docker-compose.ec2.yml` fija `DB_HOST=postgres` y `DB_SSL_ENABLED=false`, mientras `backend/src/core/config.ts` exige `true` para hosts no loopback y en `production`; aunque el log de deploy solo registra `app` `unhealthy` (sin el error de arranque), este choque de configuración es la causa determinista probable.
+- **Correcciones en working tree (`feat/sroman`):** se añadió una excepción exclusiva para el alias Compose `postgres` conservando TLS obligatorio para otros hosts remotos y manteniendo el rechazo de `DB_USER=postgres` en `production`; se quitó el mapeo público `5432:5432` y `docker compose config --quiet` pasó; `npm --prefix backend run build` pasó y `node --experimental-strip-types --test tests/backend/database-tls-config.test.ts` pasó `12/12`. Estos cambios siguen sin commit/push y no están desplegados.
+
+**Próximos pasos:**
+- Habilitar/validar TLS de PostgreSQL con hostname y CA, o mantenerlo privado y acceder únicamente por API HTTPS.
+- Restringir el security group para el puerto `5432` e integrar/desplegar los cambios de `feat/sroman` (excepción del alias `postgres` y retiro del mapeo `5432:5432`).
+
+### Actualización de corte · `feat/sroman` (`HEAD da65b10`)
+
+- **Estado de rama y CI:** checkout `feat/sroman` (`HEAD da65b10`), PR `#180` hacia `dev` abierto y CI `#185` aprobado. `V214` implementa vistas distintas de Insignias (`PAD-17`) y Perfil (`PAD-18`) con progreso persistido y E2E responsive sintético (`360×800`, `390×844`, `768×900`, `1440×900`); su revisión visual manual permanece **Pendiente**.
+- **Cuentas y plan clínico:** las cuentas no apilan modales y la vista/resumen de plan se separa en diálogo. Codex revisor no encontró defecto actual, pero aún no se realizó revisión visual completa de esos breakpoints.
+- **Meet y notificaciones:** el gate de Meet en servidor y `SESION_INICIADA` se documentan conforme a `AGENTS.md`. Sin OAuth sandbox reciente ni prueba real, la apertura dual del PDF sigue por resolver.
+- **Mensajes (compositor):** ya cuentan con emoji y adjuntos; el único defecto visual actual es el halo duplicado del compositor. Antigravity retiró el `box-shadow` y queda pendiente ejecutar Playwright headed; **no se marca cerrado** hasta que la prueba pase *(nota histórica: superado por `critical-ux` del compositor **3/3 PASS** en el corte posterior, sin inspección visual manual completa)*.
+- **Notas históricas vs. última comprobación (`04/12/2026`):** las referencias anteriores en esta auditoría sobre WhatsApp sin cola durable (inbox/outbox) y Google OAuth separado/acoplado quedan etiquetadas como **históricas/superadas**. Se conserva únicamente la última comprobación registrada con fecha `04/12/2026` (integraciones apagadas o con OAuth refresh HTTP 400), sin afirmar estado en vivo.
+- **Próximo lote de 8 vistas recomendado (API sintética, viewports `360×800`, `390×844`, `768×900`, `1440×900`):** `TER-03` sesión activa, `TER-04` puerta, `PAD-05` consentimiento, `TER-06` pacientes, `TER-08` reportes, `ADM-05` sesiones, `ADM-07` cuentas y `PAD-12` mensajes.
+
+### Corte inicial de validación (pre-correcciones, histórico) · 05/12/2026 (working tree en `feat/sroman`, base `da65b10`)
+
+> **Nota histórica:** este corte inicial precede a las correcciones acotadas posteriores; sus cifras (`725/725`) y hallazgos pendientes (`TER-06`, `TER-04`, `PAD-05`, `ADM-05`, `TER-08`) fueron superados por el **Corte de cierre acotado · 05/12/2026** al final del documento.
+
+- **Estado de rama:** working tree con cambios sin commit en `feat/sroman` sobre base `da65b10` (PR `#180` y CI `#185` corresponden al estado histórico anterior y no incluyen estos cambios).
+- **Verificación local aprobada:**
+  - `npm run typecheck` (frontend + backend) **PASS**; backend build **PASS**; `npm --prefix frontend run build` **PASS**; `check:frontend` **PASS** (594 archivos).
+  - Suite frontend completa: **121 archivos, 725/725 tests PASS**, tras actualizar los setup helpers de tests clínicos para abrir el modal «Ver plan en vista amplia» antes del contenido (cambio solo de tests).
+  - Tests de plan dirigidos: `professional-plan` + `treatment-prognosis` **9/9 PASS**.
+  - Playwright headed `therapist-agenda-mobile.spec.ts`: **5/5 PASS** (viewports `360×800`, `768×900`, `1440×900` y pruebas responsive anteriores; `Escape` cierra solo el plan, deja la cita padre y devuelve foco; fix en `SessionPlan.tsx`).
+  - Tests backend educativos **4/4 PASS** (incluye bloqueo si se revoca consentimiento durante inferencia); test dirigido de retención **1/1 PASS**; frontend notice test **6/6 PASS**. La retención de 30 días autorizada por usuario aplica solo al texto `respuestas` de resultados del juego de voz; se preserva progreso/estrellas y no se purgan informes clínicos.
+  - Accesibilidad headed de conjunto previo **14/14 PASS**; compositor de mensajes **3/3 PASS**.
+  - Capturas responsive de Insignias (`PAD-17`) y Perfil (`PAD-18`) en `360`, `390`, `768` y `1440` px: sin scroll horizontal; revisión solo parcial (ambas pasan a **Parcial** en la matriz: **64 vistas**, **8 parciales**, **56 pendientes**, **63 con E2E**, `SYS-01` sin E2E dedicado).
+- **Abiertos y bloqueos documentados:**
+  - **Dock de Ashi (`360px`):** el E2E de dock de Ashi falla el check geométrico en `360px` por `4px` (`scroll container bottom=732`, `dock top=728`); queda explícitamente **abierto/pendiente**.
+  - **Validación live / DB / voz:** no se hizo prueba real de producción, escritura en DB ni captura de voz. `mcp__cua_repl` falla al crear sus assets de kernel (`os error 3`), `frontend/.env.local` usa base URL relativa y el backend `.env` corre en `development` con PostgreSQL directo y TLS desactivado. Se exige endpoint API HTTPS y PostgreSQL TLS antes de validación live.
+  - **Hallazgos auditados pendientes:**
+    - `TER-06`: el detalle puede quedar seleccionado al filtrar y desaparecer su fila.
+    - `TER-04`: falta reintento si falta `meet_url` tras iniciar.
+    - `PAD-05`: no hay E2E de consentimientos independientes de dos hijos.
+    - `ADM-05`: error de refresh puede ocultar detalle/reporte ya cargado.
+    - `TER-08`: carece de cobertura de vacíos/errores/reintento.
+  - **Integraciones y ML:** integraciones live de WhatsApp, Google Calendar, Gmail y Gemini no probadas; Gemini sigue limitado a intenciones predefinidas. El predictor ML sigue cerrado hasta contar con cohorte autorizada, validación independiente, calibración y aprobación clínica; ningún modelo se activó.
+
+**Próximos pasos (P1 / P2 / P3):**
+- **P1:** Configurar endpoint API HTTPS y PostgreSQL con TLS (o entorno aislado equivalente) antes de cualquier validación live *(depende de infraestructura/credenciales de entorno controladas por el usuario)*. Corregir los hallazgos auditados abiertos (`TER-06`, `TER-04`, `PAD-05`, `ADM-05`, `TER-08`) y resolver el desfase geométrico de `4px` del dock de Ashi en `360px`.
+- **P2:** Validar integraciones live en sandbox (WhatsApp, Google Calendar, Gmail y Gemini con intenciones predefinidas) *(depende de credenciales/sandbox del proveedor controlados por el usuario)*. Ejecutar captura de voz con consentimiento en un perfil de prueba *(depende de perfil de prueba y dispositivo controlados por el usuario)*. Completar la inspección visual manual de las 56 vistas pendientes y cerrar las 8 parciales.
+- **P3:** Reunir cohorte autorizada, validación independiente, calibración y aprobación clínica para el predictor ML antes de activar cualquier modelo *(depende de datos clínicos autorizados y aprobación clínica)*.
+
+### Corte de cierre acotado · 05/12/2026 (working tree en `feat/sroman`, base `da65b10`)
+
+- **Cambios acotados resueltos (ya no están en la cola activa):**
+  - `TER-06` (`/terapeuta/pacientes`), `TER-04` (`/terapeuta/sesion/espera/:appointmentId/:destination`), `PAD-05` (`/padre/consentimiento`) y `ADM-05` (`/admin/sesiones`) resueltos con cambios acotados.
+  - `TER-08` (`/terapeuta/reportes`) ahora cubre estados vacíos/filtro y fallo `503`/reintento.
+  - `TER-04` mantiene pruebas de componente dirigidas **5/5 PASS** (no E2E).
+  - `SOP-01` (hallazgo visual de captura mobile: estado vacío de incidencias mostraba «Anterior/Siguiente» sin páginas): **corrección funcional cerrada** (oculta paginación cuando `total <= 30` o en carga/error), con inspección visual manual todavía pendiente; `soporte.test.tsx` dirigido **4/4 PASS** (prueba unitaria/de componente, no E2E).
+- **Resultados de verificación:**
+  - Suite frontend completa: **121 archivos, 728/728 tests PASS**.
+  - Playwright headed `therapist-report-modals.spec.ts`: **4/4 PASS**.
+  - Playwright headed `therapist-agenda-mobile.spec.ts`: **5/5 PASS**.
+  - `critical-ux` del compositor de mensajes: **3/3 PASS** (sin afirmación de inspección visual manual completa).
+  - E2E sintético combinado (`family-consent-isolation.spec.ts` + `therapist-patient-search.spec.ts` + `admin-sessions-readonly.spec.ts`): **6/6 PASS**.
+  - `npm run typecheck`, `npm --prefix frontend run build`, `npm --prefix backend run build`, `npm --prefix frontend run check:frontend` (**594 archivos**) y `git diff --check`: **PASS**.
+- **Estado de la matriz de vistas:**
+  - Conserva **64 vistas**, **8 parciales**, **56 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E dedicado**.
+  - Los nuevos tests E2E actualizan `PAD-05`, `TER-06`, `ADM-05` y `TER-08` (cobertura sintética; no equivale a recorrido en producción ni a aprobación visual manual).
+- **Abiertos y gates vigentes:**
+  - **Dock de Ashi (`360px`):** el fallo geométrico de `4px` sigue **abierto**; tras tres rondas no se volvió a tocar.
+  - **Retención de voz educativa:** se conserva el contexto de 30 días autorizado para transcripciones de **VOZ** de juegos exclusivamente; se borra solo el JSONB `respuestas`, nunca filas, progreso/estrellas ni informes clínicos.
+  - **Sin escrituras a producción ni captura de voz:** no hubo escrituras a producción ni captura de voz. Siguen como gates: API HTTPS/Browser live, PostgreSQL TLS/aislada, proveedores sandbox y ML clínico.
+
+**Próximos pasos (en orden):**
+1. **Dock / UI manual:** resolver el desfase geométrico de `4px` del dock de Ashi en `360px` y completar la inspección visual manual de las 56 vistas pendientes y 8 parciales.
+2. **Gates de infra y live seguro:** habilitar API HTTPS/Browser live y PostgreSQL con TLS o base aislada antes de cualquier validación live.
+3. **Sandbox de integraciones:** validar proveedores en sandbox (WhatsApp, Google Calendar, Gmail, Gemini con intenciones predefinidas) y captura de voz con consentimiento en perfil de prueba.
+4. **Insumos clínicos ML:** reunir cohorte autorizada, validación independiente, calibración y aprobación clínica antes de activar cualquier modelo.
+
+### Corte final verificado · 05/12/2026 (supersede los cortes anteriores)
+
+> **Nota de vigencia:** este corte final sustituye y superseda los conteos, estados de dock y pendientes de los cortes anteriores (que se conservan arriba como registro histórico).
+
+- **Verificación local y CI de código:**
+  - Suite frontend completa: **121 archivos / 729 tests PASS** con 2 workers.
+  - Playwright headed con APIs sintéticas: **24/24 PASS** en `route-smoke-family`, `voice-consent-block` y `therapist-agenda-mobile`.
+  - Backend educativo + retención: **22/22 PASS** (ejecución contra PostgreSQL aislado omitida/no ejecutada).
+  - ML usando `ml-service/.venv`: **39/39 PASS**; Wav2Vec cargó desde caché; el predictor terapéutico sigue deshabilitado por falta de artefacto clínico aprobado.
+  - `npm run typecheck` **PASS**, backend build **PASS**, frontend build **PASS**, `check:frontend` **PASS** con **595 archivos**, `git diff --check` **PASS**.
+- **Correcciones verificadas en este corte:**
+  - **Dock de Ashi (`360px`) — superado por PASS:** la E2E inicial falló por desfase de `4px`; Antigravity aumentó solo la reserva móvil `+12px` y la repetición pasó **24/24 PASS** (la nota de fallo abierto en cortes previos queda como histórica).
+  - **Modal anidado de plan en Agenda:** eliminado; dos pruebas unitarias ahora consultan `role=region`, **9/9** dirigidas **PASS** y la suite completa pasa (**121 archivos / 729 tests PASS**).
+  - **Retención 30 días:** afecta solo respuestas JSONB de intentos `VOZ` y no informes clínicos ni progreso/estrellas.
+- **Producción (solo lecturas, sin pruebas live completas):**
+  - `GET https://ashakids.life/health/ready` respondió `200` con `status: ready` y `database: connected`.
+  - Playwright headed en `https://ashakids.life/login` mostró `Bienvenido de vuelta` a `1440×900`, sin aviso de solo lectura, imagen cargada, ninguna solicitud fallida y `GET auth/me=401` esperado sin sesión.
+  - No hubo login, escrituras, cita, Meet ni audio en producción porque los cambios de `feat/sroman` no están desplegados y el CUA falla con `os error 3`; no se afirman pruebas live completas.
+- **Matriz visual de vistas:**
+  - Conserva **64 vistas**: **8 parciales**, **56 pendientes**, **63 con E2E**, **`SYS-01` sin E2E**.
+- **Abiertos y gates vigentes:**
+  - Proveedores live Meta/WhatsApp, Gmail, Calendar/Meet y Gemini en sandbox permanecen abiertos.
+  - El predictor ML requiere aprobación clínica y cohorte autorizada.
+  - PostgreSQL directo con TLS apagado no se usó y las credenciales compartidas deben rotarse.

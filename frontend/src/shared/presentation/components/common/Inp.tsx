@@ -1,13 +1,15 @@
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-export function Inp({ label, type = "text", placeholder, value, onChange, icon, hint, error, minLength, maxLength, autoComplete }: {
+export function Inp({ label, id: inputId, type = "text", placeholder, value, onChange, icon, hint, error, minLength, maxLength, autoComplete }: {
+  id?: string;
   label?: string; type?: string; placeholder?: string; value: string;
   onChange: (v: string) => void; icon?: React.ReactNode; hint?: string; error?: string;
   minLength?: number; maxLength?: number; autoComplete?: string;
 }) {
   const [show, setShow] = useState(false);
-  const id = useId();
+  const generatedId = useId();
+  const id = inputId ?? generatedId;
   const t = type === "password" ? (show ? "text" : "password") : type;
   return (
     <div className="flex flex-col gap-1.5">

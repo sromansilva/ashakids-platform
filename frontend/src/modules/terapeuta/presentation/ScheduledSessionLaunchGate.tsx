@@ -25,6 +25,8 @@ export function ScheduledSessionLaunchGate() {
   );
   const [now, setNow] = useState(Date.now);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [meetPending, setMeetPending] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const launchStarted = useRef(false);
   const mounted = useRef(true);
   const startMs = Date.parse(appointment.data?.fecha_hora_inicio ?? '');
@@ -57,9 +59,18 @@ export function ScheduledSessionLaunchGate() {
     void (async () => {
       // La sesión puede estar todavía creándose desde la otra pestaña: reintenta unos segundos.
       let current = await appointmentsService.get(appointmentId);
-      for (let attempt = 0; destination === 'panel' && !current.id_sesion && attempt < SESSION_WAIT_ATTEMPTS && mounted.current; attempt += 1) {
-        await wait(SESSION_WAIT_INTERVAL_MS);
-        current = await appointmentsService.get(appointmentId);
+      if (destination === 'panel') {
+        for (let attempt = 0; !current.id_sesion && attempt < SESSION_WAIT_ATTEMPTS && mounted.current; attempt += 1) {
+          await wait(SESSION_WAIT_INTERVAL_MS);
+          current = await appointmentsService.get(appointmentId);
+        }
+      } else {
+        for (let attempt = 0; attempt < SESSION_WAIT_ATTEMPTS && mounted.current; attempt += 1) {
+          if (current.estado_reserva !== 'CONFIRMADA' || current.estado_sesion !== 'EN_CURSO') break;
+          if (isMeetingUrl(current.meet_url)) break;
+          await wait(SESSION_WAIT_INTERVAL_MS);
+          current = await appointmentsService.get(appointmentId);
+        }
       }
       if (!mounted.current) return;
       const running = current.estado_sesion === 'EN_CURSO';
@@ -67,7 +78,10 @@ export function ScheduledSessionLaunchGate() {
         throw new Error('appointment-not-ready');
       }
       if (destination === 'meet') {
-        if (!isMeetingUrl(current.meet_url)) throw new Error('meeting-link-unavailable');
+        if (!isMeetingUrl(current.meet_url)) {
+          setMeetPending(true);
+          return;
+        }
         window.location.replace(current.meet_url!);
         return;
       }
@@ -77,7 +91,7 @@ export function ScheduledSessionLaunchGate() {
     })().catch(() => {
       if (mounted.current) setLaunchError('La cita cambió o no está lista para iniciar. Vuelve a la agenda para revisar su estado.');
     });
-  }, [appointment.data, appointmentId, destination, isAdmin, navigate, ready, validId]);
+  }, [appointment.data, appointmentId, destination, isAdmin, navigate, ready, retryCount, validId]);
 
   if (isAdmin) return <Navigate to="/admin/sesiones" replace />;
 
@@ -98,6 +112,22 @@ export function ScheduledSessionLaunchGate() {
   }
   if (launchError) {
     return <LaunchMessage title="La cita necesita revisión" message={launchError} agendaPath={agendaPath} />;
+  }
+  if (meetPending) {
+    return (
+      <LaunchMessage
+        title="Google Meet sigue preparándose"
+        message="La sesión ya inició, pero el enlace de Google Meet sigue preparándose. Puedes reintentar en unos segundos."
+        agendaPath={agendaPath}
+        onRetry={() => {
+          launchStarted.current = false;
+          setMeetPending(false);
+          setLaunchError(null);
+          setRetryCount((count) => count + 1);
+          void appointment.refetch();
+        }}
+      />
+    );
   }
 
   if (!ready && Number.isFinite(endMs) && now >= endMs) {
@@ -120,13 +150,41 @@ export function ScheduledSessionLaunchGate() {
   );
 }
 
-function LaunchMessage({ title, message, agendaPath }: { title: string; message: string; agendaPath: string }) {
+function LaunchMessage({
+  title,
+  message,
+  agendaPath,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  agendaPath: string;
+  onRetry?: () => void;
+}) {
   return (
     <main data-portal="pro" className="grid min-h-screen place-items-center bg-canvas-pro p-5 text-ink" role="alert">
       <section className="w-full max-w-lg asha-card p-7 text-center">
         <h1 className="font-display text-xl font-bold">{title}</h1>
         <p className="mt-3 text-sm text-ink-2">{message}</p>
-        <a className="mt-5 inline-flex min-h-11 items-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-700 asha-press asha-press-violet" href={agendaPath}>Abrir agenda</a>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex min-h-11 items-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-700 asha-press asha-press-violet"
+            >
+              Reintentar
+            </button>
+          )}
+          <a
+            className={onRetry
+              ? 'inline-flex min-h-11 items-center rounded-2xl px-4 py-2 text-sm font-bold text-violet-700 hover:bg-violet-50'
+              : 'inline-flex min-h-11 items-center rounded-2xl bg-violet-600 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-700 asha-press asha-press-violet'}
+            href={agendaPath}
+          >
+            {onRetry ? 'Volver a la agenda' : 'Abrir agenda'}
+          </a>
+        </div>
       </section>
     </main>
   );

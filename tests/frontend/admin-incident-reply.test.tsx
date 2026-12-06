@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AdminIncidentDetailModal } from '@/modules/admin/presentation/AdminIncidentDetailModal';
 import {
@@ -165,4 +166,53 @@ it('anuncia el error si falla el envío de la respuesta pública', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Enviar respuesta' }));
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Error de red al enviar');
+});
+
+it('focuses the incident dialog, traps Tab and restores focus to its opener on Escape', async () => {
+  const onClose = vi.fn();
+  function Harness() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>Abrir incidencia</button>
+        {open && (
+          <AdminIncidentDetailModal
+            item={buildIncident()}
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
+            onUpdateEstado={noopAsync}
+            onRedirigir={noopAsync}
+            onRevocar={noopAsync}
+            saving={null}
+            actionError=""
+          />
+        )}
+      </>
+    );
+  }
+
+  render(<Harness />);
+  const opener = screen.getByRole('button', { name: 'Abrir incidencia' });
+  opener.focus();
+  fireEvent.click(opener);
+
+  const dialog = await screen.findByRole('dialog', { name: 'Permiso de acceso pendiente' });
+  const closeButton = dialog.querySelector<HTMLButtonElement>('button[aria-label="Cerrar"]');
+  expect(closeButton).not.toBeNull();
+  await waitFor(() => expect(closeButton!).toHaveFocus());
+  const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+  expect(buttons.length).toBeGreaterThan(1);
+  expect(buttons[0]).toBe(closeButton);
+
+  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+  expect(buttons[buttons.length - 1]).toHaveFocus();
+  fireEvent.keyDown(buttons[buttons.length - 1], { key: 'Tab' });
+  expect(buttons[0]).toHaveFocus();
+
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(opener).toHaveFocus();
 });

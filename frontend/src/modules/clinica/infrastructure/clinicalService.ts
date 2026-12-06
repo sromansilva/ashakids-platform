@@ -41,6 +41,12 @@ export interface AdminClinicalReportSummary {
   estado_reporte: 'BORRADOR' | 'FIRMADO';
 }
 
+export type MeetProvisionState = 'GENERANDO' | 'LISTO' | 'FALLIDO' | 'NO_DISPONIBLE';
+export type AppointmentWithMeetState = Appointment & {
+  meet_estado?: MeetProvisionState;
+  puede_reconciliar_meet?: boolean;
+};
+
 export interface PhonologicalEvaluationRecord {
   id_evaluacion: number;
   id_sesion: number | null;
@@ -130,11 +136,13 @@ export const treatmentsService = {
   create: (data: TreatmentData) => apiClient.post<Treatment>("/tratamientos", data),
 };
 export const appointmentsService = {
-  meeting: (id: number, meet_url: string | null) => apiClient.put<Appointment>(`/citas/${id}/reunion`, { meet_url }),
-  ...resource<Appointment>("/citas"),
-  create: (data: Omit<AppointmentTime, 'fecha_hora_fin'> & { fecha_hora_fin?: string; id_tratamiento?: number | null; id_paciente?: number; id_terapeuta?: number; tipo_cita?: 'INTRODUCTORIA' | 'TERAPIA'; modo_prueba?: boolean }) => apiClient.post<Appointment>("/citas", data),
-  reschedule: (id: number, data: AppointmentTime) => apiClient.put<Appointment>(`/citas/${id}`, data),
-  state: (id: number, estado_reserva: "CONFIRMADA" | "CANCELADA") => apiClient.patch<Appointment>(`/citas/${id}/estado`, { estado_reserva }),
+  meeting: (id: number, meet_url: string | null) => apiClient.put<AppointmentWithMeetState>(`/citas/${id}/reunion`, { meet_url }),
+  reconcileMeet: (id: number, solo_consultar = false) =>
+    apiClient.post<{ meet_estado: MeetProvisionState; meet_url?: string }>(`/citas/${id}/reunion/reconciliar`, { solo_consultar }),
+  ...resource<AppointmentWithMeetState>("/citas"),
+  create: (data: Omit<AppointmentTime, 'fecha_hora_fin'> & { fecha_hora_fin?: string; id_tratamiento?: number | null; id_paciente?: number; id_terapeuta?: number; tipo_cita?: 'INTRODUCTORIA' | 'TERAPIA'; modo_prueba?: boolean }) => apiClient.post<AppointmentWithMeetState>("/citas", data),
+  reschedule: (id: number, data: AppointmentTime) => apiClient.put<AppointmentWithMeetState>(`/citas/${id}`, data),
+  state: (id: number, estado_reserva: "CONFIRMADA" | "CANCELADA") => apiClient.patch<AppointmentWithMeetState>(`/citas/${id}/estado`, { estado_reserva }),
 };
 export const sessionsService = {
   adminReports: (params?: QueryParams, signal?: AbortSignal) =>

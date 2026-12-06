@@ -97,7 +97,7 @@ educacionRouter.post('/voz/transcribir', requireRoles(['PADRE']), upload.single(
         respuestas: [transcripcion],
         duracion_segundos: duracionSegundos,
         ayudas_usadas: ayudasUsadas,
-      });
+      }, { requireConsentTipo: 'EVALUACION_FONOLOGICA_IA' });
       guardado = true;
       idIntento = intentoResult.id_intento;
       expOtorgada = intentoResult.experiencia_otorgada;

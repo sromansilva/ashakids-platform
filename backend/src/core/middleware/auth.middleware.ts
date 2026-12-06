@@ -221,7 +221,12 @@ export function requireRoles(roles: UserRole[]) {
     }
 
     const support = req.user.rol === 'SOPORTE_TECNICO' || req.user.roles.includes('SOPORTE_TECNICO');
-    const hasRole = support ? roles.includes('SOPORTE_TECNICO') : roles.includes(req.user.rol) || req.user.roles.some((role) => roles.includes(role as UserRole));
+    // ADMIN is report-only; secondary roles cannot grant it therapist or parent access.
+    const hasRole = support
+      ? roles.includes('SOPORTE_TECNICO')
+      : roles.includes(req.user.rol) || (
+        req.user.rol !== 'ADMIN' && req.user.roles.some((role) => roles.includes(role as UserRole))
+      );
     if (!hasRole) {
       res.status(403).json({ error: 'Permisos insuficientes para este recurso.' });
       return;

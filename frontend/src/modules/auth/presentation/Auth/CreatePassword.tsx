@@ -104,12 +104,14 @@ export function CreatePassword() {
         </div>
 
         <h1 id="password-title" className="font-display text-2xl font-semibold mb-2 text-ink">
-          {done ? "¡Contraseña Creada!" : "Crea tu contraseña"}
+          {done ? "¡Contraseña Creada!" : token ? "Crea tu contraseña" : "Solicita un enlace para continuar"}
         </h1>
         <p className="text-sm text-ink-2 leading-relaxed mb-6">
           {done
             ? "Tu nueva contraseña ha sido guardada de forma segura. Ya puedes iniciar sesión con tu código de usuario."
-            : "Elige una contraseña personal de al menos 12 caracteres. Después inicia sesión con el código que recibiste por correo."}
+            : token
+              ? "Elige una contraseña personal de al menos 12 caracteres. Después inicia sesión con el código que recibiste por correo."
+              : "Abre el enlace seguro de activación que recibiste por correo. Si no lo tienes o venció, solicita uno nuevo aquí abajo; si tu cuenta ya está activa, pide un enlace de recuperación."}
         </p>
 
         {error && (

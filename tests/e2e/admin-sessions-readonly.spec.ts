@@ -166,4 +166,69 @@ test.describe("Admin sessions read-only policy", () => {
     expect(api.getReads()).not.toContain("/api/v1/citas/301");
     expect(api.getMutations()).toEqual([]);
   });
+
+  test("ADM-05: refresh failure keeps loaded reports and open modal visible and recovers on retry", async ({
+    page,
+  }) => {
+    const api = await setupAdminSessionsMocks(page);
+
+    await page.goto("/admin/sesiones");
+
+    await expect(page.getByRole("heading", { name: "Reportes clínicos" })).toBeVisible();
+    await expect(page.getByText("Lucía Prueba")).toBeVisible();
+
+    let failIndexRefresh = true;
+    let signalRefreshStarted!: () => void;
+    const refreshStarted = new Promise<void>((resolve) => {
+      signalRefreshStarted = resolve;
+    });
+    let releaseRefresh!: () => void;
+    const refreshGate = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+
+    await page.route("**/api/v1/sesiones/reportes/admin*", async (route) => {
+      if (!failIndexRefresh) {
+        return route.fallback();
+      }
+      signalRefreshStarted();
+      await refreshGate;
+      return route.fulfill(
+        jsonResponse({ detail: "Servicio temporalmente no disponible" }, 503),
+      );
+    });
+
+    await page.getByRole("button", { name: "Actualizar" }).click();
+    await refreshStarted;
+
+    await page.getByRole("button", { name: "Ver reporte clínico de Lucía Prueba" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText("Paciente colaboró activamente en ejercicios de articulación /r/."),
+    ).toBeVisible();
+
+    releaseRefresh();
+
+    const retryButton = page.getByRole("button", { name: "Reintentar" });
+    await expect(retryButton).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Cerrar reporte clínico de Lucía Prueba/ }),
+    ).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText("Paciente colaboró activamente en ejercicios de articulación /r/."),
+    ).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    failIndexRefresh = false;
+    await retryButton.click();
+
+    await expect(retryButton).toHaveCount(0);
+    await expect(page.getByText("Lucía Prueba")).toBeVisible();
+    expect(api.getMutations()).toEqual([]);
+  });
 });

@@ -280,7 +280,7 @@ export function VoiceSpeechGame({
         {/* ESTADO: LISTO */}
         {state === 'ready' && (
           <>
-            <FamilyGameNotice/>
+            <FamilyGameNotice transcriptRetention/>
             <p className="text-sm text-ink-2 font-medium">
               Cuando estés listo, presiona el botón para comenzar a hablar.
             </p>
@@ -293,7 +293,7 @@ export function VoiceSpeechGame({
             >
               <Mic size={36} className="transition-transform group-hover:scale-110" />
             </button>
-            <p className="text-xs text-ink-3 max-w-prose">Antes de abrir el micrófono se comprobará el consentimiento vigente del tutor para este niño. La transcripción sirve solo para la actividad y no evalúa pronunciación.</p>
+            <p className="text-xs text-ink-3 max-w-prose">Antes de abrir el micrófono se comprobará el consentimiento vigente del tutor para este niño. El audio no se guarda y la transcripción del juego puede guardarse con el intento hasta 30 días; luego se elimina mientras el progreso y las estrellas permanecen. La transcripción sirve solo para la actividad y no evalúa pronunciación.</p>
           </>
         )}
 

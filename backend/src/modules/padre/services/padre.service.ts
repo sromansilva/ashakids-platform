@@ -176,17 +176,6 @@ export class PadreService {
     };
   }
 
-  private async ensureSolicitudesBajaTable(): Promise<void> {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS public.solicitudes_baja_cuenta (
-        id_solicitud SERIAL PRIMARY KEY,
-        id_usuario INTEGER NOT NULL REFERENCES public.usuarios(id_usuario) ON DELETE CASCADE,
-        estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE',
-        fecha_solicitud TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    `);
-  }
-
   async solicitarDesactivacionCuenta(
     userId: number,
     payload: { password: string; totp_code?: string },
@@ -233,8 +222,6 @@ export class PadreService {
       }
     }
 
-    await this.ensureSolicitudesBajaTable();
-
     const existing = await pool.query(
       `SELECT id_solicitud, fecha_solicitud
        FROM public.solicitudes_baja_cuenta
@@ -265,7 +252,6 @@ export class PadreService {
   }
 
   async listarSolicitudesBaja() {
-    await this.ensureSolicitudesBajaTable();
     const res = await pool.query(`
       SELECT
         s.id_solicitud,

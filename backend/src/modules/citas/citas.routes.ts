@@ -13,8 +13,9 @@ citasRouter.get('/', async (req: Request, res: Response, next: NextFunction) => 
     const pacienteId = req.query.id_paciente ? parseInt(req.query.id_paciente as string, 10) : undefined;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
+    const soloSesionesEnCurso = req.query.solo_sesiones_en_curso === 'true';
 
-    const result = await citasService.listar({ estado, terapeutaId, pacienteId, limit, offset }, req.user!);
+    const result = await citasService.listar({ estado, terapeutaId, pacienteId, soloSesionesEnCurso, limit, offset }, req.user!);
     res.header('X-Total-Count', String(result.total));
     res.json(result.items);
   } catch (err) {
@@ -76,6 +77,19 @@ citasRouter.put('/:key/reunion', async (req: Request, res: Response, next: NextF
     const { meet_url } = req.body;
     const cita = await citasService.actualizarReunion(key, meet_url ?? null, req.user!);
     res.json(cita);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/citas/:key/reunion/reconciliar — solo consulta/repara el Meet del evento existente.
+citasRouter.post('/:key/reunion/reconciliar', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const key = parseInt(String(req.params.key), 10);
+    const result = await citasService.reconciliarMeet(key, req.user!, {
+      soloConsultar: req.body?.solo_consultar === true,
+    });
+    res.json(result);
   } catch (err) {
     next(err);
   }

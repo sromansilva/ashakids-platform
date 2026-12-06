@@ -594,19 +594,38 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
       expect(value).toContain(emojiChar);
     }
 
-    // The composer owns the single focus ring; the textarea adds no inner outline.
+    // The composer owns the single focus ring via its 2px violet border; no outer box-shadow or inner outline.
     await composer.focus();
     const focusStyles = await composer.evaluate((el) => {
       const bar = el.closest(".message-composer-bar");
       const textarea = window.getComputedStyle(el);
-      const style = window.getComputedStyle(el);
+      const barStyle = bar ? window.getComputedStyle(bar) : textarea;
+      const probe = document.createElement("span");
+      probe.style.color = "var(--color-violet-600)";
+      document.body.appendChild(probe);
+      const violetColor = window.getComputedStyle(probe).color;
+      probe.remove();
       return {
         textareaOutline: textarea.outlineStyle,
-        barShadow: bar ? window.getComputedStyle(bar).boxShadow : style.boxShadow,
+        barShadow: barStyle.boxShadow,
+        barBorderWidth: barStyle.borderTopWidth,
+        barBorderColor: barStyle.borderTopColor,
+        violetColor,
       };
     });
     expect(focusStyles.textareaOutline).toBe("none");
-    expect(focusStyles.barShadow).not.toBe("none");
+    expect(focusStyles.barShadow).toBe("none");
+    expect(focusStyles.barBorderWidth).toBe("2px");
+    await expect
+      .poll(
+        () =>
+          composer.evaluate((el) => {
+            const bar = el.closest(".message-composer-bar");
+            return bar ? window.getComputedStyle(bar).borderTopColor : window.getComputedStyle(el).borderTopColor;
+          }),
+        { timeout: 1000 },
+      )
+      .toBe(focusStyles.violetColor);
   });
 
   for (const scenario of [

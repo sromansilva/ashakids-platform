@@ -1,6 +1,8 @@
 import { describe, it, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { GmailService } from '../../backend/dist/infrastructure/mailer/gmail.service.js';
+import { GoogleCalendarService } from '../../backend/dist/infrastructure/calendar/google-calendar.service.js';
+import { settings } from '../../backend/dist/core/config.js';
 import { GoogleApiTimeoutError } from '../../backend/dist/infrastructure/google/google-request.js';
 import { AppointmentReminderScheduler } from '../../backend/dist/modules/notificaciones/recordatorios.scheduler.js';
 import type { PoolClient } from 'pg';
@@ -45,6 +47,39 @@ describe('Gmail & Mailer Microservice Tests (TypeScript)', () => {
   it('1. Detects configuration mode gracefully without throwing exceptions', () => {
     const configured = GmailService.isConfigured();
     assert.equal(typeof configured, 'boolean');
+  });
+
+  it('keeps Gmail configured when Calendar OAuth credentials are absent', () => {
+    const previous = {
+      GMAIL_ENABLED: settings.GMAIL_ENABLED,
+      GMAIL_CLIENT_ID: settings.GMAIL_CLIENT_ID,
+      GMAIL_CLIENT_SECRET: settings.GMAIL_CLIENT_SECRET,
+      GMAIL_REFRESH_TOKEN: settings.GMAIL_REFRESH_TOKEN,
+      GMAIL_SENDER_EMAIL: settings.GMAIL_SENDER_EMAIL,
+      GOOGLE_CALENDAR_ENABLED: settings.GOOGLE_CALENDAR_ENABLED,
+      GOOGLE_CALENDAR_CLIENT_ID: settings.GOOGLE_CALENDAR_CLIENT_ID,
+      GOOGLE_CALENDAR_CLIENT_SECRET: settings.GOOGLE_CALENDAR_CLIENT_SECRET,
+      GOOGLE_CALENDAR_REFRESH_TOKEN: settings.GOOGLE_CALENDAR_REFRESH_TOKEN,
+    };
+
+    try {
+      Object.assign(settings, {
+        GMAIL_ENABLED: true,
+        GMAIL_CLIENT_ID: 'gmail-client-id',
+        GMAIL_CLIENT_SECRET: 'gmail-client-secret',
+        GMAIL_REFRESH_TOKEN: 'gmail-refresh-token',
+        GMAIL_SENDER_EMAIL: 'sender@example.invalid',
+        GOOGLE_CALENDAR_ENABLED: true,
+        GOOGLE_CALENDAR_CLIENT_ID: '',
+        GOOGLE_CALENDAR_CLIENT_SECRET: '',
+        GOOGLE_CALENDAR_REFRESH_TOKEN: '',
+      });
+
+      assert.equal(GmailService.isConfigured(), true);
+      assert.equal(GoogleCalendarService.isConfigured(), false);
+    } finally {
+      Object.assign(settings, previous);
+    }
   });
 
   it('2. Sends mail using a synthetic Gmail response', async (t) => {

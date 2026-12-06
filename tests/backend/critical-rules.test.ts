@@ -6,6 +6,7 @@ const { GmailService } = await import('../../backend/dist/infrastructure/mailer/
 const { serializarEvaluacionFonologica } = await import('../../backend/dist/modules/clinica/services/evaluacionFonologicaView.js');
 const { clinicaService } = await import('../../backend/dist/modules/clinica/services/clinica.service.js');
 const { SESSION_EARLY_START_MINUTES } = await import('../../backend/dist/modules/sesiones/sesiones.service.js');
+const { pacientesService } = await import('../../backend/dist/modules/pacientes/services/pacientes.service.js');
 
 const { pool } = await import('../../backend/dist/core/database.js');
 const { settings } = await import('../../backend/dist/core/config.js');
@@ -300,6 +301,68 @@ describe('Reglas críticas de AGENTS.md (Pruebas Automatizadas)', () => {
         ['2026-11-20T10:00:00Z', '2026-11-20T10:45:00Z', '2026-11-20T10:45:00Z', SESSION_EARLY_START_MINUTES],
       );
       assert.equal(rExpirado.rows[0].ya_termino, true);
+    });
+  });
+
+  describe('e. Recorrido de paciente: introducción CONFIRMADA con sesión FINALIZADA no bloquea', () => {
+    it('CONFIRMADA + FINALIZADA devuelve introduccion_pendiente=null y CONFIRMADA sin sesión finalizada sí bloquea', async () => {
+      const originalQuery = pool.query.bind(pool);
+      let reservasQueryCount = 0;
+
+      try {
+        (pool as any).query = async (sql: string) => {
+          if (sql.includes('FROM reservas r')) {
+            reservasQueryCount += 1;
+            if (reservasQueryCount === 1) {
+              return {
+                rows: [
+                  {
+                    id_reserva: 101,
+                    tipo_cita: 'INTRODUCTORIA',
+                    estado_reserva: 'CONFIRMADA',
+                    id_sesion: 201,
+                    estado_sesion: 'FINALIZADA',
+                  },
+                  {
+                    id_reserva: 102,
+                    tipo_cita: 'INTRODUCTORIA',
+                    estado_reserva: 'CANCELADA',
+                    id_sesion: null,
+                    estado_sesion: null,
+                  },
+                ],
+              };
+            }
+            return {
+              rows: [
+                {
+                  id_reserva: 103,
+                  tipo_cita: 'INTRODUCTORIA',
+                  estado_reserva: 'CONFIRMADA',
+                  id_sesion: null,
+                  estado_sesion: null,
+                },
+              ],
+            };
+          }
+          if (sql.includes('FROM tratamientos t')) {
+            return { rows: [{ id_tratamiento: 301 }] };
+          }
+          throw new Error(`Consulta inesperada en mock: ${sql}`);
+        };
+
+        const terminado = await pacientesService.recorrido(3);
+        assert.equal(terminado.introduccion_atendida, true);
+        assert.equal(terminado.introduccion_pendiente, null);
+        assert.equal(terminado.terapia_habilitada, true);
+
+        const pendiente = await pacientesService.recorrido(3);
+        assert.equal(pendiente.introduccion_atendida, false);
+        assert.equal(pendiente.introduccion_pendiente, 103);
+        assert.equal(pendiente.terapia_habilitada, false);
+      } finally {
+        (pool as any).query = originalQuery;
+      }
     });
   });
 });

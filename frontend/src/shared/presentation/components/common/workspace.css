@@ -71,7 +71,7 @@
 .message-composer-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .message-composer-heading > span { display:inline-flex; align-items:center; gap:5px; color:var(--color-ink-2); font-size:.72rem; }
 .message-composer-bar { display:flex; align-items:flex-end; gap:8px; margin-top:10px; border:2px solid var(--color-line); border-radius:16px; padding:8px 8px 8px 13px; background:var(--color-surface); transition:border-color .14s,box-shadow .14s; }
-.message-composer-bar:focus-within { border-color:var(--color-violet-600); box-shadow:0 0 0 3px var(--color-violet-100); }
+.message-composer-bar:focus-within { border-color:var(--color-violet-600); }
 .message-composer-input { flex:1; min-width:0; min-height:44px; max-height:110px; resize:vertical; border:0; outline:0; background:transparent; padding:10px 0; color:var(--color-ink); font-size:.9rem; line-height:1.45; }
 .messages-center .message-composer-input:focus-visible { outline:0; box-shadow:none; }
 .message-composer-input::placeholder { color:var(--color-ink-4); }

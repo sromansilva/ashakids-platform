@@ -4,12 +4,12 @@ import { renderRoute } from './helpers';
 
 const patientName = 'Leo Ejemplo';
 const legacy = { observaciones_iniciales: 'Observación registrada', objetivos_trabajados: 'Objetivo registrado', nivel_ayuda: 'Apoyo personalizado anterior', proximos_pasos: 'Continuar lo acordado' };
-function api(initial = legacy) {
-  const session = { id_sesion: 9, id_reserva: 45, estado_sesion: 'FINALIZADA', asistencia: 'ASISTIO', reporte_disponible: true,
+function api(initial = legacy, estadoSesion: 'FINALIZADA' | 'EN_CURSO' | 'PROGRAMADA' = 'FINALIZADA') {
+  const session = { id_sesion: 9, id_reserva: 45, estado_sesion: estadoSesion, asistencia: 'ASISTIO', reporte_disponible: true,
     cita: { id_reserva: 45, paciente_nombre: patientName, terapeuta_nombre: 'Profesional Ejemplo', fecha_hora_inicio: '2026-10-11T15:00:00Z' } };
   return vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
     const path = new URL(String(input)).pathname;
-    const data = path.endsWith('/sesiones') ? [session] : path.endsWith('/sesiones/9/reporte') ? {
+    const data = path.endsWith('/sesiones') ? [session] : path.endsWith('/sesiones/9') ? session : path.endsWith('/sesiones/9/reporte') ? {
       ...initial, ...(init.method === 'PUT' ? JSON.parse(String(init.body)) : {}), id_sesion: 9, id_reporte_sesion: 1, fecha_creacion: '2026-10-11',
     } : [];
     return new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json','X-Total-Count':String(Array.isArray(data)?data.length:1)}});
@@ -151,4 +151,18 @@ it('filters sessions by patient name ignoring case and accents and clears filter
   expect(searchInput).toHaveValue('');
   expect(screen.getByText(/Reporte #9 — Sofía Pérez/)).toBeInTheDocument();
   expect(screen.getByText(/Sesión #10 — Mateo Gómez/)).toBeInTheDocument();
+});
+
+it('hides the optional phonetic widget when the authoritative session is FINALIZADA', async () => {
+  api(legacy, 'FINALIZADA');
+  renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+  await screen.findByDisplayValue(legacy.observaciones_iniciales);
+  expect(screen.queryByText('Evaluación fonológica opcional')).not.toBeInTheDocument();
+});
+
+it('shows the optional phonetic widget when the authoritative session is EN_CURSO', async () => {
+  api(legacy, 'EN_CURSO');
+  renderRoute('/terapeuta/reportes', 'TERAPEUTA');
+  await screen.findByDisplayValue(legacy.observaciones_iniciales);
+  expect(await screen.findByText('Evaluación fonológica opcional')).toBeInTheDocument();
 });
