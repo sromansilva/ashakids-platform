@@ -732,10 +732,12 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
   it('confirma todas las operaciones y libera el cliente', async (t) => {
     const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
     const calls: string[] = [];
+    const queries: string[] = [];
     let releaseCount = 0;
     const client = {
       query: async (sql: string) => {
         calls.push(sql.trim().split(/\s+/, 1)[0].toUpperCase());
+        queries.push(sql);
         return { rows: [], rowCount: 0 };
       },
       release: () => { releaseCount += 1; },
@@ -745,8 +747,12 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
     await purgeStaleData(30);
     assert.deepEqual(calls, [
       'BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'UPDATE', 'DELETE', 'UPDATE', 'DELETE',
-      'DELETE', 'DELETE', 'UPDATE', 'COMMIT',
+      'DELETE', 'DELETE', 'UPDATE', 'UPDATE', 'COMMIT',
     ]);
+    assert.ok(
+      queries.some((sql) => /UPDATE\s+(?:public\.)?resultados_nivel/i.test(sql) && /VOZ/i.test(sql)),
+      'Debe incluir el UPDATE de retención para resultados_nivel VOZ',
+    );
     assert.equal(releaseCount, 1);
   });
 
