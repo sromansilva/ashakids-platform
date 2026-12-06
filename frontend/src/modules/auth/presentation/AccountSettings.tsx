@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { authService } from '@/modules/auth/infrastructure/authService';
 import { useAuth } from '@/modules/auth/application/useAuth';
 import type { TwoFactorSetupData } from '@/modules/auth/domain/auth';
@@ -14,6 +14,8 @@ export function AccountSettings() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordNotice, setPasswordNotice] = useState('');
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState('');
   const [setup, setSetup] = useState<TwoFactorSetupData | null>(null);
   const [code, setCode] = useState('');
   const [setupPassword, setSetupPassword] = useState('');
@@ -23,15 +25,28 @@ export function AccountSettings() {
   const [securityError, setSecurityError] = useState('');
   const [securityNotice, setSecurityNotice] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    authService.get2faStatus().then((status) => {
-      if (active) setTwoFactorEnabled(status.totp_activado);
-    }).catch((error: unknown) => {
-      if (active) setSecurityError(error instanceof Error ? error.message : 'No se pudo consultar el segundo factor.');
-    });
-    return () => { active = false; };
+  const mountedRef = useRef(true);
+
+  const loadTwoFactorStatus = useCallback(async () => {
+    setStatusLoading(true);
+    setStatusError('');
+    try {
+      const status = await authService.get2faStatus();
+      if (mountedRef.current) setTwoFactorEnabled(status.totp_activado);
+    } catch (error: unknown) {
+      if (mountedRef.current) {
+        setStatusError(error instanceof Error ? error.message : 'No se pudo consultar el segundo factor.');
+      }
+    } finally {
+      if (mountedRef.current) setStatusLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    void loadTwoFactorStatus();
+    return () => { mountedRef.current = false; };
+  }, [loadTwoFactorStatus]);
 
   async function submitPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,8 +123,12 @@ export function AccountSettings() {
       </form>
 
       <div className="border-t border-line pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display font-semibold text-ink">Autenticación en dos pasos</h3><p className="text-xs text-ink-2">Estado: {twoFactorEnabled === null ? 'consultando…' : twoFactorEnabled ? 'activada' : 'desactivada'}</p></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display font-semibold text-ink">Autenticación en dos pasos</h3><p className="text-xs text-ink-2">Estado: {statusLoading ? 'consultando…' : twoFactorEnabled === null ? 'no disponible' : twoFactorEnabled ? 'activada' : 'desactivada'}</p></div>
         </div>
+        {statusError && <div className="mt-3 flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm font-bold text-danger-ink">{statusError}</p>
+          <Btn variant="outline" type="button" disabled={statusLoading} onClick={() => void loadTwoFactorStatus()}>{statusLoading ? 'Consultando…' : 'Reintentar'}</Btn>
+        </div>}
         {twoFactorEnabled !== null && !setup && <div className="mt-4 space-y-3">
           <Inp label="Contraseña para confirmar el 2FA" type="password" value={setupPassword} onChange={setSetupPassword} />
           {twoFactorEnabled && <Inp label="Código 2FA actual" maxLength={6} value={currentCode} onChange={(v) => setCurrentCode(v.replace(/\D/g, ''))} />}

@@ -15,9 +15,17 @@ export type SharedAttachmentItem = {
   attachment: Attachment;
 };
 
+export type SharedFilesState = {
+  conversationId: number;
+  status: 'loading' | 'error' | 'ready';
+  items: SharedAttachmentItem[];
+  hasMoreHistory: boolean;
+  retry?: () => void;
+};
+
 export type MessageAttachmentDraft = { file: File | null; fileError: string; requestKey: string | null };
 
-export function MessageThread({ id, conversationSummary, draft, setDraft, attachmentDraft, setAttachmentDraft, onBack, showDetails, onToggleDetails, onSharedFilesChange }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; attachmentDraft: MessageAttachmentDraft; setAttachmentDraft: (patch: Partial<MessageAttachmentDraft>) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void; onSharedFilesChange?: (state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => void }) {
+export function MessageThread({ id, conversationSummary, draft, setDraft, attachmentDraft, setAttachmentDraft, onBack, showDetails, onToggleDetails, onSharedFilesChange }: { id: number; conversationSummary?: Conversation; draft: string; setDraft: (value: string) => void; attachmentDraft: MessageAttachmentDraft; setAttachmentDraft: (patch: Partial<MessageAttachmentDraft>) => void; onBack: () => void; showDetails?: boolean; onToggleDetails?: () => void; onSharedFilesChange?: (state: SharedFilesState) => void }) {
   const { user } = useAuth();
   const [confirmed, setConfirmed] = useState(false);
   const { file, fileError, requestKey } = attachmentDraft;
@@ -29,6 +37,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
   const emojiPickerRef = useRef<HTMLDivElement>(null);
   const attachButtonRef = useRef<HTMLButtonElement>(null);
   const attachDialogRef = useRef<HTMLDivElement>(null);
+  const threadHeadingRef = useRef<HTMLHeadingElement>(null);
   const conversation = useRemote(['conversation', id], signal => messagingService.get(id, signal));
   const history = useInfiniteQuery({ queryKey: [user?.id_usuario, 'messages', id], initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam, signal }) => messagingService.messages(id, pageParam, signal),
@@ -45,7 +54,32 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
   const ready = conversation.isSuccess && history.isSuccess && !conversation.isFetching && !history.isFetching;
   const canSend = ready && !!view?.puede_enviar;
   useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      threadHeadingRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
+  useEffect(() => {
     if (!onSharedFilesChange) return;
+    const isError = conversation.isError || history.isError;
+    const isLoading = conversation.isPending || history.isPending || (isError && (conversation.isFetching || history.isFetching));
+    if (isLoading) {
+      onSharedFilesChange({ conversationId: id, status: 'loading', items: [], hasMoreHistory: false });
+      return;
+    }
+    if (isError) {
+      onSharedFilesChange({
+        conversationId: id,
+        status: 'error',
+        items: [],
+        hasMoreHistory: false,
+        retry: () => {
+          void conversation.refetch();
+          void history.refetch();
+        },
+      });
+      return;
+    }
     const items: SharedAttachmentItem[] = [];
     for (let i = rows.length - 1; i >= 0; i -= 1) {
       const message = rows[i];
@@ -54,8 +88,8 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
         items.push({ id_mensaje: message.id_mensaje, fecha_envio: message.fecha_envio, attachment });
       }
     }
-    onSharedFilesChange({ conversationId: id, items, hasMoreHistory: !!history.hasNextPage });
-  }, [id, history.data, history.hasNextPage, history.isError, conversation.isError, onSharedFilesChange]);
+    onSharedFilesChange({ conversationId: id, status: 'ready', items, hasMoreHistory: !!history.hasNextPage });
+  }, [id, history.data, history.hasNextPage, history.isPending, history.isError, history.isFetching, conversation.isPending, conversation.isError, conversation.isFetching, onSharedFilesChange]);
   useEffect(() => {
     if (!showEmojiPicker) return;
     emojiPickerRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
@@ -142,7 +176,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
   const failure = send.error instanceof ApiError && (send.error.status === 0 || send.error.status >= 500) ? new Error(`${send.error.message}. No se confirmó el envío. Tu texto y archivo se conservan; actualiza la conversación antes de reintentar para evitar duplicados.`) : send.error;
   return <>
     <Btn variant="ghost" onClick={onBack} className="md:hidden mb-2"><ArrowLeft size={16} aria-hidden="true" />Volver a conversaciones</Btn>
-    <div className="message-thread-heading flex flex-wrap justify-between items-start gap-3 mb-3"><div className="message-thread-person"><div className="message-thread-avatar">{(name || conversationSummary?.tutor_nombre || 'AS').split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</div><div><p className="messages-panel-kicker">Conversación</p><h2 className="font-display font-semibold text-lg text-ink break-words min-w-0">{view ? name : conversationSummary ? (conversationSummary.tutor_nombre || conversationSummary.terapeuta_nombre) : 'Conversación'}</h2><p className="text-sm text-ink-2 mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</p></div></div>
+    <div className="message-thread-heading flex flex-wrap justify-between items-start gap-3 mb-3"><div className="message-thread-person"><div className="message-thread-avatar">{(name || conversationSummary?.tutor_nombre || 'AS').split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</div><div><p className="messages-panel-kicker">Conversación</p><h2 ref={threadHeadingRef} tabIndex={-1} className="font-display font-semibold text-lg text-ink break-words min-w-0 focus:outline-none">{view ? name : conversationSummary ? (conversationSummary.tutor_nombre || conversationSummary.terapeuta_nombre) : 'Conversación'}</h2><p className="text-sm text-ink-2 mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</p></div></div>
       <div className="message-thread-actions">
         {onToggleDetails && (
           <Btn size="sm" variant="outline" className="xl:hidden min-h-11 text-sm" aria-expanded={!!showDetails} onClick={onToggleDetails}>

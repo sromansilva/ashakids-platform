@@ -33,6 +33,12 @@ type LabyrinthStage = {
   emoji: string;
 };
 type LabyrinthTarget = PhonemeTarget;
+type SessionSnapshot = {
+  patientId: number;
+  patientName: string;
+  progressVersion: string;
+  canRecord: boolean;
+};
 
 const RR_STAGES: LabyrinthStage[] = [
   { level: 15, fragment: "El perro de Roque no tiene rabo", fullText: "El perro de Roque no tiene rabo", question: "¿Qué no tiene el perro de Roque?", options: [{ key: "rabo", label: "Rabo" }, { key: "nombre", label: "Nombre" }, { key: "casa", label: "Casa" }], answer: "rabo", hint: "Escucha la última palabra del trabalenguas: «no tiene…»", emoji: "🐶" },
@@ -97,12 +103,13 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   const [activePhoneme, setActivePhoneme] = useState<LabyrinthTarget | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [sessionSnapshot, setSessionSnapshot] = useState<SessionSnapshot | null>(null);
   const savingRef = useRef(false);
   const attemptKeys = useRef(new Map<number, string>());
   const stageStartedAt = useRef(Date.now());
 
   // La guardia va tras todos los hooks para respetar el orden de hooks entre renders.
-  if (patients.isSuccess && (!patient || (progress.isSuccess && !language?.asignado))) {
+  if (!sessionSnapshot && patients.isSuccess && (!patient || (progress.isSuccess && !language?.asignado))) {
     return <Navigate to="/mundo-asha" replace />;
   }
 
@@ -111,11 +118,19 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   const targetToStart = selectedTarget ?? recommendedTarget ?? '/rr/';
   const elapsedSec = Math.round((Date.now() - startTime) / 1000);
   const isRecommended = Boolean(language?.asignado && language.recomendado_esta_semana && recommendedTargets.includes(targetToStart));
-  const canRecord = Boolean(patient && language?.asignado && activePhoneme && recommendedPhonemes.includes(activePhoneme));
+  const profileMismatch = Boolean(sessionSnapshot && (phase === "playing" || phase === "paused") && patient?.id_paciente !== sessionSnapshot.patientId);
 
   const fmtDur = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} min`;
 
   const start = (target: LabyrinthTarget = targetToStart) => {
+    if (!patient) return;
+    const patientName = `${patient.nombres_paciente} ${patient.apellidos_paciente}`.trim() || 'este perfil';
+    setSessionSnapshot({
+      patientId: patient.id_paciente,
+      patientName,
+      progressVersion: progress.data?.version ?? 'basica-1',
+      canRecord: Boolean(language?.asignado && recommendedPhonemes.includes(target)),
+    });
     setActivePhoneme(target);
     setPhase("playing");
     setStage(0);
@@ -140,7 +155,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   };
 
   const recordAndAdvance = async (key: string, stageIndex: number) => {
-    if (savingRef.current) return;
+    if (savingRef.current || !sessionSnapshot || patient?.id_paciente !== sessionSnapshot.patientId) return;
     const selectedStage = stages[stageIndex];
     const selectedOption = selectedStage.options.find((option) => option.key === key);
     if (!selectedOption) return;
@@ -148,12 +163,12 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
     setSaving(true);
     setSaveError('');
     try {
-      if (canRecord && patient && activePhoneme) {
+      if (sessionSnapshot.canRecord && activePhoneme) {
         const attemptKey = attemptKeys.current.get(stageIndex) ?? crypto.randomUUID();
         attemptKeys.current.set(stageIndex, attemptKey);
-        await learningGames.attempt(patient.id_paciente, 'LENGUAJE', {
+        await learningGames.attempt(sessionSnapshot.patientId, 'LENGUAJE', {
           clave_intento: attemptKey,
-          version: progress.data?.version ?? 'basica-1',
+          version: sessionSnapshot.progressVersion,
           nivel: selectedStage.level,
           respuestas: [selectedOption.label],
           duracion_segundos: Math.max(0, Math.min(3600, Math.floor((Date.now() - stageStartedAt.current) / 1000))),
@@ -181,7 +196,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   };
 
   const choose = (key: string) => {
-    if (selected !== null || savingRef.current) return;
+    if (selected !== null || savingRef.current || profileMismatch) return;
     setSelected(key);
     void recordAndAdvance(key, stage);
   };
@@ -341,7 +356,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
       {/* Topbar */}
       <div className="relative px-4 sm:px-8 pt-5 pb-4 bg-violet-700">
         <div className="flex items-center justify-between max-w-2xl mx-auto">
-          <button type="button" onClick={() => setPhase("pre")} className="flex items-center gap-1.5 min-h-11 text-sm font-bold text-violet-100 hover:text-white transition-colors">
+          <button type="button" onClick={() => { setSessionSnapshot(null); setPhase("pre"); }} className="flex items-center gap-1.5 min-h-11 text-sm font-bold text-violet-100 hover:text-white transition-colors">
             <ChevronLeft size={16} /> Salir
           </button>
           {/* Stage dots */}
@@ -359,13 +374,22 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
         </div>
       </div>
 
-      {phase === "paused" ? (
+      {phase === "paused" || profileMismatch ? (
         <div className="max-w-xl mx-auto px-4 py-10 text-center">
           <div className="text-5xl mb-4">⏸</div>
-          <h3 className="font-display font-bold text-ink text-xl mb-2">Actividad pausada</h3>
-          <p className="text-sm text-ink-3 mb-5">Continúa cuando estés listo.</p>
+          <h3 className="font-display font-bold text-ink text-xl mb-2">
+            {profileMismatch ? "Cambio de perfil detectado" : "Actividad pausada"}
+          </h3>
+          {profileMismatch && sessionSnapshot ? (
+            <div role="alert" className="rounded-2xl border border-warn/40 bg-warn-soft p-4 text-sm text-warn-ink mb-5 text-left">
+              <p className="font-bold mb-1">Esta partida está vinculada a {sessionSnapshot.patientName}.</p>
+              <p>Para evitar guardar el progreso en otro perfil, las respuestas están bloqueadas. Vuelve a seleccionar a {sessionSnapshot.patientName} para continuar.</p>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-3 mb-5">Continúa cuando estés listo.</p>
+          )}
           <div className="flex gap-3 justify-center">
-            <button type="button" onClick={() => setPhase("playing")} className="flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-surface bg-violet-600 asha-press asha-press-violet">
+            <button type="button" onClick={() => setPhase("playing")} disabled={profileMismatch} className="flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-extrabold text-sm text-surface bg-violet-600 asha-press asha-press-violet disabled:opacity-50">
               <Play size={15} /> Continuar
             </button>
             <button type="button" onClick={() => go("mundo-asha")} className="flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-2xl font-extrabold text-sm border-2 border-line-strong text-ink bg-surface asha-press asha-press-light">
@@ -407,8 +431,8 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
                 const showFb = selected !== null;
                 return (
                   <button type="button" key={opt.key}
-                    onClick={() => selected === null && !saving && choose(opt.key)}
-                    disabled={selected !== null || saving}
+                    onClick={() => selected === null && !saving && !profileMismatch && choose(opt.key)}
+                    disabled={selected !== null || saving || profileMismatch}
                     aria-label={`Elegir: ${opt.label}`}
                     className={`w-full min-h-11 py-3 px-4 rounded-2xl font-extrabold text-sm border-2 transition-all text-left ${
                       showFb
@@ -419,6 +443,9 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
                   </button>
                 );
               })}
+            </div>
+            <div aria-live="polite" role="status" className="sr-only">
+              {selected !== null ? (selected === cur.answer ? "¡Respuesta correcta!" : "Respuesta incorrecta.") : ""}
             </div>
             {saving && <p role="status" className="mb-3 text-sm font-bold text-violet-700">Guardando tu práctica…</p>}
             {saveError && <div role="alert" className="mb-3 rounded-xl border border-danger/30 bg-danger-soft p-3 text-sm text-danger-ink"><p>{saveError}</p><button type="button" className="mt-2 min-h-11 font-extrabold underline" onClick={() => selected !== null && void recordAndAdvance(selected, stage)}>Reintentar guardado</button></div>}
