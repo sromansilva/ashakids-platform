@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Eye, Video, Search, Calendar, FileText, X } from 'lucide-react';
 import { useTerapeutaPacientes } from './useTerapeutaPacientes';
 import { PatientClinicalHistory } from './PatientClinicalHistory';
@@ -31,7 +32,16 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
     patientsList,
   } = useTerapeutaPacientes(props);
 
-  const p = patientsList.find((row) => row.id === selected);
+  const normalizedSearch = normalizeSearchText(search);
+  const filtered = patientsList.filter((row) => normalizeSearchText(row.name).includes(normalizedSearch));
+  const p = filtered.find((row) => row.id === selected);
+
+  useEffect(() => {
+    if (selected !== null && !filtered.some((row) => row.id === selected)) {
+      setSelected(null);
+    }
+  }, [filtered, selected, setSelected]);
+
   const remoteError = query.error || sessions.error || appointments.error;
   const feedback = query.isPending ? (
     <StateView variant="loading" text="Cargando datos…" />
@@ -46,9 +56,6 @@ export function TerapeutaPacientes(props: Parameters<typeof useTerapeutaPaciente
       }}
     />
   ) : null;
-
-  const normalizedSearch = normalizeSearchText(search);
-  const filtered = patientsList.filter((row) => normalizeSearchText(row.name).includes(normalizedSearch));
 
   const listNode = (
     <div className="space-y-2.5">

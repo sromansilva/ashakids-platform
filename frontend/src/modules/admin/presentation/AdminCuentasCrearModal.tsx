@@ -47,6 +47,35 @@ const labelClass = "block text-sm font-extrabold text-ink";
 const helpClass = "mt-1.5 text-xs leading-5 text-ink-2";
 const languageAreas = ["Habla y articulación", "Comprensión y expresión del lenguaje", "Fluidez del habla", "Voz", "Motricidad orofacial"] as const;
 const illustration = publicAssets["/illustrations/family-v1.png"];
+const MAX_ADDRESS_LENGTH = 200;
+const APPROXIMATE_LOCATION_MARKER = " · Ubicación aproximada: ";
+
+function splitApproximateLocation(value: string): { address: string; coordinates: string | null } {
+  const markerIndex = value.lastIndexOf(APPROXIMATE_LOCATION_MARKER);
+  if (markerIndex >= 0) {
+    const coordinates = value.slice(markerIndex + APPROXIMATE_LOCATION_MARKER.length);
+    if (/^-?\d{1,3}\.\d{3}, -?\d{1,3}\.\d{3}$/.test(coordinates)) {
+      return { address: value.slice(0, markerIndex), coordinates };
+    }
+  }
+
+  const standalonePrefix = "Ubicación aproximada: ";
+  if (value.startsWith(standalonePrefix)) {
+    const coordinates = value.slice(standalonePrefix.length);
+    if (/^-?\d{1,3}\.\d{3}, -?\d{1,3}\.\d{3}$/.test(coordinates)) {
+      return { address: "", coordinates };
+    }
+  }
+
+  return { address: value, coordinates: null };
+}
+
+function formatAddressWithLocation(address: string, coordinates: string | null): string {
+  if (!coordinates) return address;
+  return address.trim()
+    ? `${address}${APPROXIMATE_LOCATION_MARKER}${coordinates}`
+    : `Ubicación aproximada: ${coordinates}`;
+}
 
 export function AdminCuentasCrearModal({
   isOpen,
@@ -63,28 +92,40 @@ export function AdminCuentasCrearModal({
   onCrear,
 }: AdminCuentasCrearModalProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const locationRequestId = useRef(0);
   const closeRef = useRef(onClose);
   const busyRef = useRef(submitting);
   const [step, setStep] = useState(0);
   const [locationState, setLocationState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [locationCoordinates, setLocationCoordinates] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [childError, setChildError] = useState<string | null>(null);
   const parent = tab === "PADRE";
+  const storedLocation = splitApproximateLocation(formPadre.direccion ?? "");
+  const approximateCoordinates = locationCoordinates ?? storedLocation.coordinates;
+  const addressValue = storedLocation.address;
+  const addressSuffix = approximateCoordinates
+    ? `${APPROXIMATE_LOCATION_MARKER}${approximateCoordinates}`
+    : "";
+  const addressMaxLength = Math.max(0, MAX_ADDRESS_LENGTH - addressSuffix.length);
+  const addressRef = useRef(formPadre.direccion ?? "");
+  addressRef.current = formPadre.direccion ?? "";
   const steps = parent
     ? ["Identificación", "Contacto y dirección", "Hijos"]
     : ["Identificación", "Perfil profesional", "Revisión"];
   const lastStep = steps.length - 1;
-
   closeRef.current = onClose;
   busyRef.current = submitting;
-
   useEffect(() => {
+    locationRequestId.current += 1;
     if (isOpen) {
       setStep(0);
       setLocationState("idle");
+      setLocationCoordinates(null);
+      setLocationError(null);
       setChildError(null);
     }
   }, [isOpen, tab]);
-
   useEffect(() => {
     if (!isOpen) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -96,7 +137,6 @@ export function AdminCuentasCrearModal({
         ?.focus();
     };
     const timer = window.setTimeout(focusFirst, 0);
-
     function keyboard(event: KeyboardEvent) {
       if (event.key === "Escape" && !busyRef.current) closeRef.current();
       if (event.key !== "Tab") return;
@@ -115,7 +155,6 @@ export function AdminCuentasCrearModal({
         first?.focus();
       }
     }
-
     document.addEventListener("keydown", keyboard);
     return () => {
       window.clearTimeout(timer);
@@ -123,7 +162,6 @@ export function AdminCuentasCrearModal({
       previous?.focus();
     };
   }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) return;
     const timer = window.setTimeout(() => {
@@ -133,13 +171,10 @@ export function AdminCuentasCrearModal({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [step, isOpen]);
-
   if (!isOpen) return null;
-
   function validateStep() {
     return dialog.current?.querySelector<HTMLFormElement>("form")?.reportValidity() ?? false;
   }
-
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || !validateStep()) return;
@@ -153,7 +188,6 @@ export function AdminCuentasCrearModal({
     }
     onCrear();
   }
-
   function validateChildDraft() {
     const draft = hijoEnEdicion;
     if (!draft.nombres_paciente.trim() || !draft.apellidos_paciente.trim() || !draft.fecha_nacimiento || !draft.sexo) {
@@ -167,14 +201,12 @@ export function AdminCuentasCrearModal({
     }
     return true;
   }
-
   function saveChild() {
     if (!validateChildDraft()) return;
     setFormPadre((form) => ({ ...form, hijos: [...(form.hijos ?? []), { ...hijoEnEdicion, edad: childAge(hijoEnEdicion.fecha_nacimiento) }] }));
     setHijoEnEdicion(emptyChild());
     setChildError(null);
   }
-
   function editChild(index: number) {
     const selected = formPadre.hijos?.[index];
     if (!selected) return;
@@ -195,23 +227,47 @@ export function AdminCuentasCrearModal({
   function requestCurrentLocation() {
     if (!navigator.geolocation) {
       setLocationState("error");
+      setLocationError("Este navegador no permite obtener la ubicación. Puedes escribir la dirección manualmente.");
       return;
     }
+    const requestId = ++locationRequestId.current;
     setLocationState("loading");
+    setLocationError(null);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const coordinates = `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`;
+        if (requestId !== locationRequestId.current) return;
+        const coordinates = `${coords.latitude.toFixed(3)}, ${coords.longitude.toFixed(3)}`;
+        const latestAddress = splitApproximateLocation(addressRef.current).address;
+        if (formatAddressWithLocation(latestAddress, coordinates).length > MAX_ADDRESS_LENGTH) {
+          setLocationState("error");
+          setLocationError("La ubicación no se agregó para conservar la dirección completa. Acórtala o quita la ubicación antes de volver a intentarlo.");
+          return;
+        }
+        setLocationCoordinates(coordinates);
         setFormPadre((form) => ({
           ...form,
-          direccion: form.direccion?.trim()
-            ? `${form.direccion.trim()} · Coordenadas: ${coordinates}`.slice(0, 200)
-            : `Ubicación actual: ${coordinates}`,
+          direccion: formatAddressWithLocation(splitApproximateLocation(form.direccion ?? "").address, coordinates),
         }));
         setLocationState("ready");
       },
-      () => setLocationState("error"),
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 },
+      () => {
+        if (requestId !== locationRequestId.current) return;
+        setLocationState("error");
+        setLocationError("No pudimos obtener la ubicación. Escribe la dirección o usa el mapa manual.");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
+  }
+
+  function removeApproximateLocation() {
+    locationRequestId.current += 1;
+    setLocationCoordinates(null);
+    setFormPadre((form) => ({
+      ...form,
+      direccion: splitApproximateLocation(form.direccion ?? "").address,
+    }));
+    setLocationError(null);
+    setLocationState("idle");
   }
 
   const progress = ((step + 1) / steps.length) * 100;
@@ -366,9 +422,14 @@ export function AdminCuentasCrearModal({
               <div><h3 id="account-step-contact" className="font-display text-2xl font-semibold tracking-tight text-ink">Paso 2: Contacto y dirección</h3><p className="mt-1 text-base text-ink-2">Agrega los datos de contacto y ubicación de la familia.</p></div>
               <Crd className="p-4 sm:p-5">
                 <div className="grid gap-3 sm:grid-cols-2"><label htmlFor="account-relationship" className={labelClass}><span className="flex items-center gap-2"><UsersRound size={17} className="text-violet-600" />Parentesco</span><AccountSelect id="account-relationship" label="Parentesco" disabled={submitting} value={formPadre.parentesco || "Padre"} options={["Padre", "Madre", "Tutor"]} onChange={(parentesco) => setFormPadre((form) => ({ ...form, parentesco }))} /></label><label htmlFor="account-phone" className={labelClass}><span className="flex items-center gap-2"><Phone size={17} className="text-violet-600" />Teléfono</span><input id="account-phone" autoComplete="tel" maxLength={12} inputMode="tel" disabled={submitting} value={formPadre.telefono || ""} onChange={(event) => setFormPadre((form) => ({ ...form, telefono: event.target.value }))} placeholder="999 999 999" className={`${inputClass} mt-1.5`} /></label></div>
-                <div className="mt-5 border-t border-line pt-5"><label htmlFor="account-address" className={labelClass}><span className="flex items-center gap-2"><MapPin size={17} className="text-violet-600" />Dirección domiciliaria</span><input id="account-address" autoComplete="street-address" maxLength={200} disabled={submitting} value={formPadre.direccion || ""} onChange={(event) => setFormPadre((form) => ({ ...form, direccion: event.target.value }))} placeholder="Calle / Av. y número" className={`${inputClass} mt-1.5`} /></label>
+                <div className="mt-5 border-t border-line pt-5"><label htmlFor="account-address" className={labelClass}><span className="flex items-center gap-2"><MapPin size={17} className="text-violet-600" />Dirección domiciliaria</span><input id="account-address" autoComplete="street-address" maxLength={addressMaxLength} disabled={submitting} value={addressValue} onChange={(event) => setFormPadre((form) => ({ ...form, direccion: formatAddressWithLocation(event.target.value, approximateCoordinates) }))} placeholder="Calle / Av. y número" className={`${inputClass} mt-1.5`} /></label>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"><Btn type="button" variant="secondary" onClick={requestCurrentLocation} disabled={submitting || locationState === "loading"}><MapPin size={17} />{locationState === "loading" ? "Buscando ubicación…" : "Usar mi ubicación actual"}</Btn><a href="https://www.google.com/maps" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 border-line-strong bg-surface px-4 text-sm font-extrabold text-ink-2 asha-press asha-press-light transition hover:bg-violet-50"><Search size={16} />Abrir mapa para ubicar manualmente</a></div>
-                  <p className={helpClass} role="status">{locationState === "idle" && "Puedes escribir la dirección o permitir el acceso a tu ubicación desde el navegador."}{locationState === "loading" && "El navegador solicitará permiso para usar tu ubicación."}{locationState === "ready" && "Ubicación agregada. Puedes editar el texto antes de continuar."}{locationState === "error" && "No pudimos obtener la ubicación. Escribe la dirección o usa el mapa manual."}</p>
+                  <p className={helpClass}>La ubicación es opcional. Si la solicitas, se redondea a una referencia de aproximadamente 100 m y se guarda como una etiqueta aparte en el campo de dirección. Puedes quitarla antes de guardar.</p>
+                  {approximateCoordinates && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-3">
+                    <p className="text-sm font-semibold text-ink-2"><span className="block text-xs font-extrabold text-violet-700">Ubicación aproximada · ≈100 m</span><span className="mt-1 block font-mono text-xs">{approximateCoordinates}</span></p>
+                    <Btn type="button" variant="ghost" size="sm" onClick={removeApproximateLocation} disabled={submitting} aria-label="Quitar ubicación aproximada">Quitar ubicación</Btn>
+                  </div>}
+                  <p className={helpClass} role="status">{locationError ?? (locationState === "idle" && "Puedes escribir la dirección sin compartir ubicación.")}{locationState === "loading" && "El navegador solicitará permiso para usar tu ubicación."}{locationState === "ready" && !locationError && "Ubicación aproximada agregada. Puedes quitarla antes de guardar."}</p>
                 </div>
               </Crd>
             </Crd>

@@ -1,3 +1,4 @@
 .family-game-notice { width: fit-content; max-width: 100%; margin: 12px auto; padding: 8px 14px; border: 2px solid var(--color-line); border-radius: 16px; background: var(--color-surface); color: var(--color-ink-2); font: 600 14px/1.4 var(--font-sans); }
-.family-game-notice summary { cursor: pointer; }
+.family-game-notice summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; border-radius: 12px; padding: 4px 6px; margin: -4px -6px; }
+.family-game-notice summary:focus-visible { outline: 2px solid var(--color-violet-600, #6B46FE); outline-offset: 2px; }
 .family-game-notice p { max-width: 65ch; margin: 8px 0 0; }

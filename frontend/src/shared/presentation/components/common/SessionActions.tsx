@@ -11,6 +11,7 @@ import { RemoteFeedback } from "./RemoteFeedback";
 import { ReportDownload } from "./ReportDownload";
 import { VirtualMeeting } from "./VirtualMeeting";
 import { SessionPlan } from "./SessionPlan";
+import { SessionPlanView } from "./SessionPlanView";
 import { SessionReview } from './SessionReview';
 import { FamilyPhoneticCaptureWidget } from './FamilyPhoneticCaptureWidget';
 import { FamilyConsentPrompt } from './FamilyConsentPrompt';
@@ -29,6 +30,7 @@ export function SessionActions({
   onGoToReports,
   activeSessionPanel = false,
   showMeeting = true,
+  embeddedInModal = false,
 }: {
   appointmentId: number;
   compact?: boolean;
@@ -37,15 +39,15 @@ export function SessionActions({
   activeSessionPanel?: boolean;
   /** La vista familiar pinta la reunión por separado, arriba del todo. */
   showMeeting?: boolean;
+  /** Indica si SessionActions está dentro de un modal padre (p.ej. Agenda). */
+  embeddedInModal?: boolean;
 }) {
   const [closing, setClosing] = useState<'ASISTIO' | 'NO_ASISTIO' | null>(null);
   const [showInPlaceEditor, setShowInPlaceEditor] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [justClosed, setJustClosed] = useState(false);
   const [phoneticAppend, setPhoneticAppend] = useState<{ seq: number; result: ReviewedArticulationResult } | null>(null);
-  const [planModalOpen, setPlanModalOpen] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
-  const planTriggerWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -267,41 +269,7 @@ export function SessionActions({
               </div>
             </details>
           )}
-          {!isAdmin && s && (
-            <>
-              <Crd className="space-y-3 p-4">
-                <div className="space-y-1">
-                  <h3 className="font-display text-base font-semibold text-ink">Plan de trabajo</h3>
-                  <p className="text-xs leading-relaxed text-ink-2">
-                    Abre el plan completo en una vista amplia para facilitar su lectura durante la sesión.
-                  </p>
-                </div>
-                <div ref={planTriggerWrapperRef}>
-                  <Btn
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-haspopup="dialog"
-                    onClick={() => setPlanModalOpen(true)}
-                  >
-                    <FileText size={16} aria-hidden="true" />
-                    Ver plan en vista amplia
-                  </Btn>
-                </div>
-              </Crd>
-              <SessionPlan
-                session={s}
-                modal
-                open={planModalOpen}
-                onClose={() => {
-                  setPlanModalOpen(false);
-                  window.requestAnimationFrame(() => {
-                    planTriggerWrapperRef.current?.querySelector('button')?.focus();
-                  });
-                }}
-              />
-            </>
-          )}
+          {!isAdmin && s && <SessionPlanView appointmentId={appointmentId} session={s} embeddedInModal={embeddedInModal} />}
         </div>
 
         <div ref={reportRef} tabIndex={-1} className="min-w-0 space-y-4 outline-none xl:sticky xl:top-4 xl:max-h-[calc(100dvh-136px)] xl:overflow-y-auto">
@@ -450,7 +418,7 @@ export function SessionActions({
 
           {!canEdit && renderReadOnlyReport()}
 
-          {!isAdmin && <SessionPlan session={s} />}
+          {role === 'TERAPEUTA' ? <SessionPlanView appointmentId={appointmentId} session={s} embeddedInModal={embeddedInModal} /> : !isAdmin && <SessionPlan session={s} />}
 
           {role === 'PADRE' && s.estado_sesion === 'FINALIZADA' && s.asistencia === 'ASISTIO' && (
             <SessionReview key={s.id_sesion} id={s.id_sesion} therapist={s.cita.terapeuta_nombre} />

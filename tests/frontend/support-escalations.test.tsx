@@ -104,6 +104,56 @@ it('preserves technical inbox and shows escalations tab with detail and public r
   expect(soporteService.responderEscalamiento).toHaveBeenCalledWith(12, 'Gracias, quedo atento.');
 });
 
+it('associates each support tab with its panel and supports arrow, Home and End keys', async () => {
+  render(
+    <MemoryRouter initialEntries={['/soporte']}>
+      <Routes>
+        <Route path="/soporte" element={<SoporteIncidencias />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  const technicalTab = screen.getByRole('tab', { name: 'Bandeja técnica' });
+  const escalationsTab = screen.getByRole('tab', { name: 'Solicitudes a Administración' });
+  const panelControlledBy = (tab: HTMLElement) => {
+    const panelId = tab.getAttribute('aria-controls');
+    expect(panelId).toBeTruthy();
+    const panel = panelId ? document.getElementById(panelId) : null;
+    expect(panel).not.toBeNull();
+    return panel as HTMLElement;
+  };
+  const technicalPanel = panelControlledBy(technicalTab);
+  const escalationsPanel = panelControlledBy(escalationsTab);
+
+  expect(technicalTab).toHaveAttribute('aria-controls', technicalPanel.id);
+  expect(escalationsTab).toHaveAttribute('aria-controls', escalationsPanel.id);
+  expect(technicalPanel).toHaveAttribute('role', 'tabpanel');
+  expect(technicalPanel).toHaveAttribute('aria-labelledby', technicalTab.id);
+  expect(escalationsPanel).toHaveAttribute('role', 'tabpanel');
+  expect(escalationsPanel).toHaveAttribute('aria-labelledby', escalationsTab.id);
+  expect(technicalPanel).not.toHaveAttribute('hidden');
+  expect(escalationsPanel).toHaveAttribute('hidden');
+  expect(technicalTab).toHaveAttribute('tabindex', '0');
+  expect(escalationsTab).toHaveAttribute('tabindex', '-1');
+
+  fireEvent.keyDown(technicalTab, { key: 'End' });
+  expect(escalationsTab).toHaveFocus();
+  expect(escalationsTab).toHaveAttribute('aria-selected', 'true');
+  expect(escalationsPanel).not.toHaveAttribute('hidden');
+  expect(technicalPanel).toHaveAttribute('hidden');
+
+  fireEvent.keyDown(escalationsTab, { key: 'ArrowLeft' });
+  expect(technicalTab).toHaveFocus();
+  expect(technicalTab).toHaveAttribute('aria-selected', 'true');
+
+  fireEvent.keyDown(technicalTab, { key: 'ArrowRight' });
+  expect(escalationsTab).toHaveFocus();
+  expect(escalationsTab).toHaveAttribute('aria-selected', 'true');
+
+  fireEvent.keyDown(escalationsTab, { key: 'Home' });
+  expect(technicalTab).toHaveFocus();
+});
+
 it('handles empty, error/retry, and pagination states in escalations tab', async () => {
   vi.mocked(soporteService.listarEscalamientos)
     .mockRejectedValueOnce(new Error('Fallo de red'))

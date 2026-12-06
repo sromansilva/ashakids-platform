@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWrite } from '@/shared/application/hooks/useRemoteData';
 import { appointmentsService } from '@/modules/clinica/infrastructure/clinicalService';
-import type { Appointment } from '@/modules/clinica/domain/clinical';
+import type { AppointmentWithMeetState } from '@/modules/clinica/infrastructure/clinicalService';
 import { Btn } from './Btn';
 import { RemoteFeedback } from './RemoteFeedback';
 
@@ -14,7 +14,7 @@ function limaTime(iso: string): string | null {
   return date.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
 }
 
-function FamilyMeeting({ appointment, onRefresh }: { appointment: Appointment; onRefresh?: () => void }) {
+function FamilyMeeting({ appointment, onRefresh }: { appointment: AppointmentWithMeetState; onRefresh?: () => void }) {
   const live = appointment.estado_sesion === 'EN_CURSO';
   const finished = appointment.estado_sesion === 'FINALIZADA' || appointment.estado_reserva === 'COMPLETADA';
   const waiting = !live && !finished;
@@ -52,16 +52,72 @@ function FamilyMeeting({ appointment, onRefresh }: { appointment: Appointment; o
   </section>;
 }
 
-export function VirtualMeeting({ appointment, professional, onRefresh }: { appointment: Appointment; professional: boolean; onRefresh?: () => void }) {
-  const savedUrl = isMeetingUrl(appointment.meet_url) ? appointment.meet_url! : '';
+export function VirtualMeeting({ appointment, professional, onRefresh }: { appointment: AppointmentWithMeetState; professional: boolean; onRefresh?: () => void }) {
+  const [reconciledUrl, setReconciledUrl] = useState('');
+  const [savedUrlOverride, setSavedUrlOverride] = useState<string | null | undefined>(undefined);
+  const savedUrl = savedUrlOverride === undefined
+    ? isMeetingUrl(appointment.meet_url) ? appointment.meet_url! : reconciledUrl
+    : typeof savedUrlOverride === 'string' && isMeetingUrl(savedUrlOverride) ? savedUrlOverride : '';
+  const [meetState, setMeetState] = useState(appointment.meet_estado);
+  const [reconcileError, setReconcileError] = useState<string | null>(null);
+  const [reconcilePending, setReconcilePending] = useState(false);
+  const reconcileInFlight = useRef(false);
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState(savedUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const save = useWrite(() => appointmentsService.meeting(appointment.id_reserva, url.trim() || null), () => setEditing(false));
+  const requestedUrl = useRef<string | null>(null);
+  const save = useWrite(() => appointmentsService.meeting(appointment.id_reserva, requestedUrl.current), () => {
+    setSavedUrlOverride(requestedUrl.current);
+    setReconciledUrl('');
+    setEditing(false);
+  });
+  const refreshRef = useRef(onRefresh);
+  refreshRef.current = onRefresh;
+  useEffect(() => {
+    setMeetState(appointment.meet_estado);
+  }, [appointment.meet_estado]);
+  useEffect(() => {
+    setReconciledUrl('');
+    setSavedUrlOverride(undefined);
+    setMeetState(appointment.meet_estado);
+  }, [appointment.id_reserva]);
+  useEffect(() => {
+    if (savedUrlOverride !== undefined && savedUrlOverride === (appointment.meet_url ?? null)) {
+      setSavedUrlOverride(undefined);
+    }
+  }, [appointment.id_reserva, appointment.meet_url, savedUrlOverride]);
+  const reconcile = async (soloConsultar = false) => {
+    if (!professional || appointment.puede_reconciliar_meet !== true || reconcileInFlight.current) return;
+    reconcileInFlight.current = true;
+    if (!soloConsultar) {
+      setReconcilePending(true);
+      setReconcileError(null);
+    }
+    try {
+      const result = await appointmentsService.reconcileMeet(appointment.id_reserva, soloConsultar);
+      setMeetState(result.meet_estado);
+      if (typeof result.meet_url === 'string' && isMeetingUrl(result.meet_url)) setReconciledUrl(result.meet_url);
+      refreshRef.current?.();
+    } catch {
+      if (!soloConsultar) setReconcileError('No se pudo actualizar el estado de Google Meet. Inténtalo de nuevo.');
+    } finally {
+      reconcileInFlight.current = false;
+      if (!soloConsultar) setReconcilePending(false);
+    }
+  };
+  const reconcileRef = useRef(reconcile);
+  reconcileRef.current = reconcile;
+  useEffect(() => {
+    if (!professional || appointment.puede_reconciliar_meet !== true || meetState !== 'GENERANDO') return;
+    const timer = window.setInterval(() => { void reconcileRef.current(true); }, FAMILY_MEETING_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [professional, appointment.id_reserva, appointment.puede_reconciliar_meet, meetState]);
   if (appointment.modalidad !== 'VIRTUAL' || appointment.estado_reserva === 'CANCELADA') return null;
   if (!professional) return <FamilyMeeting appointment={appointment} onRefresh={onRefresh} />;
   if (appointment.estado_reserva !== 'CONFIRMADA' || appointment.estado_sesion === 'FINALIZADA') return null;
   const canEdit = appointment.puede_editar !== false;
+  const automaticConfigured = appointment.meet_automatico_configurado;
+  const canReconcileMeet = appointment.puede_reconciliar_meet === true && meetState !== 'GENERANDO';
 
   return <section className="space-y-4 text-sm text-ink-2">
     <h3 className="font-display font-semibold text-ink">Reunión virtual (Google Meet)</h3>
@@ -76,25 +132,58 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
         Abrir reunión (Google Meet)
       </a>
       <p>{appointment.meet_origen === 'AUTOMATICA' ? 'La reunión de Google Meet está lista.' : 'El enlace de Google Meet está guardado.'}</p>
-    </> : <p>
-      Esta cita aún no tiene enlace de Meet. Crea una reunión en Google Meet y pega aquí su enlace.
-    </p>}
+    </> : <div className="space-y-2">
+      {meetState === 'GENERANDO' ? <p role="status" className="font-semibold text-ink-2">
+        Google Meet se está generando. Este estado se actualizará automáticamente.
+      </p> : meetState === 'FALLIDO' ? <p role="status" className="font-semibold text-ink-2">
+        No se pudo generar la reunión automática. Puedes volver a intentarlo o usar un enlace manual.
+      </p> : meetState === 'NO_DISPONIBLE' && automaticConfigured === true ? <p role="status" className="font-semibold text-ink-2">
+        No hay un enlace automático de Meet disponible para esta cita todavía.
+      </p> : meetState === 'LISTO' ? <p role="status" className="font-semibold text-ink-2">
+        Google indica que Meet está listo. Sincroniza el enlace con AshaKids para abrirlo aquí.
+      </p> : automaticConfigured === true ? <p role="status" className="font-semibold text-ink-2">
+        No hay un enlace automático de Meet disponible para esta cita todavía.
+      </p> : automaticConfigured === false ? <p role="status" className="font-semibold text-ink-2">
+        La integración automática de Google Meet no está configurada para este entorno.
+      </p> : <p role="status" className="font-semibold text-ink-2">
+        Esta cita todavía no tiene un enlace de Meet disponible.
+      </p>}
+      {canEdit && <p className="text-xs text-ink-2">
+        {automaticConfigured === true
+          ? 'Si te proporcionaron un enlace de sala por otro medio, puedes agregarlo manualmente como alternativa.'
+          : 'Si te proporcionaron un enlace de sala, puedes agregarlo manualmente.'}
+      </p>}
+    </div>}
     <p>La familia verá el botón para entrar cuando inicies la sesión.</p>
-    {canEdit && !editing && <Btn variant={savedUrl && appointment.meet_origen === 'AUTOMATICA' ? 'ghost' : 'outline'} onClick={() => { setUrl(savedUrl); setEditing(true); }}>{savedUrl ? appointment.meet_origen === 'AUTOMATICA' ? 'Usar otro enlace' : 'Cambiar enlace' : 'Agregar enlace de Meet'}</Btn>}
+    {reconcileError && <p role="alert" className="font-semibold text-danger-ink">{reconcileError}</p>}
+    {!editing && (canEdit || canReconcileMeet) && <div className="flex flex-wrap items-center gap-2">
+      {!savedUrl && canReconcileMeet && <Btn onClick={() => { void reconcile(false); }} disabled={reconcilePending} aria-label={meetState === 'FALLIDO' ? 'Reintentar Meet automático' : meetState === 'LISTO' ? 'Sincronizar enlace de Meet' : 'Actualizar estado de Meet'}>
+        {reconcilePending ? 'Actualizando…' : meetState === 'FALLIDO' ? 'Reintentar Meet' : meetState === 'LISTO' ? 'Sincronizar enlace' : 'Solicitar Meet automático'}
+      </Btn>}
+      {canEdit && <Btn
+        variant={(savedUrl && appointment.meet_origen === 'AUTOMATICA') || (!savedUrl && automaticConfigured === true) ? 'ghost' : 'outline'}
+        onClick={() => { setUrl(savedUrl); setEditing(true); }}
+      >
+        {savedUrl
+          ? appointment.meet_origen === 'AUTOMATICA' ? 'Usar otro enlace' : 'Cambiar enlace'
+          : 'Agregar enlace manual'}
+      </Btn>}
+    </div>}
     {editing && canEdit && <form className="space-y-3" onSubmit={event => {
       event.preventDefault();
       const value = url.trim();
       if (value && !isMeetingUrl(value)) {
-        setUrlError('Ingresa un enlace HTTPS de meet.google.com válido.');
+        setUrlError('Usa el enlace de una sala, por ejemplo https://meet.google.com/abc-defg-hij.');
         return;
       }
       setUrlError(null);
+      requestedUrl.current = value || null;
       void save.submit(undefined);
     }}>
       <label className="block font-bold text-ink">Enlace de Google Meet
-        <input type="url" maxLength={2048} placeholder="https://meet.google.com/…" className="block mt-2 w-full p-3 border-2 rounded-2xl border-line bg-surface text-ink" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
+        <input type="url" maxLength={2048} placeholder="https://meet.google.com/abc-defg-hij" className="block mt-2 w-full p-3 border-2 rounded-2xl border-line bg-surface text-ink" value={url} onChange={event => { setUrl(event.target.value); setUrlError(null); }}/>
       </label>
-      <p className="text-xs text-ink-2">Crea una reunión en Google Meet y pega aquí el enlace (https://meet.google.com/…).</p>
+      <p className="text-xs text-ink-2">Pega el enlace de la sala de Google Meet, incluido su código.</p>
       {urlError && <p role="alert" className="text-xs font-bold text-danger-ink">{urlError}</p>}
       <RemoteFeedback error={save.error}/>
       <div className="flex gap-3 flex-wrap">
@@ -110,7 +199,8 @@ export function isMeetingUrl(value: string | null | undefined): boolean {
   try {
     const parsed = new URL(value);
     return parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'meet.google.com' &&
-      !parsed.port && !parsed.username && !parsed.password;
+      !parsed.port && !parsed.username && !parsed.password &&
+      /^\/[a-z0-9]{3}-[a-z0-9]{4}-[a-z0-9]{3}\/?$/i.test(parsed.pathname);
   } catch {
     return false;
   }

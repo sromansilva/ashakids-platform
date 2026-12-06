@@ -8,13 +8,15 @@ import { ApiError } from '@/core/api/client';
 import { messagingService, type Contact } from '@/modules/comunicacion/infrastructure/messagingService';
 import { RemoteFeedback } from './RemoteFeedback';
 import { Btn } from './Btn';
-import { MessageThread, type SharedAttachmentItem } from './MessageThread';
+import { MessageThread, type MessageAttachmentDraft, type SharedFilesState } from './MessageThread';
 import { MessageAttachment } from './MessageAttachment';
 import { Av } from './Av';
 import { B } from '@/shared/presentation/theme/brand/B';
 import './workspace.css';
 
 type Mode = 'PADRE' | 'TERAPEUTA';
+const EMPTY_ATTACHMENT_DRAFT: MessageAttachmentDraft = { file: null, fileError: '', requestKey: null };
+
 export function MessagesCenter({ mode }: { mode: Mode }) {
   const { user } = useAuth();
   return <MessagesWorkspace key={`${user?.id_usuario}-${mode}`} mode={mode} />;
@@ -27,9 +29,12 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const [showDetails, setShowDetails] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const conversationButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const lastOpenedTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
-  const [sharedFilesState, setSharedFilesState] = useState<{ conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean } | null>(null);
-  const handleSharedFilesChange = useCallback((state: { conversationId: number; items: SharedAttachmentItem[]; hasMoreHistory: boolean }) => {
+  const [attachmentDrafts, setAttachmentDrafts] = useState<Record<number, MessageAttachmentDraft>>({});
+  const [sharedFilesState, setSharedFilesState] = useState<SharedFilesState | null>(null);
+  const handleSharedFilesChange = useCallback((state: SharedFilesState) => {
     setSharedFilesState(state);
   }, []);
   const contacts = useRemote(['message-contacts'], signal => readAllPages(offset => messagingService.contacts(offset, signal), signal));
@@ -42,6 +47,14 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
   const openError = open.error instanceof ApiError && (open.error.status === 0 || open.error.status >= 500) ? new Error(`${open.error.message}. No se confirmó la apertura. Actualiza la lista antes de reintentar.`) : open.error;
   const availableContacts = contacts.data?.filter(contact => !rows.some(row => row.id_tutor === contact.id_tutor && row.id_terapeuta === contact.id_terapeuta)) ?? [];
   const activeConversation = rows.find(row => row.id_conversacion === activeId);
+  const activeAttachmentDraft = activeId === null ? EMPTY_ATTACHMENT_DRAFT : attachmentDrafts[activeId] ?? EMPTY_ATTACHMENT_DRAFT;
+  const updateAttachmentDraft = (patch: Partial<MessageAttachmentDraft>) => {
+    if (activeId === null) return;
+    setAttachmentDrafts(current => ({
+      ...current,
+      [activeId]: { ...(current[activeId] ?? EMPTY_ATTACHMENT_DRAFT), ...patch },
+    }));
+  };
   const visibleRows = rows.filter(row => counterpart(row).toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()));
   const quickRows = visibleRows.slice(0, 3);
   const quickContacts = availableContacts.slice(0, 3);
@@ -75,7 +88,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
             }}>Limpiar búsqueda</button>
           </div>
         )}
-        <ul className="messages-contact-list">{visibleRows.map(row => <li key={row.id_conversacion}><button aria-pressed={activeId === row.id_conversacion} onClick={() => { setActiveId(row.id_conversacion); setShowList(false); }}
+        <ul className="messages-contact-list">{visibleRows.map(row => <li key={row.id_conversacion}><button ref={el => { conversationButtonRefs.current[row.id_conversacion] = el; }} aria-pressed={activeId === row.id_conversacion} onClick={event => { lastOpenedTriggerRef.current = event.currentTarget; setActiveId(row.id_conversacion); setShowList(false); }}
           className={`messages-contact-card ${activeId === row.id_conversacion ? 'is-active' : ''}`}>
           <Av initials={initials(counterpart(row))} color={activeId === row.id_conversacion ? B.violet : B.teal} size="md" /><span className="messages-contact-copy"><span className="font-bold text-sm text-ink break-words block">{counterpart(row)}</span><span className="text-xs text-ink-2">{row.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</span></span><span className="messages-contact-state" aria-hidden="true"><CheckCircle2 size={15} /></span></button></li>)}</ul>
         {conversations.hasNextPage && <Btn variant="outline" className="w-full mt-3" disabled={conversations.isFetching} onClick={() => void conversations.fetchNextPage()}>Más conversaciones</Btn>}
@@ -83,7 +96,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
         {availableContacts.length > 0 && <p className="mb-2 text-xs font-bold text-ink-3">Iniciar conversación</p>}
         <RemoteFeedback pending={contacts.isPending || open.isPending} error={contacts.error || openError} retry={contacts.isError ? () => void contacts.refetch() : undefined} />
         {contacts.isSuccess && contacts.data?.length === 0 && <p className="text-xs text-ink-3 py-1">No hay asignaciones activas para iniciar un chat.</p>}
-        {!contacts.isError && availableContacts.length > 0 && <ul className="messages-contact-list">{availableContacts.map(contact => <li key={`${contact.id_tutor}-${contact.id_terapeuta}`}><button className="messages-new-contact" disabled={open.isPending} onClick={() => void open.submit(contact)}><Av initials={initials(counterpart(contact))} color={B.orange} size="sm" /><span><span className="font-bold text-sm text-ink block">{counterpart(contact)}</span><span className="text-xs text-ink-2">Abrir conversación</span></span><MessageCircle size={16} aria-hidden="true" /></button></li>)}</ul>}
+        {!contacts.isError && availableContacts.length > 0 && <ul className="messages-contact-list">{availableContacts.map(contact => <li key={`${contact.id_tutor}-${contact.id_terapeuta}`}><button className="messages-new-contact" disabled={open.isPending} onClick={event => { lastOpenedTriggerRef.current = event.currentTarget; void open.submit(contact); }}><Av initials={initials(counterpart(contact))} color={B.orange} size="sm" /><span><span className="font-bold text-sm text-ink block">{counterpart(contact)}</span><span className="text-xs text-ink-2">Abrir conversación</span></span><MessageCircle size={16} aria-hidden="true" /></button></li>)}</ul>}
         {contacts.isSuccess && availableContacts.length === 0 && !!contacts.data?.length && <p className="text-xs text-ink-3 py-1">Tus contactos ya están en la lista de conversaciones.</p>}
         </div>
       </aside>
@@ -121,7 +134,7 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
             <span>Tus mensajes y archivos se guardan de forma segura en cada conversación.</span>
           </div>}
         </div> :
-          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} onBack={() => { setShowList(true); setShowDetails(false); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
+          <MessageThread key={`${user?.id_usuario}-${activeId}`} id={activeId} conversationSummary={activeConversation} draft={drafts[activeId] ?? ''} setDraft={value => setDrafts(current => ({ ...current, [activeId]: value }))} attachmentDraft={activeAttachmentDraft} setAttachmentDraft={updateAttachmentDraft} onBack={() => { setShowList(true); setShowDetails(false); requestAnimationFrame(() => { const target = conversationButtonRefs.current[activeId] ?? (lastOpenedTriggerRef.current?.isConnected ? lastOpenedTriggerRef.current : null) ?? searchInputRef.current; target?.focus(); }); }} showDetails={showDetails} onToggleDetails={() => setShowDetails(v => !v)} onSharedFilesChange={handleSharedFilesChange} />}
       </section>
       {showDetails && (
         <button type="button" aria-label="Cerrar detalles" className="xl:hidden absolute inset-0 z-20 bg-ink/20" onClick={() => setShowDetails(false)} />
@@ -141,7 +154,22 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
         <div className="messages-context-section !pb-3"><p className="messages-context-label !mb-1.5">Estado</p><div className="messages-context-row"><span className="messages-status-dot" aria-hidden="true" />{activeConversation?.puede_enviar ? 'Asignación activa' : activeConversation ? 'Solo lectura' : 'Listo para conversar'}</div></div>
         <div className="messages-context-section !pb-3">
           <p className="messages-context-label !mb-1.5"><Paperclip size={14} aria-hidden="true" /> Archivos compartidos</p>
-          {activeId !== null && activeSharedFiles && activeSharedFiles.items.length > 0 ? (
+          {activeId !== null && (!activeSharedFiles || activeSharedFiles.status === 'loading') ? (
+            <div role="status" className="messages-context-empty !gap-1.5"><FileText size={18} aria-hidden="true" /><span>Cargando archivos compartidos…</span></div>
+          ) : activeId !== null && activeSharedFiles?.status === 'error' ? (
+            <div role="alert" className="messages-context-empty !gap-2 flex-col items-start">
+              <div className="flex items-center gap-1.5 text-danger-ink">
+                <FileText size={18} aria-hidden="true" className="shrink-0" />
+                <span>No se pudieron cargar los archivos compartidos.</span>
+              </div>
+              {activeSharedFiles.retry && (
+                <Btn size="sm" variant="outline" className="min-h-11 text-xs" onClick={activeSharedFiles.retry}>
+                  <RefreshCw size={14} aria-hidden="true" />
+                  Reintentar
+                </Btn>
+              )}
+            </div>
+          ) : activeId !== null && activeSharedFiles?.status === 'ready' && activeSharedFiles.items.length > 0 ? (
             <ul aria-label="Archivos compartidos" className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
               {activeSharedFiles.items.map(item => (
                 <li key={`${item.id_mensaje}-${item.attachment.id_adjunto}`} className="rounded-xl border border-line bg-surface p-2.5">

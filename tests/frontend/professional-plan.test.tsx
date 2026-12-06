@@ -28,6 +28,8 @@ async function open(options: { readonly?: boolean; published?: boolean; fail?: b
   });
   renderRoute('/terapeuta/agenda','TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver plan en vista amplia' }));
+  await screen.findByRole('region', { name: /plan de (continuidad|trabajo)/i });
   return calls;
 }
 it('convierte el reporte guardado en contexto editable y exige completar objetivos del plan antes de publicar', async () => {

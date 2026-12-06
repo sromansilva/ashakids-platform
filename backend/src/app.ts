@@ -4,7 +4,7 @@ import cookieParser from 'cookie-parser';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { settings } from './core/config.js';
-import { pool } from './core/database.js';
+import { inspectDatabaseReadiness } from './core/database-readiness.js';
 import { securityHeaders } from './core/middleware/security.middleware.js';
 import { requestContextMiddleware } from './core/middleware/request-context.middleware.js';
 import { rateLimit } from './core/middleware/rate-limit.js';
@@ -33,6 +33,8 @@ import { newsletterRouter } from './modules/newsletter/newsletter.routes.js';
 import { identidadRouter } from './modules/identidad/identidad.routes.js';
 import { whatsappRouter } from './modules/whatsapp/whatsapp.routes.js';
 import { asistenteRouter } from './modules/asistente/routes/asistente.routes.js';
+import { appointmentReminderScheduler } from './modules/notificaciones/recordatorios.scheduler.js';
+import { whatsAppRetentionScheduler } from './modules/whatsapp/whatsapp.scheduler.js';
 
 // Legacy Module Routers for backward compatibility
 import { agendaRouter } from './modules/agenda/routes/agenda.routes.js';
@@ -151,14 +153,37 @@ export function createApp() {
 
   // System Readiness Check
   app.get('/health/ready', async (_req, res) => {
-    try {
-      await pool.query('SELECT 1;');
-      res.json({ status: 'ready', database: 'connected' });
-    } catch (err: unknown) {
-      const code = typeof err === 'object' && err !== null && 'code' in err ? (err as { code: string }).code : undefined;
-      console.error('[Health] Base de datos no disponible', code ? `(código ${code})` : '');
-      res.status(503).json({ status: 'unready', database: 'disconnected', error: 'Servicio no disponible' });
+    const production = settings.ENVIRONMENT === 'production';
+    const appointmentReminders = appointmentReminderScheduler.getReadinessStatus();
+    const whatsapp = whatsAppRetentionScheduler.getReadinessStatus();
+    const isRunningSuccessfully = (state: { enabled: boolean; healthy: boolean | null }) =>
+      state.enabled && state.healthy === true;
+    const schedulersReady = !production || (
+      isRunningSuccessfully(appointmentReminders) &&
+      isRunningSuccessfully(whatsapp.retention) &&
+      (!settings.WHATSAPP_ENABLED || isRunningSuccessfully(whatsapp.delivery))
+    );
+
+    const database = await inspectDatabaseReadiness();
+    const ready = database.databaseConnected && database.schemaReady && schedulersReady;
+    const response = {
+      status: ready ? 'ready' : 'unready',
+      database: database.databaseConnected ? 'connected' : 'unavailable',
+      schema: database.databaseConnected ? (database.schemaReady ? 'ready' : 'incomplete') : 'unknown',
+      schedulers: {
+        required: production,
+        ready: schedulersReady,
+        appointmentReminders,
+        whatsappRetention: whatsapp.retention,
+        whatsappDelivery: whatsapp.delivery,
+      },
+    };
+
+    if (ready) {
+      res.json(response);
+      return;
     }
+    res.status(503).json({ ...response, error: 'Servicio no disponible' });
   });
 
   // Mount Standard REST Routers (Catalog Specification)

@@ -35,8 +35,9 @@ export function AshhiFloat({
 
   const { user } = useAuth();
   const showAccessRequest = !user;
+  const isLanding = appearance === "landing";
   const ashiAriaLabel =
-    appearance === "landing" ? "Abrir asistente Ashi" : "Abrir asistente ASHI";
+    isLanding ? "Abrir asistente Ashi" : "Abrir asistente ASHI";
 
   return (
     <>
@@ -54,13 +55,13 @@ export function AshhiFloat({
           <button
             ref={ashiTriggerRef}
             type="button"
-            onPointerDown={onBtnPointerDown}
-            onPointerMove={onBtnPointerMove}
-            onPointerUp={onBtnPointerUp}
-            onClick={onBtnClick}
+            onPointerDown={isLanding ? undefined : onBtnPointerDown}
+            onPointerMove={isLanding ? undefined : onBtnPointerMove}
+            onPointerUp={isLanding ? undefined : onBtnPointerUp}
+            onClick={() => onBtnClick(isLanding)}
             aria-label={ashiAriaLabel}
             className="landing-dock-control"
-            style={{
+            style={isLanding ? { cursor: "pointer" } : {
               cursor: isDragging ? "grabbing" : "pointer",
               transform: isDragging ? "scale(1.08)" : undefined,
               touchAction: "none",
@@ -105,11 +106,10 @@ export function AshhiFloat({
 
       {open && (
         <>
-          <button
-            type="button"
-            aria-label="Cerrar asistente ASHI"
+          <div
+            aria-hidden="true"
             onClick={closeAshi}
-            className="fixed inset-0 z-40 bg-ink/20 sm:hidden"
+            className="fixed inset-0 z-40 bg-ink/20"
           />
           <AshhiFloatPanel
             role={props.role}

@@ -2,7 +2,7 @@ import { pacientesService } from '../pacientes/services/pacientes.service.js';
 import { isVirtualModality } from './modalidad.js';
 import { pool } from '../../core/database.js';
 import { GoogleCalendarService } from '../../infrastructure/calendar/google-calendar.service.js';
-import { MeetService } from '../../infrastructure/meet/meet.service.js';
+import { MeetService, type MeetReconciliationResult } from '../../infrastructure/meet/meet.service.js';
 import { isGoogleApiTimeoutError } from '../../infrastructure/google/google-request.js';
 import { GmailService } from '../../infrastructure/mailer/gmail.service.js';
 import { settings } from '../../core/config.js';
@@ -43,6 +43,10 @@ export interface CitaRow {
   reunion_disponible: boolean;
   /** Solo TERAPEUTA y únicamente si SESSION_TEST_MODE_ENABLED está activo. */
   modo_prueba_disponible: boolean;
+  /** Estado operativo de Meet; solo se adjunta a la respuesta del terapeuta dueño. */
+  meet_estado?: MeetReconciliationResult['meet_estado'];
+  /** Acción de reconciliación solo para el terapeuta dueño de una cita elegible. */
+  puede_reconciliar_meet?: boolean;
 }
 
 type EstadoSesion = CitaRow['estado_sesion'];
@@ -74,7 +78,7 @@ export function buildMeetFields(
 }
 
 export class CitasService {
-  async listar(filters: { idReserva?: number; estado?: string; terapeutaId?: number; pacienteId?: number; limit?: number; offset?: number }, user: AuthenticatedUser) {
+  async listar(filters: { idReserva?: number; estado?: string; terapeutaId?: number; pacienteId?: number; soloSesionesEnCurso?: boolean; limit?: number; offset?: number }, user: AuthenticatedUser) {
     try {
       let sql = `
         SELECT 
@@ -123,6 +127,10 @@ export class CitasService {
         sql += ` AND r.id_paciente = $${params.length}`;
       }
 
+      if (filters?.soloSesionesEnCurso) {
+        sql += ` AND s.estado_sesion = 'EN_CURSO'`;
+      }
+
       const reservationScope = appendReservationScope(params, user, 'r');
       sql += reservationScope;
       const countParams = [...params];
@@ -162,9 +170,170 @@ export class CitasService {
     }
   }
 
-  async detalle(key: number, user: AuthenticatedUser): Promise<CitaRow | null> {
+  async detalle(key: number, user: AuthenticatedUser, options: { inspectMeet?: boolean } = {}): Promise<CitaRow | null> {
     const { items } = await this.listar({ idReserva: key, limit: 1 }, user);
-    return items.find(c => c.id_reserva === key) ?? null;
+    const cita = items.find(c => c.id_reserva === key);
+    if (!cita || user.rol !== 'TERAPEUTA' || options.inspectMeet === false) return cita ?? null;
+    if (cita.estado_reserva !== 'CONFIRMADA' || cita.modalidad !== 'VIRTUAL' || cita.estado_sesion === 'FINALIZADA') {
+      return { ...cita, meet_estado: 'NO_DISPONIBLE', puede_reconciliar_meet: false };
+    }
+
+    const current = await pool.query(
+      `SELECT r.google_calendar_event_id, r.meet_id
+       FROM reservas r
+       JOIN terapeutas owner_ter ON owner_ter.id_terapeuta = r.id_terapeuta
+       WHERE r.id_reserva = $1 AND owner_ter.id_usuario = $2
+       LIMIT 1;`,
+      [key, user.id_usuario],
+    );
+    const row = current.rows[0];
+    const eventId = row?.google_calendar_event_id ? String(row.google_calendar_event_id) : '';
+    const puedeReconciliar = Boolean(
+      eventId &&
+      cita.estado_reserva === 'CONFIRMADA' &&
+      cita.modalidad === 'VIRTUAL' &&
+      !isMeetingUrl(cita.meet_url) &&
+      MeetService.isConfigured(),
+    );
+    if (isMeetingUrl(cita.meet_url)) {
+      return { ...cita, meet_estado: 'LISTO', puede_reconciliar_meet: false };
+    }
+    if (!eventId || !MeetService.isConfigured()) {
+      return { ...cita, meet_estado: 'NO_DISPONIBLE', puede_reconciliar_meet: false };
+    }
+
+    const meet = await MeetService.inspectExistingEvent(eventId, Boolean(row.meet_id));
+    return {
+      ...cita,
+      meet_estado: meet.meet_estado,
+      puede_reconciliar_meet: puedeReconciliar && meet.puedeContinuar,
+    };
+  }
+
+  /** Reconciles Meet only after an explicit POST by the assigned therapist, on the existing event. */
+  async reconciliarMeet(
+    key: number,
+    user: AuthenticatedUser,
+    options: { soloConsultar?: boolean } = {},
+  ): Promise<MeetReconciliationResult> {
+    if (user.rol !== 'TERAPEUTA') throw Object.assign(new Error('Solo el terapeuta asignado puede reconciliar la reunión.'), { status: 403 });
+    await assertReservationAccess(user, key);
+    const lock = await pool.connect();
+    let lockAcquired = false;
+    try {
+      await lock.query('SELECT pg_advisory_lock(7423, $1::integer);', [key]);
+      lockAcquired = true;
+
+      const current = await pool.query(
+        `SELECT r.google_calendar_event_id, r.meet_id, r.meet_url
+         FROM reservas r
+         JOIN terapeutas owner_ter ON owner_ter.id_terapeuta = r.id_terapeuta
+         WHERE r.id_reserva = $1
+           AND owner_ter.id_usuario = $2
+           AND COALESCE(r.estado_reserva, 'CONFIRMADA') = 'CONFIRMADA'
+           AND COALESCE(r.modalidad, 'VIRTUAL') IN ('VIRTUAL', 'ONLINE')
+           AND NOT EXISTS (
+             SELECT 1 FROM sesiones s
+             WHERE s.id_reserva = r.id_reserva AND s.estado_sesion = 'FINALIZADA'
+           )
+         LIMIT 1;`,
+        [key, user.id_usuario],
+      );
+      const row = current.rows[0];
+      if (!row) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
+      if (isMeetingUrl(row.meet_url)) return { meet_estado: 'LISTO' };
+      if (!MeetService.isConfigured() || !row.google_calendar_event_id) return { meet_estado: 'NO_DISPONIBLE' };
+
+      const eventId = String(row.google_calendar_event_id);
+      const inspection = await MeetService.inspectExistingEvent(eventId, Boolean(row.meet_id));
+      if (inspection.meet_estado === 'LISTO' && isMeetingUrl(inspection.meet_url)) {
+        const saved = await this.guardarMeetAutomatico(eventId, inspection.meet_url, key, user.id_usuario);
+        return saved ? { meet_estado: 'LISTO', meet_url: inspection.meet_url } : { meet_estado: 'NO_DISPONIBLE' };
+      }
+      if (inspection.meet_estado === 'GENERANDO') {
+        if (!row.meet_id && !(await this.guardarMeetAutomatico(eventId, null, key, user.id_usuario))) {
+          return { meet_estado: 'NO_DISPONIBLE' };
+        }
+        return { meet_estado: 'GENERANDO' };
+      }
+      if (options.soloConsultar || !inspection.puedeContinuar || !inspection.debeSolicitar) {
+        return { meet_estado: inspection.meet_estado };
+      }
+
+      // Confirm the OAuth token exists before marking an intent. Without it no PATCH can be sent.
+      const requestToken = await MeetService.getConferenceRequestToken();
+      if (!requestToken) return { meet_estado: 'NO_DISPONIBLE' };
+
+      // Persist the intention before PATCH: a timeout can hide an accepted request from Google.
+      if (!row.meet_id && !(await this.guardarMeetAutomatico(eventId, null, key, user.id_usuario))) {
+        return { meet_estado: 'NO_DISPONIBLE' };
+      }
+      const requested = await MeetService.requestConferenceOnExistingEvent(eventId, requestToken);
+      if (requested.requestNotSent) {
+        if (!row.meet_id) await this.limpiarMarcaMeetAutomatico(eventId, key, user.id_usuario);
+        return { meet_estado: 'NO_DISPONIBLE' };
+      }
+      if (requested.meet_estado === 'LISTO' && isMeetingUrl(requested.meet_url)) {
+        const saved = await this.guardarMeetAutomatico(eventId, requested.meet_url, key, user.id_usuario);
+        return saved ? { meet_estado: 'LISTO', meet_url: requested.meet_url } : { meet_estado: 'NO_DISPONIBLE' };
+      }
+      return { meet_estado: requested.meet_estado };
+    } finally {
+      let destroyConnection = false;
+      try {
+        if (lockAcquired) await lock.query('SELECT pg_advisory_unlock(7423, $1::integer);', [key]);
+      } catch {
+        destroyConnection = true;
+      } finally {
+        lock.release(destroyConnection);
+      }
+    }
+  }
+
+  private async guardarMeetAutomatico(eventId: string, meetUrl: string | null, key: number, userId: number): Promise<boolean> {
+    if (meetUrl !== null && !isMeetingUrl(meetUrl)) return false;
+    const result = await pool.query(
+      `UPDATE reservas r
+       SET meet_id = COALESCE(r.meet_id, $1),
+           meet_url = COALESCE($2::text, r.meet_url)
+       WHERE r.id_reserva = $3
+         AND r.google_calendar_event_id = $1
+         AND COALESCE(r.estado_reserva, 'CONFIRMADA') = 'CONFIRMADA'
+         AND COALESCE(r.modalidad, 'VIRTUAL') IN ('VIRTUAL', 'ONLINE')
+         AND NOT EXISTS (
+           SELECT 1 FROM sesiones s
+           WHERE s.id_reserva = r.id_reserva AND s.estado_sesion = 'FINALIZADA'
+         )
+         AND EXISTS (
+           SELECT 1 FROM terapeutas owner_ter
+           WHERE owner_ter.id_terapeuta = r.id_terapeuta AND owner_ter.id_usuario = $4
+         )
+       RETURNING r.id_reserva;`,
+      [eventId, meetUrl, key, userId],
+    );
+    return result.rows.length > 0;
+  }
+
+  private async limpiarMarcaMeetAutomatico(eventId: string, key: number, userId: number): Promise<void> {
+    await pool.query(
+      `UPDATE reservas r
+       SET meet_id = NULL
+       WHERE r.id_reserva = $2
+         AND r.google_calendar_event_id = $1
+         AND r.meet_id = $1
+         AND r.meet_url IS NULL
+         AND COALESCE(r.estado_reserva, 'CONFIRMADA') = 'CONFIRMADA'
+         AND COALESCE(r.modalidad, 'VIRTUAL') IN ('VIRTUAL', 'ONLINE')
+         AND NOT EXISTS (
+           SELECT 1 FROM sesiones s
+           WHERE s.id_reserva = r.id_reserva AND s.estado_sesion = 'FINALIZADA'
+         )
+         AND EXISTS (
+           SELECT 1 FROM terapeutas owner_ter
+           WHERE owner_ter.id_terapeuta = r.id_terapeuta AND owner_ter.id_usuario = $3
+         );`,
+      [eventId, key, userId],
+    );
   }
 
   async crear(data: any, user: AuthenticatedUser): Promise<CitaRow> {
@@ -544,7 +713,7 @@ export class CitasService {
         meetUrl: current.rows[0].meet_url,
       });
     }
-    const cita = await this.detalle(key, user);
+    const cita = await this.detalle(key, user, { inspectMeet: false });
     if (!cita) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
     return cita;
   }
@@ -619,7 +788,7 @@ export class CitasService {
     if (estado_reserva === 'CANCELADA' && calendarEventId) {
       await GoogleCalendarService.cancelAppointmentEvent(calendarEventId);
     }
-    const cita = await this.detalle(key, user);
+    const cita = await this.detalle(key, user, { inspectMeet: false });
     if (!cita) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
     return { ...cita, estado_reserva: estado_reserva as any };
   }
@@ -629,14 +798,48 @@ export class CitasService {
       throw Object.assign(new Error('Solo el terapeuta asignado o administración pueden modificar el enlace.'), { status: 403 });
     }
     await assertReservationAccess(user, key);
-    if (meet_url && !isMeetingUrl(meet_url)) {
-      throw Object.assign(new Error('Comparte un enlace HTTPS de Google Meet válido.'), { status: 400 });
+    if (meet_url !== null) {
+      if (!isMeetingUrl(meet_url)) {
+        throw Object.assign(new Error('Comparte un enlace HTTPS de Google Meet válido.'), { status: 400 });
+      }
+      const eligible = await pool.query(
+        `SELECT 1 FROM reservas r
+         WHERE r.id_reserva = $1
+           AND COALESCE(r.estado_reserva, 'CONFIRMADA') = 'CONFIRMADA'
+           AND COALESCE(r.modalidad, 'VIRTUAL') IN ('VIRTUAL', 'ONLINE')
+           AND NOT EXISTS (
+             SELECT 1 FROM sesiones s
+             WHERE s.id_reserva = r.id_reserva AND s.estado_sesion = 'FINALIZADA'
+           )
+         LIMIT 1;`,
+        [key],
+      );
+      if (!eligible.rows.length) {
+        throw Object.assign(new Error('Solo puedes asignar un enlace a una cita virtual confirmada cuya sesión no haya finalizado.'), { status: 409 });
+      }
     }
     const updated = await pool.query(
-      `UPDATE reservas SET meet_url = $1, meet_id = NULL WHERE id_reserva = $2 RETURNING google_calendar_event_id, tipo_cita, fecha_hora_inicio;`,
+      `UPDATE reservas r
+       SET meet_url = $1, meet_id = NULL
+       WHERE r.id_reserva = $2
+         AND (
+           $1::text IS NULL
+           OR (
+             COALESCE(r.estado_reserva, 'CONFIRMADA') = 'CONFIRMADA'
+             AND COALESCE(r.modalidad, 'VIRTUAL') IN ('VIRTUAL', 'ONLINE')
+             AND NOT EXISTS (
+               SELECT 1 FROM sesiones s
+               WHERE s.id_reserva = r.id_reserva AND s.estado_sesion = 'FINALIZADA'
+             )
+           )
+         )
+       RETURNING r.google_calendar_event_id, r.tipo_cita, r.fecha_hora_inicio;`,
       [meet_url, key]
     );
-    const cita = await this.detalle(key, user);
+    if (!updated.rows.length && meet_url !== null) {
+      throw Object.assign(new Error('Solo puedes asignar un enlace a una cita virtual confirmada cuya sesión no haya finalizado.'), { status: 409 });
+    }
+    const cita = await this.detalle(key, user, { inspectMeet: false });
     if (!cita) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
     const event = updated.rows[0];
     if (event?.google_calendar_event_id) {

@@ -63,8 +63,9 @@ describe("AshhiFloatPanel", () => {
     expect(
       screen.getByText("Ashi orienta sobre el uso de la plataforma; no da diagnósticos."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent(/preguntas generales pueden enviarse a Google Gemini/i);
-    expect(screen.getByRole("note")).toHaveTextContent(/no incluyas nombres.*datos de contacto.*detalles clínicos/i);
+    expect(screen.getByRole("note")).toHaveTextContent(/mensajes libres se responden localmente/i);
+    expect(screen.getByRole("note")).toHaveTextContent(/Gemini recibe solo consultas generales de temas predefinidos, nunca el texto que escribes/i);
+    expect(screen.getByRole("note")).toHaveTextContent(/no compartas nombres.*datos de contacto o identificación ni detalles clínicos/i);
     expect(document.body.textContent).not.toMatch(/Mateo|Ana Ruiz/i);
 
     const input = screen.getByLabelText("Escribe tu pregunta para Ashi");

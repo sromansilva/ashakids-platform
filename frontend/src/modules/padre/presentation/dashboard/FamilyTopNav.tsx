@@ -250,6 +250,7 @@ export function FamilyTopNav({
                   <button
                     key={child.id_paciente}
                     type="button"
+                    aria-pressed={child.id_paciente === patient.id_paciente}
                     onClick={() => {
                       selectPatient(child.id_paciente);
                       if (searchParams.has('world')) {

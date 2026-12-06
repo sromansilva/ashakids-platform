@@ -44,6 +44,7 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
     refetchInterval: 3000,
   });
   const request: FamilyCapturePending | undefined = query.data;
+  const queryErrorStatus = query.error instanceof ApiError ? query.error.status : null;
 
   const stopDevices = () => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -273,7 +274,23 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
         </p>
       </div>
       {query.isPending && <p className="text-xs font-semibold text-ink-2">Buscando una solicitud del terapeuta…</p>}
-      {query.error && !(query.error instanceof ApiError && (query.error.status === 403 || query.error.status === 404)) && (
+      {queryErrorStatus === 403 && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-warn-ink">
+          <span>No se pudo verificar el acceso a esta sesión.</span>
+          <Btn variant="outline" size="sm" className="min-h-11" onClick={() => void query.refetch()}>
+            Reintentar
+          </Btn>
+        </div>
+      )}
+      {queryErrorStatus === 404 && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-warn-ink">
+          <span>La sesión no está disponible en este momento.</span>
+          <Btn variant="outline" size="sm" className="min-h-11" onClick={() => void query.refetch()}>
+            Reintentar
+          </Btn>
+        </div>
+      )}
+      {query.error && queryErrorStatus !== 403 && queryErrorStatus !== 404 && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-warn-ink">
           <span>No pudimos consultar si hay una solicitud pendiente.</span>
           <Btn variant="outline" size="sm" className="min-h-11" onClick={() => void query.refetch()}>
@@ -281,7 +298,7 @@ export function FamilyPhoneticCaptureWidget({ sessionId, patientName = 'el niño
           </Btn>
         </div>
       )}
-      {((query.isSuccess && !request) || (query.error instanceof ApiError && (query.error.status === 403 || query.error.status === 404))) && !sent && (
+      {query.isSuccess && !request && !sent && (
         <p className="text-xs text-ink-2">Tu terapeuta no ha pedido una muestra hoy.</p>
       )}
       {request?.estado === 'SOLICITADA' && (

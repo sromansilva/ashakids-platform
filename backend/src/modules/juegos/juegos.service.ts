@@ -13,8 +13,8 @@ const LUDIC_ACTIVITY_CODES: Record<string, ReadonlySet<string>> = {
   HABLA: new Set(['sound:explore', 'sound:identify', 'sound:pairs2', 'sound:pairs3', 'sound:same', 'sound:sequence', 'sound:count', 'sound:memory', 'sound:missing', 'sound:order', 'sound:odd']),
   LENGUAJE: new Set(['word:treasure', 'word:memory', 'word:sort', 'word:story', 'word:opposites', 'word:syllables', 'word:count', 'word:positions', 'word:rhymes', 'word:sentence', 'word:naming']),
   FLUIDEZ: new Set(['fluency:beat', 'fluency:islands', 'fluency:turns', 'fluency:train', 'fluency:echo', 'fluency:chat', 'fluency:wordpath', 'fluency:story', 'fluency:listen', 'fluency:bridge', 'fluency:round']),
-  VOZ: new Set(['voice:echo', 'voice:melody', 'voice:story']),
-  OROFACIAL: new Set(['gesture:mirror', 'gesture:detective', 'gesture:emotions']),
+  VOZ: new Set(['voice:echo', 'voice:melody', 'voice:story', 'voice:breath']),
+  OROFACIAL: new Set(['gesture:mirror', 'gesture:detective', 'gesture:emotions', 'gesture:blow']),
 };
 
 export const MUNDOS_CATALOGO: Record<string, any> = {
@@ -239,7 +239,7 @@ export class JuegosService {
     };
   }
 
-  async registrarIntento(pacienteId: number, world: string, data: any) {
+  async registrarIntento(pacienteId: number, world: string, data: any, options?: { requireConsentTipo?: string }) {
     const code = String(world).toUpperCase();
     const catalog = MUNDOS_CATALOGO[code];
     const levelNumber = Number(data?.nivel);
@@ -281,6 +281,28 @@ export class JuegosService {
     try {
       await client.query('BEGIN;');
       await client.query('SELECT pg_advisory_xact_lock(7423, $1::integer);', [pacienteId]);
+      let persistAnswers = true;
+      const consentTipo = options?.requireConsentTipo ?? (code === 'VOZ' ? 'EVALUACION_FONOLOGICA_IA' : undefined);
+      if (consentTipo) {
+        await client.query('SELECT id_paciente FROM public.pacientes WHERE id_paciente = $1 FOR UPDATE;', [pacienteId]);
+        const consent = await client.query(
+          `SELECT estado FROM public.consentimientos_ia
+           WHERE id_paciente = $1 AND tipo_consentimiento = $2
+           ORDER BY fecha_concesion DESC, id_consentimiento DESC
+           LIMIT 1;`,
+          [pacienteId, consentTipo],
+        );
+        const hasConsent = consent.rows[0]?.estado === 'CONCEDIDO';
+        if (!hasConsent) {
+          if (options?.requireConsentTipo) {
+            throw Object.assign(
+              new Error('CONSENT_REQUIRED: Se requiere la autorización explícita del tutor para evaluación asistida por IA (Ley 29733).'),
+              { status: 403, code: 'CONSENT_REQUIRED' },
+            );
+          }
+          persistAnswers = false;
+        }
+      }
       const idLevel = await client.query(
         'SELECT n.id_nivel FROM niveles n JOIN mundos m ON m.id_mundo = n.id_mundo JOIN actividades a ON a.id_actividad = m.id_actividad WHERE a.id_paciente = $1 AND a.codigo_juego = $2 AND n.orden = $3 AND n.activo = true LIMIT 1;',
         [pacienteId, code, levelNumber],
@@ -312,6 +334,15 @@ export class JuegosService {
         [pacienteId, idLevel.rows[0].id_nivel],
       );
       const experience = correct ? 50 : 10;
+      const detalleResultados: Record<string, unknown> = {
+        correcto: correct,
+        duracion_segundos: duration,
+        ayudas_usadas: Number(data.ayudas_usadas ?? 0),
+        version: typeof data.version === 'string' ? data.version.slice(0, 30) : VERSION,
+      };
+      if (persistAnswers) {
+        detalleResultados.respuestas = normalizedAnswers;
+      }
       const inserted = await client.query(
         'INSERT INTO resultados_nivel (id_paciente, id_nivel, numero_intento, puntaje, estrellas_obtenidas, detalle_resultados, fecha_realizacion, clave_intento, experiencia_otorgada) VALUES ($1, $2, $3, $4, $5, $6::jsonb, NOW(), $7, $8) RETURNING id_resultado_nivel;',
         [
@@ -320,13 +351,7 @@ export class JuegosService {
           Number(attempt.rows[0].numero),
           correct ? 100 : 0,
           correct ? 3 : 0,
-          JSON.stringify({
-            correcto: correct,
-            respuestas: normalizedAnswers,
-            duracion_segundos: duration,
-            ayudas_usadas: Number(data.ayudas_usadas ?? 0),
-            version: typeof data.version === 'string' ? data.version.slice(0, 30) : VERSION,
-          }),
+          JSON.stringify(detalleResultados),
           attemptKey,
           experience,
         ],

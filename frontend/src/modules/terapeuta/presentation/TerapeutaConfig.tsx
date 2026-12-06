@@ -331,7 +331,7 @@ export function TerapeutaConfig() {
                           setProfileNotice('');
                           void removePhoto.submit(undefined);
                         }}
-                        className="ml-2 cursor-pointer text-xs font-bold text-danger-ink hover:underline disabled:opacity-50"
+                        className="ml-2 inline-flex min-h-11 min-w-11 items-center justify-center px-2 cursor-pointer text-xs font-bold text-danger-ink hover:underline disabled:opacity-50"
                       >
                         Quitar foto
                       </button>
@@ -446,7 +446,7 @@ export function TerapeutaConfig() {
                         ['contraseña actual', 'nueva contraseña', 'confirmación de contraseña'][index]
                       }`}
                       onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
-                      className="absolute right-2 top-1/2 inline-flex min-h-10 min-w-10 -translate-y-1/2 cursor-pointer items-center justify-center text-ink-4 hover:text-ink"
+                      className="absolute right-2 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-ink-4 hover:text-ink"
                     >
                       {visible[key] ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>

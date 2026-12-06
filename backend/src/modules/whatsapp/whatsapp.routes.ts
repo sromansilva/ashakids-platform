@@ -2,7 +2,8 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { rateLimit } from '../../core/middleware/rate-limit.js';
 import { settings } from '../../core/config.js';
-import { handleIncomingMessage, type IncomingMessage } from './whatsapp.conversation.js';
+import { persistIncomingMessages } from './whatsapp.queue.js';
+import type { IncomingMessage } from './whatsapp.conversation.js';
 
 export const whatsappRouter = Router();
 
@@ -22,6 +23,10 @@ export function verifyMetaSignature(rawBody: Buffer, header: string | undefined,
 }
 
 function requireEnabled(_req: Request, res: Response, next: NextFunction) {
+  if (settings.DEVELOPMENT_SKIP_BOOTSTRAP) {
+    res.status(503).json({ error: 'Webhook temporalmente no disponible' });
+    return;
+  }
   if (!settings.WHATSAPP_ENABLED) {
     res.status(404).json({ error: 'No encontrado' });
     return;
@@ -53,6 +58,7 @@ whatsappRouter.get('/webhook', (req: Request, res: Response) => {
 interface MetaMessage {
   id?: unknown;
   from?: unknown;
+  timestamp?: unknown;
   type?: unknown;
   text?: { body?: unknown };
 }
@@ -83,21 +89,21 @@ export function extractIncomingMessages(payload: unknown): IncomingMessage[] {
       for (const m of value.messages) {
         if (typeof m?.id !== 'string' || typeof m.from !== 'string' || !/^\d{6,20}$/.test(m.from)) continue;
         const body = m.type === 'text' && typeof m.text?.body === 'string' ? m.text.body.slice(0, 500) : null;
-        out.push({ wamid: m.id.slice(0, 255), from: m.from, text: body });
+        const timestamp = typeof m.timestamp === 'string' && /^\d{1,12}$/.test(m.timestamp)
+          ? Number(m.timestamp) * 1000
+          : Number.NaN;
+        const receivedAt = Number.isFinite(timestamp) && timestamp > 0
+          ? new Date(timestamp).toISOString()
+          : new Date().toISOString();
+        out.push({ wamid: m.id.slice(0, 255), from: m.from, text: body, receivedAt });
       }
     }
   }
   return out;
 }
 
-async function processPayload(payload: unknown): Promise<void> {
-  for (const message of extractIncomingMessages(payload)) {
-    await handleIncomingMessage(message);
-  }
-}
-
 // El cuerpo llega crudo (express.raw montado en app.ts antes de express.json).
-whatsappRouter.post('/webhook', rateLimit(300, 60_000), (req: Request, res: Response) => {
+whatsappRouter.post('/webhook', rateLimit(300, 60_000), async (req: Request, res: Response) => {
   const raw = req.body;
   const signature = req.header('x-hub-signature-256');
   if (!Buffer.isBuffer(raw) || !verifyMetaSignature(raw, signature, settings.WHATSAPP_APP_SECRET)) {
@@ -109,14 +115,18 @@ whatsappRouter.post('/webhook', rateLimit(300, 60_000), (req: Request, res: Resp
   try {
     payload = JSON.parse(raw.toString('utf8'));
   } catch {
-    // Firma válida pero cuerpo ilegible: se confirma para que Meta no reintente.
-    res.sendStatus(200);
+    // No se confirma un evento que no se pudo encolar/procesar.
+    res.sendStatus(400);
     return;
   }
 
-  // Responder rápido; el procesamiento ocurre después y nunca registra datos personales.
-  res.sendStatus(200);
-  void processPayload(payload).catch(() => {
-    console.error('[WhatsApp] Error procesando el evento del webhook');
-  });
+  try {
+    // Meta recibe 2xx solo después de persistir el inbox; si la BD no confirma,
+    // el 503 invita a Meta a reenviar el evento y el wamid evita duplicados.
+    await persistIncomingMessages(extractIncomingMessages(payload));
+    res.sendStatus(200);
+  } catch {
+    console.error('[WhatsApp] No se pudo guardar el evento firmado del webhook');
+    res.sendStatus(503);
+  }
 });

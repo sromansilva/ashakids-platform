@@ -46,7 +46,7 @@ export function PadreConsentimiento(_props: { go: (view: View) => void }) {
               La atención y las actividades sin micrófono siguen disponibles si no autorizas o si revocas el permiso. El permiso se guarda por hijo y puede revocarse en cualquier momento.
             </p>
             <p>
-              El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una sesión clínica, la transcripción tentativa queda pendiente de revisión del terapeuta y no se comparte hasta que el profesional la confirme; en los juegos no se registra como resultado clínico. Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
+              El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una sesión clínica, la transcripción tentativa queda pendiente de revisión del terapeuta y no se comparte hasta que el profesional la confirme; en los juegos no se registra como resultado clínico, y su transcripción puede guardarse con el intento hasta 30 días (luego se elimina mientras el progreso y las estrellas permanecen). Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
             </p>
           </div>
         )}

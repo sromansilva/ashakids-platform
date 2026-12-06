@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, Search, X, Pencil, UserCheck, UserX } from "lucide-react";
 import { B } from "@/shared/presentation/theme/brand/B";
 import { Crd } from "@/shared/presentation/components/common/Crd";
@@ -15,6 +15,28 @@ import { useAuth } from "@/modules/auth/application/useAuth";
 import { UserEditor } from "./UserEditor";
 import type { Account } from "@/modules/clinica/domain/clinical";
 
+const FOCUSABLE_DIALOG_SELECTOR = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function keepFocusInsideDialog(event: KeyboardEvent, dialog: HTMLElement) {
+  if (event.key !== "Tab") return;
+  const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_DIALOG_SELECTOR)]
+    .filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+  if (!focusable.length) {
+    event.preventDefault();
+    dialog.focus();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog || !dialog.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 export function AdminUsuarios() {
   type UserRecord = { id: number; name: string; code: string; role: string; email: string; status: string; date: string; };
 
@@ -24,19 +46,65 @@ export function AdminUsuarios() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("todos");
   const [viewingUser, setViewingUser] = useState<UserRecord | null>(null);
+  const [confirmingStatus, setConfirmingStatus] = useState<UserRecord | null>(null);
+  const isViewingUser = viewingUser !== null;
+  const isConfirmingStatus = confirmingStatus !== null;
+  const userDetailsDialogRef = useRef<HTMLDivElement>(null);
+  const userDetailsCloseRef = useRef<HTMLButtonElement>(null);
+  const statusDialogRef = useRef<HTMLDivElement>(null);
+  const statusCancelRef = useRef<HTMLButtonElement>(null);
+  const statusDialogOriginRef = useRef<HTMLElement | null>(null);
   const list = useRemote(["users", search, roleFilter, offset], signal => usersService.list({ q: search, rol: roleFilter === "todos" ? undefined : roleFilter.toUpperCase(), offset }, signal));
   const users: UserRecord[] = (list.data?.items ?? []).map(u => ({ id: u.id_usuario, name: `${u.nombres} ${u.apellidos}`, code: u.codigo_usuario, role: u.roles[0]?.toLowerCase() ?? "", email: u.email, status: u.activo ? "activo" : "inactivo", date: "—" }));
   const toggle = useWrite((id: number) => usersService.edit(id, { activo: !list.data?.items.find(u => u.id_usuario === id)?.activo }));
   const detail = useRemote(["user", viewingUser?.id], signal => usersService.get(viewingUser!.id, signal), !!viewingUser);
 
   useEffect(() => {
-    if (!viewingUser) return;
+    if (!isViewingUser) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    userDetailsCloseRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setViewingUser(null);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setViewingUser(null);
+        return;
+      }
+      if (userDetailsDialogRef.current) keepFocusInsideDialog(event, userDetailsDialogRef.current);
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [viewingUser]);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isViewingUser]);
+
+  useEffect(() => {
+    if (!isConfirmingStatus) return;
+    const previousFocus = statusDialogOriginRef.current ?? (document.activeElement as HTMLElement | null);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    statusCancelRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setConfirmingStatus(null);
+        return;
+      }
+      if (statusDialogRef.current) keepFocusInsideDialog(event, statusDialogRef.current);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+      statusDialogOriginRef.current = null;
+    };
+  }, [isConfirmingStatus]);
 
   const PAGE_SIZE = 20;
   const total = list.data?.total ?? 0;
@@ -68,12 +136,10 @@ export function AdminUsuarios() {
     setEditing(null);
     setViewingUser(u);
   };
-  const changeStatus = (user: UserRecord) => {
+  const changeStatus = (user: UserRecord, trigger: HTMLElement) => {
     if (isOwnAccount(user) && user.status === "activo") return;
-    const message = user.status === "activo"
-      ? `¿Desactivar la cuenta de ${user.name}? Se cerrarán sus sesiones abiertas y no podrá ingresar hasta que vuelvas a activarla. No se borra ningún dato.`
-      : `¿Activar la cuenta de ${user.name}? Podrá ingresar nuevamente a la plataforma.`;
-    if (window.confirm(message)) void toggle.submit(user.id);
+    statusDialogOriginRef.current = trigger;
+    setConfirmingStatus(user);
   };
   const triggerEdit = (id: number) => {
     setViewingUser(null);
@@ -88,10 +154,10 @@ export function AdminUsuarios() {
       {!editing && viewingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={() => setViewingUser(null)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="view-user-title" className="relative asha-card w-[calc(100vw-2rem)] max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+          <div ref={userDetailsDialogRef} role="dialog" aria-modal="true" aria-labelledby="view-user-title" tabIndex={-1} className="relative asha-card w-[calc(100vw-2rem)] max-w-md max-h-[85vh] flex flex-col overflow-hidden outline-none">
             <div className="flex items-center justify-between px-6 py-5 border-b border-line flex-shrink-0">
               <h2 id="view-user-title" className="font-display font-semibold text-ink text-lg">Detalles del usuario</h2>
-              <button type="button" aria-label="Cerrar" onClick={() => setViewingUser(null)} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl hover:bg-violet-50 text-ink-3 cursor-pointer">
+              <button ref={userDetailsCloseRef} type="button" aria-label="Cerrar" onClick={() => setViewingUser(null)} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-2xl hover:bg-violet-50 text-ink-3 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
                 <X size={18} />
               </button>
             </div>
@@ -111,6 +177,52 @@ export function AdminUsuarios() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmingStatus && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmingStatus(null); }}>
+          <div
+            ref={statusDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="user-status-confirm-title"
+            aria-describedby="user-status-confirm-description"
+            tabIndex={-1}
+            className="asha-card w-full max-w-md overflow-hidden outline-none"
+          >
+            <div className="border-b border-line px-6 py-5">
+              <h2 id="user-status-confirm-title" className="font-display text-lg font-semibold text-ink">
+                {confirmingStatus.status === "activo" ? "Desactivar cuenta" : "Activar cuenta"}
+              </h2>
+              <p id="user-status-confirm-description" className="mt-2 text-sm leading-relaxed text-ink-2">
+                {confirmingStatus.status === "activo"
+                  ? `¿Desactivar la cuenta de ${confirmingStatus.name}? Se cerrarán sus sesiones abiertas y no podrá ingresar hasta que vuelvas a activarla. No se borra ningún dato.`
+                  : `¿Activar la cuenta de ${confirmingStatus.name}? Podrá ingresar nuevamente a la plataforma.`}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 px-6 py-4">
+              <button
+                ref={statusCancelRef}
+                type="button"
+                onClick={() => setConfirmingStatus(null)}
+                className="min-h-11 rounded-2xl border-2 border-line-strong bg-surface px-4 py-2 text-sm font-extrabold text-ink-2 hover:bg-violet-50 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={toggle.isPending}
+                onClick={() => {
+                  if (confirmingStatus) void toggle.submit(confirmingStatus.id);
+                  setConfirmingStatus(null);
+                }}
+                className={`min-h-11 rounded-2xl px-4 py-2 text-sm font-extrabold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${confirmingStatus.status === "activo" ? "bg-danger hover:bg-danger-ink" : "bg-ok hover:bg-ok-ink"}`}
+              >
+                {confirmingStatus.status === "activo" ? "Desactivar cuenta" : "Activar cuenta"}
+              </button>
             </div>
           </div>
         </div>
@@ -159,7 +271,7 @@ export function AdminUsuarios() {
                 {own && user.status === "activo" ? (
                   <span className="px-2 text-xs font-bold text-ink-3">No puedes desactivar tu cuenta</span>
                 ) : (
-                  <button type="button" onClick={() => changeStatus(user)} disabled={toggle.isPending} aria-label={`${user.status === "activo" ? "Desactivar" : "Activar"} la cuenta de ${user.name}`} className={`min-h-11 inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold disabled:opacity-50 cursor-pointer ${user.status === "activo" ? "text-ink-2 hover:bg-warn-soft hover:text-warn-ink" : "text-ok-ink hover:bg-ok-soft"}`}>{user.status === "activo" ? <UserX size={14} /> : <UserCheck size={14} />}{user.status === "activo" ? "Desactivar" : "Activar"}</button>
+                  <button type="button" onClick={(event) => changeStatus(user, event.currentTarget)} disabled={toggle.isPending} aria-label={`${user.status === "activo" ? "Desactivar" : "Activar"} la cuenta de ${user.name}`} className={`min-h-11 inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold disabled:opacity-50 cursor-pointer ${user.status === "activo" ? "text-ink-2 hover:bg-warn-soft hover:text-warn-ink" : "text-ok-ink hover:bg-ok-soft"}`}>{user.status === "activo" ? <UserX size={14} /> : <UserCheck size={14} />}{user.status === "activo" ? "Desactivar" : "Activar"}</button>
                 )}
               </div>
             </article>
@@ -203,7 +315,7 @@ export function AdminUsuarios() {
                       {own && user.status === "activo" ? (
                         <span className="px-2 text-xs font-bold text-ink-3">No puedes desactivar tu cuenta</span>
                       ) : (
-                        <button type="button" onClick={() => changeStatus(user)} disabled={toggle.isPending} aria-label={`${user.status === "activo" ? "Desactivar" : "Activar"} la cuenta de ${user.name}`}
+                        <button type="button" onClick={(event) => changeStatus(user, event.currentTarget)} disabled={toggle.isPending} aria-label={`${user.status === "activo" ? "Desactivar" : "Activar"} la cuenta de ${user.name}`}
                           className={`min-h-11 inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${user.status === "activo" ? "text-ink-2 hover:bg-warn-soft hover:text-warn-ink" : "text-ok-ink hover:bg-ok-soft"}`}>
                           {user.status === "activo" ? <UserX size={14} /> : <UserCheck size={14} />}{user.status === "activo" ? "Desactivar" : "Activar"}</button>
                       )}

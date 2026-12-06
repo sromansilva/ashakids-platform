@@ -205,7 +205,7 @@ export function ClinicalReportEditor({
         </section>
       )}
 
-      {!hidePhoneticWidget && reportStatus !== 'FIRMADO' && <details className="group">
+      {!hidePhoneticWidget && reportStatus !== 'FIRMADO' && session.data?.estado_sesion === 'EN_CURSO' && <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl border-2 border-violet-100 bg-violet-50/60 px-4 py-3 transition-colors hover:bg-violet-50">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-violet-600"><Mic size={17} /></span>
           <span>

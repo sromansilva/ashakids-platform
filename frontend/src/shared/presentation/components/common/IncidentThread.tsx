@@ -45,33 +45,40 @@ export function IncidentThread({ id, load, reply, allowInternal = true }: Props)
   const [internal, setInternal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [replyError, setReplyError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setNotes([]); setText(''); setError(''); setLoading(true);
+    setNotes([]); setText(''); setLoadError(''); setReplyError(''); setLoading(true);
     const result = load(id, controller.signal);
     if (!result || typeof result.then !== 'function') {
       setLoading(false);
       return () => controller.abort();
     }
     result.then(({ items }) => { if (!controller.signal.aborted) setNotes(items || []); })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'No se pudieron cargar las respuestas.'); })
+      .catch((cause: unknown) => { if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'No se pudieron cargar las respuestas.'); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [id, load]);
+  }, [id, load, retryKey]);
   return <section className="space-y-4" aria-label="Seguimiento de incidencia">
     <h2 className="font-display text-lg font-semibold text-ink">Respuestas y seguimiento</h2>
-    {loading ? <p role="status">Cargando respuestas…</p> : !notes.length && <p className="text-sm text-ink-2">Todavía no hay respuestas.</p>}
+    {loading ? <p role="status">Cargando respuestas…</p>
+      : loadError ? <div role="alert" className="space-y-2">
+        <p className="text-sm text-danger-ink">{loadError}</p>
+        <Btn type="button" variant="secondary" onClick={() => setRetryKey((k) => k + 1)}>Reintentar</Btn>
+      </div>
+      : !notes.length && <p className="text-sm text-ink-2">Todavía no hay respuestas.</p>}
     {notes.map((note) => <article key={note.id_nota} className={`rounded-2xl border-2 border-line p-4 ${note.interna ? 'bg-violet-100' : 'bg-surface'}`}>
       <p className="text-xs font-bold text-ink-2">{note.interna ? 'Nota interna · solo soporte' : note.autor} · {formatIncidentDate(note.fecha_creacion)}</p>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{note.contenido}</p>
     </article>)}
-    {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
+    {replyError && <p role="alert" className="text-sm text-danger-ink">{replyError}</p>}
     {reply && <form className="space-y-3" onSubmit={async (event) => {
       event.preventDefault(); if (busy || !text.trim()) return;
-      setBusy(true); setError('');
+      setBusy(true); setReplyError('');
       try { const note = await reply(id, text.trim(), allowInternal ? internal : false); setNotes((current) => [...current, note]); setText(''); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo guardar.'); }
+      catch (cause) { setReplyError(cause instanceof Error ? cause.message : 'No se pudo guardar.'); }
       finally { setBusy(false); }
     }}>
       <div>

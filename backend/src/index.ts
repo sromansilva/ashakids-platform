@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { settings } from './core/config.js';
 import { pool } from './core/database.js';
+import { inspectDatabaseReadiness } from './core/database-readiness.js';
 import { migrateIncidencias } from './modules/incidencias/incidencias.migration.js';
 import { seedIncidencias } from './modules/incidencias/incidencias.seed.js';
 import { migrateTerapeutaProfile } from './modules/terapeuta/terapeuta-profile.migration.js';
@@ -12,15 +13,14 @@ import { whatsAppRetentionScheduler } from './modules/whatsapp/whatsapp.schedule
 import { migrateSoporteSchema } from './modules/soporte/soporte.migration.js';
 import { migrateAuthSecurity } from './modules/auth/auth.migration.js';
 import { migrateRateLimitBuckets } from './core/middleware/rate-limit.migration.js';
+import { migratePadreSchema } from './modules/padre/padre.migration.js';
 
 let server: ReturnType<typeof app.listen> | undefined;
 let shutdownRequested = false;
 
 async function startServer(): Promise<void> {
   try {
-    if (settings.DEVELOPMENT_READ_ONLY || settings.DEVELOPMENT_SKIP_BOOTSTRAP) {
-      await pool.query('SELECT 1');
-    } else {
+    if (!settings.DEVELOPMENT_READ_ONLY && !settings.DEVELOPMENT_SKIP_BOOTSTRAP) {
       await migrateIncidencias();
       await migrateTerapeutaProfile();
       await migrateClinicaSchema();
@@ -28,6 +28,7 @@ async function startServer(): Promise<void> {
       await migrateNotificacionesSchema();
       await migrateSoporteSchema();
       await migrateAuthSecurity();
+      await migratePadreSchema();
       await migrateRateLimitBuckets();
       if (process.env.SEED_DEMO_INCIDENCIAS === 'true' && settings.ENVIRONMENT !== 'production') {
         await seedIncidencias();
@@ -39,15 +40,24 @@ async function startServer(): Promise<void> {
       err !== null &&
       'code' in err &&
       (err as { code: string }).code === '42501';
-    const message = err instanceof Error ? err.message : String(err);
     if (isPermissionError) {
-      console.warn('[Bootstrap] Permisos DDL restringidos para el usuario de base de datos; asumiendo esquema ya aplicado en producción:', message);
+      console.warn('[Bootstrap] DDL no autorizado; se validará el esquema existente con una consulta de solo lectura.');
     } else {
-      console.error('[Bootstrap] No se pudo completar el esquema requerido; el servidor no iniciará:', message);
+      console.error('[Bootstrap] No se pudo completar el esquema requerido; el servidor no iniciará.');
       await pool.end();
       process.exitCode = 1;
       return;
     }
+  }
+
+  // Always verify the expected schema after migrations or an explicit bootstrap skip.
+  // A DDL permission error is tolerated only when this read-only contract succeeds.
+  const databaseReadiness = await inspectDatabaseReadiness();
+  if (!databaseReadiness.databaseConnected || !databaseReadiness.schemaReady) {
+    console.error('[Readiness] No se pudo validar el esquema requerido; el servidor no iniciará.');
+    await pool.end();
+    process.exitCode = 1;
+    return;
   }
 
   if (shutdownRequested) {

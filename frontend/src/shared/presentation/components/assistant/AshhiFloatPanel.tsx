@@ -39,19 +39,60 @@ export function AshhiFloatPanel({
   liveAnnouncement,
 }: Props) {
   const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs.length, thinking, error]);
 
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      e.stopPropagation();
+
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !panel.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !panel.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    panel.addEventListener("keydown", handleKeyDown);
+    return () => panel.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
-    <Crd
+    <div
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="ashi-up fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden !rounded-none !border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[560px] sm:max-h-[calc(100dvh-48px)] sm:w-[380px] sm:!rounded-3xl sm:!border-2 sm:!border-line sm:pt-0 sm:pb-0"
+      className="ashi-up fixed inset-0 z-50 flex h-[100dvh] w-full flex-col sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[560px] sm:max-h-[calc(100dvh-48px)] sm:w-[380px]"
     >
+      <Crd className="flex h-full w-full flex-col overflow-hidden !rounded-none !border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:!rounded-3xl sm:!border-2 sm:!border-line sm:pt-0 sm:pb-0">
       {/* Cabecera */}
       <div className="flex shrink-0 items-center gap-3 bg-violet-600 px-4 py-3.5">
         <AshiAvatar size={40} />
@@ -202,7 +243,7 @@ export function AshhiFloatPanel({
       {role !== null && (
         <div className="shrink-0 border-t-2 border-line bg-surface p-3">
           <div role="note" className="mb-2 rounded-xl border border-warn bg-warn-soft px-3 py-2 text-xs leading-snug text-warn-ink">
-            Las preguntas generales pueden enviarse a Google Gemini. No incluyas nombres, datos de contacto o identificación ni detalles clínicos de niños. El filtro puede bloquear mensajes sensibles; revisa el texto antes de enviarlo.
+            Los mensajes libres se responden localmente. Gemini recibe solo consultas generales de temas predefinidos, nunca el texto que escribes. No compartas nombres, datos de contacto o identificación ni detalles clínicos de niños.
           </div>
           <div className="flex items-end gap-2 rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 focus-within:border-violet-600">
             <textarea
@@ -238,6 +279,7 @@ export function AshhiFloatPanel({
           </p>
         </div>
       )}
-    </Crd>
+      </Crd>
+    </div>
   );
 }

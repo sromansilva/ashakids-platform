@@ -28,7 +28,8 @@ export function AdminSesiones() {
     readAllPages((offset) => sessionsService.adminReports({ limit: 100, offset }, signal), signal),
   );
 
-  const reports: AdminClinicalReportSummary[] = query.error ? [] : query.data ?? [];
+  const reports: AdminClinicalReportSummary[] = query.data ?? [];
+  const hasData = query.data !== undefined;
   const selectedReport = reports.find((report) => report.id_sesion === selectedSession);
 
   return (
@@ -43,13 +44,15 @@ export function AdminSesiones() {
         }
       />
 
-      {query.error ? (
+      {query.error && (
         <StateView
           variant="error"
           message={remoteErrorMessage(query.error, "No pudimos cargar los reportes. Intenta nuevamente.")}
           onRetry={() => void query.refetch()}
         />
-      ) : query.isPending ? (
+      )}
+
+      {!hasData && query.error ? null : !hasData && query.isPending ? (
         <StateView variant="loading" text="Cargando reportes…" />
       ) : reports.length === 0 ? (
         <StateView

@@ -38,6 +38,136 @@ function wav(samples: number, amplitude: number, sampleRate = 16000) {
   return pcm16MonoWav(pcm, sampleRate);
 }
 
+async function withSyntheticSessionStart<T>(
+  failNotification: boolean,
+  run: (context: {
+    start: () => Promise<unknown>;
+    persistedSessionState: () => string;
+    persistedNotificationCount: () => number;
+    clientStatements: string[];
+    notificationParams: unknown[] | null;
+    detailObservedState: () => string | null;
+  }) => Promise<T>,
+): Promise<T> {
+  const mutablePool = pool as unknown as {
+    query: (...args: unknown[]) => Promise<{ rows: unknown[]; rowCount: number }>;
+    connect: (...args: unknown[]) => Promise<PoolClient>;
+  };
+  const originalPoolQuery = mutablePool.query;
+  const originalPoolConnect = mutablePool.connect;
+  const originalDetail = sesionesService.detalle;
+  const clientStatements: string[] = [];
+  let notificationParams: unknown[] | null = null;
+  let sessionState = 'PROGRAMADA';
+  let notificationCount = 0;
+  let stagedSessionState = sessionState;
+  let stagedNotificationCount = 0;
+  let detailState: string | null = null;
+
+  const client = {
+    async query(sql: string, params: unknown[] = []) {
+      const normalized = sql.replace(/\s+/g, ' ').trim();
+      clientStatements.push(normalized);
+      if (normalized === 'BEGIN;') {
+        stagedSessionState = sessionState;
+        stagedNotificationCount = 0;
+        return { rows: [], rowCount: 0 };
+      }
+      if (normalized.startsWith('SELECT s.estado_sesion')) {
+        return {
+          rows: [{
+            estado_sesion: 'PROGRAMADA',
+            id_reserva: 73,
+            estado_reserva: 'CONFIRMADA',
+            fecha_hora_inicio: new Date(Date.now() - 60_000),
+            fecha_hora_fin: new Date(Date.now() + 30 * 60_000),
+            ya_es_hora: true,
+            ya_termino: false,
+          }],
+          rowCount: 1,
+        };
+      }
+      if (normalized.startsWith('UPDATE sesiones s')) {
+        stagedSessionState = 'EN_CURSO';
+        return { rows: [{ id_sesion: 42 }], rowCount: 1 };
+      }
+      if (normalized.startsWith('SELECT family.id_usuario')) {
+        return { rows: [{ parent_user_id: 84 }], rowCount: 1 };
+      }
+      if (normalized.startsWith('INSERT INTO public.notificaciones')) {
+        notificationParams = params;
+        if (failNotification) throw new Error('fallo sintético al guardar SESION_INICIADA');
+        stagedNotificationCount += 1;
+        return { rows: [], rowCount: 1 };
+      }
+      if (normalized === 'COMMIT;') {
+        sessionState = stagedSessionState;
+        notificationCount += stagedNotificationCount;
+        return { rows: [], rowCount: 0 };
+      }
+      if (normalized === 'ROLLBACK;') {
+        stagedSessionState = sessionState;
+        stagedNotificationCount = 0;
+        return { rows: [], rowCount: 0 };
+      }
+      throw new Error(`Consulta inesperada en el cliente sintético: ${normalized}`);
+    },
+    release() {},
+  } as unknown as PoolClient;
+
+  mutablePool.query = async () => ({ rows: [{}], rowCount: 1 });
+  mutablePool.connect = async () => client;
+  sesionesService.detalle = async () => {
+    detailState = sessionState;
+    return { id_sesion: 42, id_reserva: 73, estado_sesion: 'EN_CURSO' } as never;
+  };
+
+  try {
+    return await run({
+      start: () => sesionesService.iniciar(42, { id_usuario: 91, rol: 'TERAPEUTA' } as never),
+      persistedSessionState: () => sessionState,
+      persistedNotificationCount: () => notificationCount,
+      clientStatements,
+      get notificationParams() { return notificationParams; },
+      detailObservedState: () => detailState,
+    });
+  } finally {
+    mutablePool.query = originalPoolQuery;
+    mutablePool.connect = originalPoolConnect;
+    sesionesService.detalle = originalDetail;
+  }
+}
+
+describe('inicio de sesión y aviso en una transacción (sintético, sin DB)', () => {
+  it('confirma el estado y SESION_INICIADA juntos, y consulta el detalle después del COMMIT', async () => {
+    await withSyntheticSessionStart(false, async (context) => {
+      const result = await context.start() as { estado_sesion: string };
+      const index = (fragment: string) => context.clientStatements.findIndex((statement) => statement.includes(fragment));
+
+      assert.equal(result.estado_sesion, 'EN_CURSO');
+      assert.equal(context.persistedSessionState(), 'EN_CURSO');
+      assert.equal(context.persistedNotificationCount(), 1);
+      assert.ok(index('BEGIN;') < index('UPDATE sesiones s'));
+      assert.ok(index('UPDATE sesiones s') < index('INSERT INTO public.notificaciones'));
+      assert.ok(index('INSERT INTO public.notificaciones') < index('COMMIT;'));
+      assert.equal(context.notificationParams?.[1], 'SESION_INICIADA');
+      assert.equal(context.notificationParams?.[6], 'sesion_iniciada:73');
+      assert.equal(context.detailObservedState(), 'EN_CURSO');
+    });
+  });
+
+  it('revierte EN_CURSO cuando falla la persistencia del aviso y no consulta el detalle', async () => {
+    await withSyntheticSessionStart(true, async (context) => {
+      await assert.rejects(context.start(), /fallo sintético al guardar SESION_INICIADA/);
+      assert.equal(context.persistedSessionState(), 'PROGRAMADA');
+      assert.equal(context.persistedNotificationCount(), 0);
+      assert.ok(context.clientStatements.includes('ROLLBACK;'));
+      assert.ok(!context.clientStatements.includes('COMMIT;'));
+      assert.equal(context.detailObservedState(), null);
+    });
+  });
+});
+
 describe('señal de voz del servidor', () => {
   it('rechaza silencio y acepta voz audible con el criterio del medidor', () => {
     const silence = analyzeWavSignal(wav(40_000, 0.0005));

@@ -12,9 +12,9 @@ const base = {
   id_reserva: 45, estado_reserva: 'CONFIRMADA', modalidad: 'VIRTUAL', id_sesion: null, estado_sesion: null, meet_url: null,
   fecha_hora_inicio: new Date(Date.now() + 60 * 60_000).toISOString(), fecha_hora_fin: new Date(Date.now() + 100 * 60_000).toISOString(),
 };
-const view = () => render(
+const view = (initialEntry = '/terapeuta/espera/45/panel') => render(
   <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={['/terapeuta/espera/45/panel']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/terapeuta/espera/:appointmentId/:destination" element={<ScheduledSessionLaunchGate />} />
         <Route path="/terapeuta/sesion/:id" element={<div>Panel abierto</div>} />
@@ -22,7 +22,11 @@ const view = () => render(
     </MemoryRouter>
   </QueryClientProvider>,
 );
-afterEach(() => get.mockReset());
+afterEach(() => {
+  get.mockReset();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('espera el inicio explícito sin abrir nada automáticamente y explica el acceso familiar', async () => {
   get.mockResolvedValue(base);
@@ -43,3 +47,30 @@ it('avisa que la cita terminó si nunca se inició', async () => {
   view();
   expect(await screen.findByText('La cita ya terminó')).toBeInTheDocument();
 });
+
+it('reintenta leer meet_url cuando la sesión está EN_CURSO sin enlace en el primer GET', async () => {
+  vi.useFakeTimers();
+  const replace = vi.fn();
+  vi.stubGlobal('location', { ...window.location, replace });
+
+  get
+    .mockResolvedValueOnce({ ...base, id_sesion: 9, estado_sesion: 'EN_CURSO', meet_url: null })
+    .mockResolvedValueOnce({ ...base, id_sesion: 9, estado_sesion: 'EN_CURSO', meet_url: null })
+    .mockResolvedValue({ ...base, id_sesion: 9, estado_sesion: 'EN_CURSO', meet_url: 'https://meet.google.com/abc-defg-hij' });
+
+  view('/terapeuta/espera/45/meet');
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(replace).toHaveBeenCalledWith('https://meet.google.com/abc-defg-hij');
+  expect(screen.queryByText('La cita necesita revisión')).not.toBeInTheDocument();
+});
+
+it('muestra mensaje de Meet preparándose y botón Reintentar si no hay URL tras el límite', async () => {
+  get.mockResolvedValue({ ...base, id_sesion: 9, estado_sesion: 'EN_CURSO', meet_url: null });
+
+  view('/terapeuta/espera/45/meet');
+
+  expect(await screen.findByText(/La sesión ya inició, pero el enlace de Google Meet sigue preparándose/, {}, { timeout: 15000 })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Volver a la agenda' })).toBeInTheDocument();
+}, 20000);

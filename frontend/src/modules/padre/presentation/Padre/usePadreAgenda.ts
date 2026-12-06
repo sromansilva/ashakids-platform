@@ -178,5 +178,20 @@ const confirmedApts = selectedApts.filter((apt) => ["confirmada", "completada", 
 const waitingApts = selectedApts.filter((apt) => apt.status === "por confirmar");
 const cancel = useWrite((id: number) => appointmentsService.state(id, "CANCELADA"), () => { setCancelId(null); void appointmentsQuery.refetch(); setToast("Cita cancelada en el servidor"); });
 const cancelApt = (id: number) => { void cancel.submit(id); };
-return { patientsQuery, children, patient, selectPatient, appointmentsQuery, cancel, go, apts, today, year, month, selDay, setSelDay, showNew, setShowNew, cancelId, setCancelId, toast, setToast, expandedReservationIds, setExpandedReservationIds, daysInMonth, firstDay, aptDays, prevMonth, nextMonth, selectedApts, pendingCount, confirmedApts, waitingApts, cancelApt, showAllFamily, setShowAllFamily, hasMultipleChildren, childFirstName: patient?.nombres_paciente ?? "", liveSessionById, avisoReadError, retryingAviso, retryAvisoRead };
+const readError = appointmentsQuery.error || patientsQuery.error;
+const isReadLoading =
+  !readError &&
+  (appointmentsQuery.isPending ||
+    patientsQuery.isPending ||
+    appointmentsQuery.data === undefined ||
+    patientsQuery.data === undefined);
+const retryRead = () => {
+  if (appointmentsQuery.error) void appointmentsQuery.refetch();
+  if (patientsQuery.error) void patientsQuery.refetch();
+  if (!appointmentsQuery.error && !patientsQuery.error) {
+    void appointmentsQuery.refetch();
+    void patientsQuery.refetch();
+  }
+};
+return { patientsQuery, children, patient, selectPatient, appointmentsQuery, cancel, isReadLoading, readError, retryRead, go, apts, today, year, month, selDay, setSelDay, showNew, setShowNew, cancelId, setCancelId, toast, setToast, expandedReservationIds, setExpandedReservationIds, daysInMonth, firstDay, aptDays, prevMonth, nextMonth, selectedApts, pendingCount, confirmedApts, waitingApts, cancelApt, showAllFamily, setShowAllFamily, hasMultipleChildren, childFirstName: patient?.nombres_paciente ?? "", liveSessionById, avisoReadError, retryingAviso, retryAvisoRead };
 }

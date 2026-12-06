@@ -100,3 +100,11 @@ Registros de texto: `recorrido-1.txt`, `recorrido-2.txt`, `recorrido-2-errores.t
 - **Juegos:** solo la transición (entrar y volver). No se revisó el contenido.
 - **375 px:** no se comprobaron Mi mundo ni la pantalla del juego.
 - **Límite de inicios de sesión:** el backend limita a 20 inicios de sesión por 15 minutos. Durante la auditoría se agotó y hubo que esperar. Las pruebas posteriores reutilizaron el estado de sesión guardado en el directorio temporal de la sesión.
+
+### Estado actualizado de FAM-11 y FAM-12 · 05/12/2026
+
+La observación del 03/12 se conserva como evidencia histórica del entorno local probado entonces; estos dos estados ya no describen el código vigente:
+
+- **FAM-11 · Consentimiento:** `FamilyConsentPrompt` ahora es una sección en línea, con la reunión antes del aviso y opciones para decidir después, rechazar o autorizar. No es un modal superpuesto; tampoco se muestra cuando la sesión está finalizada. El acceso a reunión y reportes no debe marcarse como bloqueado por este hallazgo antiguo.
+- **FAM-12 · Solicitud de voz:** para una familia dueña de la sesión y sin solicitud, el endpoint devuelve `200` con `null`. El frontend reserva “Tu terapeuta no ha pedido una muestra hoy” para ese estado; muestra alerta distinta ante 403/404 y ante errores de red, con reintento. La regresión pasó 18/18 en `tests/frontend/session-handoffs.test.tsx` y el backend prueba propiedad/estado vacío en `tests/backend/p10-pulido.test.ts`.
+- La revisión de hoy empleó fixtures sintéticos. No se volvió a hacer la captura con voz real ni a leer reportes clínicos de producción. La autorización de voz sigue siendo opcional y la sesión no usa el audio de Meet.

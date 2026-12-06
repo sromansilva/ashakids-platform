@@ -213,7 +213,12 @@ export class PacientesService {
         [id]
       );
       const atendida = res.rows.some(r => r.estado_sesion === 'FINALIZADA' || r.estado_reserva === 'COMPLETADA');
-      const pendienteRow = res.rows.find(r => r.estado_reserva === 'PENDIENTE' || r.estado_reserva === 'CONFIRMADA');
+      const pendienteRow = res.rows.find(
+        r =>
+          (r.estado_reserva === 'PENDIENTE' || r.estado_reserva === 'CONFIRMADA') &&
+          r.estado_sesion !== 'FINALIZADA' &&
+          r.estado_reserva !== 'COMPLETADA'
+      );
 
       const planRes = await pool.query(
         `SELECT t.id_tratamiento

@@ -39,6 +39,27 @@ const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Administración',
   SOPORTE_TECNICO: 'Soporte técnico',
 };
+const FOCUSABLE_DIALOG_SELECTOR = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function keepFocusInsideDialog(event: KeyboardEvent, dialog: HTMLElement) {
+  if (event.key !== 'Tab') return;
+  const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_DIALOG_SELECTOR)]
+    .filter((element) => !element.hidden && element.getAttribute('aria-hidden') !== 'true');
+  if (!focusable.length) {
+    event.preventDefault();
+    dialog.focus();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog || !dialog.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 export function AdminIncidentDetailModal({
   item,
@@ -59,7 +80,11 @@ export function AdminIncidentDetailModal({
   const [replyError, setReplyError] = useState('');
   const [replySuccess, setReplySuccess] = useState('');
   const [threadRefreshKey, setThreadRefreshKey] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const isOpen = item !== null;
 
   useEffect(() => {
     if (item) {
@@ -71,18 +96,31 @@ export function AdminIncidentDetailModal({
       setReplyError('');
       setReplySuccess('');
       setThreadRefreshKey(0);
-      closeBtnRef.current?.focus();
     }
   }, [item]);
 
   useEffect(() => {
-    if (!item) return;
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeRef.current();
+        return;
+      }
+      if (dialogRef.current) keepFocusInsideDialog(event, dialogRef.current);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [item, onClose]);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (showRedirect && targetArea === 'TERAPEUTA' && terapeutas.length === 0) {
@@ -155,10 +193,12 @@ export function AdminIncidentDetailModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-incident-modal-title"
-        className="asha-card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        tabIndex={-1}
+        className="asha-card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] outline-none"
       >
         {/* Header Modal */}
         <div className="px-6 py-4 border-b border-line flex items-center justify-between bg-surface-2">
@@ -177,7 +217,7 @@ export function AdminIncidentDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="w-11 h-11 rounded-full bg-surface border-2 border-line text-ink-2 hover:text-ink hover:bg-violet-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-11 h-11 rounded-full bg-surface border-2 border-line text-ink-2 hover:text-ink hover:bg-violet-50 flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
           >
             <X size={16} />
           </button>

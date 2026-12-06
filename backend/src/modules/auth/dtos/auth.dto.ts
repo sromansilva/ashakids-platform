@@ -11,8 +11,10 @@ export const loginSchema = z.object({
 export type LoginDTO = z.infer<typeof loginSchema>;
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email().optional(),
-  codigo_usuario: z.string().optional(),
+  email: z.string().trim().email().optional(),
+  codigo_usuario: z.string().trim().min(1).max(64).optional(),
+}).refine((data) => Boolean(data.email) !== Boolean(data.codigo_usuario), {
+  message: 'Indica un correo electrónico o un código de usuario.',
 });
 
 export type ForgotPasswordDTO = z.infer<typeof forgotPasswordSchema>;
