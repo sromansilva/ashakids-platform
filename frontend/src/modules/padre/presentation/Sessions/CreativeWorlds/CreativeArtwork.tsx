@@ -256,20 +256,10 @@ export function InteractiveDetectiveFace({
   disabled: boolean;
   selectedPart: string | null;
 }) {
-  const handleHotspotKeyDown = (
-    event: React.KeyboardEvent<SVGGElement>,
-    part: 'Ojos' | 'Orejas' | 'Nariz' | 'Boca',
-  ) => {
-    const isActivateKey =
-      event.key === 'Enter' ||
-      event.key === ' ' ||
-      event.key === 'Spacebar' ||
-      event.code === 'Space';
-    if (!isActivateKey) return;
-
+  const handleHotspotKeyDown = (event: React.KeyboardEvent<SVGGElement>, part: 'Ojos' | 'Orejas' | 'Nariz' | 'Boca') => {
+    if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar' && event.code !== 'Space') return;
     event.preventDefault();
-    if (disabled || event.repeat) return;
-    onSelectPart(part);
+    if (!disabled && !event.repeat) onSelectPart(part);
   };
 
   return (
