@@ -372,4 +372,353 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
       await expect(ashiButton).toBeFocused();
     }
   });
+
+  test("evidencia visual responsive de Consentimiento, Agenda y Mensajes PADRE", async ({
+    page,
+  }) => {
+    await page.clock.install({
+      time: new Date("2026-12-04T15:00:00-05:00"),
+    });
+
+    const syntheticAppointments = [
+      {
+        id_reserva: 901,
+        id_paciente: 501,
+        paciente_nombre: "Mateo Mendoza",
+        terapeuta_nombre: "Lucía Paredes",
+        fecha_hora_inicio: "2026-12-04T10:00:00-05:00",
+        fecha_hora_fin: "2026-12-04T10:45:00-05:00",
+        estado_reserva: "CONFIRMADA",
+        modalidad: "VIRTUAL",
+        estado_sesion: "PROGRAMADA",
+        meet_url: null,
+      },
+    ];
+
+    const syntheticConversation = {
+      id_conversacion: 301,
+      id_tutor: 3,
+      id_padre: 3,
+      id_terapeuta: 2,
+      id_usuario_tutor: 3,
+      id_usuario_terapeuta: 2,
+      tutor_nombre: "Sofía Mendoza",
+      terapeuta_nombre: "Lucía Prueba",
+      asunto: "Seguimiento semanal",
+      estado: "ABIERTA",
+      ultima_actividad: "2026-12-04T15:00:00.000Z",
+      puede_enviar: true,
+      otro_usuario: {
+        id_usuario: 2,
+        nombres: "Lucía",
+        apellidos: "Prueba",
+        rol: "TERAPEUTA",
+      },
+      ultimo_mensaje: {
+        id_mensaje: 9001,
+        contenido: "Hola, ¿cómo va Mateo?",
+        fecha_envio: "2026-12-04T15:00:00.000Z",
+        remitente_id: 2,
+      },
+      no_leidos: 0,
+      archivada: false,
+      fecha_actualizacion: "2026-12-04T15:00:00.000Z",
+    };
+
+    const syntheticMessages = [
+      {
+        id_mensaje: 9001,
+        id_conversacion: 301,
+        id_usuario_emisor: 2,
+        texto_mensaje: "Hola, ¿cómo va Mateo?",
+        fecha_envio: "2026-12-04T15:00:00.000Z",
+        adjuntos: [],
+      },
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        id_mensaje: 9002 + idx,
+        id_conversacion: 301,
+        id_usuario_emisor: idx % 2 === 0 ? 101 : 2,
+        texto_mensaje: `Seguimiento ${idx + 1}: Mateo practicó los ejercicios de respiración y pronunciación en casa.`,
+        fecha_envio: `2026-12-04T15:${String(idx + 1).padStart(2, "0")}:00.000Z`,
+        adjuntos: [],
+      })),
+    ];
+
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      const method = request.method().toUpperCase();
+      const parsedUrl = new URL(request.url());
+
+      if (!LOOPBACK_HOSTS.has(parsedUrl.hostname)) {
+        await route.abort();
+        return;
+      }
+
+      const { pathname } = parsedUrl;
+      if (!pathname.startsWith("/api/")) {
+        await route.fallback();
+        return;
+      }
+
+      const apiPath = pathname.replace(/^\/api\/v1/, "").replace(/^\/api/, "");
+
+      if (method === "GET" && apiPath === "/clinica/consentimientos/501") {
+        await route.fulfill(
+          jsonResponse({
+            id_paciente: 501,
+            consentido: true,
+            estado: "CONCEDIDO",
+          }),
+        );
+        return;
+      }
+
+      if (
+        method === "GET" &&
+        (apiPath === "/citas" || apiPath === "/reservas")
+      ) {
+        await route.fulfill(
+          jsonResponse(syntheticAppointments, 200, { "X-Total-Count": "1" }),
+        );
+        return;
+      }
+
+      if (method === "GET" && apiPath === "/conversaciones/contactos") {
+        await route.fulfill(jsonResponse([], 200, { "X-Total-Count": "0" }));
+        return;
+      }
+
+      if (method === "GET" && apiPath === "/conversaciones") {
+        await route.fulfill(
+          jsonResponse({
+            items: [syntheticConversation],
+            next_before_id: null,
+          }),
+        );
+        return;
+      }
+
+      if (method === "GET" && apiPath === "/conversaciones/301") {
+        await route.fulfill(jsonResponse(syntheticConversation));
+        return;
+      }
+
+      if (method === "GET" && apiPath === "/conversaciones/301/mensajes") {
+        await route.fulfill(
+          jsonResponse({
+            items: syntheticMessages,
+            next_before_id: null,
+          }),
+        );
+        return;
+      }
+
+      await route.fallback();
+    });
+
+    const viewports = [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 768, height: 900 },
+      { width: 1440, height: 900 },
+    ] as const;
+
+    const assertMinTouchTarget = async (
+      locator: ReturnType<typeof page.locator>,
+      label: string,
+    ) => {
+      await expect(locator, `${label} visible`).toBeVisible();
+      const box = await locator.boundingBox();
+      expect(box, `${label} boundingBox`).not.toBeNull();
+      expect(box!.width, `${label} width >= 44`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `${label} height >= 44`).toBeGreaterThanOrEqual(44);
+    };
+
+    const assertNoOverflowAndCapture = async (
+      routeKey: string,
+      viewport: { width: number; height: number },
+    ) => {
+      const fitsViewport = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      );
+      expect(
+        fitsViewport,
+        `Sin overflow horizontal en ${routeKey} (${viewport.width}x${viewport.height})`,
+      ).toBe(true);
+      await page.screenshot({
+        path: test
+          .info()
+          .outputPath(`${routeKey}-${viewport.width}x${viewport.height}.png`),
+        fullPage: true,
+      });
+    };
+
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+
+      await page.goto("/padre/consentimiento", {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(
+        page.getByText(/CONCEDIDO|Consentimiento/i).first(),
+      ).toBeVisible();
+      const consentPrimaryBtn = page.locator("main button:visible").first();
+      if ((await consentPrimaryBtn.count()) > 0) {
+        await assertMinTouchTarget(
+          consentPrimaryBtn,
+          `consentimiento-primary-${viewport.width}x${viewport.height}`,
+        );
+      }
+      await assertNoOverflowAndCapture("padre-consentimiento", viewport);
+
+      await page.goto("/padre/agenda", { waitUntil: "domcontentloaded" });
+      await expect(page.getByText("Lucía Paredes").first()).toBeVisible();
+      await assertMinTouchTarget(
+        page.getByRole("button", { name: /4 de diciembre de 2026/i }).first(),
+        `agenda-day-${viewport.width}x${viewport.height}`,
+      );
+      await assertNoOverflowAndCapture("padre-agenda", viewport);
+
+      await page.goto("/padre/mensajes", { waitUntil: "domcontentloaded" });
+      const convItem = page.getByText("Lucía Prueba").first();
+      await expect(convItem).toBeVisible();
+      await convItem.click();
+      await expect(
+        page.getByText("Hola, ¿cómo va Mateo?").first(),
+      ).toBeVisible();
+      await assertMinTouchTarget(
+        page.getByRole("button", { name: "Insertar emoji" }),
+        `mensajes-emoji-${viewport.width}x${viewport.height}`,
+      );
+      await assertMinTouchTarget(
+        page.getByRole("button", { name: "Adjuntar archivo" }),
+        `mensajes-attach-${viewport.width}x${viewport.height}`,
+      );
+      if (viewport.width === 360 || viewport.width === 390) {
+        const contentRect = await page
+          .locator(".family-content")
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+          });
+        const composerControls = [
+          {
+            label: "composer-bar",
+            locator: page.locator(".message-composer-bar"),
+          },
+          {
+            label: "composer-input",
+            locator: page.locator(".message-composer-input"),
+          },
+          {
+            label: "composer-emoji",
+            locator: page.getByRole("button", { name: "Insertar emoji" }),
+          },
+          {
+            label: "composer-attach",
+            locator: page.getByRole("button", { name: "Adjuntar archivo" }),
+          },
+          {
+            label: "composer-send",
+            locator: page.locator(".message-composer-send"),
+          },
+          {
+            label: "composer-meta",
+            locator: page.locator(".message-composer-meta"),
+          },
+        ];
+        for (const control of composerControls) {
+          await expect(control.locator, `${control.label} visible`).toBeVisible();
+          const box = await control.locator.boundingBox();
+          expect(box, `${control.label} boundingBox`).not.toBeNull();
+          expect(
+            box!.x,
+            `${control.label} dentro de .family-content (izq)`,
+          ).toBeGreaterThanOrEqual(contentRect.x);
+          expect(
+            box!.y,
+            `${control.label} dentro de .family-content (sup)`,
+          ).toBeGreaterThanOrEqual(contentRect.y);
+          expect(
+            box!.x + box!.width,
+            `${control.label} dentro de .family-content (der)`,
+          ).toBeLessThanOrEqual(contentRect.right);
+          expect(
+            box!.y + box!.height,
+            `${control.label} dentro de .family-content (inf)`,
+          ).toBeLessThanOrEqual(contentRect.bottom);
+        }
+
+        const inputHeightCheck = await page
+          .locator(".message-composer-input")
+          .evaluate((el) => ({
+            clientHeight: el.clientHeight,
+            scrollHeight: el.scrollHeight,
+          }));
+        expect(
+          inputHeightCheck.clientHeight,
+          "composer-input sin recorte vertical del placeholder en móvil",
+        ).toBeGreaterThanOrEqual(inputHeightCheck.scrollHeight);
+
+        const historyScrollCheck = await page
+          .locator(".message-history")
+          .evaluate((el) => {
+            const style = window.getComputedStyle(el);
+            const canScroll = el.scrollHeight > el.clientHeight;
+            el.scrollTop = 40;
+            return {
+              overflowY: style.overflowY,
+              canScroll,
+              scrollTop: el.scrollTop,
+            };
+          });
+        expect(historyScrollCheck.overflowY).toBe("auto");
+        expect(historyScrollCheck.canScroll).toBe(true);
+        expect(historyScrollCheck.scrollTop).toBeGreaterThan(0);
+
+        await page.locator(".message-history").evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+      }
+      if (viewport.width === 768) {
+        const inputEl = page.locator(".message-composer-input");
+        const sendBtn = page.locator(".message-composer-send");
+        const ashiBtn = page.getByRole("button", {
+          name: "Abrir asistente ASHI",
+        });
+        await expect(inputEl, "composer-input visible en 768px").toBeVisible();
+        await expect(sendBtn, "composer-send visible en 768px").toBeVisible();
+        await expect(ashiBtn, "Ashi flotante visible en 768px").toBeVisible();
+        const inputBox = await inputEl.boundingBox();
+        const sendBox = await sendBtn.boundingBox();
+        const ashiBox = await ashiBtn.boundingBox();
+        expect(inputBox, "composer-input boundingBox en 768px").not.toBeNull();
+        expect(
+          inputBox!.width,
+          "composer-input ancho visible >= 120px en 768px",
+        ).toBeGreaterThanOrEqual(120);
+        await assertMinTouchTarget(
+          sendBtn,
+          `mensajes-send-${viewport.width}x${viewport.height}`,
+        );
+        expect(sendBox, "composer-send boundingBox en 768px").not.toBeNull();
+        expect(ashiBox, "Ashi flotante boundingBox en 768px").not.toBeNull();
+        const intersects = !(
+          sendBox!.x + sendBox!.width <= ashiBox!.x ||
+          ashiBox!.x + ashiBox!.width <= sendBox!.x ||
+          sendBox!.y + sendBox!.height <= ashiBox!.y ||
+          ashiBox!.y + ashiBox!.height <= sendBox!.y
+        );
+        expect(
+          intersects,
+          "composer-send y botón flotante Ashi no deben intersectarse en 768px",
+        ).toBe(false);
+      }
+      await assertNoOverflowAndCapture("padre-mensajes", viewport);
+    }
+  });
 });

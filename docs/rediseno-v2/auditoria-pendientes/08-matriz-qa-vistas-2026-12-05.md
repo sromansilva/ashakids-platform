@@ -60,7 +60,7 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | PUB-03 | Crear/restablecer contraseña · /crear-contrasena, /reset-password | Autenticación | S route-smoke-public.spec.ts; F negativa de token vencido create-password-recovery.spec.ts | Parcial | P0 | G+F |
 | PUB-04 | Selector de registro · /register | Registro | S route-smoke-public.spec.ts | Parcial | P1 | G+F |
 | PUB-05 | Registro PADRE · /register/padre | Registro familiar | S route-smoke-public.spec.ts | Parcial | P1 | G+F |
-| PUB-06 | Verificación de registro · /register/verify | Registro | S route-smoke-public.spec.ts | Pendiente | P1 | G+F |
+| PUB-06 | Verificación de registro · /register/verify | Registro | S route-smoke-public.spec.ts | Parcial | P1 | G+F |
 | PUB-07 | Registro TERAPEUTA · /register/terapeuta | Registro profesional | S route-smoke-public.spec.ts | Pendiente | P1 | G+F |
 | PUB-08 | Landing TERAPEUTA · /register/terapeuta/landing | Registro profesional | S route-smoke-public.spec.ts | Pendiente | P2 | G+P |
 | PUB-09 | Registro TERAPEUTA completado · /register/terapeuta/success | Registro profesional | S route-smoke-public.spec.ts | Pendiente | P2 | G+P |
@@ -81,14 +81,14 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | PAD-02 | Bienvenida · /padre/welcome | Panel PADRE | A accessibility.spec.ts (390/1440); sin smoke directo | Pendiente | P1 | G+L |
 | PAD-03 | Ayuda familiar · /padre/ayuda | Familia | S route-smoke-family.spec.ts | Pendiente | P2 | G+P |
 | PAD-04 | Recorrido familiar · /padre/recorrido | Onboarding familiar | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
-| PAD-05 | Consentimiento · /padre/consentimiento | Privacidad infantil | S route-smoke-family.spec.ts; F aislamiento por hijo family-consent-isolation.spec.ts | Pendiente | P0 | G+F |
+| PAD-05 | Consentimiento · /padre/consentimiento | Privacidad infantil | S y F responsive tests/e2e/route-smoke-family.spec.ts; F aislamiento por hijo family-consent-isolation.spec.ts | Parcial | P0 | G+F |
 | PAD-06 | Seguimiento · /padre/seguimiento | Seguimiento | S route-smoke-family.spec.ts | Pendiente | P1 | G+L |
 | PAD-07 | Evaluación inicial · /padre/evaluacion | Evaluación | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
 | PAD-08 | Reportes familiares · /padre/reportes | Evolución/reportes | S route-smoke-family.spec.ts | Pendiente | P1 | G+L |
 | PAD-09 | Configuración/perfil · /padre/config, /padre/perfil | Cuenta PADRE | S route-smoke-family.spec.ts; ambas montan PadreConfig | Pendiente | P1 | G+F |
 | PAD-10 | Directorio de terapeutas · /padre/psicologos | Profesionales | S route-smoke-family.spec.ts; navegación al destino en family-mobile-navigation.spec.ts | Pendiente | P1 | G+L |
-| PAD-11 | Agenda familiar · /padre/agenda | Citas | F parent-agenda-ux.spec.ts y booking-dialog-focus.spec.ts; sin smoke dedicado | Pendiente | P1 | G+L+M |
-| PAD-12 | Mensajes familiares · /padre/mensajes | Mensajería | F composer/emoji y móvil PADRE/TERAPEUTA en critical-ux.spec.ts | Pendiente | P1 | G+H |
+| PAD-11 | Agenda familiar · /padre/agenda | Citas | F responsive tests/e2e/route-smoke-family.spec.ts; F parent-agenda-ux.spec.ts y booking-dialog-focus.spec.ts | Parcial | P1 | G+L+M |
+| PAD-12 | Mensajes familiares · /padre/mensajes | Mensajería | F responsive tests/e2e/route-smoke-family.spec.ts; F composer/emoji y móvil PADRE/TERAPEUTA en critical-ux.spec.ts | Parcial | P1 | G+H |
 | PAD-13 | Inicio del Mundo ASHA/recompensas · /padre/recompensas, /mundo-asha como PADRE | Juegos/progreso | S route-smoke-family.spec.ts y public-smoke.spec.ts; F tarjeta/mundo/consentimiento en critical-ux.spec.ts y voice-consent-block.spec.ts | Pendiente | P1 | G+J |
 | PAD-14 | Incidencias familiares · /padre/incidencias | Soporte familiar | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
 | PAD-15 | Laberinto · /mundo-asha/laberinto | Juego | S route-smoke-family.spec.ts | Pendiente | P2 | G+J |
@@ -119,7 +119,7 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | ID | Vista concreta · ruta(s) | Módulo | E2E localizado | Visual manual | Prio | Siguiente aceptación responsive |
 |---|---|---|---|---|---|---|
 | ADM-01 | Dashboard ADMIN · /admin, /admin/dashboard | Operación | S /admin/dashboard route-smoke-admin.spec.ts; A /admin accessibility.spec.ts; ambas montan AdminDashboardPage | Pendiente | P1 | G+L |
-| ADM-02 | Usuarios · /admin/usuarios | Cuentas | S route-smoke-admin.spec.ts | Pendiente | P1 | G+L+M |
+| ADM-02 | Usuarios · /admin/usuarios | Cuentas | S route-smoke-admin.spec.ts; F diálogo/responsive tests/e2e/admin-user-dialog.spec.ts | Parcial | P1 | G+L+M |
 | ADM-03 | Pacientes · /admin/pacientes | Gestión clínica | S y F de reactivación admin-patient-reactivation.spec.ts | Pendiente | P1 | G+L+M |
 | ADM-04 | Citas · /admin/citas | Agenda | S route-smoke-admin.spec.ts | Pendiente | P1 | G+L+M |
 | ADM-05 | Sesiones/reportes de solo lectura · /admin/sesiones | Supervisión clínica | S route-smoke-admin.spec.ts; F reporte, refresh y bloqueo de deep links admin-sessions-readonly.spec.ts | Pendiente | P0 | G+C+M |
@@ -197,7 +197,7 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 
 > **Nota de vigencia:** este corte final sustituye y superseda los cortes anteriores, que se conservan arriba como registro histórico.
 
-- **Totales vigentes de matriz (sin cambios):** **64 vistas**, **8 parciales**, **56 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E**.
+- **Totales vigentes de matriz:** **64 vistas**, **9 parciales**, **55 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E**.
 - **Resultados de verificación local:**
   - Suite frontend completa: **121 archivos / 729 tests PASS** con 2 workers.
   - Playwright headed con APIs sintéticas: **24/24 PASS** en `route-smoke-family`, `voice-consent-block` y `therapist-agenda-mobile`.
@@ -213,3 +213,14 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
   - Playwright headed en `https://ashakids.life/login` mostró `Bienvenido de vuelta` a `1440×900`, sin aviso de solo lectura, imagen cargada, ninguna solicitud fallida y `GET auth/me=401` esperado sin sesión.
   - No hubo login, escrituras, cita, Meet ni audio en producción porque los cambios de `feat/sroman` no están desplegados y el CUA falla con `os error 3`; no se afirman pruebas live completas.
 - **Abiertos y gates:** proveedores live Meta/WhatsApp, Gmail, Calendar/Meet y Gemini en sandbox permanecen abiertos; predictor ML requiere aprobación clínica y cohorte autorizada; PostgreSQL directo TLS apagado no se usó y las credenciales compartidas deben rotarse.
+- **Revisión visual parcial (`PUB-04`, `PUB-05`, `PUB-06`) · 06/12/2026:** verificación con Playwright headed contra Vite local `127.0.0.1:5174` y API interceptada (sin servicios externos) en **12 checks** (`/register`, `/register/padre` y `/register/verify` en `360×800`, `390×844`, `768×900` y `1440×900`): todas las rutas respondieron HTTP 200, con `document.documentElement.scrollWidth === innerWidth` y `#root.scrollWidth === innerWidth` en los 12 tamaños, y sin contenido cortado, desbordes ni CTA recortados en la inspección visual de las 12 capturas guardadas en `output/playwright/auth-visual-2026-12-06/`. Queda pendiente probar entrega real por WhatsApp/correo, enlace válido y flujo de activación.
+
+### Corte incremental · 05/12/2026 (PADRE, ADMIN y retención VOZ)
+
+> **Totales vigentes de matriz:** **64 vistas**, **13 parciales**, **51 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E** (`PAD-05`, `PAD-11`, `PAD-12` y `ADM-02` pasan de `Pendiente` a **Parcial**).
+
+- **Playwright headed PADRE (API local interceptada, hosts externos bloqueados):** 1 E2E **PASS**; inspeccionó `/padre/consentimiento` (`PAD-05`), `/padre/agenda` (`PAD-11`) y `/padre/mensajes` (`PAD-12`) en `360×800`, `390×844`, `768×900` y `1440×900` (12 capturas). Consentimiento y Agenda se ven completos; Mensajes se ve bien en móvil y escritorio. El E2E pasa sus aserciones actuales (controles táctiles, scroll interno, área del compositor dentro del contenido móvil, textarea `>=120px` en tablet, sin intersección Ashi/Enviar y sin overflow).
+- **Playwright headed ADMIN `/admin/usuarios` (`ADM-02`, API sintética):** **3/3** tamaños (`360`, `768`, `1440`) **PASS**. En cada uno: Ver = un solo diálogo, `Escape` lo cierra y devuelve foco; Editar = un solo diálogo, `Cancelar` lo cierra; capturas verificadas sin overflow. Sin cambios guardados ni escrituras.
+- **Retención (`VOZ` 30 días):** confirmado el plazo de **30 días** para la transcripción guardada en intentos de `VOZ`; el código purga solo el campo `respuestas` del JSONB de intentos `VOZ >30d` y conserva puntaje, progreso, estrellas e informes clínicos. `privacy-retention.test.ts`: **17/17 PASS** con DB forzada a loopback local; el bloque E2E de DB aislada fue omitido y no se conectó a remoto.
+- **Evidencia de capturas:** `output/playwright/padre-admin-responsive-2026-12-05/` (12 imágenes PADRE y 6 del panel ADMIN).
+- **Abiertos y limitaciones:** en `PAD-12` (`/padre/mensajes`) a `768×900` sigue abierto el defecto visual donde el placeholder del textarea se parte y queda cortado verticalmente, y el contador/meta del compositor llega al borde inferior (por ello `PAD-12` queda **Parcial**). Toda la evidencia de este corte usa APIs simuladas y DB en loopback local/aislada; no se realizaron pruebas en producción ni contra proveedores externos reales (calendario, correo, WhatsApp o Meet).

@@ -257,7 +257,77 @@
 }
 
 @media (max-width: 767px) {
-  .asha-family .family-messages-center .messages-workspace { min-height: max(460px, calc(100dvh - 160px)); border-radius: 1.5rem; }
+  .asha-family .family-messages-center {
+    padding: 6px 10px 96px;
+  }
+  .asha-family .family-messages-center .messages-workspace {
+    height: calc(100dvh - 276px);
+    min-height: 360px;
+    max-height: calc(100dvh - 276px);
+    border-radius: 1.5rem;
+    overflow: hidden;
+  }
+  .asha-family .family-messages-center .messages-thread-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    padding: 12px;
+    gap: 10px;
+  }
+  .asha-family .family-messages-center .message-thread-heading {
+    flex: none;
+    padding-bottom: 10px;
+  }
+  .asha-family .family-messages-center .message-history {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+  }
+  .asha-family .family-messages-center .message-composer {
+    flex: none;
+    padding-top: 10px;
+  }
+  .asha-family .family-messages-center .message-composer-bar {
+    margin-top: 8px;
+    padding: 6px 6px 6px 12px;
+    gap: 6px;
+  }
+  .asha-family .family-messages-center .message-composer-bar:focus-within {
+    border-color: var(--color-violet-600);
+    box-shadow: 0 0 0 3px var(--color-violet-100);
+  }
+  .asha-family .family-messages-center .message-composer-input {
+    min-height: 64px;
+    max-height: 104px;
+    padding: 10px 0;
+  }
+  .asha-family .family-messages-center .message-composer-meta {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    margin-top: 6px;
+  }
+  .asha-family .family-messages-center .message-composer-tool,
+  .asha-family .family-messages-center .message-composer-send {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .asha-family .family-messages-center .messages-workspace {
+    grid-template-columns: minmax(180px, 200px) minmax(0, 1fr);
+  }
+  .asha-family .family-messages-center .messages-thread-panel {
+    padding: 14px;
+  }
+  .asha-family .family-messages-center .message-composer {
+    padding-right: 80px;
+  }
 }
 
 .asha-family:not(.family-center-layout--sound-immersive) .family-content > :is(section, div) { max-width: 1600px; margin-inline: auto; }
