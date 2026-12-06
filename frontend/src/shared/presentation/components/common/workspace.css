@@ -167,6 +167,14 @@
   .availability-slot svg { width:12px; }
 }
 @media(min-width:768px) { .messages-workspace > section.hidden { display:flex; } }
+@media(min-width:768px) and (max-width:1023px) {
+  .asha-family .family-messages-center .messages-workspace { height:calc(100dvh - 168px); min-height:440px; max-height:calc(100dvh - 168px); overflow:hidden; }
+  .asha-family .family-messages-center .messages-thread-panel { flex:1 1 auto; min-height:0; height:100%; overflow:hidden; }
+  .asha-family .family-messages-center .message-history { flex:1 1 0%; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+  .asha-family .family-messages-center .message-composer { flex:none; padding-top:12px; }
+  .asha-family .family-messages-center .message-composer-input { min-height:58px; padding:8px 0; }
+  .asha-family .family-messages-center .message-composer-meta { flex-wrap:wrap; gap:4px 12px; margin-top:6px; }
+}
 @media(max-width:767px) {
   .messages-workspace { min-height:450px; border-radius:24px; }
   .messages-sidebar { padding:16px; }

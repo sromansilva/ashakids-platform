@@ -1302,6 +1302,13 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
       jsonOptions('POST', { id_paciente: messagingFixture.sharedPatientId, audio_base64: 'synthetic-audio', palabra_objetivo: 'pelota' }),
     );
     assert.equal(retiredDuplicateGameVoiceEndpoint.status, 410);
+    const retiredDuplicateGameVoiceAdmin = await authRequest(
+      '/api/v1/mundo-asha/voz/reconocimiento',
+      'ADMIN',
+      1,
+      jsonOptions('POST', { id_paciente: messagingFixture.sharedPatientId, audio_base64: 'synthetic-audio', palabra_objetivo: 'pelota' }),
+    );
+    assert.equal(retiredDuplicateGameVoiceAdmin.status, 403);
   });
 
   it('10. 404 Not Found for unmapped routes', async () => {
