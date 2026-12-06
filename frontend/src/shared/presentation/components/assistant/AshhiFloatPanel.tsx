@@ -39,19 +39,60 @@ export function AshhiFloatPanel({
   liveAnnouncement,
 }: Props) {
   const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs.length, thinking, error]);
 
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      e.stopPropagation();
+
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (e.shiftKey) {
+        if (!active || active === first || !panel.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !panel.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    panel.addEventListener("keydown", handleKeyDown);
+    return () => panel.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
-    <Crd
+    <div
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="ashi-up fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden !rounded-none !border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[560px] sm:max-h-[calc(100dvh-48px)] sm:w-[380px] sm:!rounded-3xl sm:!border-2 sm:!border-line sm:pt-0 sm:pb-0"
+      className="ashi-up fixed inset-0 z-50 flex h-[100dvh] w-full flex-col sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[560px] sm:max-h-[calc(100dvh-48px)] sm:w-[380px]"
     >
+      <Crd className="flex h-full w-full flex-col overflow-hidden !rounded-none !border-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:!rounded-3xl sm:!border-2 sm:!border-line sm:pt-0 sm:pb-0">
       {/* Cabecera */}
       <div className="flex shrink-0 items-center gap-3 bg-violet-600 px-4 py-3.5">
         <AshiAvatar size={40} />
@@ -238,6 +279,7 @@ export function AshhiFloatPanel({
           </p>
         </div>
       )}
-    </Crd>
+      </Crd>
+    </div>
   );
 }

@@ -310,6 +310,21 @@ export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION
           AND revisado_en < now() - ($1 * interval '1 day');`,
       [retentionDays],
     );
+
+    // Purga de transcripciones de juego (mundo VOZ) mayores a 30 días:
+    // elimina únicamente el campo JSONB 'respuestas' conservando progreso, puntaje y estrellas.
+    await client.query(
+      `UPDATE public.resultados_nivel r
+          SET detalle_resultados = r.detalle_resultados - 'respuestas'
+         FROM public.niveles n
+         JOIN public.mundos m ON m.id_mundo = n.id_mundo
+         JOIN public.actividades a ON a.id_actividad = m.id_actividad
+        WHERE r.id_nivel = n.id_nivel
+          AND a.codigo_juego = 'VOZ'
+          AND r.detalle_resultados ? 'respuestas'
+          AND r.fecha_realizacion < now() - interval '30 days';`,
+    );
+
     await client.query('COMMIT');
   } catch (error) {
     try {

@@ -58,6 +58,16 @@ test.describe('TerapeutaAgenda mobile responsive', () => {
         terapeuta_nombre: 'Terapeuta Demo',
         id_sesion: null,
       },
+      {
+        id_reserva: 503,
+        fecha_hora_inicio: `${tuesdayIso}T14:00:00-05:00`,
+        fecha_hora_fin: `${tuesdayIso}T14:45:00-05:00`,
+        modalidad: 'VIRTUAL',
+        estado_reserva: 'PENDIENTE',
+        paciente_nombre: 'Lucía Paredes',
+        terapeuta_nombre: 'Terapeuta Demo',
+        id_sesion: null,
+      },
     ];
 
     await page.route('**/api/v1/**', async (route) => {
@@ -92,6 +102,8 @@ test.describe('TerapeutaAgenda mobile responsive', () => {
 
     const mobileWeek = page.getByTestId('agenda-mobile-week');
     await expect(mobileWeek).toBeVisible();
+
+    await expect(page.getByText('1 pendiente', { exact: true })).toBeVisible();
 
     // Sin scroll horizontal en 360px
     const hasHorizontalOverflow = await page.evaluate(
@@ -153,4 +165,131 @@ test.describe('TerapeutaAgenda mobile responsive', () => {
     );
     expect(hasHorizontalOverflow).toBe(false);
   });
+
+  for (const viewport of [
+    { width: 360, height: 800 },
+    { width: 768, height: 900 },
+    { width: 1440, height: 900 },
+  ]) {
+    test(`detalle de agenda y modal de plan sin overflow en ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      const mondayIso = currentMondayIso();
+      const appointment = {
+        id_reserva: 501,
+        id_paciente: 12,
+        fecha_hora_inicio: `${mondayIso}T09:00:00-05:00`,
+        fecha_hora_fin: `${mondayIso}T09:45:00-05:00`,
+        modalidad: 'PRESENCIAL',
+        tipo_cita: 'SEGUIMIENTO',
+        estado_reserva: 'CONFIRMADA',
+        paciente_nombre: 'Mateo Quispe',
+        terapeuta_nombre: 'Terapeuta Demo',
+        id_sesion: 801,
+      };
+      const syntheticSession = {
+        id_sesion: 801,
+        estado_sesion: 'EN_CURSO',
+        asistencia: 'ASISTIO',
+        puede_editar: true,
+        reporte_disponible: false,
+        cita: appointment,
+      };
+      const syntheticPlan = {
+        id_plan: 301,
+        objetivo_general: 'Mejorar articulación de fonemas objetivo',
+        objetivos_especificos: ['Producción aislada', 'Integración en sílabas'],
+        actividades: ['Repetición guiada'],
+        recomendaciones_casa: 'Practicar 10 minutos al día',
+      };
+
+      await page.route('**/api/v1/**', async (route) => {
+        const url = new URL(route.request().url());
+        const path = url.pathname;
+
+        if (path.endsWith('/auth/me') || path.endsWith('/auth/session')) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(SYNTHETIC_USER),
+          });
+        }
+
+        if (/\/(citas|reservas)\/501$/.test(path)) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(appointment),
+          });
+        }
+
+        if (path.includes('/citas') || path.includes('/reservas')) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify([appointment]),
+          });
+        }
+
+        if (/\/sesiones\/801\/plan$/.test(path)) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(syntheticPlan),
+          });
+        }
+
+        if (/\/sesiones\/801$/.test(path)) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(syntheticSession),
+          });
+        }
+
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([]),
+        });
+      });
+
+      await page.setViewportSize(viewport);
+      await page.goto('/terapeuta/agenda');
+
+      let mateoCard = page.getByTitle('Mateo Quispe').first();
+      if (viewport.width < 640) {
+        const mobileWeek = page.getByTestId('agenda-mobile-week');
+        await expect(mobileWeek).toBeVisible();
+        await mobileWeek.locator('button[aria-pressed]').nth(0).click();
+        mateoCard = mobileWeek.getByRole('button', { name: /Mateo Quispe/i });
+      }
+      await expect(mateoCard).toBeVisible();
+      await mateoCard.click();
+
+      await expect(page.getByText('Detalle de la atención')).toBeVisible();
+
+      const planButton = page.getByRole('button', { name: 'Ver plan en vista amplia' });
+      await expect(planButton).toBeVisible();
+
+      const overflowInDetail = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(overflowInDetail).toBe(false);
+
+      await planButton.click();
+      await expect(page.getByRole('dialog')).toHaveCount(1);
+      const planPanel = page.getByRole('region', { name: 'Plan de trabajo/continuidad' });
+      await expect(planPanel).toBeVisible();
+
+      const overflowInPlan = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(overflowInPlan).toBe(false);
+
+      await page.keyboard.press('Escape');
+      await expect(planPanel).toBeHidden();
+      await expect(page.getByRole('dialog')).toHaveCount(1);
+      await expect(page.getByText('Detalle de la atención')).toBeVisible();
+      await expect(planButton).toBeFocused();
+    });
+  }
 });

@@ -117,6 +117,7 @@ async function setupSyntheticPadreApi(page: Page) {
 }
 
 test("VOZ game blocks microphone and transcription when voice consent is absent", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const api = await setupSyntheticPadreApi(page);
 
   await page.addInitScript(() => {
@@ -144,6 +145,15 @@ test("VOZ game blocks microphone and transcription when voice consent is absent"
 
   // Elegir el nivel 1 del mundo VOZ
   await page.getByRole("button", { name: /Nivel 1/i }).first().click();
+
+  // Comprobar accesibilidad del aviso de micrófono en viewport móvil
+  const noticeSummary = page.locator(".family-game-notice summary");
+  await expect(noticeSummary).toBeVisible();
+  const summaryBox = await noticeSummary.boundingBox();
+  expect(summaryBox).not.toBeNull();
+  expect(summaryBox!.height).toBeGreaterThanOrEqual(44);
+  await noticeSummary.focus();
+  await expect(noticeSummary).toBeFocused();
 
   // Intentar iniciar la grabación de voz
   const recordBtn = page.getByRole("button", { name: /Iniciar grabación de voz/i });

@@ -183,7 +183,7 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
               <h3 className="font-display text-sm font-bold text-ink">Solicitudes por confirmar</h3>
               <p className="text-xs font-medium text-ink-2">Las familias pidieron estas citas. Confirma o rechaza cada una.</p>
             </div>
-            <Bdg color="orange">{pendingRequests.length} pendientes</Bdg>
+            <Bdg color="orange">{pendingRequests.length} {pendingRequests.length === 1 ? "pendiente" : "pendientes"}</Bdg>
           </div>
           <div className="flex flex-col gap-2">
             {pendingRequests.map(req => {
@@ -421,6 +421,7 @@ export function TerapeutaAgenda({ go }: { go: (v: View) => void; requests?: Appo
             <SessionActions
               appointmentId={selectedEvent.id}
               compact={true}
+              embeddedInModal={true}
               onGoToReports={() => {
                 setSelectedEvent(null);
                 go('terapeuta/reportes');

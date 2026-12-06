@@ -32,6 +32,8 @@ async function openPlan(model: boolean | 'error') {
   });
   renderRoute('/terapeuta/agenda', 'TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver plan en vista amplia' }));
+  await screen.findByRole('region', { name: /plan de (continuidad|trabajo)/i });
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar borrador desde línea base guardada' }));
   return calls;
 }

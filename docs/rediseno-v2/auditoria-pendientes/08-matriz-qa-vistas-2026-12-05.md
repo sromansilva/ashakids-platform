@@ -81,7 +81,7 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | PAD-02 | Bienvenida · /padre/welcome | Panel PADRE | A accessibility.spec.ts (390/1440); sin smoke directo | Pendiente | P1 | G+L |
 | PAD-03 | Ayuda familiar · /padre/ayuda | Familia | S route-smoke-family.spec.ts | Pendiente | P2 | G+P |
 | PAD-04 | Recorrido familiar · /padre/recorrido | Onboarding familiar | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
-| PAD-05 | Consentimiento · /padre/consentimiento | Privacidad infantil | S route-smoke-family.spec.ts | Pendiente | P0 | G+F |
+| PAD-05 | Consentimiento · /padre/consentimiento | Privacidad infantil | S route-smoke-family.spec.ts; F aislamiento por hijo family-consent-isolation.spec.ts | Pendiente | P0 | G+F |
 | PAD-06 | Seguimiento · /padre/seguimiento | Seguimiento | S route-smoke-family.spec.ts | Pendiente | P1 | G+L |
 | PAD-07 | Evaluación inicial · /padre/evaluacion | Evaluación | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
 | PAD-08 | Reportes familiares · /padre/reportes | Evolución/reportes | S route-smoke-family.spec.ts | Pendiente | P1 | G+L |
@@ -93,8 +93,8 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | PAD-14 | Incidencias familiares · /padre/incidencias | Soporte familiar | S route-smoke-family.spec.ts | Pendiente | P1 | G+F |
 | PAD-15 | Laberinto · /mundo-asha/laberinto | Juego | S route-smoke-family.spec.ts | Pendiente | P2 | G+J |
 | PAD-16 | Retos · /mundo-asha/retos | Juego con disponibilidad futura declarada | S route-smoke-family.spec.ts; no valida gameplay | Pendiente | P2 | G+J |
-| PAD-17 | Insignias · /mundo-asha/insignias | Juego/progreso | S route-smoke-family.spec.ts | Pendiente | P2 | G+J |
-| PAD-18 | Perfil de jugador · /mundo-asha/perfil | Juego/perfil | S route-smoke-family.spec.ts | Pendiente | P2 | G+J |
+| PAD-17 | Insignias · /mundo-asha/insignias | Juego/progreso | S route-smoke-family.spec.ts; F V214 progreso persistido y E2E responsive sintético (360×800, 390×844, 768×900, 1440×900) | Parcial | P2 | G+J |
+| PAD-18 | Perfil de jugador · /mundo-asha/perfil | Juego/perfil | S route-smoke-family.spec.ts; F V214 progreso persistido y E2E responsive sintético (360×800, 390×844, 768×900, 1440×900) | Parcial | P2 | G+J |
 
 ## Vistas TERAPEUTA
 
@@ -105,9 +105,9 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | TER-03 | Sesión clínica activa · /terapeuta/sesion/:appointmentId | Sesión/Meet/plan | F critical-ux.spec.ts: Meet por estado/enlace y modal del plan | Pendiente | P0 | G+C+M |
 | TER-04 | Puerta de lanzamiento · /terapeuta/sesion/espera/:appointmentId/:destination | Navegación de sesión | S con parámetros sintéticos route-smoke-therapist-support.spec.ts | Pendiente | P0 | G+C |
 | TER-05 | Agenda · /terapeuta/agenda | Citas | S y F responsive therapist-agenda-mobile.spec.ts | Pendiente | P1 | G+L+M |
-| TER-06 | Pacientes · /terapeuta/pacientes | Expediente | F búsqueda therapist-patient-search.spec.ts; privacidad therapist-clinical-privacy.spec.ts; sin smoke directo | Pendiente | P0 | G+L |
+| TER-06 | Pacientes · /terapeuta/pacientes | Expediente | F búsqueda y selección al filtrar therapist-patient-search.spec.ts; privacidad therapist-clinical-privacy.spec.ts; sin smoke directo | Pendiente | P0 | G+L |
 | TER-07 | Mensajes · /terapeuta/mensajes | Mensajería | S route-smoke-therapist-support.spec.ts; F móvil sintético critical-ux.spec.ts; sin flujo desktop TERAPEUTA localizado | Pendiente | P1 | G+H |
-| TER-08 | Reportes clínicos · /terapeuta/reportes | Reporte/plan | F de foco/modales therapist-report-modals.spec.ts y critical-ux.spec.ts; sin smoke directo | Pendiente | P0 | G+C+M |
+| TER-08 | Reportes clínicos · /terapeuta/reportes | Reporte/plan | F de foco/modales, vacíos/filtro y fallo 503/reintento therapist-report-modals.spec.ts y critical-ux.spec.ts; sin smoke directo | Pendiente | P0 | G+C+M |
 | TER-09 | Analíticas · /terapeuta/analiticas | Métricas | S route-smoke-therapist-support.spec.ts | Pendiente | P2 | G+L |
 | TER-10 | Valoraciones · /terapeuta/valoraciones | Seguimiento | S route-smoke-therapist-support.spec.ts | Pendiente | P1 | G+L |
 | TER-11 | Configuración · /terapeuta/config | Cuenta/disponibilidad | S route-smoke-therapist-support.spec.ts | Pendiente | P1 | G+F |
@@ -122,7 +122,7 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 | ADM-02 | Usuarios · /admin/usuarios | Cuentas | S route-smoke-admin.spec.ts | Pendiente | P1 | G+L+M |
 | ADM-03 | Pacientes · /admin/pacientes | Gestión clínica | S y F de reactivación admin-patient-reactivation.spec.ts | Pendiente | P1 | G+L+M |
 | ADM-04 | Citas · /admin/citas | Agenda | S route-smoke-admin.spec.ts | Pendiente | P1 | G+L+M |
-| ADM-05 | Sesiones/reportes de solo lectura · /admin/sesiones | Supervisión clínica | S route-smoke-admin.spec.ts; F reporte y bloqueo de deep links admin-sessions-readonly.spec.ts | Pendiente | P0 | G+C+M |
+| ADM-05 | Sesiones/reportes de solo lectura · /admin/sesiones | Supervisión clínica | S route-smoke-admin.spec.ts; F reporte, refresh y bloqueo de deep links admin-sessions-readonly.spec.ts | Pendiente | P0 | G+C+M |
 | ADM-06 | Solicitudes de acceso · /admin/solicitudes | Accesos | S route-smoke-admin.spec.ts | Pendiente | P1 | G+L+M |
 | ADM-07 | Cuentas familiares/terapeutas · /admin/cuentas | Gestión de cuentas | F de modal único detalle/edición/hijos critical-ux.spec.ts; sin smoke dedicado | Pendiente | P1 | G+L+M |
 | ADM-08 | Operación/incidencias · /admin/operacion | Soporte/escalamientos | F paginación sintética critical-ux.spec.ts y escalamiento support-escalations-flow.spec.ts; sin smoke dedicado | Pendiente | P1 | G+L+M |
@@ -154,7 +154,7 @@ Playwright CLI headed revisó `/` a 1440×900 (primer viewport) y a 390×844 (he
 - [~] PUB-03 · `/crear-contrasena` y alias `/reset-password` sin token: el encabezado ahora solicita el enlace y no muestra campos ni instrucción para crear contraseña. Confirmado en Playwright CLI a 390×844 y 1440×900; los cuatro viewports siguen sin overflow y el test de componente cubre el estado. Falta inspeccionar un token vigente y el resultado de activación real.
 - [~] PUB-11 · Recuperación revisada en 1440×900, 768×900, 390×844 y 360×800; no hay overflow. A 390×844 probé validación vacía y respuesta genérica con HTTP 200 sintético para dirección ficticia; no se contactó Gmail ni la API real. La solicitud limita por identificador y exige correo o código exclusivo; falta outbox durable/reintento y entrega real.
 - [~] PUB-04/PUB-05 · `/register` y `/register/padre` inspeccionados en los cuatro anchos; ambas pantallas explican que las cuentas las crea personal autorizado y el CTA solicita acceso por WhatsApp. No hay overflow. Capturas: `output/playwright/register-{1440x900,768x900,390x844,360x800}-2026-12-05.png` y `output/playwright/register-padre-{1440x900,768x900,390x844,360x800}-2026-12-05.png`. No abrí WhatsApp; falta confirmar el número de atención y probar el handoff con Meta/sandbox.
-- [ ] Completar los seis casos parciales y revisar las 58 vistas restantes en 1440, 768, 390 y 360 px; adjuntar captura y anotar viewport, estado y defecto.
+- [ ] Completar los ocho casos parciales y revisar las 56 vistas restantes en 1440, 768, 390 y 360 px; adjuntar captura y anotar viewport, estado y defecto.
 - [ ] Priorizar P0 y luego P1; marcar una fila revisada solo después de comparar captura y criterio de aceptación.
 - [ ] Completar comportamientos faltantes como tests sintéticos; no confundir smoke de render con flujo funcional.
 - [ ] Cuando exista conexión segura a un entorno aislado, ejecutar flujos de persistencia/integración allí. No usar producción para fixtures o pruebas destructivas.
@@ -168,3 +168,48 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 - La sesión de Playwright está en `http://127.0.0.1:5174/login`. El único error de consola observado es el 500 del proxy local para `/api/v1/auth/me`; no representa una prueba de credenciales inválidas.
 - PostgreSQL local aparece como servicio `postgresql-x64-18` en 5432 y escucha en `0.0.0.0`/`::`. No se identificó como base aislada ni se consultó o modificó; por tanto, no hay credenciales por rol confirmadas para entregar.
 - La base remota sigue fuera de la validación de escritura. El checkout mantiene el guard TLS y no se ejecutaron migraciones ni fixtures contra producción.
+- **Corte histórico anterior a la revisión responsive parcial (`feat/sroman`, `HEAD da65b10`):** PR `#180` a `dev` sigue abierto y CI `#185` aprobado. `V214` implementa vistas distintas de Insignias (`PAD-17`) y Perfil (`PAD-18`) con progreso persistido y E2E responsive sintético (`360×800`, `390×844`, `768×900`, `1440×900`); al no haberse inspeccionado manualmente todas las capturas en este turno, ambas filas conservan estado visual manual **Pendiente**. Totales de matriz en ese corte histórico: **64 vistas concretas** (63 de app + 404), **6 parciales**, **58 pendientes**, **63 con E2E** y **1 sin E2E dedicado (`SYS-01`)** *(superado por el corte posterior con `8` parciales y `56` pendientes)*.
+
+### Corte de validación · 05/12/2026 (working tree con cambios sin commit en `feat/sroman`, base `da65b10`)
+
+- **Estado de rama:** working tree con cambios sin commit en `feat/sroman` sobre base `da65b10` (PR `#180` y CI `#185` corresponden al estado histórico anterior y no incluyen estos cambios).
+- **Revisión visual parcial (`PAD-17`, `PAD-18`):** se revisaron capturas responsive de Insignias (`PAD-17`) y Perfil (`PAD-18`) en `360`, `390`, `768` y `1440` px sin scroll horizontal; por ser revisión parcial, ambas filas pasan de `Pendiente` a **Parcial**. Totales actualizados de matriz: **64 vistas concretas** (63 de app + 404), **8 parciales**, **56 pendientes**, **63 con E2E** y **1 sin E2E dedicado (`SYS-01`)**.
+- **Playwright headed:** `therapist-agenda-mobile.spec.ts` **5/5 PASS** (`360×800`, `768×900`, `1440×900` y pruebas responsive anteriores; `Escape` cierra solo el plan y deja la cita padre, devolviendo foco, con fix en `SessionPlan.tsx`); accesibilidad headed de conjunto previo **14/14 PASS**; compositor de mensajes **3/3 PASS**.
+- **Dock de Ashi (`360px`):** el E2E de dock de Ashi falla el check geométrico en `360px` por `4px` (`scroll container bottom=732`, `dock top=728`); queda explícitamente **abierto/pendiente**.
+- **Bloqueo de validación live:** no se hizo prueba real de producción, escritura en DB ni captura de voz. `mcp__cua_repl` falla al crear sus assets de kernel (`os error 3`), `frontend/.env.local` usa base URL relativa y el backend `.env` corre en `development` con PostgreSQL directo y TLS desactivado. Se exige endpoint API HTTPS y PostgreSQL TLS antes de validación live.
+
+### Corte de cierre acotado · 05/12/2026 (working tree en `feat/sroman`, base `da65b10`)
+
+- **Cambios acotados y cobertura E2E:**
+  - Resueltos con cambios acotados: `TER-06`, `TER-04`, `PAD-05` y `ADM-05`; `TER-08` cubre estados vacíos/filtro y fallo `503`/reintento.
+  - Nuevos/actualizados E2E sintéticos en matriz para `PAD-05` (`family-consent-isolation.spec.ts`), `TER-06` (`therapist-patient-search.spec.ts`), `ADM-05` (`admin-sessions-readonly.spec.ts`) y `TER-08` (`therapist-report-modals.spec.ts`). Todas mantienen estado visual manual **Pendiente**; la cobertura sintética no equivale a recorrido en producción ni sustituye la revisión visual aprobatoria.
+  - `TER-04` mantiene pruebas de componente dirigidas **5/5 PASS** (no E2E).
+  - `SOP-01` (captura mobile: estado vacío de incidencias mostraba «Anterior/Siguiente» sin páginas): corrección funcional cerrada (oculta paginación cuando `total <= 30` o en carga/error); `soporte.test.tsx` dirigido **4/4 PASS** (prueba unitaria/de componente, no E2E; no modifica la columna E2E de la matriz), con inspección visual manual todavía pendiente.
+- **Resultados de verificación:**
+  - Suite frontend completa: **121 archivos, 728/728 PASS**.
+  - Playwright headed `therapist-report-modals.spec.ts`: **4/4 PASS**; `therapist-agenda-mobile.spec.ts`: **5/5 PASS**.
+  - E2E sintético combinado (`family-consent-isolation.spec.ts` + `therapist-patient-search.spec.ts` + `admin-sessions-readonly.spec.ts`): **6/6 PASS**.
+  - `npm run typecheck`, `npm --prefix frontend run build`, `npm --prefix backend run build`, `npm --prefix frontend run check:frontend` (**594 archivos**) y `git diff --check`: **PASS**.
+- **Totales vigentes de matriz:** **64 vistas**, **8 parciales**, **56 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E dedicado**.
+- **Abiertos y gates:** el fallo geométrico del dock de Ashi en `360px` (`4px`) sigue **abierto** (no se volvió a tocar tras tres rondas). Se conserva la retención de 30 días autorizada para transcripciones de **VOZ** de juegos exclusivamente (solo JSONB `respuestas`, nunca filas/progreso/estrellas ni informes clínicos). No hubo escrituras a producción ni captura de voz; API HTTPS/Browser live, PostgreSQL TLS/aislada, proveedores sandbox y ML clínico siguen como gates.
+
+### Corte final verificado · 05/12/2026 (supersede los cortes anteriores)
+
+> **Nota de vigencia:** este corte final sustituye y superseda los cortes anteriores, que se conservan arriba como registro histórico.
+
+- **Totales vigentes de matriz (sin cambios):** **64 vistas**, **8 parciales**, **56 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E**.
+- **Resultados de verificación local:**
+  - Suite frontend completa: **121 archivos / 729 tests PASS** con 2 workers.
+  - Playwright headed con APIs sintéticas: **24/24 PASS** en `route-smoke-family`, `voice-consent-block` y `therapist-agenda-mobile`.
+  - Backend educativo + retención: **22/22 PASS** (PostgreSQL aislado omitido/no ejecutado).
+  - ML usando `ml-service/.venv`: **39/39 PASS**; Wav2Vec cargó desde caché; predictor terapéutico deshabilitado por falta de artefacto clínico aprobado.
+  - `npm run typecheck` **PASS**, backend build **PASS**, frontend build **PASS**, `check:frontend` **PASS** (**595 archivos**), `git diff --check` **PASS**.
+- **Correcciones verificadas:**
+  - **Dock de Ashi (`360px`) — superado por PASS:** la E2E inicial falló por desfase de `4px`; Antigravity aumentó solo la reserva móvil `+12px` y la repetición pasó **24/24 PASS** (las notas previas de fallo abierto quedan como históricas).
+  - **Modal anidado de plan en Agenda:** eliminado; dos pruebas unitarias consultan `role=region`, **9/9** dirigidas **PASS** y suite completa **PASS**.
+  - **Retención 30 días:** afecta solo respuestas JSONB de intentos `VOZ` y no informes ni progreso.
+- **Producción (solo lecturas):**
+  - `GET https://ashakids.life/health/ready` dio `200` (`status: ready`, `database: connected`).
+  - Playwright headed en `https://ashakids.life/login` mostró `Bienvenido de vuelta` a `1440×900`, sin aviso de solo lectura, imagen cargada, ninguna solicitud fallida y `GET auth/me=401` esperado sin sesión.
+  - No hubo login, escrituras, cita, Meet ni audio en producción porque los cambios de `feat/sroman` no están desplegados y el CUA falla con `os error 3`; no se afirman pruebas live completas.
+- **Abiertos y gates:** proveedores live Meta/WhatsApp, Gmail, Calendar/Meet y Gemini en sandbox permanecen abiertos; predictor ML requiere aprobación clínica y cohorte autorizada; PostgreSQL directo TLS apagado no se usó y las credenciales compartidas deben rotarse.

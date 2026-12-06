@@ -77,6 +77,7 @@ describe('VoiceSpeechGame Component', () => {
     expect(screen.getByTestId('record-btn')).toBeInTheDocument();
     expect(screen.getByText(/Escuchar frase modelo/i)).toBeInTheDocument();
     expect(screen.getByText(/no constituye un diagnóstico/i)).toBeInTheDocument();
+    expect(screen.getByText(/El audio no se guarda y la transcripción del juego puede guardarse con el intento hasta 30 días/i)).toBeInTheDocument();
   });
 
   it('gestiona cuando el acceso al micrófono es denegado (estado blocked)', async () => {

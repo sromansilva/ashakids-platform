@@ -32,6 +32,8 @@ export interface WhatsAppSchedulerReadinessStatus {
  * - Borra identificadores de mensajes procesados (> 7 d)
  * - Borra solicitudes rechazadas vencidas (> WHATSAPP_RETENTION_DAYS)
  * - Anonimiza solicitudes aprobadas vencidas (> WHATSAPP_RETENTION_DAYS)
+ * - Elimina el campo JSONB de respuestas/transcripción de intentos del mundo VOZ (> 30 días),
+ *   conservando el progreso, puntaje y estrellas del juego
  *
  * Funciona de manera independiente a si WHATSAPP_ENABLED está activo o no,
  * asegurando la higiene y privacidad de datos históricos.

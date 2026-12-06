@@ -78,7 +78,10 @@ const SYNTHETIC_REPORT = {
 };
 
 test.describe('TerapeutaReportes modal focus and keyboard trap', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    let shouldFailSessionsOnce =
+      testInfo.title === 'shows error state on initial 503 and recovers on retry';
+
     await page.route('**/api/v1/**', async (route) => {
       const request = route.request();
       const method = request.method();
@@ -99,6 +102,15 @@ test.describe('TerapeutaReportes modal focus and keyboard trap', () => {
       }
 
       if (path.endsWith('/sesiones')) {
+        if (shouldFailSessionsOnce) {
+          shouldFailSessionsOnce = false;
+          return route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({ message: 'Servicio temporalmente no disponible' }),
+          });
+        }
+
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -248,5 +260,38 @@ test.describe('TerapeutaReportes modal focus and keyboard trap', () => {
       );
       expect(hasHorizontalOverflow).toBe(false);
     }
+  });
+
+  test('filtering by EN_CURSO shows empty state, clears filters, and FINALIZADA keeps report #101', async ({
+    page,
+  }) => {
+    await page.goto('/terapeuta/reportes');
+
+    await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toBeVisible();
+
+    const statusSelect = page.getByLabel('Estado de sesión');
+    await statusSelect.selectOption('EN_CURSO');
+
+    await expect(page.getByText('No hay resultados con estos filtros')).toBeVisible();
+    const clearFiltersBtn = page.getByRole('button', { name: 'Limpiar filtros' });
+    await expect(clearFiltersBtn).toBeVisible();
+
+    await clearFiltersBtn.click();
+    await expect(statusSelect).toHaveValue('');
+    await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toBeVisible();
+
+    await statusSelect.selectOption('FINALIZADA');
+    await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toBeVisible();
+  });
+
+  test('shows error state on initial 503 and recovers on retry', async ({ page }) => {
+    await page.goto('/terapeuta/reportes');
+
+    await expect(page.getByText('No se pudieron cargar las sesiones.')).toBeVisible();
+    const retryBtn = page.getByRole('button', { name: 'Reintentar' });
+    await expect(retryBtn).toBeVisible();
+
+    await retryBtn.click();
+    await expect(page.getByRole('heading', { name: 'Reporte de sesión #101' })).toBeVisible();
   });
 });

@@ -254,4 +254,122 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
       });
     }
   });
+
+  test("el dock de Ashi no tapa controles ni texto en /mundo-asha/perfil móvil y es accesible", async ({
+    page,
+  }) => {
+    const mobileViewports = [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+    ] as const;
+
+    for (const viewport of mobileViewports) {
+      await page.setViewportSize(viewport);
+      await page.goto("/mundo-asha/perfil", { waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Perfil de jugador" }),
+      ).toBeVisible();
+
+      const ashiButton = page.getByRole("button", {
+        name: "Abrir asistente ASHI",
+      });
+      await expect(ashiButton).toBeVisible();
+
+      const fitsViewport = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      );
+      expect(
+        fitsViewport,
+        `Sin overflow horizontal en /mundo-asha/perfil (${viewport.width}x${viewport.height})`,
+      ).toBe(true);
+
+      const medallasText = page.getByText("Medallas", { exact: true }).first();
+      await expect(medallasText).toBeVisible();
+      const scrollContainer = page
+        .locator("main > div")
+        .filter({ has: page.locator(".family-content.assistant-safe-content") })
+        .first();
+      const [dockBox, medallasBox, scrollContainerBox] = await Promise.all([
+        page.locator(".landing-assistant-dock").boundingBox(),
+        medallasText.boundingBox(),
+        scrollContainer.boundingBox(),
+      ]);
+      expect(dockBox).not.toBeNull();
+      expect(medallasBox).not.toBeNull();
+      expect(scrollContainerBox).not.toBeNull();
+      if (dockBox && scrollContainerBox) {
+        expect(
+          scrollContainerBox.y + scrollContainerBox.height,
+          `El área desplazable debe terminar por encima del dock en ${viewport.width}x${viewport.height}`,
+        ).toBeLessThanOrEqual(dockBox.y);
+      }
+      if (dockBox && medallasBox) {
+        const overlapsMedallas = !(
+          medallasBox.x + medallasBox.width <= dockBox.x ||
+          medallasBox.x >= dockBox.x + dockBox.width ||
+          medallasBox.y + medallasBox.height <= dockBox.y ||
+          medallasBox.y >= dockBox.y + dockBox.height
+        );
+        expect(
+          overlapsMedallas,
+          `El dock de Ashi no debe solapar el texto "Medallas" en ${viewport.width}x${viewport.height}`,
+        ).toBe(false);
+      }
+
+      const overlappingControls = await page.evaluate(() => {
+        const dock = document.querySelector(".landing-assistant-dock");
+        if (!dock) return ["missing-dock"];
+        const dockRect = dock.getBoundingClientRect();
+        const controls = Array.from(
+          document.querySelectorAll(
+            'main a, main button, main input, main select, main textarea, main [role="button"]',
+          ),
+        );
+        return controls
+          .filter((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return false;
+            return !(
+              rect.right <= dockRect.left ||
+              rect.left >= dockRect.right ||
+              rect.bottom <= dockRect.top ||
+              rect.top >= dockRect.bottom
+            );
+          })
+          .map((el) => el.textContent?.trim() || el.tagName);
+      });
+      expect(
+        overlappingControls,
+        `El dock de Ashi no debe solapar controles en ${viewport.width}x${viewport.height}`,
+      ).toEqual([]);
+
+      await ashiButton.focus();
+      await expect(ashiButton).toBeFocused();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+
+      const closeBtn = dialog.getByRole("button", {
+        name: "Cerrar asistente ASHI",
+      });
+      const inputBox = dialog.getByLabel("Escribe tu pregunta para Ashi");
+      await closeBtn.focus();
+      await expect(closeBtn).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(inputBox).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(closeBtn).toBeFocused();
+
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(ashiButton).toBeFocused();
+      await ashiButton.click();
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).not.toBeVisible();
+      await expect(ashiButton).toBeFocused();
+    }
+  });
 });

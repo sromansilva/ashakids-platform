@@ -64,3 +64,28 @@ it('retains a failed reply draft and reports loading failures without inventing 
   expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo persistir.');
   expect(screen.getByLabelText('Mensaje')).toHaveValue('Conservar borrador');
 });
+
+it('shows empty state without pagination controls when there are no technical incidents', async () => {
+  vi.mocked(soporteService.listar).mockResolvedValue({ items: [], total: 0 });
+  render(<MemoryRouter initialEntries={['/soporte']}><Routes><Route path="/soporte" element={<SoporteIncidencias />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText('Aún no hay incidencias técnicas')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Anterior' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
+});
+
+it('resets offset to 0 and shows empty state when a paginated page becomes empty', async () => {
+  vi.mocked(soporteService.listar)
+    .mockResolvedValueOnce({ items: [ticket], total: 31 })
+    .mockResolvedValueOnce({ items: [{ ...ticket, id_incidencia: 8, ticket: 'INC-00008' }], total: 31 })
+    .mockResolvedValue({ items: [], total: 0 });
+  render(<MemoryRouter initialEntries={['/soporte']}><Routes><Route path="/soporte" element={<SoporteIncidencias />} /></Routes></MemoryRouter>);
+  expect(await screen.findByText('INC-00007')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  expect(await screen.findByText('INC-00008')).toBeInTheDocument();
+  expect(soporteService.listar).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 30 }), expect.any(AbortSignal));
+  fireEvent.change(screen.getByLabelText('Buscar'), { target: { value: 'sin-coincidencias' } });
+  expect(await screen.findByText('No hay resultados para estos filtros')).toBeInTheDocument();
+  await waitFor(() => expect(soporteService.listar).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 0 }), expect.any(AbortSignal)));
+  expect(screen.queryByRole('button', { name: 'Anterior' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
+});

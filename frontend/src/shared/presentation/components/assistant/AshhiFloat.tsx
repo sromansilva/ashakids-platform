@@ -106,11 +106,10 @@ export function AshhiFloat({
 
       {open && (
         <>
-          <button
-            type="button"
-            aria-label="Cerrar asistente ASHI"
+          <div
+            aria-hidden="true"
             onClick={closeAshi}
-            className="fixed inset-0 z-40 bg-ink/20 sm:hidden"
+            className="fixed inset-0 z-40 bg-ink/20"
           />
           <AshhiFloatPanel
             role={props.role}

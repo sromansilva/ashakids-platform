@@ -747,6 +747,7 @@ La tabla separa implementación en código de validación con proveedores o dato
 | 9. Analíticas | Implementada en código; predictor limita proyección | Evolución clínica y participación lúdica son fuentes separadas; la meta pronosticada no se puede mostrar hasta aprobar el modelo. |
 | 10. Consentimiento/privacidad | Implementada en código | Consentimiento opcional, revocación revalidada, captura separada de Meet y limpieza de buffers; no equivale a análisis forense de memoria. |
 | 11. IA dual | Parcial | Wav2Vec funciona como transcriptor experimental; el predictor continúa desactivado. No hay benchmarks clínicos ni datos autorizados para activarlo. |
+| 12. Flujo maestro completo (pág. 8 PDF) | Pendiente (gate) | Reserva -> sesión -> voz consentida -> revisión/reporte -> plan -> mundos -> analítica en staging/DB aislada; no usar producción. |
 
 ### Estado del lote actual
 
@@ -769,3 +770,94 @@ La tabla separa implementación en código de validación con proveedores o dato
 **Próximos pasos:**
 - Habilitar/validar TLS de PostgreSQL con hostname y CA, o mantenerlo privado y acceder únicamente por API HTTPS.
 - Restringir el security group para el puerto `5432` e integrar/desplegar los cambios de `feat/sroman` (excepción del alias `postgres` y retiro del mapeo `5432:5432`).
+
+### Actualización de corte · `feat/sroman` (`HEAD da65b10`)
+
+- **Estado de rama y CI:** checkout `feat/sroman` (`HEAD da65b10`), PR `#180` hacia `dev` abierto y CI `#185` aprobado. `V214` implementa vistas distintas de Insignias (`PAD-17`) y Perfil (`PAD-18`) con progreso persistido y E2E responsive sintético (`360×800`, `390×844`, `768×900`, `1440×900`); su revisión visual manual permanece **Pendiente**.
+- **Cuentas y plan clínico:** las cuentas no apilan modales y la vista/resumen de plan se separa en diálogo. Codex revisor no encontró defecto actual, pero aún no se realizó revisión visual completa de esos breakpoints.
+- **Meet y notificaciones:** el gate de Meet en servidor y `SESION_INICIADA` se documentan conforme a `AGENTS.md`. Sin OAuth sandbox reciente ni prueba real, la apertura dual del PDF sigue por resolver.
+- **Mensajes (compositor):** ya cuentan con emoji y adjuntos; el único defecto visual actual es el halo duplicado del compositor. Antigravity retiró el `box-shadow` y queda pendiente ejecutar Playwright headed; **no se marca cerrado** hasta que la prueba pase *(nota histórica: superado por `critical-ux` del compositor **3/3 PASS** en el corte posterior, sin inspección visual manual completa)*.
+- **Notas históricas vs. última comprobación (`04/12/2026`):** las referencias anteriores en esta auditoría sobre WhatsApp sin cola durable (inbox/outbox) y Google OAuth separado/acoplado quedan etiquetadas como **históricas/superadas**. Se conserva únicamente la última comprobación registrada con fecha `04/12/2026` (integraciones apagadas o con OAuth refresh HTTP 400), sin afirmar estado en vivo.
+- **Próximo lote de 8 vistas recomendado (API sintética, viewports `360×800`, `390×844`, `768×900`, `1440×900`):** `TER-03` sesión activa, `TER-04` puerta, `PAD-05` consentimiento, `TER-06` pacientes, `TER-08` reportes, `ADM-05` sesiones, `ADM-07` cuentas y `PAD-12` mensajes.
+
+### Corte inicial de validación (pre-correcciones, histórico) · 05/12/2026 (working tree en `feat/sroman`, base `da65b10`)
+
+> **Nota histórica:** este corte inicial precede a las correcciones acotadas posteriores; sus cifras (`725/725`) y hallazgos pendientes (`TER-06`, `TER-04`, `PAD-05`, `ADM-05`, `TER-08`) fueron superados por el **Corte de cierre acotado · 05/12/2026** al final del documento.
+
+- **Estado de rama:** working tree con cambios sin commit en `feat/sroman` sobre base `da65b10` (PR `#180` y CI `#185` corresponden al estado histórico anterior y no incluyen estos cambios).
+- **Verificación local aprobada:**
+  - `npm run typecheck` (frontend + backend) **PASS**; backend build **PASS**; `npm --prefix frontend run build` **PASS**; `check:frontend` **PASS** (594 archivos).
+  - Suite frontend completa: **121 archivos, 725/725 tests PASS**, tras actualizar los setup helpers de tests clínicos para abrir el modal «Ver plan en vista amplia» antes del contenido (cambio solo de tests).
+  - Tests de plan dirigidos: `professional-plan` + `treatment-prognosis` **9/9 PASS**.
+  - Playwright headed `therapist-agenda-mobile.spec.ts`: **5/5 PASS** (viewports `360×800`, `768×900`, `1440×900` y pruebas responsive anteriores; `Escape` cierra solo el plan, deja la cita padre y devuelve foco; fix en `SessionPlan.tsx`).
+  - Tests backend educativos **4/4 PASS** (incluye bloqueo si se revoca consentimiento durante inferencia); test dirigido de retención **1/1 PASS**; frontend notice test **6/6 PASS**. La retención de 30 días autorizada por usuario aplica solo al texto `respuestas` de resultados del juego de voz; se preserva progreso/estrellas y no se purgan informes clínicos.
+  - Accesibilidad headed de conjunto previo **14/14 PASS**; compositor de mensajes **3/3 PASS**.
+  - Capturas responsive de Insignias (`PAD-17`) y Perfil (`PAD-18`) en `360`, `390`, `768` y `1440` px: sin scroll horizontal; revisión solo parcial (ambas pasan a **Parcial** en la matriz: **64 vistas**, **8 parciales**, **56 pendientes**, **63 con E2E**, `SYS-01` sin E2E dedicado).
+- **Abiertos y bloqueos documentados:**
+  - **Dock de Ashi (`360px`):** el E2E de dock de Ashi falla el check geométrico en `360px` por `4px` (`scroll container bottom=732`, `dock top=728`); queda explícitamente **abierto/pendiente**.
+  - **Validación live / DB / voz:** no se hizo prueba real de producción, escritura en DB ni captura de voz. `mcp__cua_repl` falla al crear sus assets de kernel (`os error 3`), `frontend/.env.local` usa base URL relativa y el backend `.env` corre en `development` con PostgreSQL directo y TLS desactivado. Se exige endpoint API HTTPS y PostgreSQL TLS antes de validación live.
+  - **Hallazgos auditados pendientes:**
+    - `TER-06`: el detalle puede quedar seleccionado al filtrar y desaparecer su fila.
+    - `TER-04`: falta reintento si falta `meet_url` tras iniciar.
+    - `PAD-05`: no hay E2E de consentimientos independientes de dos hijos.
+    - `ADM-05`: error de refresh puede ocultar detalle/reporte ya cargado.
+    - `TER-08`: carece de cobertura de vacíos/errores/reintento.
+  - **Integraciones y ML:** integraciones live de WhatsApp, Google Calendar, Gmail y Gemini no probadas; Gemini sigue limitado a intenciones predefinidas. El predictor ML sigue cerrado hasta contar con cohorte autorizada, validación independiente, calibración y aprobación clínica; ningún modelo se activó.
+
+**Próximos pasos (P1 / P2 / P3):**
+- **P1:** Configurar endpoint API HTTPS y PostgreSQL con TLS (o entorno aislado equivalente) antes de cualquier validación live *(depende de infraestructura/credenciales de entorno controladas por el usuario)*. Corregir los hallazgos auditados abiertos (`TER-06`, `TER-04`, `PAD-05`, `ADM-05`, `TER-08`) y resolver el desfase geométrico de `4px` del dock de Ashi en `360px`.
+- **P2:** Validar integraciones live en sandbox (WhatsApp, Google Calendar, Gmail y Gemini con intenciones predefinidas) *(depende de credenciales/sandbox del proveedor controlados por el usuario)*. Ejecutar captura de voz con consentimiento en un perfil de prueba *(depende de perfil de prueba y dispositivo controlados por el usuario)*. Completar la inspección visual manual de las 56 vistas pendientes y cerrar las 8 parciales.
+- **P3:** Reunir cohorte autorizada, validación independiente, calibración y aprobación clínica para el predictor ML antes de activar cualquier modelo *(depende de datos clínicos autorizados y aprobación clínica)*.
+
+### Corte de cierre acotado · 05/12/2026 (working tree en `feat/sroman`, base `da65b10`)
+
+- **Cambios acotados resueltos (ya no están en la cola activa):**
+  - `TER-06` (`/terapeuta/pacientes`), `TER-04` (`/terapeuta/sesion/espera/:appointmentId/:destination`), `PAD-05` (`/padre/consentimiento`) y `ADM-05` (`/admin/sesiones`) resueltos con cambios acotados.
+  - `TER-08` (`/terapeuta/reportes`) ahora cubre estados vacíos/filtro y fallo `503`/reintento.
+  - `TER-04` mantiene pruebas de componente dirigidas **5/5 PASS** (no E2E).
+  - `SOP-01` (hallazgo visual de captura mobile: estado vacío de incidencias mostraba «Anterior/Siguiente» sin páginas): **corrección funcional cerrada** (oculta paginación cuando `total <= 30` o en carga/error), con inspección visual manual todavía pendiente; `soporte.test.tsx` dirigido **4/4 PASS** (prueba unitaria/de componente, no E2E).
+- **Resultados de verificación:**
+  - Suite frontend completa: **121 archivos, 728/728 tests PASS**.
+  - Playwright headed `therapist-report-modals.spec.ts`: **4/4 PASS**.
+  - Playwright headed `therapist-agenda-mobile.spec.ts`: **5/5 PASS**.
+  - `critical-ux` del compositor de mensajes: **3/3 PASS** (sin afirmación de inspección visual manual completa).
+  - E2E sintético combinado (`family-consent-isolation.spec.ts` + `therapist-patient-search.spec.ts` + `admin-sessions-readonly.spec.ts`): **6/6 PASS**.
+  - `npm run typecheck`, `npm --prefix frontend run build`, `npm --prefix backend run build`, `npm --prefix frontend run check:frontend` (**594 archivos**) y `git diff --check`: **PASS**.
+- **Estado de la matriz de vistas:**
+  - Conserva **64 vistas**, **8 parciales**, **56 pendientes** de inspección visual manual, **63 con E2E** y **`SYS-01` sin E2E dedicado**.
+  - Los nuevos tests E2E actualizan `PAD-05`, `TER-06`, `ADM-05` y `TER-08` (cobertura sintética; no equivale a recorrido en producción ni a aprobación visual manual).
+- **Abiertos y gates vigentes:**
+  - **Dock de Ashi (`360px`):** el fallo geométrico de `4px` sigue **abierto**; tras tres rondas no se volvió a tocar.
+  - **Retención de voz educativa:** se conserva el contexto de 30 días autorizado para transcripciones de **VOZ** de juegos exclusivamente; se borra solo el JSONB `respuestas`, nunca filas, progreso/estrellas ni informes clínicos.
+  - **Sin escrituras a producción ni captura de voz:** no hubo escrituras a producción ni captura de voz. Siguen como gates: API HTTPS/Browser live, PostgreSQL TLS/aislada, proveedores sandbox y ML clínico.
+
+**Próximos pasos (en orden):**
+1. **Dock / UI manual:** resolver el desfase geométrico de `4px` del dock de Ashi en `360px` y completar la inspección visual manual de las 56 vistas pendientes y 8 parciales.
+2. **Gates de infra y live seguro:** habilitar API HTTPS/Browser live y PostgreSQL con TLS o base aislada antes de cualquier validación live.
+3. **Sandbox de integraciones:** validar proveedores en sandbox (WhatsApp, Google Calendar, Gmail, Gemini con intenciones predefinidas) y captura de voz con consentimiento en perfil de prueba.
+4. **Insumos clínicos ML:** reunir cohorte autorizada, validación independiente, calibración y aprobación clínica antes de activar cualquier modelo.
+
+### Corte final verificado · 05/12/2026 (supersede los cortes anteriores)
+
+> **Nota de vigencia:** este corte final sustituye y superseda los conteos, estados de dock y pendientes de los cortes anteriores (que se conservan arriba como registro histórico).
+
+- **Verificación local y CI de código:**
+  - Suite frontend completa: **121 archivos / 729 tests PASS** con 2 workers.
+  - Playwright headed con APIs sintéticas: **24/24 PASS** en `route-smoke-family`, `voice-consent-block` y `therapist-agenda-mobile`.
+  - Backend educativo + retención: **22/22 PASS** (ejecución contra PostgreSQL aislado omitida/no ejecutada).
+  - ML usando `ml-service/.venv`: **39/39 PASS**; Wav2Vec cargó desde caché; el predictor terapéutico sigue deshabilitado por falta de artefacto clínico aprobado.
+  - `npm run typecheck` **PASS**, backend build **PASS**, frontend build **PASS**, `check:frontend` **PASS** con **595 archivos**, `git diff --check` **PASS**.
+- **Correcciones verificadas en este corte:**
+  - **Dock de Ashi (`360px`) — superado por PASS:** la E2E inicial falló por desfase de `4px`; Antigravity aumentó solo la reserva móvil `+12px` y la repetición pasó **24/24 PASS** (la nota de fallo abierto en cortes previos queda como histórica).
+  - **Modal anidado de plan en Agenda:** eliminado; dos pruebas unitarias ahora consultan `role=region`, **9/9** dirigidas **PASS** y la suite completa pasa (**121 archivos / 729 tests PASS**).
+  - **Retención 30 días:** afecta solo respuestas JSONB de intentos `VOZ` y no informes clínicos ni progreso/estrellas.
+- **Producción (solo lecturas, sin pruebas live completas):**
+  - `GET https://ashakids.life/health/ready` respondió `200` con `status: ready` y `database: connected`.
+  - Playwright headed en `https://ashakids.life/login` mostró `Bienvenido de vuelta` a `1440×900`, sin aviso de solo lectura, imagen cargada, ninguna solicitud fallida y `GET auth/me=401` esperado sin sesión.
+  - No hubo login, escrituras, cita, Meet ni audio en producción porque los cambios de `feat/sroman` no están desplegados y el CUA falla con `os error 3`; no se afirman pruebas live completas.
+- **Matriz visual de vistas:**
+  - Conserva **64 vistas**: **8 parciales**, **56 pendientes**, **63 con E2E**, **`SYS-01` sin E2E**.
+- **Abiertos y gates vigentes:**
+  - Proveedores live Meta/WhatsApp, Gmail, Calendar/Meet y Gemini en sandbox permanecen abiertos.
+  - El predictor ML requiere aprobación clínica y cohorte autorizada.
+  - PostgreSQL directo con TLS apagado no se usó y las credenciales compartidas deben rotarse.

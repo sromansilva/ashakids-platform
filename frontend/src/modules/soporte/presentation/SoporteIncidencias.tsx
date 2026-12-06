@@ -62,6 +62,12 @@ export function SoporteIncidencias() {
           throw new Error('Respuesta inválida de la bandeja de soporte.');
         }
         if (!controller.signal.aborted) {
+          if (data.total === 0 && offset > 0) {
+            setOffset(0);
+            setItems([]);
+            setTotal(0);
+            return;
+          }
           if (data.total > 0 && offset >= data.total) {
             setOffset(Math.floor((data.total - 1) / 30) * 30);
             return;
@@ -165,14 +171,16 @@ export function SoporteIncidencias() {
         </div>
       )}
 
-      <div className="flex gap-3">
-        <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
-          Anterior
-        </Btn>
-        <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
-          Siguiente
-        </Btn>
-      </div>
+      {!loading && !error && total > 30 && (
+        <div className="flex gap-3">
+          <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
+            Anterior
+          </Btn>
+          <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
+            Siguiente
+          </Btn>
+        </div>
+      )}
     </div>
   );
 

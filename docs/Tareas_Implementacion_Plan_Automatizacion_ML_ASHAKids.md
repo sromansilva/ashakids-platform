@@ -1,5 +1,12 @@
 # Ashakids | Desglose de Tareas de Implementación
 
+> **Nota de vigencia (obligatoria)**: Este documento es histórico. **`AGENTS.md` (Regla 1) manda** sobre cualquier especificación aquí descrita.
+> - **Wav2Vec 2.0** solo entrega transcripción tentativa y metadatos.
+> - Los indicadores permitidos (`similitud_texto_porcentaje`, `tipo_error_sugerido`, `hipotesis_sugerida`) son heurísticos calculados en el servidor sobre texto; **no miden acústica, no detectan distorsiones, no puntúan pronunciación ni emiten diagnósticos**.
+> - Se muestran siempre con la etiqueta exacta **`Indicador de apoyo · sin validación clínica`**.
+> - El terapeuta revisa y confirma o descarta cada resultado antes de incorporarlo al reporte; **solo evaluaciones confirmadas pueden pegarse al informe**, **`hipotesis_sugerida` nunca se pega** y **nada de estos indicadores llega al rol `PADRE`**.
+> - **Predictor tabular**: permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica. No generar datos sintéticos ni establecer un valor fijo de `12`.
+
 ## Plan de Automatización, Evaluación Fonológica con IA y Pronóstico Terapéutico Predictivo
 
 > **Backlog Técnico de Ejecución por Fases e Hitos**  
@@ -50,8 +57,8 @@ flowchart TD
 
 ---
 
-## Fase 2: Evaluación Fonológica Acústica en Tiempo Real (Wav2Vec 2.0)
-*Objetivo: Permitir al terapeuta testear fonemas en vivo en 2 segundos y registrar los fonemas afectados de forma objetiva.*
+## Fase 2: Evaluación Fonológica de Apoyo en Tiempo Real (Wav2Vec 2.0)
+*Objetivo: Permitir al terapeuta capturar muestras breves de voz en vivo y revisar una transcripción tentativa con indicadores heurísticos de apoyo.*
 
 ### Tarea 2.1: Microservicio ML y Endpoint de Inferencia
 - **Descripción**: Asegurar el endpoint `/predict/phonetics` en `ml-service` (FastAPI) y su ruta proxy en backend Express `/api/v1/sesiones/:id/evaluacion-fonema`.
@@ -59,7 +66,7 @@ flowchart TD
   - `ml-service/app.py`
   - `backend/src/modules/sesiones/sesiones.routes.ts`
   - `backend/src/modules/sesiones/sesiones.service.ts`
-- **Criterio de Aceptación**: Procesa muestras WAV de 2 a 3 segundos y responde en $<1.5\text{ s}$ con transcripción acústica, similitud (%) y diagnóstico preliminar (ej. lambdacismo).
+- **Criterio de Aceptación**: Procesa muestras WAV de 2 a 3 segundos (meta pendiente de latencia `<1.5 s` sin evidencia medida) y devuelve únicamente transcripción tentativa/metadatos desde Wav2Vec; el servidor calcula `similitud_texto_porcentaje`, `tipo_error_sugerido` e `hipotesis_sugerida` como heurísticos sobre texto bajo la etiqueta `Indicador de apoyo · sin validación clínica` (sin medir acústica, detectar distorsiones ni emitir diagnóstico).
 
 ### Tarea 2.2: Widget UI de Captura Rápida en el Panel de Sesión
 - **Descripción**: Componente con selector de fonemas (/r/, /rr/, /s/, /pl/, /tr/) y palabras objetivo (*carro*, *ratón*, *plato*), botón de grabación con animación de onda y visualización inmediata del resultado.
@@ -69,12 +76,12 @@ flowchart TD
 - **Criterio de Aceptación**: Graba con el micrófono local enviando paquetes cada 250ms, maneja estados de carga sin congelar la interfaz y muestra feedback visual amigable.
 
 ### Tarea 2.3: Persistencia de Evaluaciones Fonológicas de la Sesión
-- **Descripción**: Crear la tabla `evaluaciones_fonologicas_sesion` en PostgreSQL para registrar cada intento sin guardar el audio en disco (privacidad estricta).
+- **Descripción**: Crear la tabla `evaluaciones_fonologicas_sesion` en PostgreSQL para registrar cada intento confirmado/revisado sin guardar el audio en disco (audio efímero en memoria). La retención de 30 días con purga automática del texto transcrito aplica únicamente a los intentos de juegos educativos (mundo `VOZ`), conservando progreso y estrellas, sin alterar las evaluaciones ni reportes clínicos.
 - **Campos**: `id_evaluacion`, `id_reserva`, `id_paciente`, `fonema_evaluado`, `palabra_objetivo`, `transcripcion_obtenida`, `porcentaje_similitud`, `es_correcto`, `fecha_registro`.
 - **Archivos a modificar**:
   - `backend/src/modules/sesiones/` (migración SQL y servicio)
   - `docker/init.sql`
-- **Criterio de Aceptación**: Cada prueba exitosa queda indexada y lista para ser consumida por el reporte.
+- **Criterio de Aceptación**: Cada prueba revisada y confirmada por el terapeuta queda indexada para ser consumida por el reporte (sin exponer indicadores de apoyo al rol `PADRE`).
 
 ---
 
@@ -82,11 +89,11 @@ flowchart TD
 *Objetivo: Automatizar el llenado del informe clínico eliminando la reescritura manual de resultados.*
 
 ### Tarea 3.1: Traspaso de Fonemas Evaluados al Reporte ("Pegar en el informe")
-- **Descripción**: El editor clínico recupera las evaluaciones fonológicas realizadas en la sesión activa y permite insertarlas automáticamente en el campo de *Observaciones*.
+- **Descripción**: El editor clínico recupera las evaluaciones fonológicas confirmadas por el terapeuta en la sesión activa y permite insertarlas en el campo de *Observaciones*. `hipotesis_sugerida` nunca se pega al informe.
 - **Archivos a modificar**:
   - `frontend/src/shared/presentation/components/common/ClinicalReportEditor.tsx`
   - `frontend/src/modules/terapeuta/presentation/TerapeutaReportes.tsx`
-- **Criterio de Aceptación**: Con 1 clic en *"Pegar en el informe"*, el texto técnico estandarizado se redacta en las notas de evolución.
+- **Criterio de Aceptación**: Solo evaluaciones confirmadas pueden pegarse al informe con 1 clic en *"Pegar en el informe"*; la hipótesis sugerida nunca se inserta.
 
 ### Tarea 3.2: Registro Estandarizado de la Escala de Ayuda (1 a 5)
 - **Descripción**: Mantener el selector visual del nivel de asistencia que necesitó el menor (Nivel 1: Autónomo $\rightarrow$ Nivel 5: Ayuda física / verbal continua) y persistirlo en el reporte.
@@ -103,37 +110,37 @@ flowchart TD
 
 ---
 
-## Fase 4: Modelo Predictivo de Sesiones y Riesgo de Deserción (ML Tabular)
-*Objetivo: Eliminar el valor estático `sesiones: 12` en la Consulta Introductoria mediante un modelo supervisado (Random Forest).*
+## Fase 4: Modelo Predictivo de Sesiones y Riesgo de Deserción (ML Tabular — Cerrado / Aspiración No Aprobada)
+*Estado: **CERRADO** según `AGENTS.md` (HTTP 503 / `disponible: false`). No generar datos sintéticos para entrenarlo ni reabrirlo, ni establecer un valor fijo de `12`. Permanece apagado hasta contar con artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica.*
 
-### Tarea 4.1: Modelo Supervisado de Random Forest en Python
-- **Descripción**: Crear el script de entrenamiento y serialización (`predictive_model.joblib`) en `ml-service/`.
+### Tarea 4.1: Modelo Supervisado de Random Forest en Python (Solo bajo aprobación clínica)
+- **Descripción**: Crear el script de entrenamiento y serialización (`predictive_model.joblib`) en `ml-service/` únicamente cuando exista cohorte desidentificada autorizada, informe de validación, evaluación independiente/calibración y aprobación clínica explícita.
 - **Features de Entrada**:
   - `edad_meses`: Edad del niño.
-  - `codigo_diagnostico`: Dislalia (0), Retraso del habla (1), TEL (2), Deglución atípica (3).
-  - `cantidad_fonemas_afectados`: Entero obtenido de las pruebas de Wav2Vec 2.0 (Fase 2).
+  - `codigo_diagnostico`: Asignado por el terapeuta (Dislalia, Retraso del habla, TEL, Deglución atípica).
+  - `cantidad_fonemas_afectados`: Entero revisado/confirmado por el terapeuta a partir de las pruebas de la Fase 2.
   - `nivel_colaboracion`: Entero 1 a 5 (inverso al nivel de ayuda de la Fase 3).
   - `frecuencia_semanal`: 1 o 2 sesiones/semana.
-- **Targets Predichos**:
-  - `sesiones_estimadas`: Regresión continua (ej. 14.2 $\rightarrow$ 14 sesiones).
+- **Targets Predichos (aspiración sujeta a aprobación)**:
+  - `sesiones_estimadas`: Regresión continua.
   - `riesgo_desercion`: Clasificación (`BAJO`, `MEDIO`, `ALTO`) con porcentaje de confianza.
 - **Archivos a crear**:
   - `ml-service/train_predictive_model.py`
-  - `ml-service/models/treatment_predictor.joblib`
+  - `ml-service/models/treatment_predictor.joblib` (con manifiesto y hashes aprobados)
 
 ### Tarea 4.2: Endpoint FastAPI `/predict/treatment-plan`
-- **Descripción**: Exponer la inferencia tabular en el microservicio FastAPI en el puerto 8001.
+- **Descripción**: Exponer la inferencia tabular en el microservicio FastAPI en el puerto 8001 (actualmente responde HTTP 503 hasta aprobación de artefacto).
 - **Archivos a modificar**:
   - `ml-service/app.py`
   - `ml-service/test_api.py`
-- **Criterio de Aceptación**: Responde en $<10\text{ ms}$ con `{ sesiones_estimadas: 14, rango_min: 13, rango_max: 16, riesgo_desercion: "BAJO", confianza: 0.88 }`.
+- **Criterio de Aceptación**: Meta pendiente de latencia `<10 ms` sin evidencia medida; mientras no exista artefacto aprobado con manifiesto/hashes, mantiene estado cerrado (`503`).
 
 ### Tarea 4.3: Conexión con Backend y Pantalla del Plan Asistido (`SessionPlan.tsx`)
-- **Descripción**: En la Consulta Introductoria, la pantalla del plan consulta el modelo predictivo y despliega la tarjeta de sugerencia inteligente con opción de *"Aceptar propuesta (1 clic)"* o modificar manualmente.
+- **Descripción**: En la Consulta Introductoria, si el pronóstico está disponible y aprobado, la pantalla del plan consulta el modelo predictivo y despliega la tarjeta de sugerencia sujeta a confirmación humana explícita o modificación manual.
 - **Archivos a modificar**:
   - `backend/src/modules/clinica/services/`
   - `frontend/src/shared/presentation/components/common/SessionPlan.tsx`
-- **Criterio de Aceptación**: Desaparece el valor quemado de 12; el plan se inicializa con el pronóstico del modelo y queda sujeto a confirmación del terapeuta.
+- **Criterio de Aceptación**: No se establece un valor fijo de `12`; toda recomendación requiere confirmación humana explícita del terapeuta.
 
 ---
 
@@ -176,7 +183,7 @@ flowchart TD
   - `frontend/src/shared/presentation/components/common/FamilyTrackingPanel.tsx`
 
 ### Tarea 6.2: Consentimiento Informado Digital de Menores
-- **Descripción**: Modal y registro de aceptación de los términos de protección de datos (Ley 29733) y uso de IA acústica antes de la primera sesión introductoria.
+- **Descripción**: Modal y registro de aceptación de los términos de protección de datos (Ley 29733) y uso de IA de apoyo (audio efímero sin almacenamiento, y retención de hasta 30 días para la transcripción en juegos de voz manteniendo progreso/estrellas) antes de la primera sesión introductoria.
 - **Archivos a modificar**:
   - `frontend/src/modules/padre/presentation/`
   - `backend/src/modules/pacientes/`

@@ -111,6 +111,8 @@ export function SessionPlan({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
         onCloseRef.current?.();
         return;
       }
@@ -138,9 +140,9 @@ export function SessionPlan({
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       if (previousFocusRef.current?.isConnected) {
         previousFocusRef.current.focus();
       }
