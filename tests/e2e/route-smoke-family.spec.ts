@@ -33,7 +33,7 @@ const syntheticChild = {
   fecha_nacimiento: "2020-05-10",
   edad: 6,
   activo: true,
-  avatar: "ashi",
+  avatar_nombre: "ashi",
 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -45,7 +45,13 @@ const gameProgressFixture = {
   nivel: 2,
   intentos_totales: 4,
   experiencia_siguiente_nivel: 200,
-  medallas: [],
+  medallas: [
+    {
+      codigo: "INSIGNIA_PRUEBA",
+      nombre: "Medalla del Habla",
+      fecha: "2026-05-01T12:00:00Z",
+    },
+  ],
   mundos: [
     {
       id: "HABLA",
@@ -182,4 +188,70 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
       expect(pageErrors, `pageerror en ${routePath}`).toEqual([]);
     });
   }
+
+  test("evidencia visual responsive de Insignias y Perfil de jugador", async ({
+    page,
+  }) => {
+    const viewports = [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 768, height: 900 },
+      { width: 1440, height: 900 },
+    ] as const;
+
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport);
+
+      await page.goto("/mundo-asha/insignias", { waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Insignias" }),
+      ).toBeVisible();
+      await expect(page.getByText("Medalla del Habla")).toBeVisible();
+      await expect(page.getByText("1/5/2026")).toBeVisible();
+      await expect(page.locator("body")).not.toContainText("INSIGNIA_PRUEBA");
+      const insigniasFitsViewport = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      );
+      expect(
+        insigniasFitsViewport,
+        `Sin overflow horizontal en /mundo-asha/insignias (${viewport.width}x${viewport.height})`,
+      ).toBe(true);
+      await page.screenshot({
+        path: test
+          .info()
+          .outputPath(`insignias-${viewport.width}x${viewport.height}.png`),
+        fullPage: true,
+      });
+
+      await page.goto("/mundo-asha/perfil", { waitUntil: "domcontentloaded" });
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Perfil de jugador" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Mateo Mendoza" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Nivel 2 · Próximo nivel: 200 puntos"),
+      ).toBeVisible();
+      await expect(page.getByText("120 puntos")).toBeVisible();
+      await expect(page.getByText("Intentos")).toBeVisible();
+      const perfilFitsViewport = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      );
+      expect(
+        perfilFitsViewport,
+        `Sin overflow horizontal en /mundo-asha/perfil (${viewport.width}x${viewport.height})`,
+      ).toBe(true);
+      await page.screenshot({
+        path: test
+          .info()
+          .outputPath(`perfil-${viewport.width}x${viewport.height}.png`),
+        fullPage: true,
+      });
+    }
+  });
 });

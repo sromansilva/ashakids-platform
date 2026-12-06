@@ -6,7 +6,7 @@ import { LEARNING_WORLDS, deriveWorldProgress, type VerifiedLearningAttempt } fr
 import { capabilityNotice } from "@/core/router/routeCapabilities";
 import type { Patient, Appointment, Session } from "@/modules/clinica/domain/clinical";
 
-const child: Patient = { id_paciente: 1, id_tutor: 1, nombres_paciente: "Alex", apellidos_paciente: "Uno", fecha_nacimiento: "2020-01-01", sexo: "Otro", activo: true, fecha_registro: "2026-01-01" };
+const child: Patient = { id_paciente: 1, id_tutor: 1, nombres_paciente: "Alex", apellidos_paciente: "Uno", fecha_nacimiento: "2020-01-01", sexo: "Otro", avatar_nombre: "zorro", activo: true, fecha_registro: "2026-01-01" };
 const sibling: Patient = { ...child, id_paciente: 2, apellidos_paciente: "Dos" };
 const future: Appointment = { id_reserva: 1, id_paciente: 1, id_tratamiento: 1, id_terapeuta: 1, paciente_nombre: "Alex Uno", terapeuta_nombre: "Profesional Uno", fecha_hora_inicio: "2099-10-10T14:00:00Z", fecha_hora_fin: "2099-10-10T14:45:00Z", modalidad: "VIRTUAL", localizacion: null, estado_reserva: "CONFIRMADA", fecha_creacion: "2026-01-01", id_sesion: null };
 const completed: Session = { id_sesion: 1, id_reserva: 2, cita: { ...future, id_reserva: 2, estado_reserva: "COMPLETADA" }, estado_sesion: "FINALIZADA", asistencia: "ASISTIO", reporte_disponible: false, fecha_hora_inicio_real: "2026-10-09T10:00:00Z", fecha_hora_fin_real: "2026-10-09T10:45:00Z" };
@@ -26,7 +26,7 @@ it("Public contact offers a working WhatsApp path without placeholder details", 
     .toHaveAttribute("href", expect.stringContaining("https://wa.me/51986309426"));
   expect(screen.queryByText(/555|Ciudad de México|hola@ashakids\.com/i)).not.toBeInTheDocument();
 });
-function api(options: { error?: boolean; pending?: boolean; children?: Patient[]; writeError?: boolean } = {}) {
+function api(options: { error?: boolean; pending?: boolean; children?: Patient[]; writeError?: boolean; medallas?: Array<{ codigo: string; nombre: string; fecha: string }> } = {}) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     if (options.writeError && init?.method === "POST") return response({ detail: "Registro de hijo no disponible" }, 503);
     if (options.pending) return new Promise<Response>(() => {});
@@ -39,7 +39,7 @@ function api(options: { error?: boolean; pending?: boolean; children?: Patient[]
       const body = JSON.parse(String(init.body));
       return response({ id_consentimiento: 1, id_paciente: body.id_paciente, consentido: body.estado === 'CONCEDIDO', estado: body.estado, tipo_consentimiento: body.tipo_consentimiento });
     }
-    if (/^\/pacientes\/\d+\/juegos$/.test(path)) return response({ id_paciente: Number(path.split('/')[2]), mundos: [], experiencia: 0, nivel: 1, medallas: [], intentos_totales: 0, experiencia_siguiente_nivel: 200 });
+    if (/^\/pacientes\/\d+\/juegos$/.test(path)) return response({ id_paciente: Number(path.split('/')[2]), mundos: [], experiencia: 0, nivel: 1, medallas: options.medallas ?? [], intentos_totales: 0, experiencia_siguiente_nivel: 200 });
     if (path === "/citas") return response([future, completed.cita, { ...future, id_reserva: 3, estado_reserva: "CANCELADA" }, { ...future, id_reserva: 4, fecha_hora_fin: "2020-01-01T00:00:00Z" }]);
     if (path === "/sesiones") return response([completed, { ...completed, id_sesion: 2, asistencia: "NO_ASISTIO" }]);
     if (path === "/pacientes/1/tratamientos") return response([{ id_tratamiento: 1, id_paciente: 1, nombre_tratamiento: "Tratamiento autorizado", terapeuta_nombre: "Profesional Uno", estado_tratamiento: "ACTIVO" }]);
@@ -184,11 +184,44 @@ it.each(["/mundo-asha/retos"])("%s remains pending", async path => {
   await screen.findByRole('heading', { name: 'Próximamente' });
   expect(screen.queryByText(/Mateo|47|80%|60%|100%/)).not.toBeInTheDocument();
 });
-it.each(["/mundo-asha/insignias", "/mundo-asha/perfil"])("%s displays persisted profile counters", async path => {
-  api(); renderRoute(path, "PADRE");
-  await screen.findByText(/Nivel 1 · 0 puntos de práctica · 0 medallas/);
-  expect(screen.getByText(/0 intentos/)).toBeInTheDocument();
-  expect(screen.queryByText(/Mateo|80%|60%|100%/)).not.toBeInTheDocument();
+it("/mundo-asha/insignias displays only fixture medals for the active child", async () => {
+  api({ medallas: [{ codigo: "PRIMERA_SONRISA", nombre: "Primera práctica", fecha: "2026-04-01T12:00:00Z" }] });
+  renderRoute("/mundo-asha/insignias", "PADRE");
+  expect(await screen.findByRole("heading", { name: "Insignias" })).toBeInTheDocument();
+  expect(await screen.findByText("Primera práctica")).toBeInTheDocument();
+  expect(screen.getByText(/2026/)).toBeInTheDocument();
+  expect(screen.queryByText("PRIMERA_SONRISA")).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Perfil de jugador" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Mapa de aventuras|Mateo|80%|60%|100%/)).not.toBeInTheDocument();
+
+  const select = screen.getByRole("combobox", { name: "Hijo o hija" });
+  fireEvent.change(select, { target: { value: "2" } });
+  await waitFor(() => {
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/pacientes/2/juegos"))).toBe(true);
+  });
+});
+
+it("/mundo-asha/insignias shows an empty state when there are no medals", async () => {
+  api({ medallas: [] });
+  renderRoute("/mundo-asha/insignias", "PADRE");
+  expect(await screen.findByRole("heading", { name: "Insignias" })).toBeInTheDocument();
+  expect(await screen.findByText("Aún no hay medallas para Alex")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Explorar mundos" })).toBeInTheDocument();
+});
+
+it("/mundo-asha/perfil displays active child player profile and persisted metrics", async () => {
+  api();
+  renderRoute("/mundo-asha/perfil", "PADRE");
+  expect(await screen.findByRole("heading", { name: "Perfil de jugador" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Alex Uno" })).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Avatar de Alex Uno" })).toBeInTheDocument();
+  expect(screen.getByText("Nivel")).toBeInTheDocument();
+  expect(screen.getByText("Experiencia")).toBeInTheDocument();
+  expect(screen.getByText("Medallas")).toBeInTheDocument();
+  expect(screen.getByText("Intentos")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Explorar mundos" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Insignias" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Mapa de aventuras|Mateo|80%|60%|100%/)).not.toBeInTheDocument();
 });
 
 const world = LEARNING_WORLDS[0];
