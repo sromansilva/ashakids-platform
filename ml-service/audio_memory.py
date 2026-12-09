@@ -52,6 +52,7 @@ class AudioBodySizeLimitMiddleware:
         if scope.get("type") != "http" or scope.get("path") not in {
             "/predict/phonetics",
             "/predict/file",
+            "/transcribe/file",
         }:
             await self.app(scope, receive, send)
             return

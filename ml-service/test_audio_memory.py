@@ -37,28 +37,30 @@ class AudioMemoryTests(unittest.TestCase):
 
     def test_middleware_rejects_declared_oversized_body_before_reading(self):
         async def scenario():
-            sent = []
-            read_called = False
+            for path in ("/predict/file", "/transcribe/file"):
+                with self.subTest(path=path):
+                    sent = []
+                    read_called = False
 
-            async def receive():
-                nonlocal read_called
-                read_called = True
-                return {"type": "http.request", "body": b"ignored", "more_body": False}
+                    async def receive():
+                        nonlocal read_called
+                        read_called = True
+                        return {"type": "http.request", "body": b"ignored", "more_body": False}
 
-            async def send(message):
-                sent.append(message)
+                    async def send(message):
+                        sent.append(message)
 
-            async def app(scope, receive, send):
-                raise AssertionError("Oversized request reached the application")
+                    async def app(scope, receive, send):
+                        raise AssertionError("Oversized request reached the application")
 
-            middleware = AudioBodySizeLimitMiddleware(app, limit=3)
-            await middleware(
-                {"type": "http", "path": "/predict/file", "headers": [(b"content-length", b"4")]},
-                receive,
-                send,
-            )
-            self.assertFalse(read_called)
-            self.assertEqual(sent[0]["status"], 413)
+                    middleware = AudioBodySizeLimitMiddleware(app, limit=3)
+                    await middleware(
+                        {"type": "http", "path": path, "headers": [(b"content-length", b"4")]},
+                        receive,
+                        send,
+                    )
+                    self.assertFalse(read_called)
+                    self.assertEqual(sent[0]["status"], 413)
 
         asyncio.run(scenario())
 

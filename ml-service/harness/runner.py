@@ -109,7 +109,7 @@ def main():
     print("=====================================================================")
     print(f"* Puntuacion Global:     {report['overall_score']} / 100")
     print(f"* Pruebas Exitosas:      {passed_tests} / {total_tests}")
-    print(f"* Estado del Certificado: {'[CERTIFICADO]' if all_suites_passed else '[NO CONFORME]'}")
+    print(f"* Controles Tecnicos del Harness: {'[PASA - SIN VALIDACION CLINICA]' if all_suites_passed else '[FALLA]'}")
     print(f"* Tiempo de Ejecucion:   {report['duration_seconds']}s")
     print(f"* Reporte persistido en: {report_file}")
     print("=====================================================================\n")
