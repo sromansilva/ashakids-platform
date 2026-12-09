@@ -148,7 +148,13 @@ function MessagesWorkspace({ mode }: { mode: Mode }) {
         <div className="mt-4 border-t-2 border-line pt-3">
         {availableContacts.length > 0 && <p className="mb-2 text-xs font-bold text-ink-3">Iniciar conversación</p>}
         <RemoteFeedback pending={contacts.isPending || open.isPending} error={contacts.error || openError} retry={contacts.isError ? () => void contacts.refetch() : undefined} />
-        {contacts.isSuccess && contacts.data?.length === 0 && <p className="text-xs text-ink-3 py-1">No hay asignaciones activas para iniciar un chat.</p>}
+        {contacts.isSuccess && contacts.data?.length === 0 && (
+          <p className="text-xs text-ink-3 py-1">
+            {rows.length > 0
+              ? 'No hay otras asignaciones activas disponibles para iniciar una conversación.'
+              : 'No hay asignaciones activas disponibles para iniciar una conversación.'}
+          </p>
+        )}
         {!contacts.isError && availableContacts.length > 0 && <ul className="messages-contact-list">{availableContacts.map(contact => <li key={`${contact.id_tutor}-${contact.id_terapeuta}`}><button className="messages-new-contact" disabled={open.isPending} onClick={event => { lastOpenedTriggerRef.current = event.currentTarget; void open.submit(contact); }}><Av initials={initials(counterpart(contact))} color={B.orange} size="sm" /><span><span className="font-bold text-sm text-ink block">{counterpart(contact)}</span><span className="text-xs text-ink-2">Abrir conversación</span></span><MessageCircle size={16} aria-hidden="true" /></button></li>)}</ul>}
         {contacts.isSuccess && availableContacts.length === 0 && !!contacts.data?.length && <p className="text-xs text-ink-3 py-1">Tus contactos ya están en la lista de conversaciones.</p>}
         </div>

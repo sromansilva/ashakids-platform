@@ -106,6 +106,7 @@ async function open() {
 it('reads persisted family messages without invented names, calls or replies', async () => {
   api(); renderRoute('/padre/mensajes', 'PADRE'); await open();
   expect(await screen.findByText(message.texto_mensaje)).toBeInTheDocument();
+  expect(screen.getByText('Los mensajes y adjuntos se eliminan tras 30 días.')).toBeInTheDocument();
   expect(screen.queryByText('Laura Gómez')).not.toBeInTheDocument();
   expect(screen.queryByText(/En línea|Llamando/)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Adjuntar archivo' })).toBeEnabled();
@@ -115,9 +116,16 @@ it('reads persisted family messages without invented names, calls or replies', a
 it('explains an empty assignment list without fallback chats', async () => {
   api(path => path === '/conversaciones/contactos' ? response([]) : path === '/conversaciones' ? response({ items: [], next_before_id: null }) : undefined);
   renderRoute('/padre/mensajes', 'PADRE');
-  expect(await screen.findByText('No hay asignaciones activas para iniciar un chat.')).toBeInTheDocument();
+  expect(await screen.findByText('No hay asignaciones activas disponibles para iniciar una conversación.')).toBeInTheDocument();
   expect(screen.getByText('Todavía no tienes conversaciones.')).toBeInTheDocument();
   expect(screen.queryByLabelText('Escribir mensaje')).not.toBeInTheDocument();
+});
+
+it('distinguishes empty available contacts when conversations already exist', async () => {
+  api(path => path === '/conversaciones/contactos' ? response([]) : undefined);
+  renderRoute('/padre/mensajes', 'PADRE');
+  expect(await screen.findByText('No hay otras asignaciones activas disponibles para iniciar una conversación.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Profesional sintético/ })).toBeInTheDocument();
 });
 
 it('explains when a conversation search has no matches and restores focus when cleared', async () => {
