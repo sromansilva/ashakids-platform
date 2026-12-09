@@ -24,20 +24,22 @@ from harness.clinical_guardrails import ClinicalGuardrailsAuditor
 
 def main():
     print("=====================================================================")
-    print("[AI HARNESS] ASHAKids - AI Test & Evaluation Harness")
-    print("             Benchmarking: Acustica, Privacidad en RAM y Gobernanza")
+    print("[AI HARNESS] ASHAKids - Technical Smoke & Guardrail Harness")
+    print("             Checks: Tonos Sinteticos, Privacidad en RAM y Guardrails")
     print("=====================================================================\n")
 
     start_total = time.perf_counter()
     report = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "validation_scope": "technical_smoke_and_guardrails_only",
+        "speech_quality_validated": False,
+        "clinical_validation_performed": False,
         "suites": [],
-        "overall_score": 0.0,
-        "status": "PASSED",
+        "status": "TECHNICAL_CHECKS_PASSED_NO_CLINICAL_VALIDATION",
     }
 
-    # 1. Acoustic Benchmark
-    print("[1/3] Ejecutando Acoustic Benchmark (Wav2Vec 2.0)...")
+    # 1. Synthetic Tone Technical Smoke Test
+    print("[1/3] Ejecutando Synthetic Tone Technical Smoke Test (Wav2Vec 2.0)...")
     try:
         acoustic = AcousticBenchmark()
         acoustic_res = acoustic.run()
@@ -89,11 +91,13 @@ def main():
             if t.get("passed", False):
                 passed_tests += 1
 
-    score = (passed_tests / total_tests * 100.0) if total_tests > 0 else 0.0
-    report["overall_score"] = round(score, 1)
     report["total_tests"] = total_tests
     report["passed_tests"] = passed_tests
-    report["status"] = "PASSED" if all_suites_passed else "FAILED"
+    report["status"] = (
+        "TECHNICAL_CHECKS_PASSED_NO_CLINICAL_VALIDATION"
+        if all_suites_passed
+        else "TECHNICAL_CHECKS_FAILED"
+    )
     report["duration_seconds"] = round(time.perf_counter() - start_total, 2)
 
     # Save Report JSON
@@ -105,11 +109,18 @@ def main():
         json.dump(report, f, indent=2, ensure_ascii=False)
 
     print("\n=====================================================================")
-    print("AI SCORECARD & CERTIFICACION DE CALIDAD")
+    print("RESUMEN DE CONTROLES TECNICOS DEL HARNESS (SIN VALIDACION CLINICA)")
     print("=====================================================================")
-    print(f"* Puntuacion Global:     {report['overall_score']} / 100")
-    print(f"* Pruebas Exitosas:      {passed_tests} / {total_tests}")
-    print(f"* Controles Tecnicos del Harness: {'[PASA - SIN VALIDACION CLINICA]' if all_suites_passed else '[FALLA]'}")
+    print(f"* Controles Exitosos:    {passed_tests} / {total_tests}")
+    print(
+        "* Estado:                "
+        + (
+            "[PASA - SOLO CONTROLES TECNICOS; SIN VALIDACION DE HABLA NI CLINICA]"
+            if all_suites_passed
+            else "[FALLA EN CONTROLES TECNICOS]"
+        )
+    )
+    print("* Alcance:               Smoke test con tonos sinteticos no vocales, privacidad en RAM y guardrails.")
     print(f"* Tiempo de Ejecucion:   {report['duration_seconds']}s")
     print(f"* Reporte persistido en: {report_file}")
     print("=====================================================================\n")
