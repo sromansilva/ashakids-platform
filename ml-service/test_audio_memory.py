@@ -66,25 +66,27 @@ class AudioMemoryTests(unittest.TestCase):
 
     def test_middleware_rejects_oversized_streamed_body(self):
         async def scenario():
-            sent = []
+            for path in ("/predict/phonetics", "/transcribe/file"):
+                with self.subTest(path=path):
+                    sent = []
 
-            async def receive():
-                return {"type": "http.request", "body": b"1234", "more_body": False}
+                    async def receive():
+                        return {"type": "http.request", "body": b"1234", "more_body": False}
 
-            async def send(message):
-                sent.append(message)
+                    async def send(message):
+                        sent.append(message)
 
-            async def app(scope, receive, send):
-                await receive()
-                raise AssertionError("Oversized request reached the endpoint")
+                    async def app(scope, receive, send):
+                        await receive()
+                        raise AssertionError("Oversized request reached the endpoint")
 
-            middleware = AudioBodySizeLimitMiddleware(app, limit=3)
-            await middleware(
-                {"type": "http", "path": "/predict/phonetics", "headers": []},
-                receive,
-                send,
-            )
-            self.assertEqual(sent[0]["status"], 413)
+                    middleware = AudioBodySizeLimitMiddleware(app, limit=3)
+                    await middleware(
+                        {"type": "http", "path": path, "headers": []},
+                        receive,
+                        send,
+                    )
+                    self.assertEqual(sent[0]["status"], 413)
 
         asyncio.run(scenario())
 
