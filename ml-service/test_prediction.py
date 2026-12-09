@@ -29,7 +29,7 @@ class TreatmentPredictorReadinessTests(unittest.TestCase):
                 "reviewed_at": "2026-11-01T12:00:00Z",
                 "independent_cohort": True,
                 "calibration_verified": True,
-                "sample_count": 40,
+                "sample_count": 100,
                 "prediction_interval_90_sessions": 5,
                 "risk_thresholds": {"medium": 0.3, "high": 0.7},
                 "diagnosis_codebook_reviewed": True,
@@ -86,7 +86,10 @@ class TreatmentPredictorReadinessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             report = root / "validation.json"
-            report.write_text('{"reviewed": true}', encoding="utf-8")
+            report.write_text(
+                json.dumps({"reviewed": True, "validation_rows": 100, "dataset_version": "cohort-test-1"}),
+                encoding="utf-8",
+            )
             expected_hash = hashlib.sha256(report.read_bytes()).hexdigest()
             manifest = self._approved_manifest(report_hash=expected_hash)
 
@@ -118,7 +121,10 @@ class TreatmentPredictorReadinessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             report = root / "validation.json"
-            report.write_text('{"reviewed": true}', encoding="utf-8")
+            report.write_text(
+                json.dumps({"reviewed": True, "validation_rows": 100, "dataset_version": "cohort-test-1"}),
+                encoding="utf-8",
+            )
             report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
             invalid_cases = (
                 ("dataset_version", 3),
@@ -134,6 +140,44 @@ class TreatmentPredictorReadinessTests(unittest.TestCase):
                     manifest = self._approved_manifest(report_hash=report_hash)
                     manifest["validation"][field] = value
                     with self.assertRaises(ValueError):
+                        TreatmentPredictor._validate_manifest(manifest, root)
+
+    def test_manifest_enforces_minimum_validation_sample_count(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            report = root / "validation.json"
+            report.write_text(
+                json.dumps({"reviewed": True, "validation_rows": 100, "dataset_version": "cohort-test-1"}),
+                encoding="utf-8",
+            )
+            report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
+
+            manifest_99 = self._approved_manifest(report_hash=report_hash)
+            manifest_99["validation"]["sample_count"] = 99
+            with self.assertRaisesRegex(ValueError, "mínimo técnico"):
+                TreatmentPredictor._validate_manifest(manifest_99, root)
+
+            manifest_100 = self._approved_manifest(report_hash=report_hash)
+            manifest_100["validation"]["sample_count"] = 100
+            TreatmentPredictor._validate_manifest(manifest_100, root)
+
+    def test_manifest_rejects_report_count_version_mismatch_or_malformed_json(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            report = root / "validation.json"
+
+            for payload, expected_error in (
+                (json.dumps({"validation_rows": 101, "dataset_version": "cohort-test-1"}), "conteo de validación"),
+                (json.dumps({"validation_rows": True, "dataset_version": "cohort-test-1"}), "conteo de validación"),
+                (json.dumps({"validation_rows": 100, "dataset_version": "cohort-other"}), "versión de cohorte"),
+                ("{invalid-json", "JSON válido"),
+                ("[1, 2, 3]", "objeto JSON"),
+            ):
+                with self.subTest(expected_error=expected_error):
+                    report.write_text(payload, encoding="utf-8")
+                    report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
+                    manifest = self._approved_manifest(report_hash=report_hash)
+                    with self.assertRaisesRegex(ValueError, expected_error):
                         TreatmentPredictor._validate_manifest(manifest, root)
 
     def test_prediction_range_never_exceeds_treatment_plan_limit(self):
