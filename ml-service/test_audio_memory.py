@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import unittest
+from unittest.mock import patch
 
 from audio_memory import (
     AudioBodySizeLimitMiddleware,
@@ -89,6 +90,40 @@ class AudioMemoryTests(unittest.TestCase):
                     self.assertEqual(sent[0]["status"], 413)
 
         asyncio.run(scenario())
+
+    def test_middleware_allows_limit_below_spool_threshold(self):
+        class FakeParser:
+            spool_max_size = 1000
+
+        with patch("audio_memory.MultiPartParser", FakeParser):
+            middleware = AudioBodySizeLimitMiddleware(object(), limit=999)
+            self.assertEqual(middleware.limit, 999)
+
+    def test_middleware_rejects_limit_equal_or_above_spool_threshold(self):
+        class FakeParser:
+            spool_max_size = 1000
+
+        with patch("audio_memory.MultiPartParser", FakeParser):
+            for invalid_limit in (1000, 1001):
+                with self.subTest(limit=invalid_limit), self.assertRaises(ValueError):
+                    AudioBodySizeLimitMiddleware(object(), limit=invalid_limit)
+
+    def test_middleware_rejects_missing_or_invalid_spool_threshold(self):
+        class MissingThresholdParser:
+            pass
+
+        class InvalidThresholdParser:
+            spool_max_size = 0
+
+        for parser in (MissingThresholdParser, InvalidThresholdParser):
+            with self.subTest(parser=parser.__name__), patch("audio_memory.MultiPartParser", parser):
+                with self.assertRaises(ValueError):
+                    AudioBodySizeLimitMiddleware(object(), limit=100)
+
+    def test_middleware_rejects_non_positive_limit(self):
+        for invalid_limit in (0, -1, True):
+            with self.subTest(limit=invalid_limit), self.assertRaises(ValueError):
+                AudioBodySizeLimitMiddleware(object(), limit=invalid_limit)
 
 
 if __name__ == "__main__":

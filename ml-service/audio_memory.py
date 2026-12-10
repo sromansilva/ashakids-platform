@@ -4,6 +4,8 @@ import base64
 import binascii
 import re
 
+from starlette.formparsers import MultiPartParser
+
 
 MAX_AUDIO_BYTES = 512_000
 MAX_BASE64_CHARS = ((MAX_AUDIO_BYTES + 2) // 3) * 4 + 64
@@ -45,8 +47,27 @@ class AudioBodySizeLimitMiddleware:
     """Reject oversized audio requests before multipart parsing can spool them."""
 
     def __init__(self, app, limit: int = MAX_AUDIO_REQUEST_BYTES):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            raise ValueError("limit must be a positive integer.")
+
+        threshold = self._get_multipart_spool_threshold()
+        if limit >= threshold:
+            raise ValueError(
+                f"Audio body limit ({limit}) must be strictly below Starlette multipart spool threshold ({threshold})."
+            )
+
         self.app = app
         self.limit = limit
+
+    @staticmethod
+    def _get_multipart_spool_threshold() -> int:
+        for attr in ("spool_max_size", "max_file_size"):
+            if hasattr(MultiPartParser, attr):
+                value = getattr(MultiPartParser, attr)
+                if not isinstance(value, bool) and isinstance(value, int) and value > 0:
+                    return value
+                raise ValueError(f"Invalid MultiPartParser.{attr} threshold: {value!r}")
+        raise ValueError("Could not determine Starlette MultiPartParser spool threshold.")
 
     async def __call__(self, scope, receive, send):
         if scope.get("type") != "http" or scope.get("path") not in {

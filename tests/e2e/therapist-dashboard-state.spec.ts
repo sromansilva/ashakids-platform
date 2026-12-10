@@ -96,7 +96,9 @@ test.describe('Therapist dashboard & analytics states', () => {
   test('dashboard excludes already-started CONFIRMADA appointment from Próximas citas and Citas por comenzar hoy', async ({
     page,
   }) => {
-    const now = Date.now();
+    const fixedLimaNow = new Date('2026-04-15T10:00:00-05:00');
+    await page.clock.install({ time: fixedLimaNow });
+    const now = fixedLimaNow.getTime();
     const ongoingAppointment = {
       id_reserva: 501,
       id_paciente: 301,
@@ -141,7 +143,7 @@ test.describe('Therapist dashboard & analytics states', () => {
     await expect(upcomingCard.getByText('Sofía Paredes')).toHaveCount(0);
 
     const todayKpiCard = page.locator('[aria-label="Resumen de registros"]').getByText('Citas por comenzar hoy').locator('..');
-    await expect(todayKpiCard).toContainText('1');
+    await expect(todayKpiCard.getByText('1', { exact: true })).toBeVisible();
   });
 
   test('dashboard with empty appointments renders empty illustration with 84px crop wrapper', async ({
