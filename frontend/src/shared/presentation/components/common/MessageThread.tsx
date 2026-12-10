@@ -41,7 +41,8 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
   const conversation = useRemote(['conversation', id], signal => messagingService.get(id, signal));
   const history = useInfiniteQuery({ queryKey: [user?.id_usuario, 'messages', id], initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam, signal }) => messagingService.messages(id, pageParam, signal),
-    getNextPageParam: page => page.next_before_id ?? undefined, enabled: !!user, retry: false });
+    getNextPageParam: page => page.next_before_id ?? undefined, enabled: !!user, retry: false,
+    refetchInterval: 15_000, refetchIntervalInBackground: false });
   const send = useWrite((text: string) => {
     if (!file) return messagingService.send(id, text);
     const idempotencyKey = requestKey ?? crypto.randomUUID();
@@ -190,7 +191,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
         <div className="min-w-0">
           <p className="messages-panel-kicker hidden md:block">Conversación</p>
           <h2 ref={threadHeadingRef} tabIndex={-1} className="font-display font-semibold text-base md:text-lg text-ink break-words min-w-0 focus:outline-none leading-tight">{view ? name : conversationSummary ? (conversationSummary.tutor_nombre || conversationSummary.terapeuta_nombre) : 'Conversación'}</h2>
-          <p className="text-xs md:text-sm text-ink-2 mt-0.5 md:mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</p>
+          <p className="text-xs md:text-sm text-ink-2 mt-0.5 md:mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}<span className="hidden md:inline text-ink-3"> · Se actualiza cada 15 segundos</span></p>
         </div>
       </div>
       <div className="message-thread-actions flex items-center gap-2 shrink-0">
@@ -261,7 +262,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
           ))}
         </div>
       )}
-      <div className="message-composer-meta"><span>{draft.length}/4000 caracteres</span><span>Hasta 10 MB · JPG, PNG, PDF, audio o video</span></div>
+      <div className="message-composer-meta"><span>{draft.length}/4000 caracteres</span><span>Hasta 10 MB · JPG, PNG, PDF, TXT, audio o video</span></div>
       <p className="text-xs text-ink-3 mt-1">Los mensajes y adjuntos se eliminan tras 30 días.</p>
       {file && <div className="message-file-pill"><Paperclip size={14} aria-hidden="true" /><span className="break-all">{file.name}</span><button type="button" aria-label="Quitar archivo" disabled={send.isPending} onClick={() => { setAttachmentDraft({ file: null, fileError: '', requestKey: null }); if (input.current) input.current.value = ''; }}><X size={14} aria-hidden="true" /></button></div>}
       {fileError && <p role="alert" className="text-sm text-danger-ink">{fileError}</p>}
@@ -272,7 +273,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
         setAttachmentDraft({ file: selected, requestKey: null, fileError: selected && (selected.size === 0 || selected.size > 10 * 1024 * 1024) ? 'Selecciona un archivo no vacío de hasta 10 MB.' : '' });
         setConfirmed(false);
       }}/>
-      {showAttachmentModal && <div className="message-attachment-modal" role="presentation"><button type="button" className="message-attachment-backdrop" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal} /><div ref={attachDialogRef} tabIndex={-1} className="message-attachment-dialog" role="dialog" aria-modal="true" aria-labelledby={`attachment-title-${id}`} aria-describedby={`attachment-desc-${id}`}><div className="message-attachment-dialog-heading"><div><p className="messages-panel-kicker">Conversación</p><h3 id={`attachment-title-${id}`} className="font-display">Compartir un archivo</h3></div><button type="button" className="message-modal-close" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal}><X size={18} aria-hidden="true" /></button></div><p id={`attachment-desc-${id}`} className="message-attachment-dialog-copy">Selecciona un archivo para enviarlo junto con tu mensaje.</p><button type="button" className="message-attachment-picker" disabled={!canSend || send.isPending} onClick={() => input.current?.click()}><Paperclip size={20} aria-hidden="true" /><span><strong>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</strong><small>JPG, PNG, PDF, audio o video · máximo 10 MB</small></span></button>{file && <div className="message-modal-file">{file.name}<span>{Math.ceil(file.size / 1024)} KB</span></div>}{fileError && <p role="alert" className="text-sm text-danger-ink mt-3">{fileError}</p>}<div className="message-attachment-dialog-actions"><Btn type="button" variant="ghost" onClick={closeAttachmentModal}>Cancelar</Btn><Btn type="button" disabled={!file || !!fileError} onClick={closeAttachmentModal}>Usar archivo</Btn></div></div></div>}
+      {showAttachmentModal && <div className="message-attachment-modal" role="presentation"><button type="button" className="message-attachment-backdrop" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal} /><div ref={attachDialogRef} tabIndex={-1} className="message-attachment-dialog" role="dialog" aria-modal="true" aria-labelledby={`attachment-title-${id}`} aria-describedby={`attachment-desc-${id}`}><div className="message-attachment-dialog-heading"><div><p className="messages-panel-kicker">Conversación</p><h3 id={`attachment-title-${id}`} className="font-display">Compartir un archivo</h3></div><button type="button" className="message-modal-close" aria-label="Cerrar adjuntos" onClick={closeAttachmentModal}><X size={18} aria-hidden="true" /></button></div><p id={`attachment-desc-${id}`} className="message-attachment-dialog-copy">Selecciona un archivo para enviarlo junto con tu mensaje.</p><button type="button" className="message-attachment-picker" disabled={!canSend || send.isPending} onClick={() => input.current?.click()}><Paperclip size={20} aria-hidden="true" /><span><strong>{file ? 'Cambiar archivo' : 'Seleccionar archivo'}</strong><small>JPG, PNG, PDF, TXT, audio o video · máximo 10 MB</small></span></button>{file && <div className="message-modal-file">{file.name}<span>{Math.ceil(file.size / 1024)} KB</span></div>}{fileError && <p role="alert" className="text-sm text-danger-ink mt-3">{fileError}</p>}<div className="message-attachment-dialog-actions"><Btn type="button" variant="ghost" onClick={closeAttachmentModal}>Cancelar</Btn><Btn type="button" disabled={!file || !!fileError} onClick={closeAttachmentModal}>Usar archivo</Btn></div></div></div>}
     </form>
   </>;
 }

@@ -161,9 +161,10 @@ describe('familia: reporte, errores y estados', () => {
   });
 
   it('el detalle de la cita usa etiquetas legibles y avisa de la sesión en curso sin mostrar error 404', async () => {
+    const now = Date.now();
     const appointment = {
       id_reserva: 4, id_paciente: 3, id_terapeuta: 2, id_tratamiento: null, tipo_cita: 'TERAPIA', paciente_nombre: 'Ana', terapeuta_nombre: 'Luis',
-      fecha_hora_inicio: '2026-11-10T15:00:00Z', fecha_hora_fin: '2026-11-10T15:40:00Z', modalidad: 'VIRTUAL', localizacion: null,
+      fecha_hora_inicio: new Date(now - 10 * 60_000).toISOString(), fecha_hora_fin: new Date(now + 30 * 60_000).toISOString(), modalidad: 'VIRTUAL', localizacion: null,
       estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', id_sesion: 9, meet_url: 'https://meet.google.com/abc-defg-hij', fecha_creacion: '2026-11-01T00:00:00Z',
     };
     vi.mocked(fetch).mockImplementation(async (input) => {
