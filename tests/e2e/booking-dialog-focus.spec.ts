@@ -354,15 +354,15 @@ test.describe("BookingDialog confirmation focus & Tab trap", () => {
           return route.fulfill(
             jsonResponse({
               introduccion_pendiente: false,
-              introduccion_atendida: true,
-              terapia_habilitada: true,
+              introduccion_atendida: false,
+              terapia_habilitada: false,
             })
           );
         }
         if (/\/pacientes\/\d+\/tratamientos$/.test(path)) {
           return route.fulfill(
-            jsonResponse([{ id_tratamiento: 88, estado_tratamiento: "ACTIVO" }], 200, {
-              "X-Total-Count": "1",
+            jsonResponse([], 200, {
+              "X-Total-Count": "0",
             })
           );
         }
@@ -421,11 +421,24 @@ test.describe("BookingDialog confirmation focus & Tab trap", () => {
     await expect(revokeDialog).toHaveAttribute("aria-modal", "true");
 
     const layerCheck = await page.evaluate(() => {
-      const bookingOverlay = document
-        .querySelector('[role="dialog"][aria-label*="Agendar cita"]')
-        ?.closest('[style*="z-index"], .fixed');
-      const revokeEl = document.querySelector('[role="dialog"][aria-label*="Revocar autorización"]');
-      const revokeOverlay = revokeEl?.closest(".fixed");
+      const getDialogName = (el: Element): string => {
+        const ariaLabel = el.getAttribute("aria-label");
+        if (ariaLabel) return ariaLabel;
+        const labelledBy = el.getAttribute("aria-labelledby");
+        if (!labelledBy) return "";
+        return labelledBy
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+          .join(" ")
+          .trim();
+      };
+
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"]'));
+      const bookingEl = dialogs.find((el) => getDialogName(el).includes("Agendar cita")) ?? null;
+      const revokeEl = dialogs.find((el) => getDialogName(el).includes("Revocar autorización")) ?? null;
+
+      const bookingOverlay = bookingEl?.closest(".booking-dialog-overlay, [style*='z-index'], .fixed") ?? null;
+      const revokeOverlay = revokeEl?.closest(".fixed") ?? null;
 
       const bookingZ = bookingOverlay
         ? Number.parseInt(getComputedStyle(bookingOverlay).zIndex || "0", 10)

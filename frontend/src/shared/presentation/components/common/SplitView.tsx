@@ -45,38 +45,43 @@ export function SplitView({
       }
       wasOpenRef.current = true;
 
-      const backButton = backContainerRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])");
-      if (backButton && backButton.offsetParent !== null) {
-        backButton.focus();
-        return;
-      }
-      const headingOrControl = detailRef.current?.querySelector<HTMLElement>(
-        `h1, h2, h3, ${FOCUSABLE_SELECTOR}`,
-      );
-      if (headingOrControl) {
-        if (!headingOrControl.hasAttribute("tabindex") && /^H[1-3]$/.test(headingOrControl.tagName)) {
-          headingOrControl.setAttribute("tabindex", "-1");
+      const rafId = requestAnimationFrame(() => {
+        const backButton = backContainerRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])");
+        if (backButton && backButton.offsetParent !== null) {
+          backButton.focus();
+          return;
         }
-        headingOrControl.focus();
-      } else {
-        detailRef.current?.focus();
-      }
-      return;
+        const headingOrControl = detailRef.current?.querySelector<HTMLElement>(
+          `h1, h2, h3, ${FOCUSABLE_SELECTOR}`,
+        );
+        if (headingOrControl) {
+          if (!headingOrControl.hasAttribute("tabindex") && /^H[1-3]$/.test(headingOrControl.tagName)) {
+            headingOrControl.setAttribute("tabindex", "-1");
+          }
+          headingOrControl.focus();
+        } else {
+          detailRef.current?.focus();
+        }
+      });
+      return () => cancelAnimationFrame(rafId);
     }
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      const trigger = lastTriggerRef.current;
-      if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
-        trigger.focus();
-        return;
-      }
-      const fallback = listRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      if (fallback && fallback.offsetParent !== null) {
-        fallback.focus();
-      } else {
-        listRef.current?.focus();
-      }
+      const rafId = requestAnimationFrame(() => {
+        const trigger = lastTriggerRef.current;
+        if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
+          trigger.focus();
+          return;
+        }
+        const fallback = listRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        if (fallback && fallback.offsetParent !== null) {
+          fallback.focus();
+        } else {
+          listRef.current?.focus();
+        }
+      });
+      return () => cancelAnimationFrame(rafId);
     }
   }, [isDetailOpen, detailKey]);
 
