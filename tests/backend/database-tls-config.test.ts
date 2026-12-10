@@ -32,7 +32,7 @@ function runConfigInIsolatedProcess(envOverrides: Record<string, string | undefi
     [
       '--input-type=module',
       '-e',
-      `const { settings } = await import(${JSON.stringify(configModuleUrl)}); console.log(JSON.stringify({ retentionDays: settings.WHATSAPP_RETENTION_DAYS, sessionTtlHours: settings.SESSION_TTL_HOURS }));`,
+      `const { settings } = await import(${JSON.stringify(configModuleUrl)}); console.log(JSON.stringify({ retentionDays: settings.WHATSAPP_RETENTION_DAYS, sessionTtlHours: settings.SESSION_TTL_HOURS, googleCalendarEnabled: settings.GOOGLE_CALENDAR_ENABLED, meetEnabled: settings.MEET_ENABLED }));`,
     ],
     {
       cwd: repoRoot,
@@ -198,4 +198,26 @@ test('SESSION_TTL_HOURS rejects values < 1 or > 3 in production and development'
       assert.match(result.stderr, /SESSION_TTL_HOURS/);
     }
   }
+});
+
+test('GOOGLE_CALENDAR_ENABLED and MEET_ENABLED default to false and accept explicit true', () => {
+  const defaultResult = runConfigInIsolatedProcess({
+    DB_SSL_ENABLED: 'true',
+    GOOGLE_CALENDAR_ENABLED: undefined,
+    MEET_ENABLED: undefined,
+  });
+  assert.equal(defaultResult.status, 0, defaultResult.stderr);
+  const defaults = JSON.parse(defaultResult.stdout.trim());
+  assert.equal(defaults.googleCalendarEnabled, false);
+  assert.equal(defaults.meetEnabled, false);
+
+  const enabledResult = runConfigInIsolatedProcess({
+    DB_SSL_ENABLED: 'true',
+    GOOGLE_CALENDAR_ENABLED: 'true',
+    MEET_ENABLED: 'true',
+  });
+  assert.equal(enabledResult.status, 0, enabledResult.stderr);
+  const enabled = JSON.parse(enabledResult.stdout.trim());
+  assert.equal(enabled.googleCalendarEnabled, true);
+  assert.equal(enabled.meetEnabled, true);
 });

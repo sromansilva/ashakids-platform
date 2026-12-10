@@ -99,7 +99,13 @@ it('filters persisted attendance by Lima month without counting scheduled or abs
 it('keeps a meeting draft after server rejection and publishes only after real success', async () => {
   let saved: string | null = null;
   let fail = true;
-  const a = appointment();
+  const start = new Date(Date.now() + 60_000);
+  const end = new Date(start.getTime() + 40 * 60_000);
+  const a = {
+    ...appointment(),
+    fecha_hora_inicio: start.toISOString(),
+    fecha_hora_fin: end.toISOString(),
+  };
   const calls = mockApi((path, init) => {
     if(path === '/citas') return response([a]);
     if(path === '/citas/1') return response({...a,meet_url:saved});

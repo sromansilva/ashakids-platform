@@ -414,22 +414,12 @@ it('rechaza asignar un enlace manual a una cita que no esté virtual, confirmada
   query.mock.restore();
 });
 
-it('permite borrar un enlace manual aunque la cita ya no esté activa', async (t) => {
-  let updateSql = '';
-  t.mock.method(pool, 'query', async (sql: string) => {
-    if (/^\s*UPDATE\s+reservas/i.test(sql)) {
-      updateSql = sql;
-      return { rows: [{ google_calendar_event_id: null, tipo_cita: 'TERAPIA', fecha_hora_inicio: '2026-12-05T15:00:00Z' }], rowCount: 1 } as any;
-    }
-    if (sql.includes('COUNT(DISTINCT r.id_reserva)')) return { rows: [{ total: '1' }], rowCount: 1 } as any;
-    if (sql.includes('FROM reservas r')) return { rows: [{
-      id_reserva: 45, id_paciente: 12, id_terapeuta: 4, id_tratamiento: null,
-      tipo_cita: 'TERAPIA', paciente_nombre: 'Paciente sintético', terapeuta_nombre: 'Terapeuta sintético',
-      fecha_hora_inicio: '2026-12-05T15:00:00.000Z', fecha_hora_fin: '2026-12-05T15:40:00.000Z',
-      modalidad: 'PRESENCIAL', estado_reserva: 'CANCELADA', id_sesion: 9, estado_sesion: 'FINALIZADA',
-      meet_url: null, meet_origen: null,
-    }], rowCount: 1 } as any;
-    return { rows: [{ id_reserva: 45 }], rowCount: 1 } as any;
+it('rechaza con 403 que ADMIN asigne o borre el enlace Meet sin consultar BD ni llamar a Google Calendar', async (t) => {
+  const query = t.mock.method(pool, 'query', async () => {
+    throw new Error('No debe consultar ni mutar la base de datos.');
+  });
+  const updateCalendar = t.mock.method(GoogleCalendarService, 'updateAppointmentEvent', async () => {
+    throw new Error('No debe llamar a Google Calendar.');
   });
   const admin = {
     id_usuario: 1,
@@ -440,10 +430,17 @@ it('permite borrar un enlace manual aunque la cita ya no esté activa', async (t
     roles: ['ADMIN'],
   };
 
-  const result = await citasService.actualizarReunion(45, null, admin);
+  await assert.rejects(
+    citasService.actualizarReunion(45, 'https://meet.google.com/abc-defg-hij', admin),
+    (error: unknown) => (error as { status?: number }).status === 403,
+  );
+  await assert.rejects(
+    citasService.actualizarReunion(45, null, admin),
+    (error: unknown) => (error as { status?: number }).status === 403,
+  );
 
-  assert.equal(result.meet_url, null);
-  assert.match(updateSql, /\$1::text IS NULL/);
+  assert.equal(query.mock.callCount(), 0);
+  assert.equal(updateCalendar.mock.callCount(), 0);
 });
 
 it('rechaza ADMIN y terapeuta ajeno sin pedir una conferencia', async (t) => {

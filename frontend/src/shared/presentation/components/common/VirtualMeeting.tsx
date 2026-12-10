@@ -14,9 +14,9 @@ function limaTime(iso: string): string | null {
   return date.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
 }
 
-function FamilyMeeting({ appointment, onRefresh }: { appointment: AppointmentWithMeetState; onRefresh?: () => void }) {
-  const live = appointment.estado_sesion === 'EN_CURSO';
-  const finished = appointment.estado_sesion === 'FINALIZADA' || appointment.estado_reserva === 'COMPLETADA';
+function FamilyMeeting({ appointment, expired, onRefresh }: { appointment: AppointmentWithMeetState; expired: boolean; onRefresh?: () => void }) {
+  const finished = expired || appointment.estado_sesion === 'FINALIZADA' || appointment.estado_reserva === 'COMPLETADA';
+  const live = !finished && appointment.estado_sesion === 'EN_CURSO';
   const waiting = !live && !finished;
   const joinUrl = live && isMeetingUrl(appointment.meet_url) ? appointment.meet_url! : '';
 
@@ -63,6 +63,28 @@ export function VirtualMeeting({
   onRefresh?: () => void;
   showOpenLink?: boolean;
 }) {
+  const endMs = Date.parse(appointment.fecha_hora_fin);
+  const [expiredByTime, setExpiredByTime] = useState(() => Number.isFinite(endMs) && Date.now() >= endMs);
+  useEffect(() => {
+    const initialExpired = Number.isFinite(endMs) && Date.now() >= endMs;
+    setExpiredByTime(prev => (prev === initialExpired ? prev : initialExpired));
+    if (initialExpired || !Number.isFinite(endMs)) return;
+
+    let timer: number | undefined;
+    const schedule = () => {
+      const remaining = endMs - Date.now();
+      if (remaining <= 0) {
+        setExpiredByTime(prev => (prev ? prev : true));
+        return;
+      }
+      timer = window.setTimeout(schedule, Math.min(remaining, 2_147_483_647));
+    };
+    schedule();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [endMs]);
+  const expired = expiredByTime && appointment.estado_sesion !== 'EN_CURSO';
   const [reconciledUrl, setReconciledUrl] = useState('');
   const [savedUrlOverride, setSavedUrlOverride] = useState<string | null | undefined>(undefined);
   const savedUrl = savedUrlOverride === undefined
@@ -118,13 +140,13 @@ export function VirtualMeeting({
   const reconcileRef = useRef(reconcile);
   reconcileRef.current = reconcile;
   useEffect(() => {
-    if (!professional || appointment.puede_reconciliar_meet !== true || meetState !== 'GENERANDO') return;
+    if (!professional || expired || appointment.puede_reconciliar_meet !== true || meetState !== 'GENERANDO') return;
     const timer = window.setInterval(() => { void reconcileRef.current(true); }, FAMILY_MEETING_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [professional, appointment.id_reserva, appointment.puede_reconciliar_meet, meetState]);
+  }, [professional, expired, appointment.id_reserva, appointment.puede_reconciliar_meet, meetState]);
   if (appointment.modalidad !== 'VIRTUAL' || appointment.estado_reserva === 'CANCELADA') return null;
-  if (!professional) return <FamilyMeeting appointment={appointment} onRefresh={onRefresh} />;
-  if (appointment.estado_reserva !== 'CONFIRMADA' || appointment.estado_sesion === 'FINALIZADA') return null;
+  if (!professional) return <FamilyMeeting appointment={appointment} expired={expired} onRefresh={onRefresh} />;
+  if (expired || appointment.estado_reserva !== 'CONFIRMADA' || appointment.estado_sesion === 'FINALIZADA') return null;
   const canEdit = appointment.puede_editar !== false;
   const automaticConfigured = appointment.meet_automatico_configurado;
   const canReconcileMeet = appointment.puede_reconciliar_meet === true && meetState !== 'GENERANDO';

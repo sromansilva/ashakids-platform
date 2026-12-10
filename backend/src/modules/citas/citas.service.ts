@@ -802,8 +802,8 @@ export class CitasService {
   }
 
   async actualizarReunion(key: number, meet_url: string | null, user: AuthenticatedUser): Promise<CitaRow> {
-    if (user.rol !== 'ADMIN' && user.rol !== 'TERAPEUTA') {
-      throw Object.assign(new Error('Solo el terapeuta asignado o administración pueden modificar el enlace.'), { status: 403 });
+    if (user.rol !== 'TERAPEUTA') {
+      throw Object.assign(new Error('Solo el terapeuta asignado puede modificar el enlace de Meet.'), { status: 403 });
     }
     await assertReservationAccess(user, key);
     if (meet_url !== null) {

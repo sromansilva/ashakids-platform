@@ -16,6 +16,7 @@ export function SessionPlanView({
 }) {
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const planTriggerWrapperRef = useRef<HTMLDivElement>(null);
+  const closeButtonWrapperRef = useRef<HTMLDivElement>(null);
   const embeddedPlanRef = useRef<HTMLElement>(null);
 
   const closePlanView = () => {
@@ -30,7 +31,12 @@ export function SessionPlanView({
 
     window.requestAnimationFrame(() => {
       embeddedPlanRef.current?.scrollIntoView({ block: 'nearest' });
-      embeddedPlanRef.current?.focus();
+      const closeBtn = closeButtonWrapperRef.current?.querySelector('button');
+      if (closeBtn) {
+        closeBtn.focus();
+      } else {
+        embeddedPlanRef.current?.focus();
+      }
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -79,7 +85,7 @@ export function SessionPlanView({
             tabIndex={-1}
             role="region"
             aria-labelledby={`embedded-plan-heading-${appointmentId}`}
-            className="w-full min-w-0 max-w-full space-y-3 overflow-x-hidden rounded-3xl border-2 border-line bg-surface p-4 outline-none"
+            className="w-full min-w-0 max-w-full space-y-3 overflow-x-hidden break-words rounded-3xl border-2 border-line bg-surface p-4 outline-none"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <h4
@@ -88,14 +94,16 @@ export function SessionPlanView({
               >
                 Detalle del plan
               </h4>
-              <Btn
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={closePlanView}
-              >
-                Volver al detalle
-              </Btn>
+              <div ref={closeButtonWrapperRef}>
+                <Btn
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={closePlanView}
+                >
+                  Volver al detalle
+                </Btn>
+              </div>
             </div>
             <SessionPlan session={session} />
           </section>
