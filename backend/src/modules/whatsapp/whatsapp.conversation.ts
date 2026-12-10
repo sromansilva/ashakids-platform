@@ -212,8 +212,10 @@ export async function applyIncomingMessage(msg: IncomingMessage, now = new Date(
 export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION_DAYS): Promise<void> {
   const client = await pool.connect();
   let discardClient = false;
+  let inTransaction = false;
   try {
     await client.query('BEGIN');
+    inTransaction = true;
     await client.query(
       `UPDATE public.whatsapp_conversaciones wc
           SET estado = 'INICIO', datos = '{}'::jsonb
@@ -325,12 +327,40 @@ export async function purgeStaleData(retentionDays = settings.WHATSAPP_RETENTION
           AND r.fecha_realizacion < now() - interval '30 days';`,
     );
 
+    // Purga de transcripciones clínicas (tentativa y revisada) mayores a 30 días:
+    // establece NULL únicamente en transcripcion_detectada y transcripcion_revisada,
+    // conservando la evaluación, observaciones, indicadores y reportes.
+    await client.query(
+      `UPDATE public.evaluaciones_fonologicas
+          SET transcripcion_detectada = NULL,
+              transcripcion_revisada = NULL
+        WHERE origen_evaluacion = 'CLINICO'
+          AND fecha_registro < now() - interval '30 days'
+          AND (transcripcion_detectada IS NOT NULL OR transcripcion_revisada IS NOT NULL);`,
+    );
+
     await client.query('COMMIT');
+    inTransaction = false;
+
+    // Purga de adjuntos y mensajes de AshaKids mayores a 30 días desde fecha_envio:
+    // se ejecuta en una segunda transacción separada (BEGIN/COMMIT) mediante la función
+    // SECURITY DEFINER public.purge_stale_mensajes(), ya que mensajes y mensaje_adjuntos
+    // tienen RLS sin política DELETE para ashakids_runtime. Así, si la rutina falta o falla,
+    // las purgas anteriores ya quedaron confirmadas y solo se revierte esta segunda transacción.
+    // La función elimina primero mensaje_adjuntos y luego mensajes con corte fijo de 30 días,
+    // conservando metadata de conversaciones y notificaciones genéricas.
+    await client.query('BEGIN');
+    inTransaction = true;
+    await client.query('SELECT public.purge_stale_mensajes();');
+    await client.query('COMMIT');
+    inTransaction = false;
   } catch (error) {
-    try {
-      await client.query('ROLLBACK');
-    } catch {
-      discardClient = true;
+    if (inTransaction) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        discardClient = true;
+      }
     }
     throw error;
   } finally {

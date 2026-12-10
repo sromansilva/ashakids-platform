@@ -2203,6 +2203,13 @@ CREATE INDEX idx_mensajes_emisor ON public.mensajes USING btree (id_usuario_emis
 
 
 --
+-- Name: idx_mensajes_fecha_envio; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mensajes_fecha_envio ON public.mensajes USING btree (fecha_envio);
+
+
+--
 -- Name: idx_mundos_actividad; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3676,4 +3683,25 @@ CREATE TABLE IF NOT EXISTS public.api_rate_limit_buckets (
 
 CREATE INDEX IF NOT EXISTS api_rate_limit_buckets_expires_idx
     ON public.api_rate_limit_buckets (expires_at);
+
+-- Purga de mensajes y adjuntos mayores a 30 días bajo RLS (sin política DELETE para ashakids_runtime).
+CREATE OR REPLACE FUNCTION public.purge_stale_mensajes()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+BEGIN
+    DELETE FROM public.mensaje_adjuntos AS ma
+     USING public.mensajes AS m
+     WHERE ma.id_mensaje = m.id_mensaje
+       AND m.fecha_envio < pg_catalog.now() - interval '30 days';
+
+    DELETE FROM public.mensajes AS m
+     WHERE m.fecha_envio < pg_catalog.now() - interval '30 days';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_stale_mensajes() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.purge_stale_mensajes() TO ashakids_runtime;
 
