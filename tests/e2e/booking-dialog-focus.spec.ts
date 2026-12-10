@@ -54,6 +54,9 @@ async function mockFamilyBookingApi(page: Page) {
       if (path.endsWith("/auth/me")) {
         return route.fulfill(jsonResponse(parentUser));
       }
+      if (path.endsWith("/padres/me")) {
+        return route.fulfill(jsonResponse({ user: parentUser, perfil_tutor: null }));
+      }
       if (path.endsWith("/pacientes")) {
         return route.fulfill(jsonResponse([childFixture], 200, { "X-Total-Count": "1" }));
       }
