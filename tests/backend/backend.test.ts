@@ -38,11 +38,14 @@ const messagingFixture = {
   unrelatedParentUserId: 0,
   unrelatedParentId: 0,
   sharedPatientId: 0,
+  parentASecondPatientId: 0,
   parentBPatientId: 0,
   cancelledOnlyPatientId: 0,
   historyPatientId: 0,
   historyReservationId: 0,
   historySessionId: 0,
+  reservationIds: [] as number[],
+  sessionIds: [] as number[],
   conversationIds: [] as number[],
 };
 
@@ -170,10 +173,11 @@ async function createMessagingFixture(): Promise<void> {
   messagingFixture.unrelatedParentId = unrelatedParent.tutorId;
 
   messagingFixture.sharedPatientId = await insertTestPatient(parentA.tutorId, 'Niño compartido mensajes');
+  messagingFixture.parentASecondPatientId = await insertTestPatient(parentA.tutorId, 'Niño terapeuta A mensajes');
   messagingFixture.parentBPatientId = await insertTestPatient(parentB.tutorId, 'Niño familia B mensajes');
   messagingFixture.cancelledOnlyPatientId = await insertTestPatient(unrelatedParent.tutorId, 'Niño cita cancelada mensajes');
   messagingFixture.historyPatientId = await insertTestPatient(parentB.tutorId, 'Niño historial mensajes');
-  await insertActiveTestTreatment(messagingFixture.sharedPatientId, therapistA.therapistId);
+  await insertActiveTestTreatment(messagingFixture.parentASecondPatientId, therapistA.therapistId);
   await insertActiveTestTreatment(messagingFixture.sharedPatientId, therapistB.therapistId);
   await insertActiveTestTreatment(messagingFixture.parentBPatientId, therapistB.therapistId);
 
@@ -215,6 +219,7 @@ async function cleanupMessagingFixture(): Promise<void> {
   const therapistIds = [messagingFixture.therapistAId, messagingFixture.therapistBId].filter(Boolean);
   const patientIds = [
     messagingFixture.sharedPatientId,
+    messagingFixture.parentASecondPatientId,
     messagingFixture.parentBPatientId,
     messagingFixture.cancelledOnlyPatientId,
     messagingFixture.historyPatientId,
@@ -229,10 +234,11 @@ async function cleanupMessagingFixture(): Promise<void> {
       [tutorIds, therapistIds],
     );
   }
-  if (messagingFixture.historySessionId) {
-    await pool.query('DELETE FROM sesiones WHERE id_sesion = $1;', [messagingFixture.historySessionId]);
+  const sessionIds = [messagingFixture.historySessionId, ...messagingFixture.sessionIds].filter(Boolean);
+  if (sessionIds.length) {
+    await pool.query('DELETE FROM sesiones WHERE id_sesion = ANY($1::int[]);', [sessionIds]);
   }
-  const reservationIds = [messagingFixture.historyReservationId].filter(Boolean);
+  const reservationIds = [messagingFixture.historyReservationId, ...messagingFixture.reservationIds].filter(Boolean);
   if (patientIds.length) {
     await pool.query(
       'DELETE FROM reservas WHERE id_paciente = ANY($1::int[]) AND id_reserva <> ALL($2::int[]);',
@@ -262,6 +268,8 @@ async function cleanupMessagingFixture(): Promise<void> {
     await pool.query('DELETE FROM usuarios WHERE id_usuario = ANY($1::int[]);', [userIds]);
   }
   messagingFixture.conversationIds = [];
+  messagingFixture.reservationIds = [];
+  messagingFixture.sessionIds = [];
 }
 
 async function createClinicalAccessFixture(): Promise<void> {
@@ -358,6 +366,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     await migrateNotificacionesSchema();
     await migrateWhatsApp();
     await seedIncidencias();
+    await pool.query('DELETE FROM api_rate_limit_buckets;');
     await startServer();
     await createClinicalAccessFixture();
     await createMessagingFixture();
@@ -400,7 +409,10 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     });
     assert.equal(loginRes.status, 200);
     const body = await loginRes.json();
-    assert.ok(body.token);
+    assert.equal('token' in body, false);
+    const setCookie = loginRes.headers.get('set-cookie') ?? '';
+    assert.ok(setCookie.includes('ashakids_session='));
+    assert.ok(!/max-age=/i.test(setCookie));
     assert.ok(body.user);
     assert.equal(body.user.rol, 'ADMIN');
     assert.equal(body.user.codigo_usuario, 'a00001');
@@ -456,7 +468,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
       body: JSON.stringify({
         id_paciente: 1,
         id_terapeuta: 2,
-        fecha: '2026-10-30',
+        fecha: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         hora_inicio: '11:00',
         motivo: 'Evaluación fonológica',
       }),
@@ -533,7 +545,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     });
     assert.equal(oldTherapistPatients.status, 200);
     const oldTherapistItems = await oldTherapistPatients.json() as Array<{ id_paciente: number }>;
-    assert.ok(oldTherapistItems.some((item) => item.id_paciente === sharedPatientId));
+    assert.ok(!oldTherapistItems.some((item) => item.id_paciente === sharedPatientId));
     assert.ok(!oldTherapistItems.some((item) => item.id_paciente === cancelledPatientId));
 
     const therapistAppointments = await fetch(`${baseUrl}/api/v1/citas`, {
@@ -574,7 +586,11 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
       headers: { authorization: devAuth('TERAPEUTA', 2) },
     });
     assert.equal(retainedOwnHistory.status, 200);
-    const retainedTherapistCanEditReport = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/reporte`, {
+    const oldTherapistCannotReadOtherSession = await fetch(`${baseUrl}/api/v1/sesiones/${ownSessionId}`, {
+      headers: { authorization: devAuth('TERAPEUTA', 2) },
+    });
+    assert.equal(oldTherapistCannotReadOtherSession.status, 404);
+    const oldTherapistCannotEditReport = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/reporte`, {
       method: 'PUT',
       headers: { authorization: devAuth('TERAPEUTA', 2), 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -584,7 +600,160 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
         proximos_pasos: null,
       }),
     });
-    assert.equal(retainedTherapistCanEditReport.status, 200);
+    assert.equal(oldTherapistCannotEditReport.status, 404);
+    const oldTherapistCannotGetPlan = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/plan`, {
+      headers: { authorization: devAuth('TERAPEUTA', 2) },
+    });
+    assert.equal(oldTherapistCannotGetPlan.status, 404);
+    const oldTherapistCannotPostPlan = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/plan`, {
+      method: 'POST',
+      headers: { authorization: devAuth('TERAPEUTA', 2), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre_tratamiento: 'Plan bloqueado',
+        area: 'HABLA',
+        objetivo_general: 'No permitido tras cierre',
+        frecuencia_semanal: 1,
+      }),
+    });
+    assert.equal(oldTherapistCannotPostPlan.status, 404);
+
+    // Cierre real de un plan activo del terapeuta anterior con reserva futura vinculada
+    const oldTherapistRow = await pool.query(
+      `SELECT id_terapeuta FROM terapeutas WHERE id_usuario = 2 LIMIT 1;`,
+    );
+    const oldTherapistId = Number(oldTherapistRow.rows[0]?.id_terapeuta);
+    let createdExpedienteId: number | null = null;
+    let createdPlanId: number | null = null;
+    let createdFutureReservationId: number | null = null;
+    try {
+      const existingExp = await pool.query(
+        `SELECT id_expediente FROM expedientes WHERE id_paciente = $1 LIMIT 1;`,
+        [sharedPatientId],
+      );
+      let expedienteId = existingExp.rows[0] ? Number(existingExp.rows[0].id_expediente) : null;
+      if (!expedienteId) {
+        const expInsert = await pool.query(
+          `INSERT INTO expedientes (id_paciente) VALUES ($1) RETURNING id_expediente;`,
+          [sharedPatientId],
+        );
+        expedienteId = Number(expInsert.rows[0].id_expediente);
+        createdExpedienteId = expedienteId;
+      }
+
+      const planInsert = await pool.query(
+        `INSERT INTO tratamientos (id_expediente, id_terapeuta, nombre_tratamiento, area, estado_tratamiento, fecha_inicio)
+         VALUES ($1, $2, 'Plan anterior a cerrar', 'HABLA', 'ACTIVO', NOW())
+         RETURNING id_tratamiento;`,
+        [expedienteId, oldTherapistId],
+      );
+      createdPlanId = Number(planInsert.rows[0].id_tratamiento);
+
+      const futureResInsert = await pool.query(
+        `INSERT INTO reservas (id_paciente, id_terapeuta, id_tratamiento, fecha_hora_inicio, fecha_hora_fin, modalidad, estado_reserva, tipo_cita)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days 1 hour', 'ONLINE', 'CONFIRMADA', 'TERAPIA')
+         RETURNING id_reserva;`,
+        [sharedPatientId, oldTherapistId, createdPlanId],
+      );
+      createdFutureReservationId = Number(futureResInsert.rows[0].id_reserva);
+
+      const beforeCloseRoster = await fetch(`${baseUrl}/api/v1/pacientes`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(beforeCloseRoster.status, 200);
+      const beforeCloseItems = await beforeCloseRoster.json() as Array<{ id_paciente: number }>;
+      assert.ok(beforeCloseItems.some((item) => item.id_paciente === sharedPatientId));
+
+      const closePlanRes = await fetch(`${baseUrl}/api/v1/clinica/tratamientos/${createdPlanId}/desenlace`, {
+        method: 'PATCH',
+        headers: { authorization: devAuth('TERAPEUTA', 2), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ desenlace: 'ALTA', observacion: 'Cierre de prueba 9b' }),
+      });
+      assert.equal(closePlanRes.status, 200);
+
+      const afterCloseRoster = await fetch(`${baseUrl}/api/v1/pacientes`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(afterCloseRoster.status, 200);
+      const afterCloseItems = await afterCloseRoster.json() as Array<{ id_paciente: number }>;
+      assert.ok(!afterCloseItems.some((item) => item.id_paciente === sharedPatientId));
+
+      const currentTherapistRosterAfterClose = await fetch(`${baseUrl}/api/v1/pacientes`, {
+        headers: { authorization: devAuth('TERAPEUTA', therapistId) },
+      });
+      assert.equal(currentTherapistRosterAfterClose.status, 200);
+      const currentRosterItems = await currentTherapistRosterAfterClose.json() as Array<{ id_paciente: number }>;
+      assert.ok(currentRosterItems.some((item) => item.id_paciente === sharedPatientId));
+
+      const currentTherapistEditAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${ownSessionId}/reporte`, {
+        method: 'PUT',
+        headers: { authorization: devAuth('TERAPEUTA', therapistId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          observaciones_iniciales: 'Terapeuta actual sigue editando tras cierre',
+          objetivos_trabajados: null,
+          nivel_ayuda: null,
+          proximos_pasos: null,
+        }),
+      });
+      assert.equal(currentTherapistEditAfterClose.status, 200);
+
+      await pool.query(
+        `INSERT INTO reportes_sesion (id_sesion, observaciones_iniciales)
+         VALUES ($1, 'Informe propio persistido tras cierre')
+         ON CONFLICT (id_sesion)
+         DO UPDATE SET observaciones_iniciales = EXCLUDED.observaciones_iniciales;`,
+        [sessionId],
+      );
+      const ownReportAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/reporte`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(ownReportAfterClose.status, 200);
+      const ownReportBody = await ownReportAfterClose.json() as { observaciones_iniciales?: string | null };
+      assert.equal(ownReportBody.observaciones_iniciales, 'Informe propio persistido tras cierre');
+
+      const otherSessionAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${ownSessionId}`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(otherSessionAfterClose.status, 404);
+      const otherReportAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${ownSessionId}/reporte`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(otherReportAfterClose.status, 404);
+      const editOwnReportAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/reporte`, {
+        method: 'PUT',
+        headers: { authorization: devAuth('TERAPEUTA', 2), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          observaciones_iniciales: 'No editable tras cierre',
+          objetivos_trabajados: null,
+          nivel_ayuda: null,
+          proximos_pasos: null,
+        }),
+      });
+      assert.equal(editOwnReportAfterClose.status, 404);
+      const getPlanAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/plan`, {
+        headers: { authorization: devAuth('TERAPEUTA', 2) },
+      });
+      assert.equal(getPlanAfterClose.status, 404);
+      const postPlanAfterClose = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}/plan`, {
+        method: 'POST',
+        headers: { authorization: devAuth('TERAPEUTA', 2), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombre_tratamiento: 'Plan bloqueado',
+          area: 'HABLA',
+          descripcion: 'No permitido tras cierre',
+        }),
+      });
+      assert.equal(postPlanAfterClose.status, 404);
+    } finally {
+      if (createdFutureReservationId) {
+        await pool.query('DELETE FROM reservas WHERE id_reserva = $1;', [createdFutureReservationId]);
+      }
+      if (createdPlanId) {
+        await pool.query('DELETE FROM tratamientos WHERE id_tratamiento = $1;', [createdPlanId]);
+      }
+      if (createdExpedienteId) {
+        await pool.query('DELETE FROM expedientes WHERE id_expediente = $1;', [createdExpedienteId]);
+      }
+    }
     const readUnrelatedSession = await fetch(`${baseUrl}/api/v1/sesiones/${sessionId}`, {
       headers: { authorization: devAuth('TERAPEUTA', 1) },
     });
@@ -851,7 +1020,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
       items: Array<{ id_conversacion: number; id_tutor: number }>;
     };
     const parentBList = await parentBListResponse.json() as {
-      items: Array<{ id_conversacion: number; id_tutor: number }>;
+      items: Array<{ id_conversacion: number; id_tutor: number; id_terapeuta: number; puede_enviar: boolean }>;
     };
     assert.ok(parentAList.items.every((item) => item.id_tutor === messagingFixture.parentAId));
     assert.ok(parentAList.items.some((item) => item.id_conversacion === conversationA.id_conversacion));
@@ -860,20 +1029,22 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     assert.ok(parentBList.items.every((item) => item.id_tutor === messagingFixture.parentBId));
     assert.ok(parentBList.items.some((item) => item.id_conversacion === conversationBOnlyFamily.id_conversacion));
 
-    const historicalItem = therapistAList.items.find((item) => item.id_tutor === messagingFixture.parentBId);
+    assert.ok(!therapistAList.items.some((item) => item.id_tutor === messagingFixture.parentBId));
+    const historicalItem = parentBList.items.find((item) => item.id_terapeuta === messagingFixture.therapistAId);
     assert.ok(historicalItem);
     assert.equal(historicalItem.puede_enviar, false);
     const historicalMessages = await authRequest(
       '/api/v1/conversaciones/' + historicalItem.id_conversacion + '/mensajes',
-      'TERAPEUTA',
-      messagingFixture.therapistAUserId,
+      'PADRE',
+      messagingFixture.parentBUserId,
     );
+    assert.equal(historicalMessages.status, 200);
     const historicalPage = await historicalMessages.json() as { items: Array<{ texto_mensaje: string }> };
     assert.ok(historicalPage.items.some((item) => item.texto_mensaje === 'Historial de sesión'));
     const historicalSend = await authRequest(
       '/api/v1/conversaciones/' + historicalItem.id_conversacion + '/mensajes',
-      'TERAPEUTA',
-      messagingFixture.therapistAUserId,
+      'PADRE',
+      messagingFixture.parentBUserId,
       jsonOptions('POST', { texto_mensaje: 'No debe enviarse' }),
     );
     assert.equal(historicalSend.status, 403);
@@ -1034,6 +1205,192 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     assert.equal(legacySaved.contenido, 'Mensaje del adaptador persistido');
   });
 
+  it('9c-ter07. Handoff A->B revokes therapist A messaging access while preserving PADRE historical read and B active access', async () => {
+    const authRequest = (path: string, role: 'TERAPEUTA' | 'PADRE', userId: number, options: RequestInit = {}) => {
+      const headers = new Headers(options.headers);
+      headers.set('Authorization', devAuth(role, userId));
+      return fetch(baseUrl + path, { ...options, headers });
+    };
+    const jsonOptions = (method: string, body: unknown): RequestInit => ({
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    const resA = await pool.query(
+      `INSERT INTO reservas (id_paciente, id_terapeuta, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva)
+       VALUES ($1, $2, NOW() - INTERVAL '3 hours', NOW() - INTERVAL '2 hours 20 minutes', 'ONLINE', 'INTRODUCTORIA', 'COMPLETADA')
+       RETURNING id_reserva;`,
+      [messagingFixture.parentASecondPatientId, messagingFixture.therapistAId],
+    );
+    const resAId = Number(resA.rows[0].id_reserva);
+    messagingFixture.reservationIds.push(resAId);
+    const sesA = await pool.query(
+      `INSERT INTO sesiones (id_reserva, fecha_hora_inicio_real, estado_sesion)
+       VALUES ($1, NOW() - INTERVAL '3 hours', 'FINALIZADA')
+       RETURNING id_sesion;`,
+      [resAId],
+    );
+    messagingFixture.sessionIds.push(Number(sesA.rows[0].id_sesion));
+
+    const openARes = await authRequest(
+      '/api/v1/conversaciones',
+      'PADRE',
+      messagingFixture.parentAUserId,
+      jsonOptions('POST', {
+        id_tutor: messagingFixture.parentAId,
+        id_terapeuta: messagingFixture.therapistAId,
+      }),
+    );
+    assert.equal(openARes.status, 201);
+    const convA = await openARes.json() as { id_conversacion: number; puede_enviar: boolean };
+
+    const formBefore = new FormData();
+    formBefore.append('clave_envio', crypto.randomUUID());
+    formBefore.append('texto_mensaje', 'Adjunto previo al handoff');
+    formBefore.append('archivo', new Blob([Buffer.from('%PDF-1.4\n%previo\n')], { type: 'application/pdf' }), 'previo.pdf');
+    const uploadBeforeRes = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes/adjunto',
+      'TERAPEUTA',
+      messagingFixture.therapistAUserId,
+      { method: 'POST', body: formBefore },
+    );
+    assert.equal(uploadBeforeRes.status, 201);
+    const msgBefore = await uploadBeforeRes.json() as { adjuntos: Array<{ id_adjunto: number }> };
+    const attachmentId = msgBefore.adjuntos[0].id_adjunto;
+
+    const resB = await pool.query(
+      `INSERT INTO reservas (id_paciente, id_terapeuta, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva)
+       VALUES ($1, $2, NOW() - INTERVAL '1 hour', NOW() - INTERVAL '20 minutes', 'ONLINE', 'INTRODUCTORIA', 'COMPLETADA')
+       RETURNING id_reserva;`,
+      [messagingFixture.parentASecondPatientId, messagingFixture.therapistBId],
+    );
+    const resBId = Number(resB.rows[0].id_reserva);
+    messagingFixture.reservationIds.push(resBId);
+    const sesB = await pool.query(
+      `INSERT INTO sesiones (id_reserva, fecha_hora_inicio_real, estado_sesion)
+       VALUES ($1, NOW() - INTERVAL '1 hour', 'FINALIZADA')
+       RETURNING id_sesion;`,
+      [resBId],
+    );
+    messagingFixture.sessionIds.push(Number(sesB.rows[0].id_sesion));
+
+    const listParentAfterCompletedHandoff = await authRequest('/api/v1/conversaciones', 'PADRE', messagingFixture.parentAUserId);
+    assert.equal(listParentAfterCompletedHandoff.status, 200);
+    const listParentCompletedBody = await listParentAfterCompletedHandoff.json() as {
+      items: Array<{ id_conversacion: number; puede_enviar: boolean }>;
+    };
+    const convAAfterCompletedHandoff = listParentCompletedBody.items.find((item) => item.id_conversacion === convA.id_conversacion);
+    assert.ok(convAAfterCompletedHandoff);
+    assert.equal(convAAfterCompletedHandoff.puede_enviar, false);
+
+    const sendParentAfterCompletedHandoff = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes',
+      'PADRE',
+      messagingFixture.parentAUserId,
+      jsonOptions('POST', { texto_mensaje: 'Intento post-handoff completado PADRE' }),
+    );
+    assert.equal(sendParentAfterCompletedHandoff.status, 403);
+
+    const expRes = await pool.query(
+      'SELECT id_expediente FROM expedientes WHERE id_paciente = $1 LIMIT 1;',
+      [messagingFixture.parentASecondPatientId],
+    );
+    const expedienteId = Number(expRes.rows[0].id_expediente);
+    await pool.query(
+      `INSERT INTO tratamientos (id_expediente, id_terapeuta, nombre_tratamiento, fecha_inicio, estado_tratamiento)
+       VALUES ($1, $2, 'Plan handoff B', CURRENT_DATE, 'ACTIVO');`,
+      [expedienteId, messagingFixture.therapistBId],
+    );
+
+    const listA = await authRequest('/api/v1/conversaciones', 'TERAPEUTA', messagingFixture.therapistAUserId);
+    assert.equal(listA.status, 200);
+    const listABody = await listA.json() as { items: Array<{ id_conversacion: number }> };
+    assert.ok(!listABody.items.some((item) => item.id_conversacion === convA.id_conversacion));
+
+    const detailA = await authRequest('/api/v1/conversaciones/' + convA.id_conversacion, 'TERAPEUTA', messagingFixture.therapistAUserId);
+    assert.equal(detailA.status, 404);
+
+    const msgsA = await authRequest('/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes', 'TERAPEUTA', messagingFixture.therapistAUserId);
+    assert.equal(msgsA.status, 404);
+
+    const sendA = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes',
+      'TERAPEUTA',
+      messagingFixture.therapistAUserId,
+      jsonOptions('POST', { texto_mensaje: 'Intento post-handoff A' }),
+    );
+    assert.equal(sendA.status, 404);
+
+    const formAfterA = new FormData();
+    formAfterA.append('clave_envio', crypto.randomUUID());
+    formAfterA.append('archivo', new Blob([Buffer.from('%PDF-1.4\n%postA\n')], { type: 'application/pdf' }), 'postA.pdf');
+    const uploadAfterA = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes/adjunto',
+      'TERAPEUTA',
+      messagingFixture.therapistAUserId,
+      { method: 'POST', body: formAfterA },
+    );
+    assert.equal(uploadAfterA.status, 404);
+
+    const downloadA = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/adjuntos/' + attachmentId,
+      'TERAPEUTA',
+      messagingFixture.therapistAUserId,
+    );
+    assert.equal(downloadA.status, 404);
+
+    const listParent = await authRequest('/api/v1/conversaciones', 'PADRE', messagingFixture.parentAUserId);
+    assert.equal(listParent.status, 200);
+    const listParentBody = await listParent.json() as { items: Array<{ id_conversacion: number; puede_enviar: boolean }> };
+    const convAForParent = listParentBody.items.find((item) => item.id_conversacion === convA.id_conversacion);
+    assert.ok(convAForParent);
+    assert.equal(convAForParent.puede_enviar, false);
+
+    const msgsParent = await authRequest('/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes', 'PADRE', messagingFixture.parentAUserId);
+    assert.equal(msgsParent.status, 200);
+
+    const sendParent = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes',
+      'PADRE',
+      messagingFixture.parentAUserId,
+      jsonOptions('POST', { texto_mensaje: 'Intento post-handoff PADRE' }),
+    );
+    assert.equal(sendParent.status, 403);
+
+    const formAfterParent = new FormData();
+    formAfterParent.append('clave_envio', crypto.randomUUID());
+    formAfterParent.append('archivo', new Blob([Buffer.from('%PDF-1.4\n%postP\n')], { type: 'application/pdf' }), 'postP.pdf');
+    const uploadAfterParent = await authRequest(
+      '/api/v1/conversaciones/' + convA.id_conversacion + '/mensajes/adjunto',
+      'PADRE',
+      messagingFixture.parentAUserId,
+      { method: 'POST', body: formAfterParent },
+    );
+    assert.equal(uploadAfterParent.status, 403);
+
+    const openBRes = await authRequest(
+      '/api/v1/conversaciones',
+      'TERAPEUTA',
+      messagingFixture.therapistBUserId,
+      jsonOptions('POST', {
+        id_tutor: messagingFixture.parentAId,
+        id_terapeuta: messagingFixture.therapistBId,
+      }),
+    );
+    assert.equal(openBRes.status, 201);
+    const convB = await openBRes.json() as { id_conversacion: number; puede_enviar: boolean };
+    assert.equal(convB.puede_enviar, true);
+
+    const sendB = await authRequest(
+      '/api/v1/conversaciones/' + convB.id_conversacion + '/mensajes',
+      'TERAPEUTA',
+      messagingFixture.therapistBUserId,
+      jsonOptions('POST', { texto_mensaje: 'Mensaje activo terapeuta B' }),
+    );
+    assert.equal(sendB.status, 201);
+  });
+
   it('9d. Assigned worlds persist a family attempt and expose ludic analytics separately from clinical outcomes', async () => {
     const patientId = messagingFixture.parentBPatientId;
     const worlds = ['HABLA', 'LENGUAJE', 'FLUIDEZ', 'VOZ', 'OROFACIAL'];
@@ -1167,6 +1524,10 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
 
   it('9e. Clinical AI Consent and ML Prediction contracts', async () => {
     await pool.query(
+      "UPDATE reservas SET estado_reserva = 'CONFIRMADA' WHERE id_reserva = (SELECT id_reserva FROM sesiones WHERE id_sesion = $1);",
+      [messagingFixture.historySessionId],
+    );
+    await pool.query(
       "UPDATE sesiones SET estado_sesion = 'EN_CURSO', asistencia = NULL WHERE id_sesion = $1;",
       [messagingFixture.historySessionId],
     );
@@ -1216,7 +1577,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     const consentCheckInitial = await authRequest(
       '/api/v1/clinica/consentimientos/' + messagingFixture.sharedPatientId,
       'TERAPEUTA',
-      messagingFixture.therapistAUserId,
+      messagingFixture.therapistBUserId,
     );
     assert.equal(consentCheckInitial.status, 200);
 
@@ -1274,7 +1635,7 @@ describe('ASHAKids Modular TypeScript Backend Tests', {
     const consentCheckAfter = await authRequest(
       '/api/v1/clinica/consentimientos/' + messagingFixture.sharedPatientId,
       'TERAPEUTA',
-      messagingFixture.therapistAUserId,
+      messagingFixture.therapistBUserId,
     );
     assert.equal(consentCheckAfter.status, 200);
     const afterData = await consentCheckAfter.json() as { consentido: boolean; estado: string };
