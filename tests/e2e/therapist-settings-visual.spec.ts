@@ -165,8 +165,13 @@ test.describe('TER-11 /terapeuta/config visual & tab audit (read-only)', () => {
         fullPage: true,
       });
 
+      const settingsNav = page.locator('nav[aria-label="Configuración"]');
+
       // 2. Disponibilidad tab
-      await page.getByRole('button', { name: /Disponibilidad/i }).click();
+      const disponibilidadBtn = settingsNav.getByRole('button', { name: /Disponibilidad/i });
+      await disponibilidadBtn.click();
+      await expect(disponibilidadBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(settingsNav.locator('button[aria-pressed="true"]')).toHaveCount(1);
       await expect(page.getByRole('heading', { name: 'Disponibilidad' })).toBeVisible();
       await assertNoHorizontalOverflow(page);
 
@@ -176,7 +181,10 @@ test.describe('TER-11 /terapeuta/config visual & tab audit (read-only)', () => {
       });
 
       // 3. Notificaciones tab (do not toggle switches)
-      await page.getByRole('button', { name: 'Notificaciones', exact: true }).click();
+      const notificacionesBtn = settingsNav.getByRole('button', { name: 'Notificaciones', exact: true });
+      await notificacionesBtn.click();
+      await expect(notificacionesBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(settingsNav.locator('button[aria-pressed="true"]')).toHaveCount(1);
       await expect(page.getByRole('heading', { name: 'Notificaciones' })).toBeVisible();
       await expect(page.getByRole('switch').first()).toBeVisible();
       await assertNoHorizontalOverflow(page);
@@ -187,7 +195,10 @@ test.describe('TER-11 /terapeuta/config visual & tab audit (read-only)', () => {
       });
 
       // 4. Seguridad tab (do not submit password form)
-      await page.getByRole('button', { name: /Seguridad/i }).click();
+      const seguridadBtn = settingsNav.getByRole('button', { name: /Seguridad/i });
+      await seguridadBtn.click();
+      await expect(seguridadBtn).toHaveAttribute('aria-pressed', 'true');
+      await expect(settingsNav.locator('button[aria-pressed="true"]')).toHaveCount(1);
       await expect(page.getByRole('heading', { name: /Seguridad|Contraseña/i }).first()).toBeVisible();
       await expect(page.locator('input[type="password"]').first()).toBeVisible();
       await assertNoHorizontalOverflow(page);
