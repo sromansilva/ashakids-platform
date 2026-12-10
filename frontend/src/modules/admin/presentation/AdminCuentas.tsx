@@ -190,7 +190,6 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         especialidad: acc.terapeuta?.especialidad || "",
         anios_experiencia: acc.terapeuta?.anios_experiencia || 0,
         idiomas: acc.terapeuta?.idiomas || "",
-        descripcion_profesional: acc.terapeuta?.descripcion_profesional || "",
       });
     }
     setActionError(null);
@@ -363,7 +362,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
 
       <PageHeader
         title="Gestión de cuentas"
-        description="Entrada principal para dar de alta familias con sus hijos, terapeutas y Soporte Técnico, y para administrar sus accesos."
+        description="Administra cuentas y accesos de familias, terapeutas y Soporte Técnico."
         actions={
           <>
             <Btn

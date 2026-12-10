@@ -51,11 +51,13 @@ export function AdminCuentasHijosModal({
   const confirmDialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const backdropPointerDownRef = useRef(false);
   const lastReactivarIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     const isOpen = Boolean(modalHijos && selected);
     if (isOpen && !wasOpenRef.current) {
+      backdropPointerDownRef.current = false;
       previousFocusRef.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
       wasOpenRef.current = true;
@@ -169,7 +171,20 @@ export function AdminCuentasHijosModal({
         className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${hijoAReactivar ? "hidden" : ""}`}
         aria-hidden={Boolean(hijoAReactivar)}
       >
-        <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
+        <div
+          className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+          onPointerDown={(e) => {
+            backdropPointerDownRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            const shouldClose =
+              backdropPointerDownRef.current &&
+              e.target === e.currentTarget &&
+              e.detail <= 1;
+            backdropPointerDownRef.current = false;
+            if (shouldClose) onClose();
+          }}
+        />
         <div ref={listDialogRef} className="relative w-full max-w-lg">
           <Crd role="dialog" aria-modal="true" aria-labelledby="family-children-modal-title" className="w-full overflow-hidden flex flex-col max-h-[90vh]">
           <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-line">

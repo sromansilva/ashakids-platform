@@ -33,6 +33,9 @@ interface AdminCuentasDetalleModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
+  Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true");
+
 const ROL_LABELS: Record<string, string> = {
   PADRE: "Familia",
   TERAPEUTA: "Terapeuta",
@@ -60,6 +63,7 @@ export function AdminCuentasDetalleModal({
   const [enlaceCopiado, setEnlaceCopiado] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const backdropPointerDownRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const onSetModalRef = useRef(onSetModal);
   const submittingRef = useRef(submitting);
@@ -115,14 +119,8 @@ export function AdminCuentasDetalleModal({
     const focusTimer = window.setTimeout(() => {
       const container = dialogRef.current;
       if (!container) return;
-      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
-      );
-      if (focusables.length > 0) {
-        focusables[0].focus();
-      } else {
-        container.focus();
-      }
+      const focusables = getFocusableElements(container);
+      (focusables[0] ?? container).focus();
     }, 0);
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -139,9 +137,7 @@ export function AdminCuentasDetalleModal({
       if (event.key !== "Tab") return;
       const container = dialogRef.current;
       if (!container) return;
-      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-        (el) => !el.hasAttribute("disabled") && el.getAttribute("aria-hidden") !== "true"
-      );
+      const focusables = getFocusableElements(container);
       if (focusables.length === 0) {
         event.preventDefault();
         container.focus();
@@ -185,7 +181,20 @@ export function AdminCuentasDetalleModal({
       {/* ── Modal: Detalle de Cuenta ── */}
       {modal === "detail" && (
         <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none">
-          <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} />
+          <div
+            className="absolute inset-0 bg-ink/40 backdrop-blur-sm"
+            onPointerDown={(e) => {
+              backdropPointerDownRef.current = e.target === e.currentTarget;
+            }}
+            onClick={(e) => {
+              const shouldClose =
+                backdropPointerDownRef.current &&
+                e.target === e.currentTarget &&
+                e.detail <= 1;
+              backdropPointerDownRef.current = false;
+              if (shouldClose) onClose();
+            }}
+          />
           <Crd role="dialog" aria-modal="true" aria-labelledby="account-detail-title" className="relative w-full max-w-md overflow-hidden">
             <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-line">
               <div className="flex items-center gap-2">
@@ -310,43 +319,46 @@ export function AdminCuentasDetalleModal({
                 </div>
               )}
               {/* Botonera de acciones */}
-              <div className="flex flex-col gap-2 pt-2">
+              <div className="flex flex-col gap-2.5 pt-2">
                 {selected.rol === "PADRE" && (
                   <Btn
                     variant="primary"
                     onClick={() => onOpenHijos(selected.id_usuario)}
                     className="w-full"
                   >
-                    <Users size={15} /> Ver hijos
+                    <Users size={15} className="shrink-0" /> Ver hijos
                   </Btn>
                 )}
                 <div className="flex gap-2">
                   <Btn
                     variant="secondary"
+                    size="sm"
                     onClick={() => onOpenEditar(selected)}
-                    className="flex-1"
+                    className="flex-1 px-3 whitespace-nowrap"
                   >
-                    <Pencil size={15} /> Editar datos
+                    <Pencil size={15} className="shrink-0" /> Editar datos
                   </Btn>
                   <Btn
                     variant="outline"
+                    size="sm"
                     onClick={() => onSetModal(selected.activo ? "suspender" : "activar")}
-                    className={`flex-1 ${
+                    className={`flex-1 px-3 whitespace-nowrap ${
                       selected.activo
                         ? "border-warn/40 bg-warn-soft text-warn-ink hover:bg-warn-soft"
                         : "border-ok/40 bg-ok-soft text-ok-ink hover:bg-ok-soft"
                     }`}
                   >
-                    <Power size={15} />
+                    <Power size={15} className="shrink-0" />
                     {selected.activo ? "Suspender" : "Activar"}
                   </Btn>
                 </div>
                 <Btn
                   variant="danger"
+                  size="sm"
                   onClick={() => onSetModal("eliminar")}
-                  className="w-full"
+                  className="w-full py-2.5 px-4 leading-snug text-center"
                 >
-                  <Trash2 size={15} /> Eliminar cuenta permanentemente
+                  <Trash2 size={15} className="shrink-0" /> Eliminar cuenta permanentemente
                 </Btn>
               </div>
             </div>
