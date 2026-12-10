@@ -26,6 +26,34 @@ class Wav2VecPhoneticEngine:
         self._is_ready = False
         self._is_loading = False
 
+    def _warmup(self) -> None:
+        if self.processor is None or self.model is None:
+            raise RuntimeError("El modelo de transcripción no está inicializado.")
+        warmup_waveform = np.zeros(int(16000 * 2.2), dtype=np.float32)
+        inputs = None
+        input_values = None
+        logits = None
+        predicted_ids = None
+        try:
+            inputs = self.processor(warmup_waveform, sampling_rate=16000, return_tensors="pt", padding=True)
+            input_values = inputs.input_values.to(self.device)
+            with torch.no_grad():
+                logits = self.model(input_values).logits
+            predicted_ids = torch.argmax(logits, dim=-1)
+        finally:
+            warmup_waveform.fill(0)
+            if inputs is not None:
+                for tensor_name in ("input_values", "attention_mask"):
+                    tensor = getattr(inputs, tensor_name, None)
+                    if tensor is not None:
+                        tensor.zero_()
+            if input_values is not None:
+                input_values.zero_()
+            if logits is not None:
+                logits.zero_()
+            if predicted_ids is not None:
+                predicted_ids.zero_()
+
     def initialize(self):
         if self._is_ready or self._is_loading:
             return
@@ -34,6 +62,7 @@ class Wav2VecPhoneticEngine:
             self.processor = Wav2Vec2Processor.from_pretrained(self.model_name, revision=self.model_revision)
             self.model = Wav2Vec2ForCTC.from_pretrained(self.model_name, revision=self.model_revision).to(self.device)
             self.model.eval()
+            self._warmup()
             self._is_ready = True
         except Exception as error:
             # Keep the service unavailable for inference instead of fabricating a transcript.
@@ -128,10 +157,18 @@ class Wav2VecPhoneticEngine:
     ) -> Dict[str, Any]:
         if not audio_bytes:
             raise ValueError("El fragmento de audio está vacío.")
+        info_buffer = io.BytesIO(audio_bytes)
         try:
-            audio_info = sf.info(io.BytesIO(audio_bytes))
+            audio_info = sf.info(info_buffer)
         except Exception as error:
             raise ValueError("No se pudo decodificar el fragmento de audio.") from error
+        finally:
+            buffer_view = info_buffer.getbuffer()
+            try:
+                buffer_view[:] = b"\x00" * len(buffer_view)
+            finally:
+                buffer_view.release()
+                info_buffer.close()
         duration_seconds = audio_info.duration
         if not MIN_PHONETIC_SAMPLE_SECONDS <= duration_seconds <= MAX_PHONETIC_SAMPLE_SECONDS:
             raise ValueError("La muestra fonológica debe durar entre 2 y 3 segundos.")

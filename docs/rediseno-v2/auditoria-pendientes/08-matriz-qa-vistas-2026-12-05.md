@@ -930,3 +930,14 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 - **Ejecución Playwright headed serial (`tests/e2e/critical-visual-audit.spec.ts`):** **20/20 combinaciones PASS** cubriendo **5 pantallas P0** por **4 viewports** (`360x800`, `390x844`, `768x1024`, `1440x900`).
 - **Inspección visual de capturas (Codex):** se inspeccionaron visualmente las capturas `PAD-05` (`360x800` y `768x1024`), `TER-06` (`360x800`) y `ADM-05` (`768x1024`), sin confirmar overflow horizontal, solapamiento P0/P1 ni contenido ilegible en dichas capturas.
 - **Límites y estado de la matriz:** es evidencia sintética local/read-only con interceptores, no una prueba de escrituras productivas, integración real ni aprobación de las 64 vistas. Se conservan intactas todas las entradas históricas y las **64 vistas** permanecen en estado **Parcial** (sin revisión manual total).
+
+### Corte incremental · 10/12/2026 (precalentamiento Wav2Vec, limpieza de buffer y AcousticBenchmark offline)
+
+- **Implementación y pruebas unitarias (Antigravity):** se implementó precalentamiento sintético de Wav2Vec en `initialize()` y limpieza/cierre del buffer temporal de `sf.info` en `inferir_fonetica`, en `wav2vec_engine.py`; además se agregó cobertura unitaria en `test_inference.py`.
+- **Suite unitaria ML (Codex):** `python -m unittest discover -s ml-service` ejecutado con resultado **48/48 OK**.
+- **AcousticBenchmark offline (Codex):** ejecutado con caché local y `HF_HUB_OFFLINE=1`.
+  - Smoke previo al warm-up: **fallido** (primera pasada **3455 ms** y **P95 3198.81 ms**).
+  - Después del warm-up: **6/6 checks PASS**, **P95 901.53 ms**, **máximo 905.35 ms**; incluye límites de duración y tres *forward passes* sobre tonos sintéticos.
+- **Límites de alcance ML:** el smoke mide carga/ejecución y latencia, **no** reconocimiento de habla. No se usó audio humano ni hay validación de precisión infantil/clínica.
+- **Predictor de tratamiento:** sigue en **HTTP 503** y *fail-closed* porque no hay cohorte ni artefacto/manifiesto con aprobación humana. No se debe activarlo.
+- **Estado de la matriz y datos:** no se modificaron ni probaron datos productivos; las **64 vistas** siguen en estado **Parcial**.
