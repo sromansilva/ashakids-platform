@@ -924,3 +924,9 @@ La matriz se construyó por inspección estática de AppRouter.tsx, routeManifes
 - **Aislamiento y cobertura E2E:** la corrida incluye `route-aliases.spec.ts` bloqueando y asertando cero requests de escritura, y `therapist-dashboard-state.spec.ts` congelando un reloj diurno en Lima para evitar el cruce de medianoche. Los demás E2E de la batería son sintéticos y no modifican producción.
 - **ML local (`ml-service/.venv/Scripts/python.exe -m unittest discover -s ml-service`):** terminó **45/45 OK** tras el nuevo *fail-closed* que asegura `MAX_AUDIO_REQUEST_BYTES=699116` < `MultiPartParser.spool_max_size=1048576` en Starlette 1.10.0.
 - **Límites y estado de la matriz:** los cortes previos se conservan intactos como registro histórico. Las **64 vistas** siguen en estado **Parcial** y sin revisión visual manual completa; la batería E2E sintética no valida integración en vivo ni calidad clínica; el predictor de tratamiento sigue deshabilitado hasta contar con cohorte y aprobación clínica; y Wav2Vec se mantiene como transcripción orientativa. No se afirman escrituras productivas.
+
+### Corte incremental · 10/12/2026 (auditoría visual P0 responsive: 20/20 PASS)
+
+- **Ejecución Playwright headed serial (`tests/e2e/critical-visual-audit.spec.ts`):** **20/20 combinaciones PASS** cubriendo **5 pantallas P0** por **4 viewports** (`360x800`, `390x844`, `768x1024`, `1440x900`).
+- **Inspección visual de capturas (Codex):** se inspeccionaron visualmente las capturas `PAD-05` (`360x800` y `768x1024`), `TER-06` (`360x800`) y `ADM-05` (`768x1024`), sin confirmar overflow horizontal, solapamiento P0/P1 ni contenido ilegible en dichas capturas.
+- **Límites y estado de la matriz:** es evidencia sintética local/read-only con interceptores, no una prueba de escrituras productivas, integración real ni aprobación de las 64 vistas. Se conservan intactas todas las entradas históricas y las **64 vistas** permanecen en estado **Parcial** (sin revisión manual total).
