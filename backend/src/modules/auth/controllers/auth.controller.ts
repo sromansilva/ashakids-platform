@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { CookieOptions, Request, Response, NextFunction } from 'express';
 import * as argon2 from '@node-rs/argon2';
 import {
   loginSchema,
@@ -18,14 +18,17 @@ import {
   verifyResetTokenFingerprint,
 } from '../../../core/security/password-reset-token.js';
 
-function setSessionCookie(res: Response, token: string): void {
-  res.cookie(settings.SESSION_COOKIE_NAME, token, {
+function setSessionCookie(res: Response, token: string, remember = false): void {
+  const options: CookieOptions = {
     httpOnly: true,
     secure: settings.ENVIRONMENT === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: settings.SESSION_TTL_HOURS * 60 * 60 * 1000,
-  });
+  };
+  if (remember) {
+    options.maxAge = settings.SESSION_TTL_HOURS * 60 * 60 * 1000;
+  }
+  res.cookie(settings.SESSION_COOKIE_NAME, token, options);
 }
 
 export class AuthController {
@@ -42,8 +45,8 @@ export class AuthController {
         });
         return;
       }
-      setSessionCookie(res, (result as { token: string }).token);
-      res.json({ message: 'Inicio de sesión exitoso', token: (result as { token: string }).token, user: result.user });
+      setSessionCookie(res, (result as { token: string }).token, dto.remember);
+      res.json({ message: 'Inicio de sesión exitoso', user: result.user });
     } catch (err) {
       next(err);
     }
@@ -78,8 +81,8 @@ export class AuthController {
     try {
       const dto = login2faSchema.parse(req.body);
       const result = await authService.verify2faLogin(dto.mfa_ticket, dto.code);
-      setSessionCookie(res, result.token);
-      res.json({ message: 'Inicio de sesión exitoso', token: result.token, user: result.user });
+      setSessionCookie(res, result.token, dto.remember);
+      res.json({ message: 'Inicio de sesión exitoso', user: result.user });
     } catch (err) {
       next(err);
     }
