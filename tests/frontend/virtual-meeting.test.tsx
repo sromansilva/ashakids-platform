@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Appointment } from '@/modules/clinica/domain/clinical';
@@ -22,6 +22,7 @@ const family = (value: Partial<Appointment>, onRefresh?: () => void) => render(
   </QueryClientProvider>,
 );
 
+beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T14:50:00Z')); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 it('antes del inicio la familia ve la espera, sin enlace, y la pantalla se actualiza cada 15 s', () => {
@@ -253,4 +254,89 @@ it('en el bloque profesional fuera de EN_CURSO conserva el mensaje de espera par
   );
   expect(screen.getByText('La familia verá el botón para entrar cuando inicies la sesión.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+});
+
+it('antes de fecha_hora_fin el terapeuta puede preparar la sala y la familia entrar si está EN_CURSO', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-05T15:39:59Z'));
+
+  const profView = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_sesion: 'PROGRAMADA', meet_url: MEET }} professional />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+  profView.unmount();
+
+  family({ estado_sesion: 'EN_CURSO', meet_url: MEET });
+  expect(screen.getByRole('link', { name: 'Entrar a la reunión' })).toHaveAttribute('href', MEET);
+});
+
+it.each([
+  ['en el instante exacto de fecha_hora_fin', '2026-11-05T15:40:00Z'],
+  ['después de fecha_hora_fin', '2026-11-05T15:45:00Z'],
+])('cuando la cita no se inició y ya venció (%s) oculta Meet al terapeuta y a la familia', (_label, isoNow) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(isoNow));
+  const onRefresh = vi.fn();
+
+  const profView = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_reserva: 'CONFIRMADA', estado_sesion: 'PROGRAMADA', meet_url: MEET }} professional onRefresh={onRefresh} />
+    </QueryClientProvider>,
+  );
+  expect(screen.queryByRole('link', { name: 'Abrir reunión de Google Meet' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Reunión virtual (Google Meet)' })).not.toBeInTheDocument();
+  profView.unmount();
+
+  family({ estado_reserva: 'CONFIRMADA', estado_sesion: 'PROGRAMADA', meet_url: MEET }, onRefresh);
+  expect(screen.getByText('Esta reunión ya terminó.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Entrar a la reunión' })).not.toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(FAMILY_MEETING_REFRESH_MS * 2); });
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+it('mientras la sesión siga EN_CURSO después de fecha_hora_fin mantiene el enlace visible para terapeuta y familia', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-05T15:45:00Z'));
+
+  const profView = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', meet_url: MEET }} professional />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+  profView.unmount();
+
+  family({ estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', meet_url: MEET });
+  expect(screen.getByRole('link', { name: 'Entrar a la reunión' })).toHaveAttribute('href', MEET);
+  expect(screen.queryByText('Esta reunión ya terminó.')).not.toBeInTheDocument();
+});
+
+it('si la vista permanece abierta y cruza fecha_hora_fin sin iniciar, oculta Meet sin recargar; si está EN_CURSO, lo conserva', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-05T15:39:50Z'));
+
+  const famProgramada = family({ estado_reserva: 'CONFIRMADA', estado_sesion: 'PROGRAMADA', meet_url: MEET });
+  expect(screen.getByText('Tu terapeuta aún no inicia la reunión.')).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(10_000); });
+  expect(screen.getByText('Esta reunión ya terminó.')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Entrar a la reunión' })).not.toBeInTheDocument();
+  famProgramada.unmount();
+
+  vi.setSystemTime(new Date('2026-11-05T15:39:50Z'));
+  const profProgramada = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_reserva: 'CONFIRMADA', estado_sesion: 'PROGRAMADA', meet_url: MEET }} professional />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+  act(() => { vi.advanceTimersByTime(10_000); });
+  expect(screen.queryByRole('link', { name: 'Abrir reunión de Google Meet' })).not.toBeInTheDocument();
+  profProgramada.unmount();
+
+  vi.setSystemTime(new Date('2026-11-05T15:39:50Z'));
+  family({ estado_reserva: 'CONFIRMADA', estado_sesion: 'EN_CURSO', meet_url: MEET });
+  act(() => { vi.advanceTimersByTime(10_000); });
+  expect(screen.getByRole('link', { name: 'Entrar a la reunión' })).toHaveAttribute('href', MEET);
 });

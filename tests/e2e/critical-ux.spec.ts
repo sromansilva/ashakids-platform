@@ -65,6 +65,8 @@ interface AppointmentFixtureOptions {
   estado_reserva?: "CONFIRMADA" | "PENDIENTE" | "CANCELADA" | "COMPLETADA";
   estado_sesion?: "NO_INICIADA" | "EN_CURSO" | "FINALIZADA";
   meet_url?: string | null;
+  fecha_hora_inicio?: string;
+  fecha_hora_fin?: string;
 }
 
 function appointmentFixture(opts: AppointmentFixtureOptions = {}) {
@@ -79,6 +81,8 @@ function appointmentFixture(opts: AppointmentFixtureOptions = {}) {
     fecha: "2026-12-05",
     hora_inicio: "10:00",
     hora_fin: "10:45",
+    ...(opts.fecha_hora_inicio !== undefined ? { fecha_hora_inicio: opts.fecha_hora_inicio } : {}),
+    ...(opts.fecha_hora_fin !== undefined ? { fecha_hora_fin: opts.fecha_hora_fin } : {}),
     modalidad: opts.modalidad ?? "VIRTUAL",
     estado_reserva: opts.estado_reserva ?? "CONFIRMADA",
     estado_sesion: opts.estado_sesion ?? "NO_INICIADA",
@@ -602,6 +606,119 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     await expect(page.getByRole("heading", { name: /Panel de sesión activa/i })).toBeVisible();
     await expect(page.getByRole("link", { name: /^Abrir .*Google Meet$/i })).toHaveCount(0);
     await expect(page.getByText(/Esta cita todavía no tiene un enlace de Meet disponible/i)).toBeVisible();
+  });
+
+  test("2d. /terapeuta/sesion/:id hides Meet at fecha_hora_fin for unstarted appointments but keeps it when EN_CURSO", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-05T10:44:00-05:00") });
+
+    await installSyntheticApi(page, "TERAPEUTA", {
+      appointment: {
+        id: 79,
+        modalidad: "VIRTUAL",
+        estado_reserva: "CONFIRMADA",
+        estado_sesion: "NO_INICIADA",
+        fecha_hora_inicio: "2026-12-05T10:00:00-05:00",
+        fecha_hora_fin: "2026-12-05T10:45:00-05:00",
+        meet_url: "https://meet.google.com/abc-defg-hij",
+      },
+    });
+
+    await page.goto("/terapeuta/sesion/79");
+    const meetLink = page.getByRole("link", { name: /^Abrir .*Google Meet$/i });
+    await expect(meetLink).toHaveCount(1);
+    await expect(meetLink).toBeVisible();
+    await expect(meetLink).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+
+    // Advance exactly to fecha_hora_fin (10:45:00-05:00) without starting the session.
+    await page.clock.runFor(60_000);
+    await expect(page.getByRole("link", { name: /^Abrir .*Google Meet$/i })).toHaveCount(0);
+
+    // Advance 1 s past fecha_hora_fin (10:45:01-05:00) and confirm it remains hidden.
+    await page.clock.runFor(1_000);
+    await expect(page.getByRole("link", { name: /^Abrir .*Google Meet$/i })).toHaveCount(0);
+
+    // An EN_CURSO session keeps the Meet link accessible even after fecha_hora_fin.
+    await installSyntheticApi(page, "TERAPEUTA", {
+      appointment: {
+        id: 80,
+        modalidad: "VIRTUAL",
+        estado_reserva: "CONFIRMADA",
+        estado_sesion: "EN_CURSO",
+        fecha_hora_inicio: "2026-12-05T10:00:00-05:00",
+        fecha_hora_fin: "2026-12-05T10:45:00-05:00",
+        meet_url: "https://meet.google.com/abc-defg-hij",
+      },
+    });
+
+    await page.goto("/terapeuta/sesion/80");
+    const activeMeetLink = page.getByRole("link", { name: /^Abrir .*Google Meet$/i });
+    await expect(activeMeetLink).toHaveCount(1);
+    await expect(activeMeetLink).toBeVisible();
+    await expect(activeMeetLink).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+  });
+
+  test("2e. /padre/agenda keeps Entrar after fecha_hora_fin when EN_CURSO and hides it when NO_INICIADA", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-05T10:46:00-05:00") });
+
+    const enCursoFixture = appointmentFixture({
+      id: 81,
+      modalidad: "VIRTUAL",
+      estado_reserva: "CONFIRMADA",
+      estado_sesion: "EN_CURSO",
+      fecha_hora_inicio: "2026-12-05T10:00:00-05:00",
+      fecha_hora_fin: "2026-12-05T10:45:00-05:00",
+      meet_url: "https://meet.google.com/abc-defg-hij",
+    });
+
+    await installSyntheticApi(page, "PADRE", { appointment: enCursoFixture });
+    await page.route(
+      (url) => url.pathname === "/api/v1/citas",
+      async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "X-Total-Count": "1" },
+        body: JSON.stringify([enCursoFixture]),
+      });
+    },
+    );
+
+    await page.goto("/padre/agenda");
+    const joinLink = page.getByRole("link", { name: "Entrar", exact: true });
+    await expect(joinLink).toBeVisible();
+    await expect(joinLink).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+
+    const noIniciadaFixture = appointmentFixture({
+      id: 82,
+      modalidad: "VIRTUAL",
+      estado_reserva: "CONFIRMADA",
+      estado_sesion: "NO_INICIADA",
+      fecha_hora_inicio: "2026-12-05T10:00:00-05:00",
+      fecha_hora_fin: "2026-12-05T10:45:00-05:00",
+      meet_url: "https://meet.google.com/abc-defg-hij",
+    });
+
+    await installSyntheticApi(page, "PADRE", { appointment: noIniciadaFixture });
+    await page.route(
+      (url) => url.pathname === "/api/v1/citas",
+      async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "X-Total-Count": "1" },
+        body: JSON.stringify([noIniciadaFixture]),
+      });
+    },
+    );
+
+    await page.goto("/padre/agenda");
+    await expect(page.getByRole("link", { name: "Entrar", exact: true })).toHaveCount(0);
   });
 
   test("3. /padre/mensajes: emoji inserts at cursor, preserves text, outer focus only, and >=44px tool buttons", async ({

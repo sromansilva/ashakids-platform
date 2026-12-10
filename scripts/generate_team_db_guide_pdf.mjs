@@ -284,14 +284,14 @@ const htmlContent = `<!DOCTYPE html>
         Abre el archivo <code>backend/.env</code> en tu proyecto y reemplaza las variables de conexión por las siguientes:
       </p>
 
-      <div class="code-block"><span class="code-comment"># Conexión centralizada a PostgreSQL en AWS EC2</span>
-<span class="code-highlight">DB_HOST</span>=<span class="code-value">3.23.46.209</span>
+      <div class="code-block"><span class="code-comment"># Conexión centralizada a PostgreSQL en AWS EC2 (TLS obligatorio)</span>
+<span class="code-highlight">DB_HOST</span>=<span class="code-value">&lt;HOST&gt;</span>
 <span class="code-highlight">DB_PORT</span>=<span class="code-value">5432</span>
 <span class="code-highlight">DB_NAME</span>=<span class="code-value">ashakids</span>
-<span class="code-highlight">DB_USER</span>=<span class="code-value">postgres</span>
-<span class="code-highlight">DB_PASSWORD</span>=<span class="code-value">3e20cb03c3bdb53022af5db884458d5be0d09fc46aaf1edf226b802b0b39f6b3</span>
-<span class="code-highlight">DB_SSL_ENABLED</span>=<span class="code-value">false</span>
-<span class="code-highlight">DATABASE_URL</span>=<span class="code-value">postgresql://postgres:3e20cb03c3bdb53022af5db884458d5be0d09fc46aaf1edf226b802b0b39f6b3@3.23.46.209:5432/ashakids</span></div>
+<span class="code-highlight">DB_USER</span>=<span class="code-value">&lt;USUARIO_APP&gt;</span>
+<span class="code-highlight">DB_PASSWORD</span>=<span class="code-value">&lt;SECRETO_LOCAL&gt;</span>
+<span class="code-highlight">DB_SSL_ENABLED</span>=<span class="code-value">true</span>
+<span class="code-highlight">DATABASE_URL</span>=<span class="code-value">postgresql://&lt;USUARIO_APP&gt;:&lt;SECRETO_LOCAL&gt;@&lt;HOST&gt;:5432/ashakids?sslmode=verify-full</span></div>
 
       <!-- SECCIÓN 2 -->
       <div class="section-title">
@@ -305,7 +305,7 @@ const htmlContent = `<!DOCTYPE html>
 
       <div class="callout-box callout-info" style="margin-bottom: 8px;">
         <strong>Método A: Vía Connection String (Más rápido):</strong><br/>
-        <code style="font-size: 10px; word-break: break-all;">postgresql://postgres:3e20cb03c3bdb53022af5db884458d5be0d09fc46aaf1edf226b802b0b39f6b3@3.23.46.209:5432/ashakids?sslmode=disable</code>
+        <code style="font-size: 10px; word-break: break-all;">postgresql://&lt;USUARIO_APP&gt;:&lt;SECRETO_LOCAL&gt;@&lt;HOST&gt;:5432/ashakids?sslmode=verify-full</code>
       </div>
 
       <table class="table-container">
@@ -319,8 +319,8 @@ const htmlContent = `<!DOCTYPE html>
         <tbody>
           <tr>
             <td><strong>Server / Host</strong></td>
-            <td><code>3.23.46.209</code></td>
-            <td>IP pública del servidor EC2</td>
+            <td><code>&lt;HOST&gt;</code></td>
+            <td>Host o endpoint del servidor PostgreSQL</td>
           </tr>
           <tr>
             <td><strong>Port</strong></td>
@@ -334,18 +334,18 @@ const htmlContent = `<!DOCTYPE html>
           </tr>
           <tr>
             <td><strong>User</strong></td>
-            <td><code>postgres</code></td>
-            <td>Usuario administrador</td>
+            <td><code>&lt;USUARIO_APP&gt;</code></td>
+            <td>Usuario de aplicación con permisos mínimos</td>
           </tr>
           <tr>
             <td><strong>Password</strong></td>
-            <td><code>3e20cb03c3bdb53...</code></td>
-            <td>Clave de 64 caracteres de AWS</td>
+            <td><code>&lt;SECRETO_LOCAL&gt;</code></td>
+            <td>Secreto asignado en el gestor de credenciales</td>
           </tr>
           <tr>
             <td><strong>SSL Mode</strong></td>
-            <td><code>Disable</code></td>
-            <td><strong>Obligatorio</strong> (En botón Advanced poner Disable)</td>
+            <td><code>Verify-Full</code></td>
+            <td><strong>Obligatorio</strong> (TLS con validación de certificado)</td>
           </tr>
         </tbody>
       </table>
@@ -363,7 +363,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev</div>
 
       <div class="callout-box callout-warning">
-        <strong>⚠️ Nota sobre SSL:</strong> Si al conectar en VS Code ves el mensaje <em>"server does not support SSL, but SSL was required"</em>, significa que olvidaste seleccionar <strong>Disable</strong> en la opción <em>SSL Mode</em> (Advanced).
+        <strong>⚠️ Nota sobre TLS/SSL:</strong> La conexión requiere TLS con validación del certificado del servidor (<code>Verify-Full</code> / <code>sslmode=verify-full</code>). Asegúrate de tener configurado el certificado raíz correspondiente si tu cliente lo solicita.
       </div>
     </div>
 

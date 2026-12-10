@@ -71,7 +71,7 @@ citasRouter.patch('/:key/estado', async (req: Request, res: Response, next: Next
 });
 
 // PUT /api/v1/citas/:key/reunion
-citasRouter.put('/:key/reunion', async (req: Request, res: Response, next: NextFunction) => {
+citasRouter.put('/:key/reunion', requireRoles(['TERAPEUTA']), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = parseInt(String(req.params.key), 10);
     const { meet_url } = req.body;

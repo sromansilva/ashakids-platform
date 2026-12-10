@@ -314,7 +314,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
       <PageHeader
         eyebrow="Administración"
         title="Incidencias y soporte"
-        description="Atiende las incidencias que envían familias y terapeutas, y reporta problemas técnicos al equipo de Soporte Técnico. No es la agenda de citas ni de sesiones."
+        description="Atiende incidencias y reporta fallos técnicos. No gestiona citas ni sesiones."
         actions={
           <Btn
             variant="primary"
