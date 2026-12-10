@@ -141,7 +141,7 @@ async function insertActiveTestTreatment(patientId: number, therapistId: number)
     [patientId],
   );
   await pool.query(
-    "INSERT INTO tratamientos (id_expediente, id_terapeuta, nombre_tratamiento, estado_tratamiento, fecha_inicio) VALUES ($1, $2, 'Plan de prueba', 'ACTIVO', CURRENT_DATE);",
+    "INSERT INTO tratamientos (id_expediente, id_terapeuta, nombre_tratamiento, estado_tratamiento, fecha_inicio) VALUES ($1, $2, 'Plan de prueba', 'ACTIVO', (CURRENT_DATE - INTERVAL '2 days')::date);",
     [expediente.rows[0].id_expediente, therapistId],
   );
 }
