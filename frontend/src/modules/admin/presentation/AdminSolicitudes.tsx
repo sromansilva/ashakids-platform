@@ -223,7 +223,7 @@ export function AdminSolicitudes() {
     <PageShell>
       <PageHeader
         title="Solicitudes de acceso"
-        description="Familias que pidieron acceso por WhatsApp. La cuenta solo se crea cuando tú apruebas."
+        description="Acceso por WhatsApp. Aprueba antes de crear la cuenta."
         actions={
           <Btn
             type="button"
@@ -237,6 +237,13 @@ export function AdminSolicitudes() {
           </Btn>
         }
       />
+
+      <div
+        role="note"
+        className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-ink-2 sm:text-sm"
+      >
+        Las solicitudes pendientes se conservan hasta su revisión. En las solicitudes aprobadas, los nombres, apellidos y correo se depuran 30 días después de la revisión.
+      </div>
 
       {resultado && (
         <div

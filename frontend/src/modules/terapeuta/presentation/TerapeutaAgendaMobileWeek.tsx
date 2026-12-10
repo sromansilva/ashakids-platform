@@ -29,9 +29,9 @@ export function TerapeutaAgendaMobileWeek({
   setSelectedEvent,
 }: TerapeutaAgendaMobileWeekProps) {
   return (<div className="flex flex-col gap-3 md:hidden" data-testid="agenda-mobile-week">
-            <Crd className="p-2">
-              <div className="grid grid-cols-6 gap-1">
-                {weekDays.slice(0, 6).map((wd, i) => {
+            <Crd className="overflow-x-auto p-1">
+              <div className="grid w-full min-w-[308px] grid-cols-7 gap-0">
+                {weekDays.map((wd, i) => {
                   const today = isSameDay(wd, todayLima);
                   const active = isSameDay(wd, selDate);
                   const count = aptsForDay(wd).length;
@@ -41,7 +41,7 @@ export function TerapeutaAgendaMobileWeek({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelDate(wd)}
-                      className={`flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-1 py-1.5 transition-colors ${
+                      className={`flex min-h-12 min-w-11 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 px-0.5 py-1.5 transition-colors ${
                         active
                           ? "border-violet-600 bg-violet-600 text-white"
                           : today

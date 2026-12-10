@@ -26,7 +26,8 @@ export function PadrePsicologos() {
       <PageHeader
         eyebrow="Terapeutas"
         title="Encuentra a tu terapeuta"
-        description="Elige un profesional para la introducción o para continuar el plan de tu hijo. Al agendar verás sus horarios disponibles."
+        description="Elige a tu profesional y revisa sus horarios al reservar."
+        clampDescription={false}
       />
 
       <RemoteFeedback pending={data.isPending} error={data.error} retry={() => void data.refetch()} />

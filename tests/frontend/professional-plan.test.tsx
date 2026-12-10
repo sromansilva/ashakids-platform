@@ -29,7 +29,7 @@ async function open(options: { readonly?: boolean; published?: boolean; fail?: b
   renderRoute('/terapeuta/agenda','TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Ver plan completo' }));
-  await screen.findByRole('region', { name: /plan de (continuidad|trabajo)/i });
+  await screen.findByRole('region', { name: /detalle del plan/i });
   return calls;
 }
 it('convierte el reporte guardado en contexto editable y exige completar objetivos del plan antes de publicar', async () => {
@@ -137,8 +137,8 @@ it('presenta plan y reporte ajenos en lectura según permiso de la API', async (
 it('en modo embebido Escape cierra solo el panel del plan y conserva el diálogo de cita', async () => {
   await open({ published: true });
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
-  expect(screen.getByRole('region', { name: /plan de (continuidad|trabajo)/i })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: /detalle del plan/i })).toBeInTheDocument();
   fireEvent.keyDown(window, { key: 'Escape' });
-  expect(screen.queryByRole('region', { name: /plan de (continuidad|trabajo)/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: /detalle del plan/i })).not.toBeInTheDocument();
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
 });

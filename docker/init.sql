@@ -999,7 +999,9 @@ CREATE TABLE public.usuarios (
     bloqueado_hasta timestamp with time zone,
     totp_secret character varying(64),
     totp_activado boolean DEFAULT false NOT NULL,
-    totp_temp_secret character varying(64)
+    totp_temp_secret character varying(64),
+    intentos_mfa_fallidos integer DEFAULT 0 NOT NULL,
+    mfa_bloqueado_hasta timestamp with time zone
 );
 
 

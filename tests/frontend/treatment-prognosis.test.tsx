@@ -33,7 +33,7 @@ async function openPlan(model: boolean | 'error') {
   renderRoute('/terapeuta/agenda', 'TERAPEUTA');
   fireEvent.click(await screen.findByRole('button', { name: /Ana P\./ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Ver plan completo' }));
-  await screen.findByRole('region', { name: /plan de (continuidad|trabajo)/i });
+  await screen.findByRole('region', { name: /detalle del plan/i });
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar borrador desde línea base guardada' }));
   return calls;
 }
@@ -143,6 +143,7 @@ it('el expediente muestra «Sesión X de N», el estado del plan y cierra el tra
   const calls = vi.mocked(fetch).mockImplementation(async (input, init = {}) => {
     const url = new URL(String(input));
     const path = url.pathname.replace('/api/v1', '');
+    if (path === '/terapeutas/me') return reply({ perfil_terapeuta: { id_terapeuta: 1 } });
     if (path === '/pacientes') return reply([{ id_paciente: 12, nombres_paciente: 'Ana', apellidos_paciente: 'Prueba', fecha_nacimiento: '2020-01-01', activo: true }]);
     if (path === '/pacientes/12/tratamientos') return reply([treatment(closed ? 'ALTA' : 'ACTIVO')]);
     if (path === '/clinica/tratamientos/5/desenlace' && init.method === 'PATCH') { closed = true; return reply({ id_tratamiento: 5, estado_tratamiento: 'ALTA', fecha_fin: '2026-11-05', observaciones_cierre: null, citas_futuras_pendientes: 2 }); }

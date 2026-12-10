@@ -67,7 +67,8 @@ export function buildMeetFields(
   const isFamily = user.rol === 'PADRE';
   const isAdmin = user.rol === 'ADMIN';
   const isTherapist = user.rol === 'TERAPEUTA';
-  const visible = validUrl && !isAdmin && (!isFamily || estadoSesion === 'EN_CURSO');
+  const confirmed = String(input.estado_reserva ?? '') === 'CONFIRMADA';
+  const visible = confirmed && validUrl && !isAdmin && (!isFamily || estadoSesion === 'EN_CURSO');
   return {
     meet_url: visible ? (input.meet_url as string) : null,
     meet_origen: visible ? input.meet_origen : null,
@@ -162,7 +163,7 @@ export class CitasService {
         estado_reserva: r.estado_reserva as any,
         id_sesion: r.id_sesion ?? null,
         puede_editar: canFamilyModifyAppointment(user.rol, r.fecha_hora_inicio),
-        ...buildMeetFields({ meet_url: r.meet_url, meet_origen: r.meet_origen, estado_sesion: r.estado_sesion }, user),
+        ...buildMeetFields({ meet_url: r.meet_url, meet_origen: r.meet_origen, estado_sesion: r.estado_sesion, estado_reserva: r.estado_reserva }, user),
       }));
 
       return { items, total: Math.max(total, items.length) };
@@ -603,6 +604,7 @@ export class CitasService {
           meet_url: row.meet_url,
           meet_origen: row.meet_id ? 'AUTOMATICA' : row.meet_url ? 'MANUAL' : null,
           estado_sesion: null,
+          estado_reserva: row.estado_reserva,
         }, user),
       };
     } catch (err) {
@@ -855,7 +857,7 @@ export class CitasService {
     }
     return {
       ...cita,
-      ...buildMeetFields({ meet_url, meet_origen: meet_url ? 'MANUAL' : null, estado_sesion: cita.estado_sesion }, user),
+      ...buildMeetFields({ meet_url, meet_origen: meet_url ? 'MANUAL' : null, estado_sesion: cita.estado_sesion, estado_reserva: cita.estado_reserva }, user),
     };
   }
 }

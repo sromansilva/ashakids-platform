@@ -35,7 +35,7 @@ export const AdminCuentasTable: React.FC<AdminCuentasTableProps> = ({
   }
   return (
     <Crd className="overflow-hidden">
-      <div className="divide-y divide-line sm:hidden">
+      <div className="divide-y divide-line xl:hidden">
             {visible.map((acc) => {
               const initials = `${acc.nombres[0] || ""}${acc.apellidos[0] || ""}`.toUpperCase();
               return (
@@ -85,7 +85,7 @@ export const AdminCuentasTable: React.FC<AdminCuentasTableProps> = ({
               );
             })}
           </div>
-          <div className="hidden overflow-x-auto sm:block">
+          <div className="hidden overflow-x-auto xl:block">
             <table className="w-full text-left border-collapse md:min-w-[700px]">
               <thead>
                 <tr className="border-b border-line bg-surface-2 text-xs font-bold text-ink-3">

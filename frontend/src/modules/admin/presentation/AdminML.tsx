@@ -40,7 +40,7 @@ export function AdminML({ go: _go }: { go: (view: View) => void }) {
     <PageShell>
       <PageHeader
         title="Asistencia con inteligencia artificial"
-        description="Consulta cómo se usa la inteligencia artificial en las sesiones y si el servicio está funcionando. Aquí solo se consulta: no se activa ni se configura nada."
+        description="Solo consulta: Administración no captura audio ni activa modelos."
         meta={
           <Bdg color="violet">
             <Activity size={13} /> Supervisado por el terapeuta
@@ -86,7 +86,7 @@ export function AdminML({ go: _go }: { go: (view: View) => void }) {
             <ol className="space-y-3 text-sm text-ink-2">
               <li><strong className="text-ink">1.</strong> El tutor debe tener consentimiento vigente para el uso de análisis de voz con IA.</li>
               <li><strong className="text-ink">2.</strong> El terapeuta inicia una sesión activa y elige el sonido que desea evaluar.</li>
-              <li><strong className="text-ink">3.</strong> El micrófono de este dispositivo captura una muestra breve de 2 a 3 segundos.</li>
+              <li><strong className="text-ink">3.</strong> El terapeuta captura una muestra breve de 2 a 3 segundos desde su dispositivo.</li>
               <li><strong className="text-ink">4.</strong> El terapeuta corrige o descarta la transcripción antes de añadirla al reporte.</li>
             </ol>
           </Crd>
@@ -119,7 +119,7 @@ export function AdminML({ go: _go }: { go: (view: View) => void }) {
             <>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <StatusCard label="Conexión del servicio" value={online ? 'En línea' : 'Sin verificar'} ready={online} />
-                <StatusCard label="Transcripción de voz" value={health?.modelo_listo ? 'Lista para usarse' : 'No disponible por ahora'} ready={health?.modelo_listo === true} />
+                <StatusCard label="Transcripción de voz" value={health?.modelo_listo ? 'Transcripción tentativa disponible (sin validación clínica)' : 'No disponible por ahora'} ready={health?.modelo_listo === true} />
                 <StatusCard
                   label="Pronóstico de tratamiento"
                   value={health?.predictor_listo ? 'Modelo aprobado cargado' : 'Desactivado por diseño. Se activará cuando el equipo apruebe un modelo'}

@@ -7,20 +7,18 @@ interface ResourceItem {
   icon: string;
   cat: string;
   title: string;
-  mins: string;
   author: string;
   summary: string;
   tip: string;
 }
 
-const cats = ["Todos", "Artículos", "Guías", "Infografías"];
+const cats = ["Todos", "Artículos", "Guías", "Fichas"];
 
 const resources: ResourceItem[] = [
   {
     icon: "📝",
     cat: "Artículos",
     title: "Cómo apoyar el lenguaje de tu hijo en casa",
-    mins: "5 min",
     author: "Equipo Clínico ASHAKids",
     summary:
       "Recomendaciones prácticas para transformar momentos cotidianos —como la lectura o el juego— en oportunidades de comunicación significativa.",
@@ -29,8 +27,7 @@ const resources: ResourceItem[] = [
   {
     icon: "📋",
     cat: "Guías",
-    title: "Guía completa para padres: Terapia de lenguaje",
-    mins: "12 min",
+    title: "Orientación para padres: Terapia de lenguaje",
     author: "Equipo ASHAKids",
     summary:
       "Conoce qué esperar en la evaluación inicial, cómo se diseñan los objetivos terapéuticos y cómo acompañar cada sesión de 40 minutos.",
@@ -38,9 +35,8 @@ const resources: ResourceItem[] = [
   },
   {
     icon: "📊",
-    cat: "Infografías",
+    cat: "Fichas",
     title: "Hitos del desarrollo del lenguaje 0-7 años",
-    mins: "3 min",
     author: "Equipo ASHAKids",
     summary:
       "Resumen orientativo de las principales etapas de comprensión, vocabulario y claridad del habla en la infancia temprana.",
@@ -50,7 +46,6 @@ const resources: ResourceItem[] = [
     icon: "📝",
     cat: "Artículos",
     title: "Señales de alerta en el desarrollo del lenguaje infantil",
-    mins: "7 min",
     author: "Equipo Clínico ASHAKids",
     summary:
       "Indicadores clave que ayudan a las familias a identificar cuándo conviene consultar con un especialista en terapia de lenguaje.",
@@ -60,7 +55,6 @@ const resources: ResourceItem[] = [
     icon: "📋",
     cat: "Guías",
     title: "Agenda terapéutica: Cómo organizarse con tu hijo",
-    mins: "6 min",
     author: "Equipo ASHAKids",
     summary:
       "Consejos sencillos para preparar un espacio tranquilo antes de cada sesión virtual y mantener una rutina positiva en casa.",
@@ -68,12 +62,11 @@ const resources: ResourceItem[] = [
   },
   {
     icon: "📊",
-    cat: "Infografías",
+    cat: "Fichas",
     title: "Hitos del lenguaje oral: qué esperar en cada etapa",
-    mins: "4 min",
     author: "Equipo Clínico ASHAKids",
     summary:
-      "Guía visual sobre cómo evoluciona la pronunciación y la construcción de frases desde los 3 años en adelante.",
+      "Resumen sobre cómo evoluciona la pronunciación y la construcción de frases desde los 3 años en adelante.",
     tip: "Refuerza los sonidos de manera natural repitiendo la palabra correctamente sin corregir bruscamente.",
   },
 ];
@@ -92,20 +85,19 @@ export function PublicRecursos({ go }: { go: (v: View) => void }) {
             Centro de <span>Recursos</span>
           </h1>
           <p className="asha-public-lead">
-            Artículos, guías e infografías creadas por nuestro equipo para acompañar el desarrollo del lenguaje en casa.
+            Fichas breves y orientaciones creadas por nuestro equipo para acompañar el desarrollo del lenguaje en casa.
           </p>
         </div>
       </section>
 
       <section className="asha-public-section asha-public-section--tinted">
         <div className="landing-container">
-          <div className="flex gap-2.5 flex-wrap justify-center mb-10" role="tablist" aria-label="Filtrar recursos">
+          <div className="flex gap-2.5 flex-wrap justify-center mb-10" role="group" aria-label="Filtrar recursos">
             {cats.map((c) => (
               <button
                 key={c}
                 type="button"
-                role="tab"
-                aria-selected={cat === c}
+                aria-pressed={cat === c}
                 onClick={() => setCat(c)}
                 className={`asha-public-filter-btn ${cat === c ? "is-active" : ""}`}
               >
@@ -132,7 +124,7 @@ export function PublicRecursos({ go }: { go: (v: View) => void }) {
                   <span className="text-xs font-extrabold text-violet-600 mb-1">{r.cat}</span>
                   <h3 className="font-display text-base font-semibold text-ink mb-2 leading-snug">{r.title}</h3>
                   <p className="mt-auto text-xs text-ink-2 font-semibold">
-                    {r.author} · {r.mins} de lectura
+                    {r.author} · Ficha breve
                   </p>
                 </div>
               </button>
@@ -146,7 +138,7 @@ export function PublicRecursos({ go }: { go: (v: View) => void }) {
                   {selectedResource.cat}
                 </span>
                 <span className="text-xs font-bold text-ink-2">
-                  {selectedResource.author} · {selectedResource.mins}
+                  {selectedResource.author} · Ficha breve
                 </span>
               </div>
               <p>{selectedResource.summary}</p>

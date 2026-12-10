@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { ChevronLeft, Volume2, Pause, Play, HelpCircle } from "lucide-react";
 
@@ -105,8 +105,24 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   const [saveError, setSaveError] = useState('');
   const [sessionSnapshot, setSessionSnapshot] = useState<SessionSnapshot | null>(null);
   const savingRef = useRef(false);
+  const mountedRef = useRef(true);
   const attemptKeys = useRef(new Map<number, string>());
   const stageStartedAt = useRef(Date.now());
+
+  const getSpeechSynthesis = () =>
+    typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+
+  const cancelSpeech = () => {
+    try { getSpeechSynthesis()?.cancel(); } catch { /* ignore */ }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelSpeech();
+    };
+  }, []);
 
   // La guardia va tras todos los hooks para respetar el orden de hooks entre renders.
   if (!sessionSnapshot && patients.isSuccess && (!patient || (progress.isSuccess && !language?.asignado))) {
@@ -129,7 +145,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
       patientId: patient.id_paciente,
       patientName,
       progressVersion: progress.data?.version ?? 'basica-1',
-      canRecord: Boolean(language?.asignado && recommendedPhonemes.includes(target)),
+      canRecord: Boolean(language?.asignado && language.recomendado_esta_semana && recommendedPhonemes.includes(target)),
     });
     setActivePhoneme(target);
     setPhase("playing");
@@ -148,10 +164,28 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   };
 
   const playFragment = (text: string) => {
-    setSimPlaying(true);
-    speakForChild(text);
-    setTimeout(() => setSimPlaying(false), 2000);
+    const finishSpeech = () => {
+      if (mountedRef.current) setSimPlaying(false);
+    };
     setRepeats(prev => { const n = [...prev]; n[stage] = (n[stage] || 0) + 1; return n; });
+    try {
+      const synth = getSpeechSynthesis();
+      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+        setSimPlaying(false);
+        return;
+      }
+      cancelSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-ES';
+      utterance.rate = 0.9;
+      utterance.onstart = () => { if (mountedRef.current) setSimPlaying(true); };
+      utterance.onend = finishSpeech;
+      utterance.onerror = finishSpeech;
+      setSimPlaying(true);
+      synth.speak(utterance);
+    } catch {
+      finishSpeech();
+    }
   };
 
   const recordAndAdvance = async (key: string, stageIndex: number) => {
@@ -196,7 +230,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
   };
 
   const choose = (key: string) => {
-    if (selected !== null || savingRef.current || profileMismatch) return;
+    if (selected !== null || savingRef.current || profileMismatch || simPlaying) return;
     setSelected(key);
     void recordAndAdvance(key, stage);
   };
@@ -261,7 +295,7 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
                   aria-pressed={selected}
                   aria-label={`Practicar ${target}${recommended ? ' recomendado esta semana' : ''}`}
                   onClick={() => setSelectedTarget(target)}
-                  className={`rounded-lg border px-3 py-2 text-sm font-extrabold ${selected ? 'border-violet-700 bg-violet-700 text-white' : 'border-violet-200 bg-white text-violet-900'}`}
+                  className={`min-h-11 min-w-11 rounded-lg border px-3 py-2 text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 ${selected ? 'border-violet-700 bg-violet-700 text-white' : 'border-violet-200 bg-white text-violet-900'}`}
                 >
                   {target}{recommended ? ' · recomendado' : ''}
                 </button>;
@@ -431,8 +465,8 @@ export function MundoAshaLaberinto({ go }: { go: (v: View) => void }) {
                 const showFb = selected !== null;
                 return (
                   <button type="button" key={opt.key}
-                    onClick={() => selected === null && !saving && !profileMismatch && choose(opt.key)}
-                    disabled={selected !== null || saving || profileMismatch}
+                    onClick={() => selected === null && !saving && !profileMismatch && !simPlaying && choose(opt.key)}
+                    disabled={selected !== null || saving || profileMismatch || simPlaying}
                     aria-label={`Elegir: ${opt.label}`}
                     className={`w-full min-h-11 py-3 px-4 rounded-2xl font-extrabold text-sm border-2 transition-all text-left ${
                       showFb

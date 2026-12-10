@@ -1,12 +1,13 @@
 
 export function Btn({
-  children, variant = "primary", size = "md", onClick, className = "", disabled = false, type = "button", title, "aria-label": ariaLabel, "aria-haspopup": ariaHaspopup, "aria-expanded": ariaExpanded,
+  children, variant = "primary", size = "md", onClick, className = "", disabled = false, type = "button", title, "aria-label": ariaLabel, "aria-describedby": ariaDescribedby, "aria-haspopup": ariaHaspopup, "aria-expanded": ariaExpanded,
 }: {
   children: React.ReactNode;
   variant?: "primary" | "secondary" | "ghost" | "outline" | "cta" | "danger" | "teal";
   size?: "sm" | "md" | "lg";
   title?: string;
   "aria-label"?: string;
+  "aria-describedby"?: string;
   "aria-haspopup"?: "dialog" | "menu" | "listbox";
   "aria-expanded"?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement>; className?: string; disabled?: boolean; type?: "button" | "submit";
@@ -27,7 +28,7 @@ export function Btn({
     danger:    "bg-danger-soft hover:bg-danger/15 text-danger-ink asha-press asha-press-danger",
   };
   return (
-    <button type={type} disabled={disabled} onClick={onClick} title={title} aria-label={ariaLabel} aria-haspopup={ariaHaspopup} aria-expanded={ariaExpanded}
+    <button type={type} disabled={disabled} onClick={onClick} title={title} aria-label={ariaLabel} aria-describedby={ariaDescribedby} aria-haspopup={ariaHaspopup} aria-expanded={ariaExpanded}
       className={`${base} ${sizes[size]} ${variantStyles[variant]} ${className}`}>
       {children}
     </button>

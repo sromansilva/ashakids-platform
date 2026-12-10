@@ -351,16 +351,22 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
 
-      const closeBtn = dialog.getByRole("button", {
-        name: "Cerrar asistente ASHI",
-      });
       const inputBox = dialog.getByLabel("Escribe tu pregunta para Ashi");
-      await closeBtn.focus();
-      await expect(closeBtn).toBeFocused();
-      await page.keyboard.press("Shift+Tab");
       await expect(inputBox).toBeFocused();
+
+      const focusables = dialog
+        .locator(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        .filter({ visible: true });
+      const firstFocusable = focusables.first();
+      const lastFocusable = focusables.last();
+      await firstFocusable.focus();
+      await expect(firstFocusable).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(lastFocusable).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(closeBtn).toBeFocused();
+      await expect(firstFocusable).toBeFocused();
 
       await page.keyboard.press("Escape");
       await expect(dialog).not.toBeVisible();

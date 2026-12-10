@@ -35,12 +35,14 @@ export const soporteService = {
     return ticket;
   },
   async notas(id: number) {
-    await this.obtener(id);
-    return notasRepository.listar(id, true);
+    const notas = await notasRepository.listarSoporte(id);
+    if (!notas) throw notFound();
+    return notas;
   },
   async responder(id: number, user: AuthenticatedUser, body: { contenido: string; interna: boolean }) {
-    await this.obtener(id);
-    return notasRepository.agregar(id, user.id_usuario, body.contenido, body.interna);
+    const nota = await notasRepository.agregarSoporte(id, user.id_usuario, body.contenido, body.interna);
+    if (!nota) throw notFound();
+    return nota;
   },
   listarEscalamientos: (user: AuthenticatedUser, pagination: { offset: number; limit: number }) =>
     soporteRepository.listarEscalamientos(user.id_usuario, pagination),
@@ -50,11 +52,13 @@ export const soporteService = {
     return ticket;
   },
   async notasEscalamiento(id: number, user: AuthenticatedUser) {
-    await this.obtenerEscalamiento(id, user);
-    return notasRepository.listar(id, false);
+    const notas = await notasRepository.listarEscalamientoSoporte(id, user.id_usuario);
+    if (!notas) throw notFound();
+    return notas;
   },
   async responderEscalamiento(id: number, user: AuthenticatedUser, body: { contenido: string }) {
-    await this.obtenerEscalamiento(id, user);
-    return notasRepository.agregar(id, user.id_usuario, body.contenido, false);
+    const nota = await notasRepository.agregarEscalamientoSoporte(id, user.id_usuario, user.id_usuario, body.contenido);
+    if (!nota) throw notFound();
+    return nota;
   },
 };

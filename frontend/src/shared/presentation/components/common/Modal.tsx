@@ -10,13 +10,14 @@ const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input
  * Pantalla completa en móvil; tarjeta centrada con scroll interno desde 640 px.
  * Cierra con Escape, con la X o tocando el fondo; atrapa el foco y lo devuelve al cerrar.
  */
-export function Modal({ open, onClose, title, subtitle, actions, size = 'lg', children }: {
+export function Modal({ open, onClose, title, subtitle, actions, size = 'lg', zIndexClass = 'z-[80]', children }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   size?: keyof typeof SIZES;
+  zIndexClass?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -49,7 +50,7 @@ export function Modal({ open, onClose, title, subtitle, actions, size = 'lg', ch
 
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-stretch justify-center bg-ink/40 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className={`fixed inset-0 ${zIndexClass} flex items-stretch justify-center bg-ink/40 sm:items-center sm:p-6`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         ref={panel}
         role="dialog"

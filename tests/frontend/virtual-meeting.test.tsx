@@ -201,3 +201,56 @@ it.each([
   expect(screen.getByText('La familia verá el botón para entrar cuando inicies la sesión.')).toBeInTheDocument();
   expect(screen.queryByText(/configurado|en este entorno/i)).not.toBeInTheDocument();
 });
+
+it('por defecto muestra el enlace de apertura en VirtualMeeting profesional', () => {
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_url: MEET, meet_origen: 'AUTOMATICA' }} professional /></QueryClientProvider>);
+  const link = screen.getByRole('link', { name: 'Abrir reunión de Google Meet' });
+  expect(link).toHaveAttribute('href', MEET);
+  expect(screen.getByText('La reunión de Google Meet está lista.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Usar otro enlace' })).toBeInTheDocument();
+});
+
+it('con showOpenLink=false oculta solo el enlace de apertura y conserva estado y controles', () => {
+  render(<QueryClientProvider client={new QueryClient()}><VirtualMeeting appointment={{ ...appointment, meet_url: MEET, meet_origen: 'MANUAL' }} professional showOpenLink={false} /></QueryClientProvider>);
+  expect(screen.queryByRole('link', { name: 'Abrir reunión de Google Meet' })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Reunión virtual (Google Meet)' })).toBeInTheDocument();
+  expect(screen.getByText('El enlace de Google Meet está guardado.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Cambiar enlace' })).toBeInTheDocument();
+});
+
+it('en el bloque profesional con sesión EN_CURSO y meet_url válido indica que la familia ya puede entrar y conserva enlace y edición', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_sesion: 'EN_CURSO', meet_url: MEET, meet_origen: 'MANUAL' }} professional />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText('La sesión está en curso. La familia ya puede entrar desde su agenda.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+  expect(screen.getByRole('button', { name: 'Cambiar enlace' })).toBeInTheDocument();
+});
+
+it('en el bloque profesional con sesión EN_CURSO sin enlace indica que ya inició y conserva el estado de ausencia/error y controles', async () => {
+  const onRefresh = vi.fn();
+  const reconcile = vi.spyOn(appointmentsService, 'reconcileMeet').mockResolvedValue({ meet_estado: 'GENERANDO' });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_sesion: 'EN_CURSO', meet_url: null, meet_automatico_configurado: true, meet_estado: 'FALLIDO', puede_reconciliar_meet: true }} professional onRefresh={onRefresh} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('No se pudo generar la reunión automática. Puedes volver a intentarlo o usar un enlace manual.');
+  expect(screen.getByText('La sesión ya inició. La familia podrá entrar cuando haya un enlace disponible.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Agregar enlace manual' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar Meet automático' }));
+  await waitFor(() => expect(reconcile).toHaveBeenCalledWith(45, false));
+  await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
+});
+
+it('en el bloque profesional fuera de EN_CURSO conserva el mensaje de espera para la familia', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VirtualMeeting appointment={{ ...appointment, estado_sesion: 'PROGRAMADA', meet_url: MEET }} professional />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText('La familia verá el botón para entrar cuando inicies la sesión.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Abrir reunión de Google Meet' })).toHaveAttribute('href', MEET);
+});

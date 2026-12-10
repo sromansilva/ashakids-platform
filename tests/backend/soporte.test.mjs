@@ -146,6 +146,33 @@ test('Soporte Técnico: migration, account activation, real login, ticket workfl
       assert.equal((await call(`/soporte/incidencias/${id}/estado`, { method: 'PATCH', cookie: support.cookie, body: { estado } })).status, 400);
     }
     assert.equal((await call(`/soporte/incidencias/${id}/notas`, { method: 'POST', cookie: support.cookie, body: { contenido: ' ', interna: false } })).status, 400);
+
+    const beforeReassignCount = (await db.query('SELECT count(*)::int AS n FROM incidencia_notas WHERE id_incidencia = $1', [id])).rows[0].n;
+    await db.query("UPDATE incidencias SET area_destino = 'ADMINISTRACION' WHERE id_incidencia = $1", [id]);
+    assert.equal((await call(`/soporte/incidencias/${id}/notas`, { cookie: support.cookie })).status, 404);
+    assert.equal((await call(`/soporte/incidencias/${id}/notas`, { method: 'POST', cookie: support.cookie, body: { contenido: 'Nota tras reasignación', interna: false } })).status, 404);
+    const afterReassignCount = (await db.query('SELECT count(*)::int AS n FROM incidencia_notas WHERE id_incidencia = $1', [id])).rows[0].n;
+    assert.equal(afterReassignCount, beforeReassignCount);
+  });
+  await t.test('escalation notes and replies fail with 404 without inserting when area_destino changes', async () => {
+    const created = await call('/soporte/incidencias', {
+      method: 'POST',
+      cookie: support.cookie,
+      body: { tipo: 'Cuentas y Permisos', descripcion: 'Escalación de prueba TOCTOU' },
+    });
+    assert.equal(created.status, 201);
+    const escId = created.data.id_incidencia;
+
+    const beforeCount = (await db.query('SELECT count(*)::int AS n FROM incidencia_notas WHERE id_incidencia = $1', [escId])).rows[0].n;
+    await db.query("UPDATE incidencias SET area_destino = 'SOPORTE_TECNICO' WHERE id_incidencia = $1", [escId]);
+
+    assert.equal((await call(`/soporte/escalamientos/${escId}/notas`, { cookie: support.cookie })).status, 404);
+    assert.equal(
+      (await call(`/soporte/escalamientos/${escId}/notas`, { method: 'POST', cookie: support.cookie, body: { contenido: 'Nota tras reasignación' } })).status,
+      404,
+    );
+    const afterCount = (await db.query('SELECT count(*)::int AS n FROM incidencia_notas WHERE id_incidencia = $1', [escId])).rows[0].n;
+    assert.equal(afterCount, beforeCount);
   });
   await t.test('inactive support accounts and revoked sessions are denied', async () => {
     await db.query('UPDATE usuarios SET activo = false WHERE id_usuario = $1', [support.id_usuario]);

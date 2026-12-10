@@ -12,6 +12,7 @@ import {
   encodePlanNarrative,
   followUpPlanDraftFromSavedResults,
   introPlanDraftFromReport,
+  parseFamilyPlanNarrative,
   parsePlanNarrative,
   type PlanNarrativeDraft,
 } from '@/shared/application/planDraft';
@@ -19,7 +20,7 @@ import { Btn } from './Btn';
 import { phonemeTargets } from './PlanClinicalFocus';
 import { PlanDataStep } from './PlanDataStep';
 import { PlanStepper } from './PlanStepper';
-import { SavedPlanSummary } from './SavedPlanSummary';
+import { hasUsefulPlanContent, SavedPlanSummary } from './SavedPlanSummary';
 import { emptyPlanForm, planInputClass, planSteps, type PlanFormState } from './planForm';
 import { RemoteFeedback } from './RemoteFeedback';
 
@@ -47,15 +48,16 @@ export function SessionPlan({
   );
   const isIntro = session.cita.tipo_cita === 'INTRODUCTORIA';
   const patientId = session.cita.id_paciente;
+  const isTherapist = role === 'TERAPEUTA';
   const historyQuery = useRemote(
     ['articulation-history', session.id_sesion],
     (signal) => sessionsService.articulationHistory(session.id_sesion, signal),
-    !isIntro && Number.isInteger(patientId) && patientId > 0,
+    isTherapist && !isIntro && Number.isInteger(patientId) && patientId > 0,
   );
   const phoneticEvaluationsQuery = useRemote(
     ['phonological-evaluations', patientId],
     (signal) => clinicaService.phonologicalEvaluations(patientId, signal),
-    Number.isInteger(patientId) && patientId > 0,
+    isTherapist && Number.isInteger(patientId) && patientId > 0,
   );
   const confirmedSessionPhonemes = Array.from(new Set(
     (phoneticEvaluationsQuery.data ?? [])
@@ -152,6 +154,9 @@ export function SessionPlan({
 
   const report = reportQuery.data;
   const savedNarrative = parsePlanNarrative(query.data?.descripcion);
+  const hasUsefulParentPlan = Boolean(
+    query.data && hasUsefulPlanContent(query.data, parseFamilyPlanNarrative(query.data.descripcion)),
+  );
   const hasSavedReportContent = Boolean(report && (
     report.observaciones_iniciales?.trim() ||
     report.objetivos_trabajados?.trim() ||
@@ -264,8 +269,14 @@ export function SessionPlan({
         </p>
       )}
 
-      {query.data && !editing && (
+      {query.data && !editing && (role !== 'PADRE' || hasUsefulParentPlan) && (
         <SavedPlanSummary plan={query.data} narrative={savedNarrative} showPredictionDetails={role === 'TERAPEUTA' || role === 'ADMIN'} />
+      )}
+
+      {query.isSuccess && !editing && role === 'PADRE' && !hasUsefulParentPlan && (
+        <p className="rounded-2xl bg-surface-2 p-4 text-sm text-ink-2">
+          Aún no hay un plan de trabajo publicado para esta sesión.
+        </p>
       )}
 
       {query.isSuccess && !editing && !canPublish && !query.data && role !== 'PADRE' && (
@@ -450,10 +461,6 @@ export function SessionPlan({
         </section>
       </div>
     );
-  }
-
-  if (!modal && role === 'PADRE' && query.isSuccess && !query.data && !query.error && !reportQuery.error && !editing) {
-    return null;
   }
 
   if (compact) {

@@ -325,4 +325,134 @@ test.describe("BookingDialog confirmation focus & Tab trap", () => {
     // Assert the previous error clears
     await expect(errorAlert).toBeHidden();
   });
+
+  test("renders consent revocation modal above BookingDialog overlay and cancels without writes", async ({ page }) => {
+    let writeRequestsCount = 0;
+
+    await page.route("**/api/v1/**", async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const path = url.pathname;
+      const method = req.method().toUpperCase();
+
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        writeRequestsCount += 1;
+        return route.fulfill(jsonResponse({ error: "Write not allowed in read-only test" }, 405));
+      }
+
+      if (method === "GET") {
+        if (path.endsWith("/auth/me")) {
+          return route.fulfill(jsonResponse(parentUser));
+        }
+        if (path.endsWith("/pacientes")) {
+          return route.fulfill(jsonResponse([childFixture], 200, { "X-Total-Count": "1" }));
+        }
+        if (path.endsWith("/terapeutas")) {
+          return route.fulfill(jsonResponse([therapistFixture], 200, { "X-Total-Count": "1" }));
+        }
+        if (/\/pacientes\/\d+\/recorrido$/.test(path)) {
+          return route.fulfill(
+            jsonResponse({
+              introduccion_pendiente: false,
+              introduccion_atendida: true,
+              terapia_habilitada: true,
+            })
+          );
+        }
+        if (/\/pacientes\/\d+\/tratamientos$/.test(path)) {
+          return route.fulfill(
+            jsonResponse([{ id_tratamiento: 88, estado_tratamiento: "ACTIVO" }], 200, {
+              "X-Total-Count": "1",
+            })
+          );
+        }
+        if (/\/terapeutas\/\d+\/turnos$/.test(path)) {
+          return route.fulfill(
+            jsonResponse([
+              {
+                inicio: slotInicio,
+                fin: slotFin,
+                disponible: true,
+                motivo: "Disponible",
+              },
+            ])
+          );
+        }
+        if (/\/clinica\/consentimientos\/\d+$/.test(path)) {
+          return route.fulfill(
+            jsonResponse({
+              id_paciente: 501,
+              consentido: true,
+              estado: "CONCEDIDO",
+              tipo_consentimiento: "EVALUACION_FONOLOGICA_IA",
+            })
+          );
+        }
+        if (path.includes("/notificaciones")) {
+          return route.fulfill(jsonResponse({ items: [], unreadCount: 0 }));
+        }
+        if (path.endsWith("/citas")) {
+          return route.fulfill(jsonResponse([], 200, { "X-Total-Count": "0" }));
+        }
+      }
+
+      return route.abort();
+    });
+
+    await page.goto("/padre/agenda");
+
+    const trigger = page.getByRole("button", { name: /Agendar cita|Nueva cita/i }).first();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const formDialog = page.getByRole("dialog", { name: /Agendar cita/i });
+    await expect(formDialog).toBeVisible();
+
+    const slotButton = formDialog.locator("button").filter({ hasText: /10:00/ }).first();
+    await expect(slotButton).toBeVisible();
+    await slotButton.click();
+
+    await formDialog.getByRole("button", { name: /Continuar|Revisar/i }).click();
+    await expect(formDialog.getByText("Autorización activa")).toBeVisible();
+
+    await formDialog.getByRole("button", { name: "Revocar autorización" }).click();
+    const revokeDialog = page.getByRole("dialog", { name: /Revocar autorización/i });
+    await expect(revokeDialog).toBeVisible();
+    await expect(revokeDialog).toHaveAttribute("aria-modal", "true");
+
+    const layerCheck = await page.evaluate(() => {
+      const bookingOverlay = document
+        .querySelector('[role="dialog"][aria-label*="Agendar cita"]')
+        ?.closest('[style*="z-index"], .fixed');
+      const revokeEl = document.querySelector('[role="dialog"][aria-label*="Revocar autorización"]');
+      const revokeOverlay = revokeEl?.closest(".fixed");
+
+      const bookingZ = bookingOverlay
+        ? Number.parseInt(getComputedStyle(bookingOverlay).zIndex || "0", 10)
+        : 0;
+      const revokeZ = revokeOverlay
+        ? Number.parseInt(getComputedStyle(revokeOverlay).zIndex || "0", 10)
+        : 0;
+
+      const rect = revokeEl?.getBoundingClientRect();
+      const topEl = rect
+        ? document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        : null;
+
+      return {
+        bookingZ,
+        revokeZ,
+        isTopElementInsideRevokeDialog: Boolean(revokeEl && topEl && revokeEl.contains(topEl)),
+      };
+    });
+
+    expect(layerCheck.revokeZ).toBeGreaterThan(layerCheck.bookingZ);
+    expect(layerCheck.isTopElementInsideRevokeDialog).toBe(true);
+
+    // Cancelar con Escape mantiene el consentimiento activo y 0 escrituras
+    await page.keyboard.press("Escape");
+    await expect(revokeDialog).toBeHidden();
+    await expect(formDialog.getByText("Autorización activa")).toBeVisible();
+    expect(writeRequestsCount).toBe(0);
+  });
 });

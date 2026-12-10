@@ -33,6 +33,7 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
   const [launchMessage, setLaunchMessage] = useState<{ reservationId: number; text: string } | null>(null);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const query = useQuery({
     queryKey: [user?.id_usuario, 'notifications', offset, unread],
@@ -61,8 +62,18 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
   }, [open]);
 
   return (
-    <div className="relative inline-block" ref={containerRef}>
+    <div
+      className="relative inline-block"
+      ref={containerRef}
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') {
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
@@ -86,9 +97,6 @@ export function NotificationCenter({ go, compact = false }: { go: (view: View) =
         <div
           id={panelId}
           className="absolute right-0 top-full mt-2 w-[340px] sm:w-[420px] max-w-[90vw] asha-card z-50 p-4 sm:p-5 text-ink"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
-          }}
         >
           <div className="flex justify-between gap-3 flex-wrap items-center pb-3 border-b border-line">
             <h2 className="font-display text-base font-semibold text-ink">Notificaciones</h2>

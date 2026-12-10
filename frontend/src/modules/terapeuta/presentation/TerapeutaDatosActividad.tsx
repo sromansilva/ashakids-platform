@@ -8,7 +8,7 @@ import { PageShell } from '@/shared/presentation/components/common/PageShell';
 import { RemoteFeedback } from '@/shared/presentation/components/common/RemoteFeedback';
 
 const dateLabel = (value: string | null) => value
-  ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium' }).format(new Date(value))
+  ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'America/Lima' }).format(new Date(value))
   : 'Sin intentos en este periodo';
 const worldLabels: Record<string, string> = {
   HABLA: 'Taller de los Sonidos',
@@ -24,17 +24,21 @@ export function TerapeutaDatosActividad() {
   const activePatients = (patients.data ?? []).filter((patient) => patient.activo);
 
   useEffect(() => {
-    if (activePatients.length && !activePatients.some((patient) => patient.id_paciente === patientId)) {
+    if (!activePatients.length) {
+      if (patientId !== null) setPatientId(null);
+      return;
+    }
+    if (!activePatients.some((patient) => patient.id_paciente === patientId)) {
       setPatientId(activePatients[0].id_paciente);
     }
   }, [activePatients, patientId]);
 
+  const selectedPatient = activePatients.find((patient) => patient.id_paciente === patientId);
   const analytics = useRemote<PhonemeActivityAnalytics>(
     ['phoneme-activity-analytics', patientId, 30],
     (signal) => patientsService.phonemeAnalytics(patientId!, 30, signal),
-    patientId !== null,
+    Boolean(selectedPatient),
   );
-  const selectedPatient = activePatients.find((patient) => patient.id_paciente === patientId);
   const clinicalRows = analytics.data?.resultados_clinicos ?? [];
   const practiceByPhoneme = new Map<string, { attempts: number; correct: number; words: string[]; latest: string | null }>();
   for (const item of analytics.data?.practica_ludica ?? []) {
@@ -85,11 +89,14 @@ export function TerapeutaDatosActividad() {
       </section>
 
       <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />
-      <RemoteFeedback pending={analytics.isPending} error={analytics.error} retry={() => void analytics.refetch()} />
+      {selectedPatient && (
+        <RemoteFeedback pending={analytics.isPending} error={analytics.error} retry={() => void analytics.refetch()} />
+      )}
       {!patients.isPending && !patients.error && !activePatients.length && (
         <p className="rounded-2xl bg-surface-2 p-4 text-sm text-ink-2">No hay pacientes activos vinculados a esta cuenta profesional.</p>
       )}
 
+      {selectedPatient && (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
         <section className="asha-card space-y-4 p-5" aria-labelledby="phoneme-activity-title">
           <div>
@@ -222,6 +229,7 @@ export function TerapeutaDatosActividad() {
           </section>
         </div>
       </div>
+      )}
       </PageShell>
     </div>
   );

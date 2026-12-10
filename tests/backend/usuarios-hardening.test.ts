@@ -56,4 +56,74 @@ test('usuarios exige ADMIN, valida entradas y conserva el cambio propio de contr
   assert.equal(stored.password_change_required, true);
   assert.match(stored.password_hash, /^\$argon2/);
   assert.notEqual(stored.password_hash, '$argon2id$v=19$m=65536,t=3,p=4$dummyhash');
+
+  const selfDeactivate = await app.call(`/usuarios/${admin.id_usuario}`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    body: { activo: false },
+  });
+  assert.equal(selfDeactivate.status, 409);
+  const adminAfter = (await app.db.query(
+    'SELECT activo FROM usuarios WHERE id_usuario = $1',
+    [admin.id_usuario],
+  )).rows[0];
+  assert.equal(adminAfter.activo, true);
+
+  const thirdPartyDeactivate = await app.call(`/usuarios/${therapist.id_usuario}`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    body: { activo: false },
+  });
+  assert.equal(thirdPartyDeactivate.status, 200);
+  assert.equal(thirdPartyDeactivate.data.activo, false);
+
+  const auditRows = (await app.db.query(
+    `SELECT id_usuario_actor, nombre_tabla, nombre_entidad, accion, datos_anteriores, datos_nuevos
+     FROM public.auditoria_cambios
+     WHERE nombre_tabla = 'usuarios' AND nombre_entidad = $1
+     ORDER BY id_auditoria DESC
+     LIMIT 1`,
+    [String(therapist.id_usuario)],
+  )).rows;
+  assert.equal(auditRows.length, 1);
+  const audit = auditRows[0];
+  assert.equal(audit.id_usuario_actor, admin.id_usuario);
+  assert.equal(audit.accion, 'UPDATE');
+  assert.equal(audit.datos_anteriores.activo, true);
+  assert.equal(audit.datos_nuevos.activo, false);
+  assert.deepEqual(audit.datos_nuevos.campos_modificados, ['activo']);
+  const serializedAudit = JSON.stringify({
+    datos_anteriores: audit.datos_anteriores,
+    datos_nuevos: audit.datos_nuevos,
+  });
+  assert.equal(serializedAudit.includes(therapist.email), false);
+  assert.equal('nombres' in audit.datos_nuevos, false);
+  assert.equal('apellidos' in audit.datos_nuevos, false);
+  assert.equal('email' in audit.datos_nuevos, false);
+  assert.equal('dni' in audit.datos_nuevos, false);
+
+  await app.db.query(`
+    ALTER TABLE public.auditoria_cambios
+    ADD CONSTRAINT chk_fail_reactivation_audit
+    CHECK (COALESCE(datos_nuevos->>'activo', '') <> 'true')
+  `);
+
+  const beforeFailedEdit = (await app.db.query(
+    'SELECT nombres, activo FROM usuarios WHERE id_usuario = $1',
+    [therapist.id_usuario],
+  )).rows[0];
+
+  const failedEdit = await app.call(`/usuarios/${therapist.id_usuario}`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    body: { nombres: 'NombreRevertido', activo: true },
+  });
+  assert.equal(failedEdit.status, 500);
+
+  const afterFailedEdit = (await app.db.query(
+    'SELECT nombres, activo FROM usuarios WHERE id_usuario = $1',
+    [therapist.id_usuario],
+  )).rows[0];
+  assert.equal(afterFailedEdit.nombres, beforeFailedEdit.nombres);
+  assert.equal(afterFailedEdit.activo, beforeFailedEdit.activo);
 });

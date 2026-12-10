@@ -60,6 +60,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
   const today = (appointments.data ?? []).filter(
     (a) =>
       ["PENDIENTE", "CONFIRMADA"].includes(a.estado_reserva) &&
+      Date.parse(a.fecha_hora_inicio) > now &&
       Date.parse(a.fecha_hora_fin) > now &&
       limaDay(a.fecha_hora_inicio) === limaDay(now)
   );
@@ -67,6 +68,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
     .filter(
       (a) =>
         ["PENDIENTE", "CONFIRMADA"].includes(a.estado_reserva) &&
+        Date.parse(a.fecha_hora_inicio) > now &&
         Date.parse(a.fecha_hora_fin) > now
     )
     .sort((a, b) => Date.parse(a.fecha_hora_inicio) - Date.parse(b.fecha_hora_inicio));
@@ -196,7 +198,7 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                   onClick={() => go(item.view)}
                   className="group h-auto w-full justify-between p-3.5 text-left"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.bg} ${item.color}`}>
                       <item.icon size={19} />
                     </div>
@@ -236,13 +238,13 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
                   onClick={() => go(item.view)}
                   className="group h-auto w-full justify-between p-4 text-left"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600">
                       <item.icon size={20} />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="block text-sm font-extrabold text-ink">{item.label}</span>
-                      <span className="mt-0.5 block truncate text-xs font-medium text-ink-2">{item.desc}</span>
+                      <span className="mt-0.5 block text-xs font-medium leading-snug text-ink-2">{item.desc}</span>
                     </div>
                   </div>
                   <div className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 transition-colors group-hover:bg-violet-600 group-hover:text-white">
@@ -344,11 +346,13 @@ export function OperationalDashboard({ go, mode }: { go: (view: View) => void; m
               </div>
               {upcoming.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-4 text-center">
-                  <img
-                    src="/illustrations/calendar-upcoming.png"
-                    alt="Calendario próximas citas"
-                    className="mb-2 h-auto w-36 select-none object-contain"
-                  />
+                  <div className="mb-2 h-[84px] w-36 overflow-hidden">
+                    <img
+                      src="/illustrations/calendar-upcoming.png"
+                      alt="Calendario próximas citas"
+                      className="h-full w-full select-none object-cover object-bottom"
+                    />
+                  </div>
                   <p className="max-w-xs text-xs text-ink-2">
                     Las próximas citas de tu agenda se mostrarán aquí.
                   </p>

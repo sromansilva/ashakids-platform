@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Btn } from "./Btn";
 
@@ -37,7 +37,7 @@ export function SplitView({
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isDetailOpen) {
       const active = document.activeElement as HTMLElement | null;
       if (active && listRef.current?.contains(active)) {
@@ -45,43 +45,38 @@ export function SplitView({
       }
       wasOpenRef.current = true;
 
-      const raf = requestAnimationFrame(() => {
-        const backButton = backContainerRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])");
-        if (backButton && backButton.offsetParent !== null) {
-          backButton.focus();
-          return;
+      const backButton = backContainerRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])");
+      if (backButton && backButton.offsetParent !== null) {
+        backButton.focus();
+        return;
+      }
+      const headingOrControl = detailRef.current?.querySelector<HTMLElement>(
+        `h1, h2, h3, ${FOCUSABLE_SELECTOR}`,
+      );
+      if (headingOrControl) {
+        if (!headingOrControl.hasAttribute("tabindex") && /^H[1-3]$/.test(headingOrControl.tagName)) {
+          headingOrControl.setAttribute("tabindex", "-1");
         }
-        const headingOrControl = detailRef.current?.querySelector<HTMLElement>(
-          `h1, h2, h3, ${FOCUSABLE_SELECTOR}`,
-        );
-        if (headingOrControl) {
-          if (!headingOrControl.hasAttribute("tabindex") && /^H[1-3]$/.test(headingOrControl.tagName)) {
-            headingOrControl.setAttribute("tabindex", "-1");
-          }
-          headingOrControl.focus();
-        } else {
-          detailRef.current?.focus();
-        }
-      });
-      return () => cancelAnimationFrame(raf);
+        headingOrControl.focus();
+      } else {
+        detailRef.current?.focus();
+      }
+      return;
     }
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      const raf = requestAnimationFrame(() => {
-        const trigger = lastTriggerRef.current;
-        if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
-          trigger.focus();
-          return;
-        }
-        const fallback = listRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-        if (fallback && fallback.offsetParent !== null) {
-          fallback.focus();
-        } else {
-          listRef.current?.focus();
-        }
-      });
-      return () => cancelAnimationFrame(raf);
+      const trigger = lastTriggerRef.current;
+      if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
+        trigger.focus();
+        return;
+      }
+      const fallback = listRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (fallback && fallback.offsetParent !== null) {
+        fallback.focus();
+      } else {
+        listRef.current?.focus();
+      }
     }
   }, [isDetailOpen, detailKey]);
 

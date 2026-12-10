@@ -14,7 +14,9 @@ export async function migrateAuthSecurity(): Promise<void> {
       ADD COLUMN IF NOT EXISTS bloqueado_hasta timestamp with time zone,
       ADD COLUMN IF NOT EXISTS totp_secret character varying(64),
       ADD COLUMN IF NOT EXISTS totp_activado boolean DEFAULT false NOT NULL,
-      ADD COLUMN IF NOT EXISTS totp_temp_secret character varying(64);
+      ADD COLUMN IF NOT EXISTS totp_temp_secret character varying(64),
+      ADD COLUMN IF NOT EXISTS intentos_mfa_fallidos integer DEFAULT 0 NOT NULL,
+      ADD COLUMN IF NOT EXISTS mfa_bloqueado_hasta timestamp with time zone;
     `);
     await client.query(`ALTER TABLE public.sesiones_autenticacion ADD COLUMN IF NOT EXISTS intentos_mfa integer NOT NULL DEFAULT 0;`);
     await client.query(`ALTER TABLE public.sesiones_autenticacion ALTER COLUMN ultima_actividad SET DEFAULT NOW();`);

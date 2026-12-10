@@ -6,6 +6,7 @@
 > - Se muestran siempre con la etiqueta exacta **`Indicador de apoyo · sin validación clínica`**.
 > - El terapeuta revisa y confirma o descarta cada resultado antes de incorporarlo al reporte; **solo evaluaciones confirmadas pueden pegarse al informe**, **`hipotesis_sugerida` nunca se pega** y **nada de estos indicadores llega al rol `PADRE`**.
 > - **Predictor tabular**: permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica. No generar datos sintéticos ni establecer un valor fijo de `12`.
+> - **PDF raíz (`Plan_Automatizacion_Evaluacion_Fonologica_ML_ASHAKids.pdf`)**: conserva una propuesta histórica y **no representa la capacidad actual** del sistema.
 
 ## Plan Integral de Automatización, Evaluación Fonológica con IA y Pronóstico Terapéutico Predictivo
 
@@ -136,15 +137,15 @@ Al pulsar **"Finalizar sesión"**, el sistema abre de manera automática el mód
 
 ---
 
-## 7. Generación del plan terapéutico asistido por Machine Learning Predictivo (Cerrado / Aspiración No Aprobada)
+## 7. Generación del plan terapéutico asistido por Machine Learning Predictivo (Propuesta histórica aspiracional · No es función actual)
 
-> **Estado Actual (Cerrado)**: Según `AGENTS.md`, el predictor tabular permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con un artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica. No generar datos sintéticos para entrenarlo ni reabrirlo, ni establecer un valor fijo de `12`. Toda recomendación requiere confirmación humana explícita.
+> **Estado Actual (Cerrado)**: Según `AGENTS.md`, el predictor tabular permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con un artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica. No generar datos sintéticos para entrenarlo ni reabrirlo, ni establecer un valor fijo de `12`. Toda recomendación requiere confirmación humana explícita. Esta sección describe una propuesta histórica aspiracional, no una función actual.
 
 ### A. Variables de Entrada (Features del Modelo)
 El modelo tabular extrae automáticamente los datos recopilados en la sesión inicial:
 1. **Edad cronológica del menor** (meses y años cumplidos).
 2. **Diagnóstico clínico preliminar** (ej. Dislalia funcional simple, Trastorno Fonológico, TEL, Retraso simple del habla).
-3. **Cantidad de fonemas afectados**: Proveniente de las pruebas cuantitativas de Wav2Vec 2.0 ejecutadas en la sesión (ej. 3 fonemas comprometidos).
+3. **Cantidad de fonemas afectados (propuesta histórica)**: Actualmente Wav2Vec 2.0 solo ofrece transcripción tentativa y los indicadores posteriores son heurísticos sobre texto; no existe medición acústica ni conteo automático de fonemas.
 4. **Nivel de colaboración y atención**: Extraído del valor estandarizado de ayuda y conducta registrado por el terapeuta (escala 1 a 5).
 5. **Frecuencia semanal sugerida**: 1 o 2 sesiones por semana.
 
@@ -154,20 +155,22 @@ El modelo tabular extrae automáticamente los datos recopilados en la sesión in
 - **Índice de Confianza Estadística**: Nivel de certidumbre del modelo basado en la dispersión de casos similares evaluados (ej. *88% de confianza*).
 
 ```
+[EJEMPLO HISTÓRICO FICTICIO / NO DISPONIBLE — PREDICTOR CERRADO HASTA COHORTE AUTORIZADA, VALIDACIÓN INDEPENDIENTE/CALIBRACIÓN Y APROBACIÓN CLÍNICA]
+
    VARIABLES DE ENTRADA (FEATURES)                 MODELO PREDICTIVO ASHAKIDS
 ┌──────────────────────────────────────┐       ┌─────────────────────────────────┐
-│ • Edad: 4 años, 2 meses              │       │  Algoritmo Random Forest        │
+│ • Edad: 4 años, 2 meses (ficticio)   │       │  Algoritmo Random Forest        │
 │ • Diagnóstico: Dislalia funcional    │──────>│  Regresión + Clasificación      │
-│ • Fonemas alterados: 3 (/r/, /s/, /pl/)│     │  Entrenado en cohortes clínicas │
-│ • Colaboración en sesión: Nivel 4/5 │       └────────────────┬────────────────┘
+│ • Fonemas alterados: 3 (ej. ficticio)│       │  (Propuesta histórica cerrada)  │
+│ • Colaboración en sesión: Nivel 4/5  │       └────────────────┬────────────────┘
 │ • Frecuencia: 2 veces/semana         │                        │
 └──────────────────────────────────────┘                        ▼
-                                               PRONÓSTICO CLÍNICO ESTIMADO
+                                               PRONÓSTICO CLÍNICO (EJEMPLO FICTICIO)
                                               ┌─────────────────────────────────┐
-                                              │ Pronóstico: 14 sesiones         │
-                                              │ Intervalo: 13 a 16 sesiones     │
-                                              │ Riesgo de Deserción: BAJO       │
-                                              │ Nivel de Confianza: 88%         │
+                                              │ Pronóstico: 14 sesiones (fict.) │
+                                              │ Intervalo: 13 a 16 (ficticio)   │
+                                              │ Riesgo de Deserción: BAJO (fict)│
+                                              │ Nivel de Confianza: 88% (fict.) │
                                               └─────────────────────────────────┘
 ```
 
@@ -222,7 +225,7 @@ Dado que Ashakids atiende a pacientes pediátricos, la plataforma se rige por la
 
 ---
 
-## 11. Arquitectura funcional y tecnológica de la solución
+## 11. Arquitectura funcional y tecnológica de la solución (Propuesta histórica aspiracional · No es función actual)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -244,10 +247,10 @@ Dado que Ashakids atiende a pacientes pediátricos, la plataforma se rige por la
 │   FastAPI + PyTorch + Scikit-Learn       │ │ • Google Meet / Calendar       │
 │   ┌────────────────────────────────────┐ │ │ • Gmail OAuth2 Mailer          │
 │   │ IA 1: Wav2Vec 2.0 (Deep Learning)  │ │ │ • Decolecta (RENIEC / SUNAT)   │
-│   │ Inferencia fonética acústica local │ │ └────────────────────────────────┘
+│   │ Transcripción tentativa local      │ │ └────────────────────────────────┘
 │   ├────────────────────────────────────┤ │
 │   │ IA 2: Random Forest / XGBoost      │ │
-│   │ Pronóstico de sesiones y deserción │ │
+│   │ Cerrado (propuesta histórica)      │ │
 │   └────────────────────────────────────┘ │
 └──────────────────────────────────────────┘
 ```
@@ -269,4 +272,17 @@ $$\boxed{\text{Seguimiento y Alta}} \longleftarrow \boxed{\text{Práctica en 5 M
 
 ---
 *Fin del documento oficial de especificación funcional y técnica.*
+
+---
+
+## Addendum · 06/12/2026 (Decisión vigente de retención de transcripción clínica)
+
+> **Nota de integridad:** La especificación original anterior y el archivo PDF original (`Plan_Automatizacion_Evaluacion_Fonologica_ML_ASHAKids.pdf`) se conservan intactos y sin modificaciones.
+
+- **Decisión aprobada por el usuario (06/12/2026):** La transcripción clínica de voz se conserva por un plazo máximo de **30 días** desde `fecha_registro`.
+- **Alcance de la purga clínica (diferenciada de la educativa):**
+  - En registros con `origen_evaluacion = 'CLINICO'`, transcurridos 30 días desde `fecha_registro` se purgan **únicamente** los campos `transcripcion_detectada` y `transcripcion_revisada`.
+  - Se preservan intactos la fila del registro, las observaciones, los indicadores de apoyo, el resultado y los reportes clínicos.
+- **Diferencia frente a la retención educativa:** En los juegos educativos de voz (mundo `VOZ`), la purga de 30 días continúa aplicando al campo JSONB `respuestas` de los intentos, sin borrar progreso, puntaje ni estrellas.
+- **Retención de solicitudes de acceso:** Las solicitudes `APROBADAS` mantienen su purga a los 30 días desde la revisión; las solicitudes en estado `PENDIENTE` o `PROCESANDO` se conservan hasta su revisión.
 

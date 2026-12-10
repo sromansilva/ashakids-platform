@@ -19,7 +19,7 @@ export function PadreConsentimiento(_props: { go: (view: View) => void }) {
     <PageShell>
       <PageHeader
         title="Privacidad y consentimientos"
-        description="Revisa y cambia, por separado para cada hijo, el permiso opcional para procesar audio con reconocimiento de voz en actividades clínicas y juegos de voz."
+        description="El permiso de voz es opcional y se configura por hijo para sesiones clínicas y juegos."
       />
 
       <Crd tone="violet" className="p-4 sm:p-5">
@@ -40,16 +40,21 @@ export function PadreConsentimiento(_props: { go: (view: View) => void }) {
             aria-hidden="true"
           />
         </button>
-        {infoOpen && (
-          <div id="consent-audio-info" className="mt-3 max-w-[75ch] space-y-2 border-t border-violet-200 pt-3 text-sm leading-relaxed text-ink-2">
-            <p>
-              La atención y las actividades sin micrófono siguen disponibles si no autorizas o si revocas el permiso. El permiso se guarda por hijo y puede revocarse en cualquier momento.
-            </p>
-            <p>
-              El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una sesión clínica, la transcripción tentativa queda pendiente de revisión del terapeuta y no se comparte hasta que el profesional la confirme; en los juegos no se registra como resultado clínico, y su transcripción puede guardarse con el intento hasta 30 días (luego se elimina mientras el progreso y las estrellas permanecen). Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
-            </p>
-          </div>
-        )}
+        <div
+          id="consent-audio-info"
+          hidden={!infoOpen}
+          className="mt-3 max-w-[75ch] space-y-2 border-t border-violet-200 pt-3 text-sm leading-relaxed text-ink-2"
+        >
+          <p>
+            La atención y las actividades sin micrófono siguen disponibles si no autorizas o si revocas el permiso. El permiso es opcional, se guarda por hijo y puede revocarse en cualquier momento.
+          </p>
+          <p>
+            El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En sesiones clínicas, la transcripción queda sujeta a revisión del terapeuta, no se divulga antes de que el profesional la confirme y se elimina tras 30 días desde que se registra la evaluación (conservando la evaluación, observaciones, indicadores y reportes). Junto a la transcripción, el terapeuta puede ver indicadores de apoyo calculados desde el texto, sin validación clínica; esos indicadores no se muestran a la familia.
+          </p>
+          <p>
+            En juegos de voz, la transcripción del intento se elimina tras 30 días desde que se registra el intento, preservando el progreso, el puntaje y las estrellas.
+          </p>
+        </div>
       </Crd>
 
       <RemoteFeedback pending={patients.isPending} error={patients.error} retry={() => void patients.refetch()} />

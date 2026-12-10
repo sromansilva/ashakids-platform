@@ -30,6 +30,17 @@ describe('visibilidad familiar del plan', () => {
     expect(screen.getAllByText('Tu terapeuta te explicará el plan en la próxima sesión.')).toHaveLength(2);
   });
 
+  it('muestra el fallback fuera del dl y sin rótulo de recomendaciones para familias', () => {
+    auth.role = 'PADRE';
+    const legacy = 'Notas clínicas antiguas';
+    const { container } = render(<SavedPlanSummary plan={{ ...plan, descripcion: legacy }} narrative={parsePlanNarrative(legacy)} showPredictionDetails={false} />);
+    const fallback = screen.getByText('Tu terapeuta te explicará el plan en la próxima sesión.');
+    expect(fallback).toBeInTheDocument();
+    expect(fallback.closest('dl')).toBeNull();
+    expect(container.querySelector('dl')).not.toHaveTextContent('Tu terapeuta te explicará el plan en la próxima sesión.');
+    expect(screen.queryByText('Recomendaciones para la familia')).not.toBeInTheDocument();
+  });
+
   it('conserva todo el contenido para terapeutas, incluso planes antiguos', () => {
     auth.role = 'TERAPEUTA';
     render(<><PlanNarrative description={description} /><SavedPlanSummary plan={plan} narrative={parsePlanNarrative(description)} showPredictionDetails={false} /><PlanNarrative description="Notas clínicas antiguas" /></>);

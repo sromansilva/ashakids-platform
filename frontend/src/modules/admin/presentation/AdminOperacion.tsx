@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   RotateCw,
@@ -134,25 +134,53 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
   };
 
   // Cargar solicitudes que admin envió a Soporte Técnico
+  const enviadasRequestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const activeTabRef = useRef(adminTab);
+  activeTabRef.current = adminTab;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      enviadasRequestIdRef.current += 1;
+    };
+  }, []);
+
   const loadEnviadas = () => {
+    const requestId = ++enviadasRequestIdRef.current;
     setLoadingEnviadas(true);
     setErrorEnviadas(false);
     incidenciasService
       .misIncidencias()
       .then((res) => {
+        if (!isMountedRef.current || activeTabRef.current !== 'HISTORIAL' || requestId !== enviadasRequestIdRef.current) {
+          return;
+        }
         setEnviadas(res.items || []);
       })
       .catch((err) => {
+        if (!isMountedRef.current || activeTabRef.current !== 'HISTORIAL' || requestId !== enviadasRequestIdRef.current) {
+          return;
+        }
         console.warn('[AdminOperacion] Error cargando enviadas:', err);
         setEnviadas([]);
         setErrorEnviadas(true);
       })
-      .finally(() => setLoadingEnviadas(false));
+      .finally(() => {
+        if (!isMountedRef.current || requestId !== enviadasRequestIdRef.current) {
+          return;
+        }
+        setLoadingEnviadas(false);
+      });
   };
 
   useEffect(() => {
     if (adminTab === 'HISTORIAL') {
       loadEnviadas();
+    } else {
+      enviadasRequestIdRef.current += 1;
+      setLoadingEnviadas(false);
     }
   }, [adminTab]);
 
@@ -321,6 +349,7 @@ export function AdminOperacion({ go: _go }: { go: (v: View) => void }) {
               ).map((tab) => (
                 <button
                   key={tab.key}
+                  aria-pressed={filterEstado === tab.key}
                   onClick={() => setFilterEstado(tab.key)}
                   className={`w-full min-h-11 min-w-0 sm:w-auto text-center px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm leading-tight font-extrabold transition-all cursor-pointer ${
                     filterEstado === tab.key

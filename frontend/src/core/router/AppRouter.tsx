@@ -35,7 +35,7 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/register/terapeuta" element={<RegisterTerapeuta go={go} />} />
 <Route path="/register/terapeuta/landing" element={<TerapeutaLanding go={go} />} />
 <Route path="/register/terapeuta/success" element={<RegisterTerapeutaSuccess go={go} />} />
-<Route path="/onboarding" element={<Onboarding go={go} onComplete={() => navigate("/padre/welcome")} />} />
+<Route path="/onboarding" element={<Onboarding go={go} />} />
 <Route path="/forgot-password" element={<ForgotPassword go={go} />} />
 <Route path="/recursos" element={<ResourcesPage go={go} />} />
 <Route path="/ashi" element={<PublicAshi go={go} />} />
@@ -58,7 +58,7 @@ return <RouteAccess><PageBoundary><Routes>
 <Route path="/padre/psicologos" element={<PadrePsicologos />} />
 <Route path="/padre/agenda" element={<PadreAgenda go={go} />} />
 <Route path="/padre/mensajes" element={<PadreMensajes />} />
-<Route path="/padre/recompensas" element={<MundoAshaHome go={go} />} />
+<Route path="/padre/recompensas" element={<MundoAshaInsignias go={go} />} />
 <Route path="/padre/incidencias" element={<PadreIncidencias go={go} />} />
 <Route path="/mundo-asha" element={authRole === "PADRE" ? <MundoAshaHome go={go} /> : <MundoASHAPage go={go} />} />
 <Route path="/mundo-asha/cuentos" element={<Navigate to="/mundo-asha" replace />} />

@@ -126,4 +126,75 @@ describe('TerapeutaDatosActividad', () => {
       expect(screen.getByText('Aún no hay actividades adaptativas registradas en este periodo.')).toBeInTheDocument();
     });
   });
+
+  it('formatea las fechas en America/Lima incluso cuando el host usa TZ=UTC', async () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'UTC';
+
+    try {
+      vi.mocked(patientsService.list).mockResolvedValue({
+        items: [
+          {
+            id_paciente: 1,
+            nombres_paciente: 'Lucía',
+            apellidos_paciente: 'Torres',
+            activo: true,
+          },
+        ],
+        total: 1,
+        limit: 100,
+        offset: 0,
+      } as never);
+
+      vi.mocked(patientsService.phonemeAnalytics).mockResolvedValue({
+        resultados_clinicos: [],
+        practica_ludica: [],
+        actividades_adaptativas: [
+          {
+            mundo: 'HABLA',
+            actividad: 'sound:tren_sonidos',
+            completadas: 3,
+            intentos: 5,
+            duracion_segundos: 125,
+            ultima_practica: '2026-10-10T02:30:00Z',
+          },
+        ],
+      } as never);
+
+      renderWithProviders();
+
+      await waitFor(() => {
+        expect(screen.getAllByText('9 oct. 2026')).toHaveLength(2);
+      });
+    } finally {
+      if (previousTz === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousTz;
+      }
+    }
+  });
+
+  it('no muestra carga de analíticas, paneles ni tablas cuando no hay pacientes activos', async () => {
+    vi.mocked(patientsService.list).mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 100,
+      offset: 0,
+    } as never);
+    vi.mocked(patientsService.phonemeAnalytics).mockClear();
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByText('No hay pacientes activos vinculados a esta cuenta profesional.')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/Cargando datos/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Actividad por fonema' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Participación en actividades adaptativas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(patientsService.phonemeAnalytics).not.toHaveBeenCalled();
+  });
 });

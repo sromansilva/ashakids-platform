@@ -86,10 +86,14 @@ export function FamilyTopNav({
     location.pathname === '/padre/recompensas' ||
     location.pathname === '/mundo-asha' ||
     location.pathname.startsWith('/mundo-asha/');
+  const isJourneyRoute =
+    location.pathname === '/padre/recorrido' ||
+    location.pathname === '/padre/seguimiento';
   const isFamilySubmodule =
     location.pathname.startsWith('/padre/') &&
     location.pathname !== '/padre/welcome' &&
-    !isWorldRoute;
+    !isWorldRoute &&
+    !isJourneyRoute;
 
   const handleNavClick = (item: typeof navLinks[number]) => {
     if (location.pathname === '/padre' && onSelectSection) {
@@ -104,7 +108,7 @@ export function FamilyTopNav({
       return (location.pathname === '/padre' && currentSection === 'world') || isWorldRoute;
     }
     if (item.section === 'journey') {
-      return location.pathname === '/padre' && currentSection === 'journey';
+      return (location.pathname === '/padre' && currentSection === 'journey') || isJourneyRoute;
     }
     if (item.section === 'family') {
       return (location.pathname === '/padre' && (currentSection === 'family' || !currentSection)) || isFamilySubmodule;

@@ -47,8 +47,9 @@ export function AdminPacientes() {
       {editing && <PatientEditor patient={editing === 'new' ? undefined : editing} close={() => setEditing(null)}/>}
       <PageHeader
         title="Pacientes"
-        meta={<Bdg color="violet">{query.data ? `${perfiles.length} pacientes registrados` : "—"}</Bdg>}
+        meta={<Bdg color="violet">{query.data ? `${perfiles.length} ${perfiles.length === 1 ? "paciente registrado" : "pacientes registrados"}` : "—"}</Bdg>}
         description="Registrar paciente es para una familia que ya tiene cuenta. Para crear una familia y sus hijos a la vez, ve a Gestión de cuentas."
+        clampDescription={false}
         actions={
           <>
             <Link
@@ -85,7 +86,7 @@ export function AdminPacientes() {
                     <p className="font-mono text-xs text-ink-3">{p.id}</p>
                   </div>
                 </div>
-                <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
+                <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "gray"}>
                   {p.accountStatus}
                 </Bdg>
               </div>
@@ -119,7 +120,7 @@ export function AdminPacientes() {
                   </td>
                   <td className="px-4 py-2 text-sm text-ink-2 font-medium max-w-[240px] truncate">{p.parent}</td>
                   <td className="px-4 py-2 whitespace-nowrap">
-                    <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "teal"}>
+                    <Bdg color={p.accountStatus === "Activo" ? "green" : p.accountStatus === "nuevo" ? "orange" : "gray"}>
                       {p.accountStatus}
                     </Bdg>
                   </td>

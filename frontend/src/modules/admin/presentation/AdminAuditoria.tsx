@@ -47,6 +47,12 @@ function dayTitle(day: string) {
   return `${day === today ? 'Hoy, ' : day === yesterday ? 'Ayer, ' : ''}${date}`;
 }
 
+function formatAuditValue(value: string | boolean | null): string {
+  if (value === null) return 'Sin dato';
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No';
+  return value;
+}
+
 export function AdminAuditoria() {
   const [items, setItems] = useState<AuditoriaItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -129,10 +135,10 @@ export function AdminAuditoria() {
   const reset = () => { setCategory('all'); setSearch(''); setFrom(''); setTo(''); };
 
   const stats = [
-    { label: 'Total de eventos', value: total, icon: FileText, tone: 'violet' as const, iconClass: 'bg-violet-100 text-violet-600', valClass: 'text-violet-800', note: 'En el sistema' },
-    { label: 'Creaciones', value: filtered.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, tone: 'teal' as const, iconClass: 'bg-teal-100 text-teal-700', valClass: 'text-teal-800', note: 'En el subconjunto filtrado' },
-    { label: 'Actualizaciones', value: filtered.filter(i => isModificacion(i.accion)).length, icon: Pencil, tone: 'orange' as const, iconClass: 'bg-orange-100 text-orange-600', valClass: 'text-orange-800', note: 'En el subconjunto filtrado' },
-    { label: 'Eliminaciones', value: filtered.filter(i => isEliminacion(i.accion)).length, icon: Trash2, tone: 'plain' as const, iconClass: 'bg-danger-soft text-danger-ink', valClass: 'text-ink', note: 'En el subconjunto filtrado' },
+    { label: 'Total de eventos', shortLabel: 'Eventos', value: total, icon: FileText, tone: 'violet' as const, iconClass: 'bg-violet-100 text-violet-600', valClass: 'text-violet-800', note: 'En el sistema' },
+    { label: 'Creaciones', shortLabel: 'Creados', value: filtered.filter(i => isCreacion(i.accion)).length, icon: FilePlus2, tone: 'teal' as const, iconClass: 'bg-teal-100 text-teal-700', valClass: 'text-teal-800', note: 'En el subconjunto filtrado' },
+    { label: 'Actualizaciones', shortLabel: 'Cambios', value: filtered.filter(i => isModificacion(i.accion)).length, icon: Pencil, tone: 'orange' as const, iconClass: 'bg-orange-100 text-orange-600', valClass: 'text-orange-800', note: 'En el subconjunto filtrado' },
+    { label: 'Eliminaciones', shortLabel: 'Bajas', value: filtered.filter(i => isEliminacion(i.accion)).length, icon: Trash2, tone: 'plain' as const, iconClass: 'bg-danger-soft text-danger-ink', valClass: 'text-ink', note: 'En el subconjunto filtrado' },
   ];
 
   return (
@@ -156,16 +162,25 @@ export function AdminAuditoria() {
       {/* KPI Cards Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map(s => (
-          <Crd key={s.label} tone={s.tone} className="p-3.5 sm:p-4 flex items-center gap-3.5">
+          <Crd
+            key={s.label}
+            tone={s.tone}
+            role="group"
+            aria-label={`${s.label}: ${loading || error ? 'sin datos' : s.value}. ${s.note}`}
+            className="p-3.5 sm:p-4 flex items-center gap-3.5"
+          >
             <div className={`w-10 h-10 rounded-2xl ${s.iconClass} flex items-center justify-center shrink-0`}>
               <s.icon size={20} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-ink-2 truncate">{s.label}</p>
+              <p className="text-xs font-bold text-ink-2 truncate">
+                <span className="sm:hidden">{s.shortLabel}</span>
+                <span className="hidden sm:inline">{s.label}</span>
+              </p>
               <p className={`font-display text-2xl font-semibold leading-tight tabular-nums ${s.valClass}`}>
                 {loading || error ? '—' : s.value}
               </p>
-              <p className="text-xs text-ink-3 font-medium truncate">{s.note}</p>
+              <p className="hidden sm:block text-xs text-ink-3 font-medium truncate">{s.note}</p>
             </div>
           </Crd>
         ))}
@@ -375,6 +390,29 @@ export function AdminAuditoria() {
                     <div className="rounded-2xl bg-surface-2 border border-line p-3">
                       <dt className="text-xs font-bold text-ink-3">Fecha y hora</dt>
                       <dd className="font-bold text-ink mt-0.5">{new Date(selectedEvent.fecha_evento).toLocaleString('es-PE', { timeZone: 'America/Lima' })}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-surface-2 border border-line p-3">
+                      <dt className="text-xs font-bold text-ink-3">Cambios operativos</dt>
+                      <dd className="mt-1.5">
+                        {selectedEvent.cambios_seguros && selectedEvent.cambios_seguros.length > 0 ? (
+                          <ul className="space-y-1.5">
+                            {selectedEvent.cambios_seguros.map(cambio => (
+                              <li key={cambio.campo} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-bold text-ink">{cambio.etiqueta}</span>
+                                <span className="font-mono font-bold text-ink-2">
+                                  {cambio.solo_campo_modificado
+                                    ? 'Campo actualizado'
+                                    : `${formatAuditValue(cambio.anterior)} → ${formatAuditValue(cambio.nuevo)}`}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-xs text-ink-3 font-medium">
+                            Sin diferencias operativas registradas para este evento.
+                          </p>
+                        )}
+                      </dd>
                     </div>
                   </dl>
                 </Crd>

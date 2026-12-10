@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Building2, CalendarDays, Check, FlaskConical, MapPin, Sparkles, Stethoscope, UserRound, Video, X } from 'lucide-react';
 import { Btn } from './Btn';
 import { RemoteFeedback } from './RemoteFeedback';
+import { ApiError } from '@/core/api/client';
 import './booking-dialog.css';
 import { useFamilyPatients } from '@/modules/padre/application/useFamilyPatients';
 import { useSelectedFamilyPatient } from '@/modules/padre/application/useSelectedFamilyPatient';
@@ -130,6 +131,7 @@ export function BookingDialog({
   const blocked = !isImmediateDebug && !appointment && (journey.isPending || !!journey.error || !!journey.data?.introduccion_pendiente ||
     (!!journey.data?.introduccion_atendida && !journey.data.terapia_habilitada));
   const ready = !!patient && !!therapist && !!selected && !blocked && (isImmediateDebug || (!slots.error && (type === 'INTRODUCTORIA' || activePlans.length === 0 || !!selectedPlan)));
+  const noSlots = !review && !isImmediateDebug && !!therapist && !blocked && !slots.isPending && !slots.error && slots.data?.length === 0;
   const save = useWrite(() => {
     if (!selected) throw new Error('Vuelve a seleccionar un horario disponible.');
     const body = {
@@ -143,6 +145,7 @@ export function BookingDialog({
       id_paciente: patient, id_terapeuta: therapist, id_tratamiento: type === 'TERAPIA' ? (selectedPlan || null) : null, tipo_cita: type, modo_prueba: isImmediateDebug ? true : undefined });
   }, () => setConfirmedLabel(pendingLabel.current));
   const resetSave = save.reset;
+  const isConflict409 = save.error instanceof ApiError && save.error.status === 409;
   const change = () => { resetSave(); setStart(''); setIsImmediateDebug(false); setImmediateSlot(null); setReview(false); };
   useEffect(() => {
     resetSave();
@@ -351,10 +354,9 @@ export function BookingDialog({
               </aside>
             )}
           </section>}
-          <RemoteFeedback error={save.error} />
         </fieldset>
       </div>
-      <footer className="booking-dialog-footer"><p>{review ? 'La cita se confirmará con los datos que aparecen arriba.' : journey.data?.introduccion_pendiente && !isImmediateDebug && !appointment ? 'Reserva bloqueada: ya existe una primera consulta pendiente en tu agenda.' : blocked ? 'Completa o valida el estado del niño para poder continuar.' : 'Podrás revisar los datos antes de confirmar.'}</p><div><Btn variant="secondary" disabled={save.isPending} onClick={() => { if (review) { save.reset(); setReview(false); } else { close(); } }}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
+      <footer className="booking-dialog-footer">{save.error ? <div className="booking-footer-alert"><RemoteFeedback error={save.error} /></div> : null}<p id={noSlots || isConflict409 ? 'booking-footer-status' : undefined} role={noSlots || isConflict409 ? 'status' : undefined} aria-live={noSlots || isConflict409 ? 'polite' : undefined} className={noSlots || isConflict409 ? 'booking-footer-status-warn' : undefined}>{isConflict409 ? 'Este horario ya se ocupó. Edita tu selección y elige otro horario para continuar.' : review ? 'La cita se confirmará con los datos que aparecen arriba.' : journey.data?.introduccion_pendiente && !isImmediateDebug && !appointment ? 'Reserva bloqueada: ya existe una primera consulta pendiente en tu agenda.' : blocked ? 'Completa o valida el estado del niño para poder continuar.' : noSlots ? 'No hay horarios disponibles para esta fecha. Elige otra fecha para continuar.' : 'Podrás revisar los datos antes de confirmar.'}</p><div className="booking-dialog-footer-actions"><Btn variant="secondary" disabled={save.isPending} onClick={() => { if (review) { save.reset(); setReview(false); } else { close(); } }}>{review ? 'Editar selección' : 'Cancelar'}</Btn><Btn type="submit" disabled={save.isPending || !ready || isConflict409} aria-describedby={noSlots || isConflict409 ? 'booking-footer-status' : undefined}>{save.isPending ? 'Confirmando…' : review ? 'Confirmar cita' : 'Revisar cita'}</Btn></div></footer>
     </form>
   </div>, document.body);
 }

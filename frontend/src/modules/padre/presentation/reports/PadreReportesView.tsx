@@ -9,21 +9,22 @@ import { Modal } from '@/shared/presentation/components/common/Modal';
 
 type Props = Pick<ReturnType<typeof usePadreReportes>, 'sessions' | 'openSession' | 'setOpenSession'> & {
   childName: string;
+  hasKnownCount: boolean;
   state: ReactNode;
 };
 
-export function PadreReportesView({ sessions, openSession, setOpenSession, childName, state }: Props) {
+export function PadreReportesView({ sessions, openSession, setOpenSession, childName, hasKnownCount, state }: Props) {
   const selectedSession = sessions.find((s) => s.id === openSession) ?? null;
 
   return (
     <PageShell>
       <PageHeader
         title="Reportes de sesiones"
-        description={`${childName ? `Sesiones y reportes de ${childName}. ` : ''}Los reportes aparecen cuando el profesional los firma y autoriza compartirlos. Abre una sesión para consultar o descargar su PDF.`}
+        description={`Reportes firmados${childName ? ` de ${childName}` : ''}. Abre una sesión para ver o descargar el PDF.`}
         meta={
           <Bdg color="violet">
             <Calendar size={14} aria-hidden="true" />
-            {childName ? `Sesiones de ${childName}` : 'Sesiones'}: {state ? '—' : sessions.length}
+            {childName ? `Sesiones de ${childName}` : 'Sesiones'}: {hasKnownCount ? sessions.length : '—'}
           </Bdg>
         }
       />
@@ -46,7 +47,7 @@ export function PadreReportesView({ sessions, openSession, setOpenSession, child
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpenSession(s.id)}
-                className="flex min-h-16 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 text-left transition-colors hover:bg-surface-2 md:flex-nowrap"
+                className="flex min-h-16 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 text-left transition-colors hover:bg-surface-2 lg:flex-nowrap"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span
@@ -58,15 +59,17 @@ export function PadreReportesView({ sessions, openSession, setOpenSession, child
                     {isVirtual ? <Video size={17} /> : <Building2 size={17} />}
                   </span>
                   <span className="sr-only">{s.patient} · </span>
-                  <span className="whitespace-nowrap text-sm font-extrabold text-ink">
-                    {s.date} · {s.time}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-2">
-                    con {s.therapist}
-                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 lg:flex-row lg:items-center lg:gap-3">
+                    <span className="whitespace-nowrap text-sm font-extrabold text-ink">
+                      {s.date} · {s.time}
+                    </span>
+                    <span className="break-words text-sm font-semibold text-ink-2 lg:min-w-0 lg:flex-1 lg:truncate">
+                      con {s.therapist}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 md:flex-nowrap md:shrink-0">
+                <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:shrink-0">
                   <Bdg color={isVirtual ? 'violet' : 'teal'}>
                     {isVirtual ? 'Virtual' : 'Presencial'}
                   </Bdg>

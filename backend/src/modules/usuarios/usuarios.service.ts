@@ -1,4 +1,5 @@
 import { pool } from '../../core/database.js';
+import { registrarAuditoria } from '../../core/audit/audit.service.js';
 import { adminService } from '../admin/services/admin.service.js';
 
 export interface UserAccount {
@@ -120,27 +121,75 @@ export class UsuariosService {
     return { ...account, correo_bienvenida: invitation.correo_bienvenida };
   }
 
-  async editar(key: number, data: UserEditInput): Promise<UserAccount | null> {
-    const email = data.email?.trim().toLowerCase();
-    if (email) {
-      const existing = await pool.query(
-        'SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario <> $2 LIMIT 1;',
-        [email, key],
-      );
-      if (existing.rows.length) throw httpError('Ese correo ya está asociado a otra cuenta.', 409);
+  async editar(key: number, data: UserEditInput, actorId?: number): Promise<UserAccount | null> {
+    if (actorId !== undefined && actorId === key && data.activo === false) {
+      throw httpError('No puedes desactivar tu propia cuenta.', 409);
     }
 
-    const updated = await pool.query(
-      `UPDATE usuarios
-       SET nombres = COALESCE($1, nombres),
-           apellidos = COALESCE($2, apellidos),
-           email = COALESCE($3, email),
-           activo = COALESCE($4, activo)
-       WHERE id_usuario = $5
-       RETURNING id_usuario;`,
-      [data.nombres, data.apellidos, email, data.activo, key],
-    );
-    if (!updated.rows.length) return null;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const currentResult = await client.query(
+        'SELECT id_usuario, activo FROM usuarios WHERE id_usuario = $1 LIMIT 1;',
+        [key],
+      );
+      const current = currentResult.rows[0] as { id_usuario: number; activo: boolean } | undefined;
+      if (!current) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const email = data.email?.trim().toLowerCase();
+      if (email) {
+        const existing = await client.query(
+          'SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario <> $2 LIMIT 1;',
+          [email, key],
+        );
+        if (existing.rows.length) throw httpError('Ese correo ya está asociado a otra cuenta.', 409);
+      }
+
+      const updated = await client.query(
+        `UPDATE usuarios
+         SET nombres = COALESCE($1, nombres),
+             apellidos = COALESCE($2, apellidos),
+             email = COALESCE($3, email),
+             activo = COALESCE($4, activo)
+         WHERE id_usuario = $5
+         RETURNING id_usuario;`,
+        [data.nombres, data.apellidos, email, data.activo, key],
+      );
+      if (!updated.rows.length) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const camposModificados = (Object.keys(data) as Array<keyof UserEditInput>)
+        .filter(field => data[field] !== undefined);
+      const datosAnteriores = data.activo !== undefined ? { activo: current.activo } : null;
+      const detalle: Record<string, unknown> = {
+        campos_modificados: camposModificados,
+        ...(data.activo !== undefined ? { activo: data.activo } : {}),
+      };
+
+      await registrarAuditoria(client, {
+        idUsuarioActor: actorId ?? null,
+        tabla: 'usuarios',
+        entidad: key,
+        accion: 'UPDATE',
+        datosAnteriores,
+        detalle,
+        enTransaccion: true,
+      });
+
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+
     return this.detalle(key);
   }
 }

@@ -14,8 +14,8 @@ export function PublicContacto({ go }: { go: (view: View) => void }) {
             Conversemos por <span>WhatsApp</span>
           </h1>
           <p className="asha-public-lead">
-            Escríbenos para solicitar información o pedir una cuenta familiar. El personal autorizado crea la cuenta y
-            envía un enlace seguro para activarla.
+            Escríbenos para solicitar información o pedir una cuenta familiar. Si el equipo aprueba la solicitud, el
+            personal autorizado crea la cuenta y envía un enlace seguro para activarla.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <a
@@ -51,7 +51,8 @@ export function PublicContacto({ go }: { go: (view: View) => void }) {
               </div>
               <h3 className="font-display text-base font-semibold text-ink mb-1.5">Acceso seguro y verificado</h3>
               <p className="text-sm text-ink-2 font-medium">
-                Cada cuenta familiar se activa mediante un enlace temporal privado enviado directamente a tu correo.
+                Cada cuenta familiar aprobada se activa mediante un enlace temporal privado enviado directamente a tu
+                correo.
               </p>
             </Crd>
           </div>

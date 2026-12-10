@@ -48,6 +48,7 @@ async function reservation(
   endOffset: string,
   modalidad: 'VIRTUAL' | 'PRESENCIAL' = 'VIRTUAL',
   meetUrl: string | null = MEET,
+  estadoReserva: 'CONFIRMADA' | 'PENDIENTE' | 'CANCELADA' = 'CONFIRMADA',
 ): Promise<void> {
   // Una cita introductoria pendiente por paciente: cada escenario usa su propio paciente.
   const patientId = Number((await pool.query(
@@ -56,8 +57,8 @@ async function reservation(
   fx.patients.push(patientId);
   const r = await pool.query(
     `INSERT INTO reservas (id_paciente, id_terapeuta, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva, meet_url)
-     VALUES ($1, $2, NOW() + $3::interval, NOW() + $4::interval, $5, 'INTRODUCTORIA', 'CONFIRMADA', $6) RETURNING id_reserva;`,
-    [patientId, fx.therapistId, startOffset, endOffset, modalidad, meetUrl],
+     VALUES ($1, $2, NOW() + $3::interval, NOW() + $4::interval, $5, 'INTRODUCTORIA', $6, $7) RETURNING id_reserva;`,
+    [patientId, fx.therapistId, startOffset, endOffset, modalidad, estadoReserva, meetUrl],
   );
   fx.reservations[key] = Number(r.rows[0].id_reserva);
   const s = await pool.query("INSERT INTO sesiones (id_reserva, estado_sesion) VALUES ($1, 'PROGRAMADA') RETURNING id_sesion;", [fx.reservations[key]]);
@@ -92,6 +93,8 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
     await reservation('futura', '3 hours', '3 hours 40 minutes');
     await reservation('pasada', '-3 hours', '-2 hours 20 minutes');
     await reservation('prueba', '4 hours', '4 hours 40 minutes');
+    await reservation('cancelada', '-10 minutes', '30 minutes', 'VIRTUAL', MEET, 'CANCELADA');
+    await reservation('pendiente', '-10 minutes', '30 minutes', 'VIRTUAL', MEET, 'PENDIENTE');
   });
 
   after(async () => {
@@ -119,6 +122,17 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
     const therapist = await cita('ahora', 'TERAPEUTA');
     assert.equal(therapist.meet_url, MEET);
     assert.equal(therapist.reunion_disponible, true);
+  });
+
+  it('cita CANCELADA o PENDIENTE con Meet URL guardado no expone el enlace ni disponibilidad a terapeuta ni familia', async () => {
+    for (const key of ['cancelada', 'pendiente'] as const) {
+      for (const role of ['TERAPEUTA', 'PADRE'] as const) {
+        const row = await cita(key, role);
+        assert.equal(row.meet_url, null, `${key} ${role} no debe recibir meet_url`);
+        assert.equal(row.meet_origen, null, `${key} ${role} no debe recibir meet_origen`);
+        assert.equal(row.reunion_disponible, false, `${key} ${role} no debe ver reunion_disponible`);
+      }
+    }
   });
 
   it('la familia recibe el enlace y una notificacion cuando la sesion esta en curso', async () => {

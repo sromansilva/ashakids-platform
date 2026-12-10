@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
+const { settings } = await import('../../backend/dist/core/config.js');
 const { pool } = await import('../../backend/dist/core/database.js');
 const { app } = await import('../../backend/dist/app.js');
 const { incidenciasService } = await import('../../backend/dist/modules/incidencias/incidencias.service.js');
@@ -52,6 +53,18 @@ test('appointment labels have one terminal point', () => {
 });
 
 test('family pending route checks ownership before returning null and restricts clinical tracking', async (t) => {
+  const prevEnv = settings.ENVIRONMENT;
+  const prevHost = settings.DB_HOST;
+  const prevDb = settings.DB_NAME;
+  settings.ENVIRONMENT = 'test';
+  settings.DB_HOST = '127.0.0.1';
+  settings.DB_NAME = 'ashakids_test';
+  t.after(() => {
+    settings.ENVIRONMENT = prevEnv;
+    settings.DB_HOST = prevHost;
+    settings.DB_NAME = prevDb;
+  });
+
   let owner = true;
   t.mock.method(pool, 'query', async (sql: string, values?: unknown[]) => {
     assert.match(sql, /scope_tu\.id_usuario/);
@@ -72,4 +85,120 @@ test('family pending route checks ownership before returning null and restricts 
   owner = false;
   assert.equal((await fetch(`${base}/evaluacion-fonema/capturas-familia/pendiente`, { headers })).status, 403);
   assert.equal((await fetch(`${base}/seguimiento-articulacion`, { headers })).status, 403);
+});
+
+test('PADRE incident creation ignores client area_destino/id_terapeuta and never falls back to arbitrary therapist', async (t) => {
+  const now = new Date();
+  let relacionados: { previos: Array<{ id_terapeuta: number; nombre: string; especialidad: string }>; disponibles: Array<{ id_terapeuta: number; nombre: string; especialidad: string }> } = {
+    previos: [],
+    disponibles: [{ id_terapeuta: 88, nombre: 'Otro', especialidad: 'Lenguaje' }],
+  };
+  t.mock.method(incidenciasService, 'obtenerTerapeutasRelacionados', async () => relacionados);
+
+  const inserted: Array<{ area_destino: unknown; id_terapeuta: unknown }> = [];
+  t.mock.method(pool, 'query', async (sql: string, values?: unknown[]) => {
+    assert.ok(!sql.includes('SELECT id_terapeuta FROM terapeutas LIMIT 1'), 'must not fall back to arbitrary therapist');
+    if (sql.includes('INSERT INTO public.incidencias')) {
+      inserted.push({ area_destino: values?.[6], id_terapeuta: values?.[7] });
+      return {
+        rows: [{
+          id_incidencia: inserted.length,
+          id_usuario: 1,
+          ticket: `INC-${inserted.length}`,
+          tipo: values?.[1],
+          titulo: values?.[10],
+          solicitud: values?.[2],
+          solicitante: values?.[3],
+          rol_solicitante: values?.[4],
+          responsable: values?.[5],
+          area_destino: values?.[6],
+          id_terapeuta: values?.[7],
+          prioridad: values?.[8],
+          estado: 'RECIBIDA',
+          es_prueba: false,
+          fecha_creacion: now,
+          fecha_actualizacion: now,
+        }],
+      };
+    }
+    return { rows: [] };
+  });
+
+  const withoutTherapist = await incidenciasService.crear(1, 'PADRE', 'Familia', {
+    tipo: 'Mundo ASHA',
+    titulo: 'Caso privado',
+    descripcion: 'Detalle clínico sensible',
+    area_destino: 'TERAPEUTA',
+    id_terapeuta: 999,
+  });
+  assert.equal(withoutTherapist.area_destino, 'ADMINISTRACION');
+  assert.equal(withoutTherapist.id_terapeuta, null);
+
+  relacionados = {
+    previos: [{ id_terapeuta: 7, nombre: 'Asignado', especialidad: 'Habla' }],
+    disponibles: [],
+  };
+  const withServerTherapist = await incidenciasService.crear(1, 'PADRE', 'Familia', {
+    tipo: 'Mundo ASHA',
+    titulo: 'Seguimiento',
+    descripcion: 'Consulta con su terapeuta',
+    area_destino: 'SOPORTE_TECNICO',
+    id_terapeuta: 999,
+  });
+  assert.equal(withServerTherapist.area_destino, 'TERAPEUTA');
+  assert.equal(withServerTherapist.id_terapeuta, 7);
+  assert.deepEqual(inserted, [
+    { area_destino: 'ADMINISTRACION', id_terapeuta: null },
+    { area_destino: 'TERAPEUTA', id_terapeuta: 7 },
+  ]);
+});
+
+test('PADRE incident creation filters inactive prior therapists and falls back to ADMINISTRACION', async (t) => {
+  const now = new Date();
+  const sqls: string[] = [];
+  const inserted: Array<{ area_destino: unknown; id_terapeuta: unknown }> = [];
+  t.mock.method(pool, 'query', async (sql: string, values?: unknown[]) => {
+    sqls.push(sql);
+    if (sql.includes('FROM public.reservas r')) {
+      assert.match(sql, /u\.activo = true/);
+      return { rows: [] };
+    }
+    if (sql.includes('FROM public.terapeutas t')) {
+      return { rows: [] };
+    }
+    if (sql.includes('INSERT INTO public.incidencias')) {
+      inserted.push({ area_destino: values?.[6], id_terapeuta: values?.[7] });
+      return {
+        rows: [{
+          id_incidencia: 1,
+          id_usuario: 1,
+          ticket: 'INC-1',
+          tipo: values?.[1],
+          titulo: values?.[10],
+          solicitud: values?.[2],
+          solicitante: values?.[3],
+          rol_solicitante: values?.[4],
+          responsable: values?.[5],
+          area_destino: values?.[6],
+          id_terapeuta: values?.[7],
+          prioridad: values?.[8],
+          estado: 'RECIBIDA',
+          es_prueba: false,
+          fecha_creacion: now,
+          fecha_actualizacion: now,
+        }],
+      };
+    }
+    return { rows: [] };
+  });
+
+  const created = await incidenciasService.crear(1, 'PADRE', 'Familia', {
+    tipo: 'Mundo ASHA',
+    titulo: 'Seguimiento',
+    descripcion: 'Consulta con terapeuta inactivo',
+  });
+  assert.ok(sqls.some((sql) => sql.includes('FROM public.reservas r') && sql.includes('u.activo = true')));
+  assert.equal(created.area_destino, 'ADMINISTRACION');
+  assert.equal(created.id_terapeuta, null);
+  assert.deepEqual(inserted, [{ area_destino: 'ADMINISTRACION', id_terapeuta: null }]);
 });
