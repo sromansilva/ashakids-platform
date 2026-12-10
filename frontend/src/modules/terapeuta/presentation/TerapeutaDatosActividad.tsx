@@ -160,65 +160,69 @@ export function TerapeutaDatosActividad() {
           <section className="asha-card p-5" aria-labelledby="adaptive-activities-title">
             <h2 id="adaptive-activities-title" className="font-display text-lg font-bold">Participación en actividades adaptativas</h2>
             <p className="mt-0.5 text-xs text-ink-2">Registra juegos completados y su duración. Estas actividades no generan puntuación clínica ni XP.</p>
-            {analytics.data?.actividades_adaptativas.length ? (
-              <>
-                <ul className="mt-3 space-y-3 md:hidden" aria-label="Participación en actividades adaptativas">
-                  {analytics.data.actividades_adaptativas.map((activity) => {
-                    const world = worldLabels[activity.mundo] ?? activity.mundo;
-                    const game = activity.actividad.replace(/^(word|sound|fluency):/, '').replaceAll('_', ' ');
-                    const duration = `${Math.floor(activity.duracion_segundos / 60)} min ${activity.duracion_segundos % 60} s`;
-                    const lastPlayed = dateLabel(activity.ultima_practica);
-                    return (
-                      <li
-                        key={`${activity.mundo}:${activity.actividad}`}
-                        className="rounded-2xl border-2 border-line bg-surface p-3.5 text-xs"
-                      >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
-                          <span className="font-extrabold text-ink">{game}</span>
-                          <span className="font-bold text-ink-2">{world}</span>
-                        </div>
-                        <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2">
-                          <div>
-                            <dt className="text-[11px] font-bold text-ink-2">Completados</dt>
-                            <dd className="font-extrabold text-ink">{activity.completadas}/{activity.intentos}</dd>
+            {!analytics.isPending && !analytics.error && analytics.data ? (
+              analytics.data.actividades_adaptativas.length ? (
+                <>
+                  <ul className="mt-3 space-y-3 md:hidden" aria-label="Participación en actividades adaptativas">
+                    {analytics.data.actividades_adaptativas.map((activity) => {
+                      const world = worldLabels[activity.mundo] ?? activity.mundo;
+                      const game = activity.actividad.replace(/^(word|sound|fluency):/, '').replaceAll('_', ' ');
+                      const duration = `${Math.floor(activity.duracion_segundos / 60)} min ${activity.duracion_segundos % 60} s`;
+                      const lastPlayed = dateLabel(activity.ultima_practica);
+                      return (
+                        <li
+                          key={`${activity.mundo}:${activity.actividad}`}
+                          className="rounded-2xl border-2 border-line bg-surface p-3.5 text-xs"
+                        >
+                          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+                            <span className="font-extrabold text-ink">{game}</span>
+                            <span className="font-bold text-ink-2">{world}</span>
                           </div>
-                          <div>
-                            <dt className="text-[11px] font-bold text-ink-2">Tiempo total</dt>
-                            <dd className="font-extrabold text-ink">{duration}</dd>
-                          </div>
-                          <div className="col-span-2">
-                            <dt className="text-[11px] font-bold text-ink-2">Último juego</dt>
-                            <dd className="font-bold text-ink">{lastPlayed}</dd>
-                          </div>
-                        </dl>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="mt-3 hidden overflow-x-auto md:block">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-line text-ink-2">
-                      <tr>
-                        <th scope="col" className="py-2 pr-3">Mundo</th>
-                        <th scope="col" className="py-2 pr-3">Juego</th>
-                        <th scope="col" className="py-2 pr-3">Completados</th>
-                        <th scope="col" className="py-2 pr-3">Tiempo total</th>
-                        <th scope="col" className="py-2">Último juego</th>
-                      </tr>
-                    </thead>
-                    <tbody>{analytics.data.actividades_adaptativas.map((activity) => (
-                      <tr key={`${activity.mundo}:${activity.actividad}`} className="border-b border-line last:border-0">
-                        <td className="py-2.5 pr-3 font-bold">{worldLabels[activity.mundo] ?? activity.mundo}</td>
-                        <td className="py-2.5 pr-3">{activity.actividad.replace(/^(word|sound|fluency):/, '').replaceAll('_', ' ')}</td>
-                        <td className="py-2.5 pr-3">{activity.completadas}/{activity.intentos}</td>
-                        <td className="py-2.5 pr-3">{Math.floor(activity.duracion_segundos / 60)} min {activity.duracion_segundos % 60} s</td>
-                        <td className="py-2.5">{dateLabel(activity.ultima_practica)}</td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
-                </div>
-              </>
-            ) : <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-xs text-ink-2">Aún no hay actividades adaptativas registradas en este periodo.</p>}
+                          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2">
+                            <div>
+                              <dt className="text-[11px] font-bold text-ink-2">Completados</dt>
+                              <dd className="font-extrabold text-ink">{activity.completadas}/{activity.intentos}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-[11px] font-bold text-ink-2">Tiempo total</dt>
+                              <dd className="font-extrabold text-ink">{duration}</dd>
+                            </div>
+                            <div className="col-span-2">
+                              <dt className="text-[11px] font-bold text-ink-2">Último juego</dt>
+                              <dd className="font-bold text-ink">{lastPlayed}</dd>
+                            </div>
+                          </dl>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="mt-3 hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-line text-ink-2">
+                        <tr>
+                          <th scope="col" className="py-2 pr-3">Mundo</th>
+                          <th scope="col" className="py-2 pr-3">Juego</th>
+                          <th scope="col" className="py-2 pr-3">Completados</th>
+                          <th scope="col" className="py-2 pr-3">Tiempo total</th>
+                          <th scope="col" className="py-2">Último juego</th>
+                        </tr>
+                      </thead>
+                      <tbody>{analytics.data.actividades_adaptativas.map((activity) => (
+                        <tr key={`${activity.mundo}:${activity.actividad}`} className="border-b border-line last:border-0">
+                          <td className="py-2.5 pr-3 font-bold">{worldLabels[activity.mundo] ?? activity.mundo}</td>
+                          <td className="py-2.5 pr-3">{activity.actividad.replace(/^(word|sound|fluency):/, '').replaceAll('_', ' ')}</td>
+                          <td className="py-2.5 pr-3">{activity.completadas}/{activity.intentos}</td>
+                          <td className="py-2.5 pr-3">{Math.floor(activity.duracion_segundos / 60)} min {activity.duracion_segundos % 60} s</td>
+                          <td className="py-2.5">{dateLabel(activity.ultima_practica)}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-3 rounded-2xl bg-surface-2 p-3 text-xs text-ink-2">Aún no hay actividades adaptativas registradas en este periodo.</p>
+              )
+            ) : null}
           </section>
 
           <section className="asha-card p-4" role="note">

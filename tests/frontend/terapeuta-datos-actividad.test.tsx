@@ -197,4 +197,30 @@ describe('TerapeutaDatosActividad', () => {
     expect(screen.getByRole('combobox')).toBeDisabled();
     expect(patientsService.phonemeAnalytics).not.toHaveBeenCalled();
   });
+
+  it('muestra RemoteFeedback con reintento y oculta el estado vacío cuando falla la consulta de analíticas', async () => {
+    vi.mocked(patientsService.list).mockResolvedValue({
+      items: [
+        {
+          id_paciente: 1,
+          nombres_paciente: 'Lucía',
+          apellidos_paciente: 'Torres',
+          activo: true,
+        },
+      ],
+      total: 1,
+      limit: 100,
+      offset: 0,
+    } as never);
+
+    vi.mocked(patientsService.phonemeAnalytics).mockRejectedValue(new Error('Error al cargar analíticas'));
+
+    renderWithProviders();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /reintentar/i })).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText('Aún no hay actividades adaptativas registradas en este periodo.')).not.toBeInTheDocument();
+  });
 });
