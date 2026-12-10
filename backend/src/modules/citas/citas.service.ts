@@ -3,13 +3,14 @@ import { isVirtualModality } from './modalidad.js';
 import { pool } from '../../core/database.js';
 import { GoogleCalendarService } from '../../infrastructure/calendar/google-calendar.service.js';
 import { MeetService, type MeetReconciliationResult } from '../../infrastructure/meet/meet.service.js';
-import { isGoogleApiTimeoutError } from '../../infrastructure/google/google-request.js';
+import { isGoogleApiUncertainResultError } from '../../infrastructure/google/google-request.js';
 import { GmailService } from '../../infrastructure/mailer/gmail.service.js';
 import { settings } from '../../core/config.js';
 import { getAppointmentLocalParts } from '../../core/appointment-time.js';
 import { isGoogleMeetUrl as isMeetingUrl } from '../../core/security/google-meet-url.js';
 import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js';
 import { emitNotificationEvent, type NotificationPreferenceKey, type NotificationType } from '../notificaciones/notification-events.js';
+import { assertFamilyAppointmentChangeWindow, canFamilyModifyAppointment } from './family-appointment-change-policy.js';
 
 export function puntuacionFinalFecha(label: string): string {
   return label.endsWith('.') ? label : `${label}.`;
@@ -160,7 +161,7 @@ export class CitasService {
         modalidad: (isVirtualModality(r.modalidad) ? 'VIRTUAL' : r.modalidad) as any,
         estado_reserva: r.estado_reserva as any,
         id_sesion: r.id_sesion ?? null,
-        puede_editar: true,
+        puede_editar: canFamilyModifyAppointment(user.rol, r.fecha_hora_inicio),
         ...buildMeetFields({ meet_url: r.meet_url, meet_origen: r.meet_origen, estado_sesion: r.estado_sesion }, user),
       }));
 
@@ -496,13 +497,13 @@ export class CitasService {
             }
           }
         } catch (meetingError) {
-          if (isGoogleApiTimeoutError(meetingError)) {
+          if (isGoogleApiUncertainResultError(meetingError)) {
             skipCalendarFallback = true;
             console.warn(
               '[CitasService] La cita se guardó, pero el resultado de creación de Meet es incierto; se omite Calendar para evitar duplicar el evento.',
             );
           } else {
-            console.warn('[CitasService] La cita se guardó, pero no se pudo crear la reunión:', meetingError);
+            console.warn('[CitasService] La cita se guardó, pero no se pudo crear la reunión.');
           }
         }
       }
@@ -597,7 +598,7 @@ export class CitasService {
         modalidad: (isVirtualModality(row.modalidad) ? 'VIRTUAL' : row.modalidad),
         estado_reserva: row.estado_reserva,
         id_sesion: null,
-        puede_editar: true,
+        puede_editar: canFamilyModifyAppointment(user.rol, row.fecha_hora_inicio),
         ...buildMeetFields({
           meet_url: row.meet_url,
           meet_origen: row.meet_id ? 'AUTOMATICA' : row.meet_url ? 'MANUAL' : null,
@@ -621,6 +622,7 @@ export class CitasService {
     if (existingSession.rows.length) {
       throw Object.assign(new Error('No se puede reprogramar una cita que ya tiene una sesión asociada.'), { status: 409 });
     }
+    assertFamilyAppointmentChangeWindow(user.rol, current.rows[0].fecha_hora_inicio);
     if (data.tipo_cita !== undefined && !['INTRODUCTORIA', 'TERAPIA'].includes(data.tipo_cita)) throw Object.assign(new Error('El tipo de cita indicado no es válido.'), { status: 400 });
     if (data.tipo_cita === 'TERAPIA' && current.rows[0].tipo_cita !== 'TERAPIA' && !(await pacientesService.recorrido(Number(current.rows[0].id_paciente))).terapia_habilitada) throw Object.assign(new Error('Para reservar terapia, primero completa la sesión introductoria y guarda un plan activo.'), { status: 409 });
     const inicio = new Date(data.fecha_hora_inicio);
@@ -652,6 +654,7 @@ export class CitasService {
         throw Object.assign(new Error('No se puede reprogramar una cita que ya tiene una sesión asociada.'), { status: 409 });
       }
       previousStart = new Date(locked.rows[0].fecha_hora_inicio);
+      assertFamilyAppointmentChangeWindow(user.rol, previousStart);
       const available = await client.query(
         'SELECT 1 FROM turnos_semanales WHERE id_terapeuta = $1 AND dia = $2 AND hora = $3 LIMIT 1;',
         [therapistId, dia, localStart.hour],
@@ -731,7 +734,7 @@ export class CitasService {
     try {
       await client.query('BEGIN;');
       const current = await client.query(
-        `SELECT r.estado_reserva, r.google_calendar_event_id, s.estado_sesion
+        `SELECT r.estado_reserva, r.fecha_hora_inicio, r.google_calendar_event_id, s.estado_sesion
          FROM reservas r LEFT JOIN sesiones s ON s.id_reserva = r.id_reserva
          WHERE r.id_reserva = $1 FOR UPDATE OF r;`,
         [key],
@@ -739,6 +742,9 @@ export class CitasService {
       if (!current.rows[0]) throw Object.assign(new Error('Cita no encontrada.'), { status: 404 });
       if (estado_reserva === 'CANCELADA' && ['EN_CURSO', 'FINALIZADA'].includes(current.rows[0].estado_sesion)) {
         throw Object.assign(new Error('No se puede cancelar una sesión que ya comenzó o terminó.'), { status: 409 });
+      }
+      if (estado_reserva === 'CANCELADA') {
+        assertFamilyAppointmentChangeWindow(user.rol, current.rows[0].fecha_hora_inicio);
       }
       if (current.rows[0].estado_reserva === 'CANCELADA' && estado_reserva !== 'CANCELADA') {
         throw Object.assign(new Error('La cita cancelada debe volver a reservarse desde la agenda.'), { status: 409 });

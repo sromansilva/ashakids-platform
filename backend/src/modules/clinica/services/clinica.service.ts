@@ -3,6 +3,7 @@ import { settings } from '../../../core/config.js';
 import type { AuthenticatedUser } from '../../../core/middleware/auth.middleware.js';
 import {
   appendPatientScope,
+  appendSessionScope,
   getTherapistId,
   assertPatientAccess,
   assertReservationAccess,
@@ -94,7 +95,7 @@ export class ClinicaService {
       params.push(pacienteId);
       sql += ` AND r.id_paciente = $1`;
     }
-    sql += appendPatientScope(params, user, 'r.id_paciente');
+    sql += appendSessionScope(params, user, 'r');
     sql += ` ORDER BY s.fecha_hora_inicio_real DESC LIMIT 20;`;
 
     const res = await pool.query(sql, params);
@@ -631,13 +632,24 @@ export class ClinicaService {
     if (user.rol !== 'PADRE' && user.rol !== 'TERAPEUTA') {
       throw Object.assign(new Error('Solo el tutor legal o el terapeuta pueden consultar evaluaciones fonológicas.'), { status: 403 });
     }
-    await assertPatientAccess(user, pacienteId);
+    const params: unknown[] = [pacienteId, user.rol === 'PADRE'];
+    let scopeSql = '';
+    if (user.rol === 'PADRE') {
+      scopeSql = appendPatientScope(params, user, 'ef.id_paciente');
+    } else {
+      const sessionScope = appendSessionScope(params, user, 'r').replace(/^\s*AND\s+/, '');
+      const patientScope = appendPatientScope(params, user, 'ef.id_paciente').replace(/^\s*AND\s+/, '');
+      scopeSql = ` AND ((r.id_reserva IS NOT NULL AND (${sessionScope})) OR (r.id_reserva IS NULL AND (${patientScope})))`;
+    }
     const res = await pool.query(
-      `SELECT * FROM public.evaluaciones_fonologicas
-       WHERE id_paciente = $1
-         AND ($2::boolean = false OR estado = 'CONFIRMADO_TERAPEUTA')
-       ORDER BY fecha_registro DESC LIMIT 50;`,
-      [pacienteId, user.rol === 'PADRE']
+      `SELECT ef.*
+       FROM public.evaluaciones_fonologicas ef
+       LEFT JOIN sesiones s ON s.id_sesion = ef.id_sesion
+       LEFT JOIN reservas r ON r.id_reserva = s.id_reserva
+       WHERE ef.id_paciente = $1
+         AND ($2::boolean = false OR ef.estado = 'CONFIRMADO_TERAPEUTA')${scopeSql}
+       ORDER BY ef.fecha_registro DESC LIMIT 50;`,
+      params,
     );
 
     return res.rows.map((r) => {

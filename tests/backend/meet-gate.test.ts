@@ -42,7 +42,13 @@ async function user(prefix: string, roleId: number): Promise<number> {
   return id;
 }
 
-async function reservation(key: string, startOffset: string, endOffset: string): Promise<void> {
+async function reservation(
+  key: string,
+  startOffset: string,
+  endOffset: string,
+  modalidad: 'VIRTUAL' | 'PRESENCIAL' = 'VIRTUAL',
+  meetUrl: string | null = MEET,
+): Promise<void> {
   // Una cita introductoria pendiente por paciente: cada escenario usa su propio paciente.
   const patientId = Number((await pool.query(
     "INSERT INTO pacientes (id_tutor, nombres_paciente, apellidos_paciente, fecha_nacimiento, sexo, activo) VALUES ($1, 'Gate', $2, '2020-01-01', 'M', true) RETURNING id_paciente;",
@@ -50,8 +56,8 @@ async function reservation(key: string, startOffset: string, endOffset: string):
   fx.patients.push(patientId);
   const r = await pool.query(
     `INSERT INTO reservas (id_paciente, id_terapeuta, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva, meet_url)
-     VALUES ($1, $2, NOW() + $3::interval, NOW() + $4::interval, 'VIRTUAL', 'INTRODUCTORIA', 'CONFIRMADA', $5) RETURNING id_reserva;`,
-    [patientId, fx.therapistId, startOffset, endOffset, MEET],
+     VALUES ($1, $2, NOW() + $3::interval, NOW() + $4::interval, $5, 'INTRODUCTORIA', 'CONFIRMADA', $6) RETURNING id_reserva;`,
+    [patientId, fx.therapistId, startOffset, endOffset, modalidad, meetUrl],
   );
   fx.reservations[key] = Number(r.rows[0].id_reserva);
   const s = await pool.query("INSERT INTO sesiones (id_reserva, estado_sesion) VALUES ($1, 'PROGRAMADA') RETURNING id_sesion;", [fx.reservations[key]]);
@@ -81,6 +87,8 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
     fx.therapistId = Number((await pool.query("INSERT INTO terapeutas (id_usuario, especialidad) VALUES ($1, 'Prueba') RETURNING id_terapeuta;", [fx.therapistUser])).rows[0].id_terapeuta);
     fx.tutorId = Number((await pool.query("INSERT INTO tutores (id_usuario, parentesco) VALUES ($1, 'PADRE') RETURNING id_tutor;", [fx.parentUser])).rows[0].id_tutor);
     await reservation('ahora', '-10 minutes', '30 minutes');
+    await reservation('sin_meet', '-10 minutes', '30 minutes', 'VIRTUAL', null);
+    await reservation('presencial', '-10 minutes', '30 minutes', 'PRESENCIAL', null);
     await reservation('futura', '3 hours', '3 hours 40 minutes');
     await reservation('pasada', '-3 hours', '-2 hours 20 minutes');
     await reservation('prueba', '4 hours', '4 hours 40 minutes');
@@ -128,13 +136,29 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
     assert.equal(item.meet_url, MEET);
   });
 
-  it('iniciar antes de la hora o despues de terminar responde 409 con mensajes distintos', async () => {
+  it('cita virtual sin enlace Meet valido responde 409, no inicia sesion ni notifica', async () => {
+    const res = await start('sin_meet');
+    assert.equal(res.status, 409);
+    assert.match(JSON.stringify(await res.json()), /Google Meet válido/i);
+    const rows = await pool.query('SELECT estado_sesion FROM sesiones WHERE id_sesion = $1;', [fx.sessions.sin_meet]);
+    assert.equal(rows.rows[0].estado_sesion, 'PROGRAMADA');
+    const notifs = await pool.query('SELECT id_notificacion FROM notificaciones WHERE id_reserva = $1;', [fx.reservations.sin_meet]);
+    assert.equal(notifs.rows.length, 0);
+  });
+
+  it('cita presencial sin enlace Meet puede iniciar normalmente', async () => {
+    const res = await start('presencial');
+    assert.equal(res.status, 200);
+    assert.equal(((await res.json()) as { estado_sesion: string }).estado_sesion, 'EN_CURSO');
+  });
+
+  it('iniciar antes de la hora responde 409 y despues de terminar responde 404 por alcance clinico', async () => {
     const early = await start('futura');
     assert.equal(early.status, 409);
     assert.match(JSON.stringify(await early.json()), /Aún no es la hora/);
     const late = await start('pasada');
-    assert.equal(late.status, 409);
-    assert.match(JSON.stringify(await late.json()), /ya terminó/);
+    assert.equal(late.status, 404);
+    assert.match(JSON.stringify(await late.json()), /Sesión no encontrada/);
   });
 
   it('modo_prueba responde 403 si la variable esta apagada', async () => {
@@ -152,9 +176,9 @@ describe('Puerta de Meet, horario estricto y modo prueba', {
       assert.equal((await cita('prueba', 'PADRE')).modo_prueba_disponible, false);
       // Sin modo_prueba el horario sigue siendo estricto.
       assert.equal((await start('prueba')).status, 409);
-      // La cita cancelada sigue bloqueando incluso en modo prueba.
+      // La cita cancelada sigue bloqueando incluso en modo prueba (404 por alcance clínico).
       await pool.query("UPDATE reservas SET estado_reserva = 'CANCELADA' WHERE id_reserva = $1;", [fx.reservations.prueba]);
-      assert.equal((await start('prueba', { modo_prueba: true })).status, 409);
+      assert.equal((await start('prueba', { modo_prueba: true })).status, 404);
       await pool.query("UPDATE reservas SET estado_reserva = 'CONFIRMADA' WHERE id_reserva = $1;", [fx.reservations.prueba]);
       const ok = await start('prueba', { modo_prueba: true });
       assert.equal(ok.status, 200);

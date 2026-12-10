@@ -8,6 +8,14 @@ export class GoogleApiTimeoutError extends Error {
   }
 }
 
+/** Error acotado que indica que la petición a Google pudo haber sido procesada; no incluye URL, cuerpo ni credenciales. */
+export class GoogleApiUncertainResultError extends Error {
+  constructor(message = 'El resultado de la petición a Google es incierto.') {
+    super(message);
+    this.name = 'GoogleApiUncertainResultError';
+  }
+}
+
 /**
  * Ejecuta una petición Google y consume su respuesta dentro del mismo límite.
  * El temporizador se limpia al resolver o fallar; no se reintentan peticiones
@@ -38,4 +46,8 @@ export async function withGoogleApiTimeout<T>(
 
 export function isGoogleApiTimeoutError(error: unknown): error is GoogleApiTimeoutError {
   return error instanceof GoogleApiTimeoutError;
+}
+
+export function isGoogleApiUncertainResultError(error: unknown): error is GoogleApiUncertainResultError | GoogleApiTimeoutError {
+  return error instanceof GoogleApiUncertainResultError || error instanceof GoogleApiTimeoutError;
 }

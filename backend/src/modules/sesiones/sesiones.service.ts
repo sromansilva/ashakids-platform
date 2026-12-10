@@ -4,7 +4,7 @@ import { isVirtualModality } from '../citas/modalidad.js';
 import { PHONEME_NAMING_TARGETS } from '../juegos/juegos.service.js';
 import { settings } from '../../core/config.js';
 import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js';
-import { appendPatientScope, assertReservationAccess, assertSessionEditAccess, assertConsentAccess } from '../../core/security/clinical-access.js';
+import { appendSessionScope, assertReservationAccess, assertSessionEditAccess, assertConsentAccess } from '../../core/security/clinical-access.js';
 import { FamilyPhoneticCaptureStore, PhoneticCaptureStore, pcm16MonoWav } from './phonetic-capture.js';
 import { isAttendedOrActiveSession, normalizeAttendance } from './attendance.js';
 import { calcularIndicadoresFoneticos, ETIQUETA_INDICADOR_APOYO } from '../clinica/services/phoneticIndicators.js';
@@ -511,7 +511,7 @@ export class SesionesService {
     };
   }
 
-  async listar(filters: { pacienteId?: number; sesionId?: number; limit?: number; offset?: number }, user: AuthenticatedUser) {
+  async listar(filters: { pacienteId?: number; sesionId?: number; soloMias?: boolean; limit?: number; offset?: number }, user: AuthenticatedUser) {
     try {
       let sql = `
         SELECT 
@@ -551,8 +551,15 @@ export class SesionesService {
         params.push(filters.pacienteId);
         sql += ` AND r.id_paciente = $${params.length}`;
       }
+      if (filters?.soloMias) {
+        if (user.rol !== 'TERAPEUTA') {
+          throw Object.assign(new Error('Solo los terapeutas pueden filtrar por sus propias sesiones.'), { status: 403 });
+        }
+        params.push(user.id_usuario);
+        sql += ` AND EXISTS (SELECT 1 FROM terapeutas t_own WHERE t_own.id_terapeuta = r.id_terapeuta AND t_own.id_usuario = $${params.length})`;
+      }
 
-      sql += appendPatientScope(params, user, 'r.id_paciente');
+      sql += appendSessionScope(params, user, 'r');
       const countParams = [...params];
       const countSql = `SELECT COUNT(DISTINCT s.id_sesion) AS total ${sql.slice(sql.indexOf('FROM sesiones s'))};`;
 
@@ -659,7 +666,7 @@ export class SesionesService {
     try {
       await client.query('BEGIN;');
       const current = await client.query(
-        `SELECT s.estado_sesion, s.id_reserva, r.estado_reserva, r.fecha_hora_inicio, r.fecha_hora_fin,
+        `SELECT s.estado_sesion, s.id_reserva, r.estado_reserva, r.modalidad, r.meet_url, r.fecha_hora_inicio, r.fecha_hora_fin,
                 NOW() >= r.fecha_hora_inicio - ($2::int * INTERVAL '1 minute') AS ya_es_hora,
                 NOW() >= r.fecha_hora_fin AS ya_termino
          FROM sesiones s JOIN reservas r ON r.id_reserva = s.id_reserva
@@ -674,6 +681,12 @@ export class SesionesService {
       }
       if (row.estado_sesion !== 'PROGRAMADA') {
         throw Object.assign(new Error('La sesión ya fue iniciada o cerrada.'), { status: 409 });
+      }
+      if (isVirtualModality(row.modalidad) && !isMeetingUrl(row.meet_url)) {
+        throw Object.assign(
+          new Error('La cita virtual no tiene un enlace de Google Meet válido. Regenera o registra el enlace antes de iniciar la sesión.'),
+          { status: 409 },
+        );
       }
       if (!modoPrueba) {
         if (row.ya_termino) {
@@ -1209,7 +1222,9 @@ export class SesionesService {
     return result.rows.length > 0;
   }
 
-  async historialArticulacion(idSesion: number) {
+  async historialArticulacion(idSesion: number, user: AuthenticatedUser) {
+    const params: unknown[] = [idSesion];
+    const scope = appendSessionScope(params, user, 'past_r');
     const result = await pool.query(
       `SELECT past_s.id_sesion,
               COALESCE(past_r.tipo_cita, 'TERAPIA') AS tipo_cita,
@@ -1224,10 +1239,10 @@ export class SesionesService {
        WHERE current_s.id_sesion = $1
          AND past_r.id_paciente = current_r.id_paciente
          AND (NULLIF(BTRIM(past_report.observaciones_iniciales), '') IS NOT NULL
-               OR NULLIF(BTRIM(past_report.objetivos_trabajados), '') IS NOT NULL)
+               OR NULLIF(BTRIM(past_report.objetivos_trabajados), '') IS NOT NULL)${scope}
        ORDER BY past_r.fecha_hora_inicio DESC
        LIMIT 50;`,
-      [idSesion],
+      params,
     );
 
     return result.rows.map((row) => ({

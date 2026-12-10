@@ -43,7 +43,6 @@ export function PadreAgenda(props: Parameters<typeof usePadreAgenda>[0]) {
         }
       />
 
-      <RemoteFeedback error={agenda.cancel.error} />
       {hasAgendaData && agenda.readError && (
         <RemoteFeedback error={agenda.readError} retry={agenda.retryRead} />
       )}
