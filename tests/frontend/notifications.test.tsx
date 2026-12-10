@@ -99,3 +99,33 @@ it('reports inbox failure without exposing stale entries and loads notifications
   await screen.findByRole('button',{name:/Volver al inicio|Centro Familiar/});
   await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([input])=>String(input).includes('/notificaciones'))).toBe(true));
 });
+it('closes the notification panel on Escape from both the trigger and inside the panel, restoring focus to the trigger',async () => {
+  vi.mocked(fetch).mockImplementation(async input => {
+    const path = new URL(String(input)).pathname.replace('/api/v1','');
+    if(path==='/notificaciones') return response({items:[notification],total:1,sin_leer:1});
+    return response([]);
+  });
+  renderRoute('/terapeuta','TERAPEUTA');
+  const trigger = await screen.findByRole('button',{name:'Notificaciones, 1 sin leer'});
+
+  trigger.focus();
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded','true');
+  await screen.findByText(notification.texto);
+
+  fireEvent.keyDown(trigger,{key:'Escape'});
+  expect(trigger).toHaveAttribute('aria-expanded','false');
+  expect(screen.queryByText(notification.texto)).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded','true');
+  const markReadBtn = await screen.findByRole('button',{name:'Marcar como leída'});
+  markReadBtn.focus();
+  expect(markReadBtn).toHaveFocus();
+
+  fireEvent.keyDown(markReadBtn,{key:'Escape'});
+  expect(trigger).toHaveAttribute('aria-expanded','false');
+  expect(screen.queryByText(notification.texto)).not.toBeInTheDocument();
+  expect(trigger).toHaveFocus();
+});

@@ -9,7 +9,8 @@ import { Crd } from "@/shared/presentation/components/common/Crd";
 import { StateView } from "@/shared/presentation/components/common/StateView";
 import { Av } from "@/shared/presentation/components/common/Av";
 import { Toast } from "@/modules/padre/presentation/Padre/Toast";
-import { ConfirmModal } from "@/modules/padre/presentation/Padre/ConfirmModal";
+import { Modal } from "@/modules/padre/presentation/Padre/Modal";
+import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
 import { MONTHS } from "@/modules/padre/presentation/Padre/MONTHS";
 import { DAYS_LABEL } from "@/modules/padre/presentation/Padre/DAYS_LABEL";
 
@@ -20,6 +21,7 @@ type Props = Pick<
   | "cancelId"
   | "cancelApt"
   | "setCancelId"
+  | "cancel"
   | "month"
   | "year"
   | "pendingCount"
@@ -63,6 +65,7 @@ export function PadreAgendaMiAgenda({
   cancelId,
   cancelApt,
   setCancelId,
+  cancel,
   month,
   year,
   pendingCount: _pendingCount,
@@ -111,12 +114,49 @@ export function PadreAgendaMiAgenda({
     <div className="space-y-5">
       {toast && <Toast msg={toast} onClose={() => setToast("")} />}
       {cancelId !== null && (
-        <ConfirmModal
+        <Modal
           title="Cancelar cita"
-          desc="¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer."
-          onConfirm={() => cancelApt(cancelId!)}
-          onClose={() => setCancelId(null)}
-        />
+          onClose={() => {
+            if (cancel.isPending) return;
+            cancel.reset();
+            setCancelId(null);
+          }}
+        >
+          <div className="p-6">
+            <div className="flex items-center justify-center mb-5">
+              <div className="w-16 h-16 rounded-3xl flex items-center justify-center text-3xl bg-warn-soft">
+                ⚠️
+              </div>
+            </div>
+            <p className="text-sm text-ink-3 font-medium text-center mb-4 leading-relaxed">
+              ¿Estás seguro de que deseas cancelar esta cita? Esta acción no se puede deshacer.
+            </p>
+            <div className="mb-4">
+              <RemoteFeedback error={cancel.error} />
+            </div>
+            <div className="flex gap-3">
+              <Btn
+                variant="outline"
+                className="flex-1 justify-center"
+                disabled={cancel.isPending}
+                onClick={() => {
+                  cancel.reset();
+                  setCancelId(null);
+                }}
+              >
+                Cancelar
+              </Btn>
+              <Btn
+                variant="cta"
+                className="flex-1 justify-center"
+                disabled={cancel.isPending}
+                onClick={() => cancelApt(cancelId!)}
+              >
+                {cancel.isPending ? "Cancelando…" : "Confirmar"}
+              </Btn>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {/* Main Grid: Calendar (left) & Day Appointments (right) */}
@@ -181,7 +221,7 @@ export function PadreAgendaMiAgenda({
                         day === today.getDate() &&
                         month === today.getMonth() &&
                         year === today.getFullYear();
-                      const isSelected = selDay === day || (!selDay && isToday);
+                      const isSelected = selDay === day;
                       const hasApt = aptDays.has(day);
                       const dayLabelParts = [
                         `${day} de ${monthName} de ${year}`,

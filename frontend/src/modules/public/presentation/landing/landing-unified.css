@@ -29,6 +29,7 @@
 }
 @media (max-width: 1023px) {
   #root:has(.asha-unified) { height: calc(100% - 72px); }
+  .asha-landing.asha-unified { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 16px); }
   .asha-unified .landing-container { width: calc(100% - 32px); }
   .asha-unified .landing-section { padding-block: 48px; }
   .asha-unified .landing-reference-hero h1 { font-size: clamp(31px,4.3vw,47px); }

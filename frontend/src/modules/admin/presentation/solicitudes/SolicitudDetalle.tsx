@@ -105,7 +105,10 @@ export function SolicitudDetalle({
         </div>
 
         {campos.map((c) => (
-          <div key={c.l} className="min-w-0 rounded-2xl bg-surface-2 p-3">
+          <div
+            key={c.l}
+            className={`min-w-0 rounded-2xl bg-surface-2 p-3 ${c.l === "Correo" ? "sm:col-span-2" : ""}`}
+          >
             <p className="text-xs font-bold text-ink-3">{c.l}</p>
             <p className="break-words text-sm font-bold text-ink">{c.v}</p>
           </div>

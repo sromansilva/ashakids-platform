@@ -227,7 +227,11 @@ export const agendaService = {
   professionals: (params?: QueryParams, signal?: AbortSignal) => apiClient.page<Professional>('/terapeutas', params, signal),
   availability: (id: number, signal?: AbortSignal) => apiClient.get<Availability>(`/terapeutas/${id}/disponibilidad`, { signal }),
   publish: (id: number, data: Availability) => apiClient.put<Availability>(`/terapeutas/${id}/disponibilidad`, data),
-  slots: (id: number, day: string, signal?: AbortSignal) => apiClient.get<AvailableSlot[]>(`/terapeutas/${id}/turnos`, { params: { fecha: day }, signal }),
+  slots: (id: number, day: string, patientId: number, signal?: AbortSignal) =>
+    apiClient.get<AvailableSlot[]>(`/terapeutas/${id}/turnos`, {
+      params: { fecha: day, id_paciente: patientId },
+      signal,
+    }),
 };
 
 export interface TreatmentPredictionResponse {

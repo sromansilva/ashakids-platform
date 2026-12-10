@@ -8,6 +8,7 @@ import {
   canEditSession,
 } from '../../backend/dist/core/security/clinical-access.js';
 import { sesionesRouter } from '../../backend/dist/modules/sesiones/sesiones.routes.js';
+import { valoracionesRouter } from '../../backend/dist/modules/valoraciones/valoraciones.routes.js';
 
 const requireFromBackend = createRequire(new URL('../../backend/package.json', import.meta.url));
 const express = requireFromBackend('express') as typeof import('express');
@@ -327,5 +328,98 @@ test('ADMIN recibe reporte no disponible para borradores por JSON y PDF sin DB r
     const pdfRes = await fetch(`${baseUrl}/api/v1/sesiones/10/reporte/pdf`, { headers });
     assert.equal(pdfRes.status, 404);
     assert.match(String((await pdfRes.json()).error), /no está disponible/i);
+  });
+});
+
+test('GET /api/v1/valoraciones bloquea ADMIN, PADRE y SOPORTE_TECNICO con 403 sin consultar DB y permite TERAPEUTA con su scope', async () => {
+  const padreUser = {
+    id_usuario: 30,
+    codigo_usuario: 'p00030',
+    email: 'padre@ashakids.test',
+    rol: 'PADRE' as const,
+    roles: ['PADRE'],
+    nombres: 'Padre',
+    apellidos: 'Familia',
+    dni: '00000030',
+    activo: true,
+  };
+
+  const soporteUser = {
+    id_usuario: 40,
+    codigo_usuario: 's00040',
+    email: 'soporte@ashakids.test',
+    rol: 'SOPORTE_TECNICO' as const,
+    roles: ['SOPORTE_TECNICO'],
+    nombres: 'Soporte',
+    apellidos: 'Tecnico',
+    dni: '00000040',
+    activo: true,
+  };
+
+  let currentUser: typeof adminUser | typeof padreUser | typeof soporteUser | typeof therapistUser = adminUser;
+  const app = express();
+  app.use(express.json());
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    req.user = currentUser;
+    next();
+  });
+  app.use('/api/v1/valoraciones', valoracionesRouter);
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    const message = err instanceof Error ? err.message : 'Error interno';
+    res.status(status).json({ error: message });
+  });
+
+  const capturedParams: unknown[][] = [];
+  (pool as unknown as { query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> }).query = async (
+    sql: string,
+    params: unknown[] = [],
+  ) => {
+    if (currentUser.rol !== 'TERAPEUTA') {
+      throw new Error('DB no debe ser consultada para roles no autorizados');
+    }
+    capturedParams.push(params);
+    if (sql.includes('COUNT(*)')) {
+      return { rows: [{ total: '1' }] };
+    }
+    return {
+      rows: [
+        {
+          id_valoracion: 1,
+          id_sesion: 10,
+          calificacion: 5,
+          comentario: 'Excelente sesión',
+          fecha_creacion: '2026-05-01T12:00:00.000Z',
+          autor_nombre: 'Padre Familia',
+          fecha_sesion: '2026-05-01T10:00:00.000Z',
+        },
+      ],
+    };
+  };
+
+  await withServer(app, async (baseUrl) => {
+    currentUser = adminUser;
+    const adminRes = await fetch(`${baseUrl}/api/v1/valoraciones`);
+    assert.equal(adminRes.status, 403);
+
+    currentUser = padreUser;
+    const padreRes = await fetch(`${baseUrl}/api/v1/valoraciones`);
+    assert.equal(padreRes.status, 403);
+
+    currentUser = soporteUser;
+    const soporteRes = await fetch(`${baseUrl}/api/v1/valoraciones`);
+    assert.equal(soporteRes.status, 403);
+
+    currentUser = therapistUser;
+    const therapistRes = await fetch(`${baseUrl}/api/v1/valoraciones`);
+    assert.equal(therapistRes.status, 200);
+    const body = (await therapistRes.json()) as Array<{ id_valoracion: number }>;
+    assert.equal(body.length, 1);
+    assert.equal(body[0].id_valoracion, 1);
+    assert.ok(capturedParams.length > 0);
+    assert.ok(capturedParams.every((params) => params.includes(therapistUser.id_usuario)));
   });
 });

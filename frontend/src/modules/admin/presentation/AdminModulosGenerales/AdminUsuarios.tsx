@@ -51,6 +51,7 @@ export function AdminUsuarios() {
   const isConfirmingStatus = confirmingStatus !== null;
   const userDetailsDialogRef = useRef<HTMLDivElement>(null);
   const userDetailsCloseRef = useRef<HTMLButtonElement>(null);
+  const viewingOpenedAtRef = useRef(0);
   const statusDialogRef = useRef<HTMLDivElement>(null);
   const statusCancelRef = useRef<HTMLButtonElement>(null);
   const statusDialogOriginRef = useRef<HTMLElement | null>(null);
@@ -61,6 +62,7 @@ export function AdminUsuarios() {
 
   useEffect(() => {
     if (!isViewingUser) return;
+    viewingOpenedAtRef.current = Date.now();
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -153,7 +155,12 @@ export function AdminUsuarios() {
       {/* ── Modal ver usuario (solo lectura) ── */}
       {!editing && viewingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={() => setViewingUser(null)} />
+          <div
+            className="absolute inset-0 bg-ink/45 backdrop-blur-sm"
+            onClick={() => {
+              if (Date.now() - viewingOpenedAtRef.current >= 400) setViewingUser(null);
+            }}
+          />
           <div ref={userDetailsDialogRef} role="dialog" aria-modal="true" aria-labelledby="view-user-title" tabIndex={-1} className="relative asha-card w-[calc(100vw-2rem)] max-w-md max-h-[85vh] flex flex-col overflow-hidden outline-none">
             <div className="flex items-center justify-between px-6 py-5 border-b border-line flex-shrink-0">
               <h2 id="view-user-title" className="font-display font-semibold text-ink text-lg">Detalles del usuario</h2>

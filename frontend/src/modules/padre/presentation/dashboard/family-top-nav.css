@@ -15,7 +15,8 @@
 }
 
 .ftn-brand-btn {
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
   padding: 6px 8px;
   border-radius: 1rem;
   white-space: nowrap;

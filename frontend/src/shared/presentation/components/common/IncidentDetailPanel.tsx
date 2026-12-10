@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { incidenciasService, type Incidencia } from '@/modules/comunicacion/infrastructure/incidenciasService';
 import { incidentStates, type IncidentState } from '@/shared/domain/types/IncidentState';
@@ -27,16 +27,13 @@ export function IncidentDetailPanel({
   getAreaLabel,
   getRoleLabel,
 }: IncidentDetailPanelProps) {
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
-    closeBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selected.id_incidencia, onClose]);
+  }, [onClose]);
 
   const ticketCode = selected.ticket || `INC-${String(selected.id_incidencia).padStart(5, '0')}`;
 
@@ -59,7 +56,6 @@ export function IncidentDetailPanel({
           </h3>
         </div>
         <button
-          ref={closeBtnRef}
           type="button"
           aria-label="Cerrar"
           onClick={onClose}

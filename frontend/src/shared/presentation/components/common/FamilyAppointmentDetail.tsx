@@ -24,7 +24,18 @@ export function FamilyAppointmentDetail({ id, cancel }: { id: number; cancel: ()
         <p>{familyDate(a.fecha_hora_inicio)} · {familyTime(a.fecha_hora_inicio)}–{familyTime(a.fecha_hora_fin)}</p>
         {a.modalidad === 'PRESENCIAL' && <p>{a.localizacion || 'Coordina la dirección con el centro antes de asistir.'}</p>}
       </div>
-      {['PENDIENTE', 'CONFIRMADA'].includes(a.estado_reserva) && !a.id_sesion && <div className="flex gap-2 flex-wrap"><Btn variant="outline" onClick={() => setReschedule(true)}>Reprogramar cita</Btn><Btn variant="outline" onClick={cancel}>Cancelar cita</Btn></div>}
+      {['PENDIENTE', 'CONFIRMADA'].includes(a.estado_reserva) && !a.id_sesion && (
+        a.puede_editar === false ? (
+          <p role="note" className="rounded-2xl border border-line bg-surface-2 px-3 py-2 text-xs text-ink-2">
+            Solo puedes cancelar o reprogramar con al menos 24 horas de anticipación. Si necesitas ayuda, escribe a tu terapeuta desde Mensajes.
+          </p>
+        ) : (
+          <div className="flex gap-2 flex-wrap">
+            <Btn variant="outline" onClick={() => setReschedule(true)}>Reprogramar cita</Btn>
+            <Btn variant="outline" onClick={cancel}>Cancelar cita</Btn>
+          </div>
+        )
+      )}
       <SessionActions appointmentId={id} showMeeting={false} />
       {reschedule && <BookingDialog appointment={a} close={() => setReschedule(false)} />}
     </>}

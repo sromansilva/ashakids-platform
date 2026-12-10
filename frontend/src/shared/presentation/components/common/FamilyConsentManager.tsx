@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ShieldCheck, ShieldAlert, Sparkles, Check, X, Info } from 'lucide-react';
 import { clinicaService } from '@/modules/clinica/infrastructure/clinicalService';
 import { Btn } from './Btn';
+import { Modal } from './Modal';
 
 interface FamilyConsentManagerProps {
   patientId: number;
@@ -19,6 +20,7 @@ export function FamilyConsentManager({
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [revokeConfirmOpen, setRevokeConfirmOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -110,8 +112,7 @@ export function FamilyConsentManager({
           <div className="mt-2.5 rounded-2xl bg-violet-50 p-2.5 text-[11px] text-ink-2 flex items-start gap-2">
             <Info size={14} className="text-violet-600 shrink-0 mt-0.5" />
             <p className="leading-snug">
-              El audio se procesa temporalmente para obtener una transcripción y no se guarda como archivo. En una evaluación clínica, la transcripción queda pendiente de revisión profesional; en los juegos no se registra como resultado clínico. Puedes revocar este
-              permiso en cualquier momento sin afectar la atención presencial ni virtual tradicional.
+              El audio no se guarda como archivo. La transcripción clínica y de juegos se elimina a los 30 días; la evaluación clínica, observaciones, indicadores y progreso no se eliminan con ella. La transcripción clínica requiere revisión profesional, los indicadores son de apoyo (no diagnóstico) y las actividades sin voz siguen disponibles si revocas este permiso.
             </p>
           </div>
 
@@ -136,7 +137,7 @@ export function FamilyConsentManager({
                 variant="danger"
                 size="sm"
                 disabled={saving || loading}
-                onClick={() => void handleToggleConsent(false)}
+                onClick={() => setRevokeConfirmOpen(true)}
                 className="text-xs"
               >
                 <X size={13} />
@@ -163,6 +164,46 @@ export function FamilyConsentManager({
           </div>
         </div>
       </div>
+
+      <Modal
+        open={revokeConfirmOpen}
+        onClose={() => {
+          if (!saving) setRevokeConfirmOpen(false);
+        }}
+        title={`Revocar autorización de ${patientName}`}
+        size="sm"
+        zIndexClass="z-[1050]"
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-2">
+            Al confirmar, se bloquean nuevas evaluaciones de IA para {patientName}, se purgan las capturas temporales de sesiones en curso y el servidor vuelve a revisar el consentimiento antes de guardar el resultado.
+          </p>
+          <p className="text-xs text-ink-3">
+            La evaluación fonoaudiológica manual y las actividades sin voz seguirán disponibles.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Btn
+              variant="outline"
+              size="md"
+              disabled={saving}
+              onClick={() => setRevokeConfirmOpen(false)}
+            >
+              Cancelar
+            </Btn>
+            <Btn
+              variant="danger"
+              size="md"
+              disabled={saving}
+              onClick={async () => {
+                await handleToggleConsent(false);
+                setRevokeConfirmOpen(false);
+              }}
+            >
+              {saving ? 'Revocando…' : 'Confirmar revocación'}
+            </Btn>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

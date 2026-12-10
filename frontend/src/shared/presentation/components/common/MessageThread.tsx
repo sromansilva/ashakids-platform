@@ -175,9 +175,25 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
   };
   const failure = send.error instanceof ApiError && (send.error.status === 0 || send.error.status >= 500) ? new Error(`${send.error.message}. No se confirmó el envío. Tu texto y archivo se conservan; actualiza la conversación antes de reintentar para evitar duplicados.`) : send.error;
   return <>
-    <Btn variant="ghost" onClick={onBack} className="md:hidden mb-2"><ArrowLeft size={16} aria-hidden="true" />Volver a conversaciones</Btn>
-    <div className="message-thread-heading flex flex-wrap justify-between items-start gap-3 mb-3"><div className="message-thread-person"><div className="message-thread-avatar">{(name || conversationSummary?.tutor_nombre || 'AS').split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</div><div><p className="messages-panel-kicker">Conversación</p><h2 ref={threadHeadingRef} tabIndex={-1} className="font-display font-semibold text-lg text-ink break-words min-w-0 focus:outline-none">{view ? name : conversationSummary ? (conversationSummary.tutor_nombre || conversationSummary.terapeuta_nombre) : 'Conversación'}</h2><p className="text-sm text-ink-2 mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</p></div></div>
-      <div className="message-thread-actions">
+    <div className="message-thread-heading flex flex-wrap justify-between items-center gap-2 md:gap-3 mb-2 md:mb-3">
+      <div className="message-thread-person flex items-center gap-2.5 min-w-0 flex-1">
+        <Btn
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          aria-label="Volver a conversaciones"
+          className="md:hidden shrink-0 min-w-11 min-h-11 !px-2.5"
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
+        </Btn>
+        <div className="message-thread-avatar shrink-0">{(name || conversationSummary?.tutor_nombre || 'AS').split(/\s+/).filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase()}</div>
+        <div className="min-w-0">
+          <p className="messages-panel-kicker hidden md:block">Conversación</p>
+          <h2 ref={threadHeadingRef} tabIndex={-1} className="font-display font-semibold text-base md:text-lg text-ink break-words min-w-0 focus:outline-none leading-tight">{view ? name : conversationSummary ? (conversationSummary.tutor_nombre || conversationSummary.terapeuta_nombre) : 'Conversación'}</h2>
+          <p className="text-xs md:text-sm text-ink-2 mt-0.5 md:mt-1">{view?.puede_enviar ? 'Asignación activa' : 'Solo lectura'}</p>
+        </div>
+      </div>
+      <div className="message-thread-actions flex items-center gap-2 shrink-0">
         {onToggleDetails && (
           <Btn size="sm" variant="outline" className="xl:hidden min-h-11 text-sm" aria-expanded={!!showDetails} onClick={onToggleDetails}>
             <Info size={16} aria-hidden="true" />
@@ -185,10 +201,11 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
           </Btn>
         )}
         <Btn size="sm" variant="outline" className="min-h-11 text-sm" disabled={conversation.isFetching || history.isFetching || send.isPending} onClick={() => { void conversation.refetch(); void history.refetch(); }}><RefreshCw size={16} aria-hidden="true" />Actualizar</Btn>
-      </div></div>
+      </div>
+    </div>
     <RemoteFeedback pending={conversation.isPending || history.isPending} error={conversation.error || history.error} retry={() => { void conversation.refetch(); void history.refetch(); }} />
-    {view && !view.puede_enviar && <p className="text-base text-ink-2 my-3 shrink-0">Conversación de solo lectura. El envío requiere una asignación activa y un chat abierto.</p>}
-    <div className="message-history flex-1 min-h-0 !max-h-none overflow-y-auto flex flex-col my-3">
+    {view && !view.puede_enviar && <p className="text-base text-ink-2 my-2 md:my-3 shrink-0">Conversación de solo lectura. El envío requiere una asignación activa y un chat abierto.</p>}
+    <div className="message-history flex-1 min-h-0 !max-h-none overflow-y-auto flex flex-col my-1.5 md:my-3">
       {history.hasNextPage && <div className="mb-3 flex justify-center shrink-0"><Btn variant="outline" disabled={history.isFetching} onClick={() => void history.fetchNextPage()}>Cargar mensajes anteriores</Btn></div>}
       {ready && rows.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center">
@@ -245,6 +262,7 @@ export function MessageThread({ id, conversationSummary, draft, setDraft, attach
         </div>
       )}
       <div className="message-composer-meta"><span>{draft.length}/4000 caracteres</span><span>Hasta 10 MB · JPG, PNG, PDF, audio o video</span></div>
+      <p className="text-xs text-ink-3 mt-1">Los mensajes y adjuntos se eliminan tras 30 días.</p>
       {file && <div className="message-file-pill"><Paperclip size={14} aria-hidden="true" /><span className="break-all">{file.name}</span><button type="button" aria-label="Quitar archivo" disabled={send.isPending} onClick={() => { setAttachmentDraft({ file: null, fileError: '', requestKey: null }); if (input.current) input.current.value = ''; }}><X size={14} aria-hidden="true" /></button></div>}
       {fileError && <p role="alert" className="text-sm text-danger-ink">{fileError}</p>}
       <RemoteFeedback error={failure} />

@@ -120,10 +120,12 @@ test.describe("Admin /admin/usuarios modal lifecycle", () => {
       await expect(editTrigger).toBeVisible();
 
       // 1. Open "Ver usuario" -> exactly one dialog with details title
-      await viewTrigger.click();
+      await viewTrigger.dblclick();
       const dialogs = page.locator('[role="dialog"][aria-modal="true"]');
       await expect(dialogs).toHaveCount(1);
       await expect(dialogs.getByRole("heading", { name: "Detalles del usuario" })).toBeVisible();
+      await page.waitForTimeout(450);
+      await expect(dialogs).toHaveCount(1);
       await assertDialogFitsViewport(page, vp);
       await page.screenshot({ path: testInfo.outputPath(`admin-usuarios-ver-${vp.name}.png`) });
 
@@ -133,9 +135,11 @@ test.describe("Admin /admin/usuarios modal lifecycle", () => {
       await expect(viewTrigger).toBeFocused();
 
       // 3. Open "Editar datos" -> exactly one dialog with edit form
-      await editTrigger.click();
+      await editTrigger.dblclick();
       await expect(dialogs).toHaveCount(1);
       await expect(dialogs.getByRole("heading", { name: "Editar usuario" })).toBeVisible();
+      await page.waitForTimeout(450);
+      await expect(dialogs).toHaveCount(1);
       await expect(dialogs.getByRole("textbox", { name: /Nombres/i })).toHaveValue(syntheticUser.nombres);
       await expect(dialogs.getByRole("textbox", { name: /Apellidos/i })).toHaveValue(syntheticUser.apellidos);
       await expect(dialogs.getByRole("textbox", { name: /Correo electrónico/i })).toHaveValue(syntheticUser.email);

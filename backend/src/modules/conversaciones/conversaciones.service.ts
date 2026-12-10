@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedUser } from '../../core/middleware/auth.middleware.js';
 import { pool } from '../../core/database.js';
-import { getTherapistId } from '../../core/security/clinical-access.js';
+import { appendPatientScope, getTherapistId } from '../../core/security/clinical-access.js';
 import { emitNotificationEvent } from '../notificaciones/notification-events.js';
 import {
   SUPPORTED_ATTACHMENT_MIME_TYPES,
@@ -67,12 +67,126 @@ const activeLinksSql = [
   `SELECT p.id_tutor, r.id_terapeuta
    FROM pacientes p
    JOIN reservas r ON r.id_paciente = p.id_paciente
-   WHERE UPPER(COALESCE(r.estado_reserva, '')) <> 'CANCELADA'`,
+   WHERE UPPER(COALESCE(r.estado_reserva, '')) IN ('PENDIENTE', 'CONFIRMADA')
+     AND r.fecha_hora_fin >= NOW()
+     AND (
+       EXISTS (
+         SELECT 1 FROM tratamientos rtr
+         WHERE rtr.id_tratamiento = r.id_tratamiento
+           AND rtr.id_terapeuta = r.id_terapeuta
+           AND UPPER(COALESCE(rtr.estado_tratamiento, '')) = 'ACTIVO'
+           AND NOT EXISTS (
+             SELECT 1 FROM tratamientos r_tr2
+             JOIN expedientes r_e2 ON r_e2.id_expediente = r_tr2.id_expediente
+             WHERE r_e2.id_paciente = p.id_paciente
+               AND r_tr2.id_terapeuta <> r.id_terapeuta
+               AND UPPER(COALESCE(r_tr2.estado_tratamiento, '')) IN ('ACTIVO', 'ALTA', 'ABANDONO')
+               AND r_tr2.id_tratamiento > rtr.id_tratamiento
+           )
+       )
+       OR (
+         r.id_tratamiento IS NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM tratamientos ctr
+           JOIN expedientes ce ON ce.id_expediente = ctr.id_expediente
+           WHERE ce.id_paciente = p.id_paciente
+             AND ctr.id_terapeuta = r.id_terapeuta
+             AND UPPER(COALESCE(ctr.estado_tratamiento, '')) IN ('ALTA', 'ABANDONO')
+             AND NOT EXISTS (
+               SELECT 1 FROM tratamientos atr
+               WHERE atr.id_expediente = ce.id_expediente
+                 AND atr.id_terapeuta = r.id_terapeuta
+                 AND UPPER(COALESCE(atr.estado_tratamiento, '')) = 'ACTIVO'
+                 AND atr.id_tratamiento > ctr.id_tratamiento
+             )
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM tratamientos otr
+           JOIN expedientes oe ON oe.id_expediente = otr.id_expediente
+           WHERE oe.id_paciente = p.id_paciente
+             AND otr.id_terapeuta <> r.id_terapeuta
+             AND (
+               UPPER(COALESCE(otr.estado_tratamiento, '')) = 'ACTIVO'
+               OR (
+                 UPPER(COALESCE(otr.estado_tratamiento, '')) IN ('ALTA', 'ABANDONO')
+                 AND otr.fecha_inicio > r.fecha_hora_inicio::date
+               )
+             )
+         )
+       )
+     )
+     AND NOT EXISTS (
+       SELECT 1 FROM reservas r_other
+       WHERE r_other.id_paciente = p.id_paciente
+         AND r_other.id_terapeuta <> r.id_terapeuta
+         AND UPPER(COALESCE(r_other.estado_reserva, '')) IN ('PENDIENTE', 'CONFIRMADA')
+         AND r_other.fecha_hora_fin >= NOW()
+         AND (
+           r_other.fecha_hora_inicio > r.fecha_hora_inicio
+           OR (r_other.fecha_hora_inicio = r.fecha_hora_inicio AND r_other.id_reserva > r.id_reserva)
+         )
+     )`,
   `SELECT p.id_tutor, tr.id_terapeuta
    FROM pacientes p
    JOIN expedientes e ON e.id_paciente = p.id_paciente
    JOIN tratamientos tr ON tr.id_expediente = e.id_expediente
-   WHERE UPPER(COALESCE(tr.estado_tratamiento, '')) = 'ACTIVO'`,
+   WHERE UPPER(COALESCE(tr.estado_tratamiento, '')) = 'ACTIVO'
+     AND NOT EXISTS (
+       SELECT 1 FROM tratamientos tr2
+       JOIN expedientes e2 ON e2.id_expediente = tr2.id_expediente
+       WHERE e2.id_paciente = p.id_paciente
+         AND tr2.id_terapeuta <> tr.id_terapeuta
+         AND UPPER(COALESCE(tr2.estado_tratamiento, '')) IN ('ACTIVO', 'ALTA', 'ABANDONO')
+         AND tr2.id_tratamiento > tr.id_tratamiento
+     )
+     AND NOT EXISTS (
+       SELECT 1 FROM reservas r2
+       WHERE r2.id_paciente = p.id_paciente
+         AND r2.id_terapeuta <> tr.id_terapeuta
+         AND (
+           (
+             UPPER(COALESCE(r2.estado_reserva, '')) IN ('PENDIENTE', 'CONFIRMADA')
+             AND r2.fecha_hora_fin >= NOW()
+           )
+           OR (
+             UPPER(COALESCE(r2.estado_reserva, '')) = 'COMPLETADA'
+             AND r2.fecha_hora_inicio > COALESCE(
+               (
+                 SELECT orig_r.fecha_hora_inicio
+                 FROM sesiones orig_s
+                 JOIN reservas orig_r ON orig_r.id_reserva = orig_s.id_reserva
+                 WHERE orig_s.id_sesion = tr.id_sesion_origen
+               ),
+               tr.fecha_inicio::timestamp
+             )
+           )
+         )
+         AND (
+           EXISTS (
+             SELECT 1 FROM tratamientos r2tr
+             WHERE r2tr.id_tratamiento = r2.id_tratamiento
+               AND r2tr.id_terapeuta = r2.id_terapeuta
+               AND UPPER(COALESCE(r2tr.estado_tratamiento, '')) = 'ACTIVO'
+           )
+           OR (
+             r2.id_tratamiento IS NULL
+             AND NOT EXISTS (
+               SELECT 1 FROM tratamientos r2ctr
+               JOIN expedientes r2ce ON r2ce.id_expediente = r2ctr.id_expediente
+               WHERE r2ce.id_paciente = p.id_paciente
+                 AND r2ctr.id_terapeuta = r2.id_terapeuta
+                 AND UPPER(COALESCE(r2ctr.estado_tratamiento, '')) IN ('ALTA', 'ABANDONO')
+                 AND NOT EXISTS (
+                   SELECT 1 FROM tratamientos r2atr
+                   WHERE r2atr.id_expediente = r2ce.id_expediente
+                     AND r2atr.id_terapeuta = r2.id_terapeuta
+                     AND UPPER(COALESCE(r2atr.estado_tratamiento, '')) = 'ACTIVO'
+                     AND r2atr.id_tratamiento > r2ctr.id_tratamiento
+                 )
+             )
+           )
+         )
+     )`,
 ].join('\nUNION\n');
 
 const readableLinksSql = [
@@ -191,6 +305,12 @@ export class ConversacionesService {
   async getContactos(user: AuthenticatedUser): Promise<{ items: ContactItem[]; total: number }> {
     requireMessagingRole(user);
     const actor = user.rol === 'PADRE' ? 'tut.id_usuario' : 'ter.id_usuario';
+    const params: unknown[] = [user.id_usuario];
+    const therapistScope = user.rol === 'TERAPEUTA'
+      ? ' AND EXISTS (SELECT 1 FROM pacientes scope_p WHERE scope_p.id_tutor = tut.id_tutor' +
+        appendPatientScope(params, user, 'scope_p.id_paciente') +
+        ')'
+      : '';
     const result = await pool.query(
       'SELECT DISTINCT tut.id_tutor, ter.id_terapeuta, ' +
         `CONCAT(ut.nombres, ' ', COALESCE(ut.apellidos, '')) AS tutor_nombre, ` +
@@ -204,9 +324,10 @@ export class ConversacionesService {
         'JOIN usuarios ue ON ue.id_usuario = ter.id_usuario ' +
         'JOIN usuario_roles therapist_role ON therapist_role.id_usuario = ue.id_usuario AND therapist_role.activo = true ' +
         "JOIN roles therapist_role_name ON therapist_role_name.id_rol = therapist_role.id_rol AND therapist_role_name.nombre_rol = 'TERAPEUTA' " +
-        'WHERE ut.activo = true AND ue.activo = true AND ' + actor + ' = $1 ' +
-        'ORDER BY tutor_nombre, terapeuta_nombre;',
-      [user.id_usuario],
+        'WHERE ut.activo = true AND ue.activo = true AND ' + actor + ' = $1' +
+        therapistScope +
+        ' ORDER BY tutor_nombre, terapeuta_nombre;',
+      params,
     );
     const items = result.rows.map(mapContact);
     return { items, total: items.length };
@@ -221,6 +342,13 @@ export class ConversacionesService {
     const actor = actorColumn(user, 'tut', 'ter');
     const safeLimit = clampLimit(limit, 20);
     const params: unknown[] = [user.id_usuario];
+    const readScope = user.rol === 'TERAPEUTA'
+      ? 'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
+          'JOIN pacientes scope_p ON scope_p.id_tutor = active_link.id_tutor ' +
+          'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta' +
+          appendPatientScope(params, user, 'scope_p.id_paciente') + ')'
+      : 'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
+          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)';
     let cursor = '';
     if (beforeId !== undefined) {
       const safeBeforeId = parsePositiveId(beforeId, 'Conversación');
@@ -245,8 +373,7 @@ export class ConversacionesService {
         'JOIN terapeutas ter ON ter.id_terapeuta = c.id_terapeuta ' +
         'JOIN usuarios ue ON ue.id_usuario = ter.id_usuario ' +
         'WHERE ' + actor + ' = $1 ' +
-        'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
-          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)' +
+        readScope +
         cursor +
         ' ORDER BY c.id_conversacion DESC LIMIT $' + params.length + ';',
       params,
@@ -277,6 +404,12 @@ export class ConversacionesService {
     try {
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock($1::integer, $2::integer);', [tutorId, therapistId]);
+      const openParams: unknown[] = [tutorId, therapistId, user.id_usuario];
+      const therapistOpenScope = user.rol === 'TERAPEUTA'
+        ? ' AND EXISTS (SELECT 1 FROM pacientes scope_p WHERE scope_p.id_tutor = tut.id_tutor' +
+          appendPatientScope(openParams, user, 'scope_p.id_paciente') +
+          ')'
+        : '';
       const allowed = await client.query(
         'SELECT 1 FROM tutores tut ' +
           'JOIN usuarios ut ON ut.id_usuario = tut.id_usuario AND ut.activo = true ' +
@@ -288,8 +421,10 @@ export class ConversacionesService {
           "JOIN roles therapist_role_name ON therapist_role_name.id_rol = therapist_role.id_rol AND therapist_role_name.nombre_rol = 'TERAPEUTA' " +
           'WHERE tut.id_tutor = $1 AND ' + actor + ' = $3 ' +
           'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
-            'WHERE active_link.id_tutor = tut.id_tutor AND active_link.id_terapeuta = ter.id_terapeuta) LIMIT 1;',
-        [tutorId, therapistId, user.id_usuario],
+            'WHERE active_link.id_tutor = tut.id_tutor AND active_link.id_terapeuta = ter.id_terapeuta)' +
+          therapistOpenScope +
+          ' LIMIT 1;',
+        openParams,
       );
       if (!allowed.rows.length) throw fail('Asignación no encontrada.');
       const existing = await client.query(
@@ -324,6 +459,14 @@ export class ConversacionesService {
     requireMessagingRole(user);
     const key = parsePositiveId(id, 'Conversación');
     const actor = actorColumn(user, 'tut', 'ter');
+    const params: unknown[] = [key, user.id_usuario];
+    const readScope = user.rol === 'TERAPEUTA'
+      ? 'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
+          'JOIN pacientes scope_p ON scope_p.id_tutor = active_link.id_tutor ' +
+          'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta' +
+          appendPatientScope(params, user, 'scope_p.id_paciente') + ')'
+      : 'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
+          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)';
     const result = await pool.query(
       'SELECT c.id_conversacion, c.id_tutor, c.id_terapeuta, ' +
         `COALESCE(c.estado, 'ACTIVA') AS estado, ` +
@@ -341,9 +484,9 @@ export class ConversacionesService {
         'JOIN terapeutas ter ON ter.id_terapeuta = c.id_terapeuta ' +
         'JOIN usuarios ue ON ue.id_usuario = ter.id_usuario ' +
         'WHERE c.id_conversacion = $1 AND ' + actor + ' = $2 ' +
-        'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
-          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta) LIMIT 1;',
-      [key, user.id_usuario],
+        readScope +
+        ' LIMIT 1;',
+      params,
     );
     return result.rows[0] ? mapConversation(result.rows[0]) : null;
   }
@@ -429,6 +572,12 @@ export class ConversacionesService {
 
   private async insertTextMessage(client: PoolClient, user: AuthenticatedUser, conversationId: number, text: string) {
     const actor = actorColumn(user, 'tut', 'ter');
+    const params: unknown[] = [conversationId, user.id_usuario, text];
+    const therapistScope = user.rol === 'TERAPEUTA'
+      ? ' AND EXISTS (SELECT 1 FROM pacientes scope_p WHERE scope_p.id_tutor = c.id_tutor' +
+        appendPatientScope(params, user, 'scope_p.id_paciente') +
+        ')'
+      : '';
     const result = await client.query(
       'INSERT INTO mensajes (id_conversacion, id_usuario_emisor, texto_mensaje, fecha_envio, leido) ' +
         'SELECT c.id_conversacion, $2, $3, NOW(), false ' +
@@ -438,9 +587,10 @@ export class ConversacionesService {
         'WHERE c.id_conversacion = $1 AND ' + actor + ' = $2 ' +
         "AND UPPER(COALESCE(c.estado, 'ACTIVA')) = 'ACTIVA' " +
         'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
-          'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta) ' +
-        'RETURNING id_mensaje, id_conversacion, id_usuario_emisor, texto_mensaje, fecha_envio;',
-      [conversationId, user.id_usuario, text],
+          'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta)' +
+        therapistScope +
+        ' RETURNING id_mensaje, id_conversacion, id_usuario_emisor, texto_mensaje, fecha_envio;',
+      params,
     );
     return result.rows[0] ?? null;
   }
@@ -489,14 +639,22 @@ export class ConversacionesService {
         if (Number(row.id_conversacion) !== conversation.id_conversacion || row.sha256 !== hash) {
           throw fail('La clave de envío ya fue utilizada.', 409);
         }
+        const detailParams: unknown[] = [conversation.id_conversacion, user.id_usuario];
+        const detailReadScope = user.rol === 'TERAPEUTA'
+          ? 'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
+              'JOIN pacientes scope_p ON scope_p.id_tutor = active_link.id_tutor ' +
+              'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta' +
+              appendPatientScope(detailParams, user, 'scope_p.id_paciente') + ')'
+          : 'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
+              'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)';
         const detail = await client.query(
           'SELECT 1 FROM conversaciones c ' +
             'JOIN tutores tut ON tut.id_tutor = c.id_tutor ' +
             'JOIN terapeutas ter ON ter.id_terapeuta = c.id_terapeuta ' +
             'WHERE c.id_conversacion = $1 AND ' + actorColumn(user, 'tut', 'ter') + ' = $2 ' +
-            'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
-              'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta) LIMIT 1;',
-          [conversation.id_conversacion, user.id_usuario],
+            detailReadScope +
+            ' LIMIT 1;',
+          detailParams,
         );
         if (!detail.rows.length) throw fail('Conversación no encontrada.');
         await client.query('COMMIT;');
@@ -575,6 +733,13 @@ export class ConversacionesService {
         ? ' AND ter.id_usuario = $' + params.length
         : ' AND tut.id_usuario = $' + params.length;
     }
+    const readScope = user.rol === 'TERAPEUTA'
+      ? 'AND EXISTS (SELECT 1 FROM (' + activeLinksSql + ') active_link ' +
+          'JOIN pacientes scope_p ON scope_p.id_tutor = active_link.id_tutor ' +
+          'WHERE active_link.id_tutor = c.id_tutor AND active_link.id_terapeuta = c.id_terapeuta' +
+          appendPatientScope(params, user, 'scope_p.id_paciente') + ')'
+      : 'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
+          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)';
     const result = await pool.query(
       'SELECT m.id_mensaje, m.id_conversacion, m.id_usuario_emisor, m.texto_mensaje, m.fecha_envio, m.leido, ' +
         'tut.id_usuario AS id_usuario_tutor, ter.id_usuario AS id_usuario_terapeuta ' +
@@ -583,8 +748,7 @@ export class ConversacionesService {
         'JOIN terapeutas ter ON ter.id_terapeuta = c.id_terapeuta ' +
         'JOIN mensajes m ON m.id_conversacion = c.id_conversacion ' +
         'WHERE ' + actor + ' = $1 ' +
-        'AND EXISTS (SELECT 1 FROM (' + readableLinksSql + ') readable_link ' +
-          'WHERE readable_link.id_tutor = c.id_tutor AND readable_link.id_terapeuta = c.id_terapeuta)' +
+        readScope +
         counterpart +
         ' ORDER BY m.fecha_envio, m.id_mensaje;',
       params,

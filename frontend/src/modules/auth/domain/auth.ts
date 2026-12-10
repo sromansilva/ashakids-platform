@@ -19,6 +19,7 @@ export interface User {
 export interface LoginCredentials {
   codigo_usuario: string;
   password: string;
+  remember?: boolean;
 }
 
 export interface AuthResponse {

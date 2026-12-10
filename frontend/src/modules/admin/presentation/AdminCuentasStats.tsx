@@ -40,15 +40,15 @@ export const AdminCuentasStats: React.FC<AdminCuentasStatsProps> = ({
           { label: "Total activas", value: activasCount, icon: ShieldCheck, tone: "orange" as const, iconClass: "bg-orange-100 text-orange-600", valClass: "text-orange-800" },
           { label: "Suspendidas", value: suspCount, icon: ShieldOff, tone: "plain" as const, iconClass: "bg-danger-soft text-danger-ink", valClass: "text-ink" },
         ].map((s) => (
-          <Crd key={s.label} tone={s.tone} className="p-3.5 sm:p-4 flex items-center gap-3.5">
-            <div className={`w-10 h-10 rounded-2xl ${s.iconClass} flex items-center justify-center shrink-0`}>
+          <Crd key={s.label} tone={s.tone} className="p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5">
+            <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl ${s.iconClass} flex items-center justify-center shrink-0`}>
               <s.icon size={20} />
             </div>
             <div className="min-w-0">
               <p className={`font-display text-2xl font-semibold leading-none mb-0.5 tabular-nums ${s.valClass}`}>
                 {s.value}
               </p>
-              <p className="text-xs font-bold text-ink-2 truncate">{s.label}</p>
+              <p className="text-[11px] sm:text-xs font-bold text-ink-2 leading-tight">{s.label}</p>
             </div>
           </Crd>
         ))}

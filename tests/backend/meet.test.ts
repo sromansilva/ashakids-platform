@@ -5,6 +5,7 @@ import { MeetService } from '../../backend/dist/infrastructure/meet/meet.service
 import { GoogleCalendarAuthService } from '../../backend/dist/infrastructure/calendar/google-calendar-auth.service.js';
 import { GoogleCalendarService } from '../../backend/dist/infrastructure/calendar/google-calendar.service.js';
 import { citasService } from '../../backend/dist/modules/citas/citas.service.js';
+import { isGoogleApiUncertainResultError, GoogleApiUncertainResultError } from '../../backend/dist/infrastructure/google/google-request.js';
 import { pool } from '../../backend/dist/core/database.js';
 
 const CALENDAR_CREATE_URL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1';
@@ -468,5 +469,158 @@ it('rechaza ADMIN y terapeuta ajeno sin pedir una conferencia', async (t) => {
   assert.equal(connect.mock.callCount(), 0);
   assert.equal(request.mock.callCount(), 0);
   query.mock.restore();
+});
+
+it('trata HTTP 5xx en MeetService.createMeeting como resultado incierto sin exponer cuerpo ni token', async (t) => {
+  const originalIsConfigured = MeetService.isConfigured;
+  const originalGetAccessToken = GoogleCalendarAuthService.getAccessToken;
+  const originalFetch = globalThis.fetch;
+
+  MeetService.isConfigured = () => true;
+  GoogleCalendarAuthService.getAccessToken = async () => 'synthetic-secret-token';
+  globalThis.fetch = async () => new Response('{"error":"sensitive-upstream-body"}', {
+    status: 503,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  t.after(() => {
+    MeetService.isConfigured = originalIsConfigured;
+    GoogleCalendarAuthService.getAccessToken = originalGetAccessToken;
+    globalThis.fetch = originalFetch;
+  });
+
+  await assert.rejects(
+    MeetService.createMeeting({
+      topic: 'Cita 5xx',
+      startTime: '2030-10-31T11:00:00Z',
+      durationMinutes: 40,
+    }),
+    (err: unknown) => {
+      assert.equal(isGoogleApiUncertainResultError(err), true);
+      assert.doesNotMatch((err as Error).message, /sensitive-upstream-body|synthetic-secret-token/);
+      return true;
+    },
+  );
+});
+
+it('devuelve null en MeetService.createMeeting ante rechazo explícito HTTP 4xx', async (t) => {
+  const originalIsConfigured = MeetService.isConfigured;
+  const originalGetAccessToken = GoogleCalendarAuthService.getAccessToken;
+  const originalFetch = globalThis.fetch;
+
+  MeetService.isConfigured = () => true;
+  GoogleCalendarAuthService.getAccessToken = async () => 'synthetic-secret-token';
+  globalThis.fetch = async () => new Response('{"error":"bad_request"}', {
+    status: 400,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  t.after(() => {
+    MeetService.isConfigured = originalIsConfigured;
+    GoogleCalendarAuthService.getAccessToken = originalGetAccessToken;
+    globalThis.fetch = originalFetch;
+  });
+
+  const result = await MeetService.createMeeting({
+    topic: 'Cita 4xx',
+    startTime: '2030-10-31T11:00:00Z',
+    durationMinutes: 40,
+  });
+
+  assert.equal(result, null);
+});
+
+it('CitasService.crear omite GoogleCalendarService.createAppointmentEvent cuando Meet devuelve resultado incierto', async (t) => {
+  const startIso = '2030-11-04T15:00:00.000Z';
+  const endIso = '2030-11-04T15:40:00.000Z';
+  const mockClient = {
+    query: async (sql: string) => {
+      if (sql.includes('FROM turnos_semanales')) return { rows: [{ '?column?': 1 }], rowCount: 1 };
+      if (sql.includes('INSERT INTO reservas')) {
+        return {
+          rows: [{
+            id_reserva: 99,
+            id_paciente: 12,
+            id_terapeuta: 4,
+            id_tratamiento: null,
+            fecha_hora_inicio: startIso,
+            fecha_hora_fin: endIso,
+            modalidad: 'VIRTUAL',
+            tipo_cita: 'INTRODUCTORIA',
+            estado_reserva: 'CONFIRMADA',
+            meet_id: null,
+            meet_url: null,
+            google_calendar_event_id: null,
+          }],
+          rowCount: 1,
+        };
+      }
+      return { rows: [], rowCount: 0 };
+    },
+    release: () => {},
+  };
+
+  t.mock.method(pool, 'connect', async () => mockClient as any);
+  t.mock.method(pool, 'query', async (sql: string) => {
+    if (sql.includes('FROM pacientes WHERE id_paciente = $1')) return { rows: [{ '?column?': 1 }], rowCount: 1 } as any;
+    if (sql.includes('FROM pacientes p') && sql.includes('id_tutor')) return { rows: [{ id_paciente: 12 }], rowCount: 1 } as any;
+    if (sql.includes('FROM terapeutas')) return { rows: [{ id_terapeuta: 4 }], rowCount: 1 } as any;
+    if (sql.includes('FROM reservas r')) {
+      return { rows: [{ paciente_nombre: 'Paciente Sintético', terapeuta_nombre: 'Terapeuta Sintético' }], rowCount: 1 } as any;
+    }
+    return { rows: [], rowCount: 0 } as any;
+  });
+  t.mock.method(MeetService, 'createMeeting', async () => {
+    throw new GoogleApiUncertainResultError('5xx incierto');
+  });
+  const calendarFallback = t.mock.method(GoogleCalendarService, 'createAppointmentEvent', async () => {
+    throw new Error('No debe llamar a createAppointmentEvent ante resultado incierto.');
+  });
+
+  const admin = {
+    id_usuario: 1,
+    email: 'admin@example.invalid',
+    nombres: 'Admin',
+    apellidos: 'Sintético',
+    rol: 'ADMIN' as const,
+    roles: ['ADMIN'],
+  };
+
+  const created = await citasService.crear({
+    id_paciente: 12,
+    id_terapeuta: 4,
+    tipo_cita: 'INTRODUCTORIA',
+    modalidad: 'VIRTUAL',
+    fecha_hora_inicio: startIso,
+    fecha_hora_fin: endIso,
+  }, admin);
+
+  assert.equal(created.id_reserva, 99);
+  assert.equal(calendarFallback.mock.callCount(), 0);
+});
+
+it('trata HTTP 200 sin data.id como resultado incierto en MeetService.createMeeting', async (t) => {
+  mockMeetCreation(t, [
+    {},
+    { hangoutLink: 'https://meet.google.com/syn-thet-ic1' },
+  ]);
+
+  await assert.rejects(
+    MeetService.createMeeting({
+      topic: 'Cita 200 vacío',
+      startTime: '2030-10-31T11:00:00Z',
+      durationMinutes: 40,
+    }),
+    (err: unknown) => isGoogleApiUncertainResultError(err),
+  );
+
+  await assert.rejects(
+    MeetService.createMeeting({
+      topic: 'Cita 200 con URL sin id',
+      startTime: '2030-10-31T11:00:00Z',
+      durationMinutes: 40,
+    }),
+    (err: unknown) => isGoogleApiUncertainResultError(err),
+  );
 });
 

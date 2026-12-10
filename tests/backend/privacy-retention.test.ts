@@ -32,7 +32,7 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     );
     assert.match(
       bot.MSG.bienvenida,
-      /si se APRUEBA, anonimizaremos el registro de la solicitud eliminando de él tus nombres, apellidos, correo, DNI y teléfono/i,
+      /si se APRUEBA, eliminaremos de la solicitud tus nombres, apellidos, correo, DNI y teléfono/i,
     );
     assert.match(bot.MSG.bienvenida, /esta depuración no elimina la cuenta creada/i);
   });
@@ -46,11 +46,32 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
   });
 
   it('el scheduler de retención gestiona arranque, parada y llamadas en vuelo sin solapamiento', async (t) => {
-    t.mock.method(pool, 'query', async () => ({ rows: [], rowCount: 0 }));
-    const scheduler = new WhatsAppRetentionScheduler();
-    assert.equal(scheduler.runOnce(), scheduler.runOnce());
-    scheduler.start();
-    await scheduler.stop();
+    const originalWhatsAppEnabled = settings.WHATSAPP_ENABLED;
+    settings.WHATSAPP_ENABLED = false;
+    const queries: string[] = [];
+    let released = false;
+
+    t.mock.method(pool, 'connect', async () => ({
+      query: async (sql: string) => {
+        queries.push(sql);
+        return { rows: [{ locked: false }], rowCount: 1 };
+      },
+      release() {
+        released = true;
+      },
+    } as any));
+
+    try {
+      const scheduler = new WhatsAppRetentionScheduler();
+      assert.equal(scheduler.runOnce(), scheduler.runOnce());
+      scheduler.start();
+      await scheduler.stop();
+      assert.equal(released, true);
+      assert.ok(queries.length >= 1);
+      assert.ok(queries.every((sql) => /pg_try_advisory_lock/i.test(sql)));
+    } finally {
+      settings.WHATSAPP_ENABLED = originalWhatsAppEnabled;
+    }
   });
 
   it('purgeStaleData elimina conversaciones terminales revisadas antes de borrar o anonimizar solicitudes', async (t) => {
@@ -111,6 +132,93 @@ describe('V192 - Privacidad y Enmascaramiento de Logs (sin BD)', () => {
     assert.match(calls[idxVoz].sql, /r\.detalle_resultados\s*\?\s*'respuestas'/i);
     assert.match(calls[idxVoz].sql, /r\.fecha_realizacion\s*<\s*now\(\)\s*-\s*interval\s*'30 days'/i);
     assert.doesNotMatch(calls[idxVoz].sql, /DELETE FROM public\.resultados_nivel/i);
+  });
+
+  it('purgeStaleData limpia solo transcripciones (detectada y revisada) de evaluaciones clínicas mayores a 30 días sin borrar filas ni informes', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    t.mock.method(pool, 'connect', async () => ({
+      query: async (sql: string, params?: unknown[]) => {
+        calls.push({ sql, params });
+        return { rows: [], rowCount: 0 };
+      },
+      release() {},
+    } as any));
+
+    await purgeStaleData(90);
+
+    const idxClin = calls.findIndex((c) => /UPDATE public\.evaluaciones_fonologicas/i.test(c.sql));
+    assert.ok(idxClin >= 0, 'Debe ejecutar UPDATE sobre public.evaluaciones_fonologicas');
+    assert.match(calls[idxClin].sql, /transcripcion_detectada\s*=\s*NULL/i);
+    assert.match(calls[idxClin].sql, /transcripcion_revisada\s*=\s*NULL/i);
+    assert.match(calls[idxClin].sql, /origen_evaluacion\s*=\s*'CLINICO'/i);
+    assert.match(calls[idxClin].sql, /fecha_registro\s*<\s*now\(\)\s*-\s*interval\s*'30 days'/i);
+    assert.match(
+      calls[idxClin].sql,
+      /transcripcion_detectada\s+IS\s+NOT\s+NULL\s+OR\s+transcripcion_revisada\s+IS\s+NOT\s+NULL/i,
+    );
+    assert.equal(calls[idxClin].params, undefined, 'No debe depender de WHATSAPP_RETENTION_DAYS');
+    assert.doesNotMatch(calls[idxClin].sql, /DELETE FROM public\.evaluaciones_fonologicas/i);
+    assert.doesNotMatch(calls[idxClin].sql, /LUDICO/i);
+  });
+
+  it('purgeStaleData invoca public.purge_stale_mensajes() sin DELETE directos del runtime ni tocar conversaciones/notificaciones', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: Array<{ sql: string; params?: unknown[] }> = [];
+    t.mock.method(pool, 'connect', async () => ({
+      query: async (sql: string, params?: unknown[]) => {
+        calls.push({ sql, params });
+        return { rows: [], rowCount: 0 };
+      },
+      release() {},
+    } as any));
+
+    await purgeStaleData(90);
+
+    const beginIndices = calls
+      .map((c, idx) => (/^\s*BEGIN\s*$/i.test(c.sql) ? idx : -1))
+      .filter((idx) => idx >= 0);
+    const commitIndices = calls
+      .map((c, idx) => (/^\s*COMMIT\s*$/i.test(c.sql) ? idx : -1))
+      .filter((idx) => idx >= 0);
+    const idxRoutine = calls.findIndex((c) => /SELECT\s+public\.purge_stale_mensajes\(\s*\)/i.test(c.sql));
+
+    assert.ok(idxRoutine >= 0, 'Debe invocar SELECT public.purge_stale_mensajes()');
+    assert.equal(beginIndices.length, 2, 'Debe abrir dos transacciones separadas');
+    assert.equal(commitIndices.length, 2, 'Debe confirmar ambas transacciones');
+    assert.ok(
+      beginIndices[0] < commitIndices[0] &&
+        commitIndices[0] < beginIndices[1] &&
+        beginIndices[1] < idxRoutine &&
+        idxRoutine < commitIndices[1],
+      'Debe ejecutarse en una segunda transacción después de confirmar la primera',
+    );
+    assert.equal(calls[idxRoutine].params, undefined, 'No debe depender de WHATSAPP_RETENTION_DAYS');
+
+    for (const c of calls) {
+      assert.doesNotMatch(c.sql, /DELETE\s+FROM\s+(?:public\.)?mensaje_adjuntos\b/i, 'No debe ejecutar DELETE directo sobre mensaje_adjuntos');
+      assert.doesNotMatch(c.sql, /DELETE\s+FROM\s+(?:public\.)?mensajes\b/i, 'No debe ejecutar DELETE directo sobre mensajes');
+      assert.doesNotMatch(c.sql, /(?:DELETE\s+FROM|UPDATE)\s+public\.conversaciones\b/i);
+      assert.doesNotMatch(c.sql, /(?:DELETE\s+FROM|UPDATE)\s+public\.notificaciones\b/i);
+    }
+
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
+    for (const relPath of ['docker/init.sql', 'docker/migrations/20261206_message_retention.sql']) {
+      const sql = readFileSync(resolve(repoRoot, relPath), 'utf8');
+      assert.match(sql, /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.purge_stale_mensajes\(\)/i, relPath);
+      assert.match(sql, /SECURITY\s+DEFINER/i, relPath);
+      assert.match(sql, /SET\s+search_path\s*=\s*pg_catalog/i, relPath);
+      assert.match(sql, /interval\s+'30 days'/i, relPath);
+      assert.match(sql, /idx_mensajes_fecha_envio/i, relPath);
+      assert.match(sql, /REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.purge_stale_mensajes\(\)\s+FROM\s+PUBLIC/i, relPath);
+      assert.match(sql, /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.purge_stale_mensajes\(\)\s+TO\s+ashakids_runtime/i, relPath);
+      const delAdjIdx = sql.search(/DELETE\s+FROM\s+public\.mensaje_adjuntos/i);
+      const delMsgIdx = sql.search(/DELETE\s+FROM\s+public\.mensajes\b/i);
+      assert.ok(delAdjIdx >= 0 && delMsgIdx > delAdjIdx, `${relPath}: debe borrar mensaje_adjuntos antes que mensajes`);
+    }
   });
 
   it('los errores 500 ocultan el mensaje técnico incluso en development y propagan requestId', () => {

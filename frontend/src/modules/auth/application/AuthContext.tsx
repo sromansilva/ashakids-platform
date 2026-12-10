@@ -15,7 +15,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<LoginResponse>;
-  verify2fa: (ticket: string, code: string) => Promise<User>;
+  verify2fa: (ticket: string, code: string, remember?: boolean) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -70,11 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return res;
   };
 
-  const verify2fa = async (mfaTicket: string, code: string): Promise<User> => {
+  const verify2fa = async (mfaTicket: string, code: string, remember?: boolean): Promise<User> => {
     clearIdentityData();
     setSessionError(null);
     const version = ++requestVersion.current;
-    const res = await authService.verify2faLogin({ mfa_ticket: mfaTicket, code });
+    const res = await authService.verify2faLogin({ mfa_ticket: mfaTicket, code, remember });
     if (version === requestVersion.current) {
       setUser(res.user);
     }

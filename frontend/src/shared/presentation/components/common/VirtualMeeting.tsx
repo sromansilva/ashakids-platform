@@ -52,7 +52,17 @@ function FamilyMeeting({ appointment, onRefresh }: { appointment: AppointmentWit
   </section>;
 }
 
-export function VirtualMeeting({ appointment, professional, onRefresh }: { appointment: AppointmentWithMeetState; professional: boolean; onRefresh?: () => void }) {
+export function VirtualMeeting({
+  appointment,
+  professional,
+  onRefresh,
+  showOpenLink = true,
+}: {
+  appointment: AppointmentWithMeetState;
+  professional: boolean;
+  onRefresh?: () => void;
+  showOpenLink?: boolean;
+}) {
   const [reconciledUrl, setReconciledUrl] = useState('');
   const [savedUrlOverride, setSavedUrlOverride] = useState<string | null | undefined>(undefined);
   const savedUrl = savedUrlOverride === undefined
@@ -122,7 +132,7 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
   return <section className="space-y-4 text-sm text-ink-2">
     <h3 className="font-display font-semibold text-ink">Reunión virtual (Google Meet)</h3>
     {savedUrl ? <>
-      <a
+      {showOpenLink && <a
         aria-label="Abrir reunión de Google Meet"
         className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-teal-500 px-5 py-2.5 text-sm font-bold text-white no-underline asha-press asha-press-teal hover:bg-teal-600 hover:no-underline"
         href={savedUrl}
@@ -130,7 +140,7 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
         rel="noopener noreferrer"
       >
         Abrir reunión (Google Meet)
-      </a>
+      </a>}
       <p>{appointment.meet_origen === 'AUTOMATICA' ? 'La reunión de Google Meet está lista.' : 'El enlace de Google Meet está guardado.'}</p>
     </> : <div className="space-y-2">
       {meetState === 'GENERANDO' ? <p role="status" className="font-semibold text-ink-2">
@@ -154,7 +164,13 @@ export function VirtualMeeting({ appointment, professional, onRefresh }: { appoi
           : 'Si te proporcionaron un enlace de sala, puedes agregarlo manualmente.'}
       </p>}
     </div>}
-    <p>La familia verá el botón para entrar cuando inicies la sesión.</p>
+    <p>
+      {appointment.estado_sesion === 'EN_CURSO'
+        ? savedUrl
+          ? 'La sesión está en curso. La familia ya puede entrar desde su agenda.'
+          : 'La sesión ya inició. La familia podrá entrar cuando haya un enlace disponible.'
+        : 'La familia verá el botón para entrar cuando inicies la sesión.'}
+    </p>
     {reconcileError && <p role="alert" className="font-semibold text-danger-ink">{reconcileError}</p>}
     {!editing && (canEdit || canReconcileMeet) && <div className="flex flex-wrap items-center gap-2">
       {!savedUrl && canReconcileMeet && <Btn onClick={() => { void reconcile(false); }} disabled={reconcilePending} aria-label={meetState === 'FALLIDO' ? 'Reintentar Meet automático' : meetState === 'LISTO' ? 'Sincronizar enlace de Meet' : 'Actualizar estado de Meet'}>

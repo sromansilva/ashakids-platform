@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Search,
   FileText,
@@ -22,6 +22,7 @@ interface IncidentsTableProps {
   onStatusChange?: (id: number, newStatus: IncidentState) => Promise<void>;
   emptyMessage?: string;
   isReceivedView?: boolean;
+  onDetailOpenChange?: (isOpen: boolean) => void;
 }
 
 export function IncidentsTable({
@@ -32,6 +33,7 @@ export function IncidentsTable({
   onStatusChange,
   emptyMessage = 'No se encontraron solicitudes.',
   isReceivedView = false,
+  onDetailOpenChange,
 }: IncidentsTableProps) {
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState<string>('TODAS');
@@ -41,6 +43,10 @@ export function IncidentsTable({
   const [selected, setSelected] = useState<Incidencia | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    onDetailOpenChange?.(Boolean(selected));
+  }, [selected, onDetailOpenChange]);
 
   const filtered = items.filter((item) => {
     if (filterEstado !== 'TODAS' && item.estado !== filterEstado) return false;
@@ -205,7 +211,7 @@ export function IncidentsTable({
   return (
     <div className="space-y-4">
       {/* Barra única de filtros */}
-      <div className="asha-card p-3.5 flex flex-wrap items-center gap-2.5">
+      <div className={`asha-card p-3.5 flex flex-wrap items-center gap-2.5 ${selected ? 'hidden xl:flex' : ''}`}>
         <div className="relative flex-1 min-w-[200px]">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
           <input
@@ -213,6 +219,7 @@ export function IncidentsTable({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por ticket, asunto o texto..."
+            aria-label="Buscar incidencias"
             className="w-full min-h-11 pl-10 pr-4 py-2 bg-surface-2 rounded-2xl text-xs font-semibold text-ink placeholder:text-ink-4 border-2 border-line focus:outline-hidden focus:border-violet-600"
           />
         </div>
@@ -246,6 +253,7 @@ export function IncidentsTable({
               key={st}
               type="button"
               onClick={() => setFilterEstado(st)}
+              aria-pressed={filterEstado === st}
               className={`min-h-11 px-3 py-1.5 rounded-2xl text-xs font-black transition-all shrink-0 cursor-pointer ${
                 filterEstado === st
                   ? 'bg-violet-600 text-white asha-press asha-press-violet'
@@ -291,6 +299,9 @@ export function IncidentsTable({
           ) : undefined
         }
         detailLabel="Detalle de incidencia"
+        onCloseDetail={() => setSelected(null)}
+        detailKey={selected?.id_incidencia ?? null}
+        backLabel="Volver a incidencias"
       />
     </div>
   );

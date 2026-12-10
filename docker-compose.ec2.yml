@@ -64,7 +64,7 @@ services:
       DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env.ec2}
       DB_SSL_ENABLED: "false"
       SESSION_COOKIE_NAME: ashakids_session
-      SESSION_TTL_HOURS: 24
+      SESSION_TTL_HOURS: 3
       CORS_ORIGINS: https://${APP_HOST:?Set APP_HOST in .env.ec2}
       PUBLIC_ORIGIN: https://${APP_HOST:?Set APP_HOST in .env.ec2}
       ML_SERVICE_URL: http://ml-service:8001

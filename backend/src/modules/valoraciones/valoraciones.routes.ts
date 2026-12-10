@@ -1,10 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { pool } from '../../core/database.js';
-import { authenticate } from '../../core/middleware/auth.middleware.js';
-import { appendPatientScope } from '../../core/security/clinical-access.js';
+import { authenticate, requireRoles } from '../../core/middleware/auth.middleware.js';
+import { appendSessionScope } from '../../core/security/clinical-access.js';
 
 export const valoracionesRouter = Router();
 valoracionesRouter.use(authenticate);
+valoracionesRouter.use(requireRoles(['TERAPEUTA']));
 
 // GET /api/v1/valoraciones
 valoracionesRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
@@ -13,7 +14,7 @@ valoracionesRouter.get('/', async (req: Request, res: Response, next: NextFuncti
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
 
     const params: unknown[] = [];
-    const scope = appendPatientScope(params, req.user!, 'r.id_paciente');
+    const scope = appendSessionScope(params, req.user!, 'r');
     const countParams = [...params];
     params.push(limit, offset);
     const limitParam = params.length - 1;

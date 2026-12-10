@@ -3,7 +3,11 @@ import { settings } from '../../core/config.js';
 import { isGoogleMeetUrl } from '../../core/security/google-meet-url.js';
 import { GoogleCalendarAuthService } from '../calendar/google-calendar-auth.service.js';
 import { GoogleCalendarService } from '../calendar/google-calendar.service.js';
-import { isGoogleApiTimeoutError, withGoogleApiTimeout } from '../google/google-request.js';
+import {
+  GoogleApiUncertainResultError,
+  isGoogleApiUncertainResultError,
+  withGoogleApiTimeout,
+} from '../google/google-request.js';
 
 export type MeetMeetingResult =
   | { id: string; status: 'READY'; join_url: string; start_url: string }
@@ -61,50 +65,70 @@ export class MeetService {
       const requestId = randomUUID();
 
       return await withGoogleApiTimeout(async (signal) => {
-        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            summary: params.topic || 'AshaKids · Sesión Terapéutica',
-            description: 'Sesión terapéutica en la plataforma Ashakids • https://ashakids.life',
-            start: { dateTime: startIso },
-            end: { dateTime: endIso },
-            conferenceData: {
-              createRequest: {
-                requestId,
-                conferenceSolutionKey: {
-                  type: 'hangoutsMeet',
+        let res: Response;
+        try {
+          res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              summary: params.topic || 'AshaKids · Sesión Terapéutica',
+              description: 'Sesión terapéutica en la plataforma Ashakids • https://ashakids.life',
+              start: { dateTime: startIso },
+              end: { dateTime: endIso },
+              conferenceData: {
+                createRequest: {
+                  requestId,
+                  conferenceSolutionKey: {
+                    type: 'hangoutsMeet',
+                  },
                 },
               },
-            },
-          }),
-          signal,
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          console.warn('[MeetService] Google Calendar API error:', res.status, errText);
-          return null;
+            }),
+            signal,
+          });
+        } catch (fetchErr) {
+          const name = (fetchErr as { name?: unknown } | null)?.name;
+          if (name === 'AbortError' || name === 'TimeoutError') {
+            throw fetchErr;
+          }
+          throw new GoogleApiUncertainResultError('Error de red tras intentar crear la reunión en Google.');
         }
 
-        const data = (await res.json()) as {
+        if (!res.ok) {
+          if (res.status >= 400 && res.status < 500) {
+            console.warn('[MeetService] Google Calendar API rechazó la solicitud:', res.status);
+            return null;
+          }
+          console.warn('[MeetService] Google Calendar API devolvió estado incierto:', res.status);
+          throw new GoogleApiUncertainResultError('Google Calendar respondió con error de servidor.');
+        }
+
+        let data: {
           id?: string;
           hangoutLink?: string;
           conferenceData?: {
             createRequest?: { status?: { statusCode?: string } };
             entryPoints?: Array<{ entryPointType?: string; uri?: string }>;
           };
-        };
+        } | null;
+        try {
+          data = (await res.json()) as typeof data;
+        } catch {
+          throw new GoogleApiUncertainResultError('Respuesta exitosa de Google imposible de interpretar.');
+        }
+
+        if (!data || typeof data !== 'object' || !data.id) {
+          throw new GoogleApiUncertainResultError('Respuesta exitosa de Google imposible de interpretar.');
+        }
 
         const meetUrl =
           data.hangoutLink ||
           data.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
 
         if (!meetUrl || !isGoogleMeetUrl(meetUrl)) {
-          if (!data.id) return null;
           return {
             id: data.id,
             status: data.conferenceData?.createRequest?.status?.statusCode === 'pending'
@@ -114,21 +138,18 @@ export class MeetService {
         }
 
         return {
-          id: data.id || requestId,
+          id: data.id,
           status: 'READY',
           join_url: meetUrl,
           start_url: meetUrl,
         };
       });
     } catch (err) {
-      if (isGoogleApiTimeoutError(err)) {
-        console.warn('[MeetService] La petición a Google excedió el tiempo límite; el resultado de creación es incierto.');
+      if (isGoogleApiUncertainResultError(err)) {
+        console.warn('[MeetService] El resultado de creación en Google es incierto; no se reintentará.');
         throw err;
       }
-      console.warn(
-        '[MeetService] Excepción creando reunión en Google Meet:',
-        err,
-      );
+      console.warn('[MeetService] No se pudo obtener autorización para crear la reunión en Google Meet.');
       return null;
     }
   }

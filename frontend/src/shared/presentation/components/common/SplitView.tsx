@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Btn } from "./Btn";
 
@@ -37,7 +37,7 @@ export function SplitView({
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isDetailOpen) {
       const active = document.activeElement as HTMLElement | null;
       if (active && listRef.current?.contains(active)) {
@@ -45,7 +45,7 @@ export function SplitView({
       }
       wasOpenRef.current = true;
 
-      const raf = requestAnimationFrame(() => {
+      const rafId = requestAnimationFrame(() => {
         const backButton = backContainerRef.current?.querySelector<HTMLButtonElement>("button:not([disabled])");
         if (backButton && backButton.offsetParent !== null) {
           backButton.focus();
@@ -63,12 +63,12 @@ export function SplitView({
           detailRef.current?.focus();
         }
       });
-      return () => cancelAnimationFrame(raf);
+      return () => cancelAnimationFrame(rafId);
     }
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      const raf = requestAnimationFrame(() => {
+      const rafId = requestAnimationFrame(() => {
         const trigger = lastTriggerRef.current;
         if (trigger && trigger.isConnected && trigger.offsetParent !== null) {
           trigger.focus();
@@ -81,7 +81,7 @@ export function SplitView({
           listRef.current?.focus();
         }
       });
-      return () => cancelAnimationFrame(raf);
+      return () => cancelAnimationFrame(rafId);
     }
   }, [isDetailOpen, detailKey]);
 

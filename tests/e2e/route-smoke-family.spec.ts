@@ -351,16 +351,22 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
 
-      const closeBtn = dialog.getByRole("button", {
-        name: "Cerrar asistente ASHI",
-      });
       const inputBox = dialog.getByLabel("Escribe tu pregunta para Ashi");
-      await closeBtn.focus();
-      await expect(closeBtn).toBeFocused();
-      await page.keyboard.press("Shift+Tab");
       await expect(inputBox).toBeFocused();
+
+      const focusables = dialog
+        .locator(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )
+        .filter({ visible: true });
+      const firstFocusable = focusables.first();
+      const lastFocusable = focusables.last();
+      await firstFocusable.focus();
+      await expect(firstFocusable).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(lastFocusable).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(closeBtn).toBeFocused();
+      await expect(firstFocusable).toBeFocused();
 
       await page.keyboard.press("Escape");
       await expect(dialog).not.toBeVisible();
@@ -716,6 +722,52 @@ test.describe("Route smoke PADRE y Mundo ASHA", () => {
         expect(
           intersects,
           "composer-send y botón flotante Ashi no deben intersectarse en 768px",
+        ).toBe(false);
+
+        expect(
+          inputBox!.height,
+          "composer-input alto mínimo táctil >= 44px en 768px",
+        ).toBeGreaterThanOrEqual(44);
+        const inputHeightCheck768 = await inputEl.evaluate((el) => ({
+          clientHeight: el.clientHeight,
+          scrollHeight: el.scrollHeight,
+        }));
+        expect(
+          inputHeightCheck768.clientHeight,
+          "composer-input sin recorte vertical del placeholder en 768px",
+        ).toBeGreaterThanOrEqual(inputHeightCheck768.scrollHeight);
+
+        const metaEl = page.locator(".message-composer-meta");
+        const barEl = page.locator(".message-composer-bar");
+        await expect(metaEl, "composer-meta visible en 768px").toBeVisible();
+        const metaBox = await metaEl.boundingBox();
+        const barBox = await barEl.boundingBox();
+        const contentRect768 = await page
+          .locator(".family-content")
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+          });
+        expect(metaBox, "composer-meta boundingBox en 768px").not.toBeNull();
+        expect(barBox, "composer-bar boundingBox en 768px").not.toBeNull();
+        expect(
+          metaBox!.y,
+          "composer-meta debajo de composer-bar sin solapamiento en 768px",
+        ).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+        expect(
+          metaBox!.y + metaBox!.height,
+          "composer-meta dentro del área visible inferior en 768px",
+        ).toBeLessThanOrEqual(contentRect768.bottom);
+        const metaIntersectsAshi = !(
+          metaBox!.x + metaBox!.width <= ashiBox!.x ||
+          ashiBox!.x + ashiBox!.width <= metaBox!.x ||
+          metaBox!.y + metaBox!.height <= ashiBox!.y ||
+          ashiBox!.y + ashiBox!.height <= metaBox!.y
+        );
+        expect(
+          metaIntersectsAshi,
+          "composer-meta y botón flotante Ashi no deben intersectarse en 768px",
         ).toBe(false);
       }
       await assertNoOverflowAndCapture("padre-mensajes", viewport);

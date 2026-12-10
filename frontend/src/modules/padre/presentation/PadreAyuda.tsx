@@ -21,24 +21,35 @@ export function PadreAyuda({ go }: { go: (v: View) => void }) {
         title="¿Cómo podemos ayudarte?"
         description="Encuentra orientación para usar tu panel sin salir de tu espacio familiar."
       />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_0.9fr] items-start">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_0.9fr] items-start pb-[calc(7rem_+_env(safe-area-inset-bottom))] sm:pb-0">
         <Crd className="p-5 sm:p-6">
           <h2 className="font-display font-bold text-xl text-ink mb-4">Preguntas frecuentes</h2>
           <div className="divide-y divide-line">
-            {items.map(([question, answer], index) => (
-              <div key={question}>
-                <button
-                  type="button"
-                  aria-expanded={open === index}
-                  onClick={() => setOpen(open === index ? null : index)}
-                  className="w-full min-h-11 flex justify-between items-center text-left py-4 gap-4 font-extrabold text-sm text-ink cursor-pointer"
-                >
-                  <span>{question}</span>
-                  <ChevronDown size={17} className={`shrink-0 text-violet-600 transition-transform ${open === index ? "rotate-180" : ""}`} aria-hidden="true" />
-                </button>
-                {open === index && <p className="pb-4 max-w-[75ch] text-sm font-medium leading-relaxed text-ink-2">{answer}</p>}
-              </div>
-            ))}
+            {items.map(([question, answer], index) => {
+              const buttonId = `faq-question-${index}`;
+              const panelId = `faq-panel-${index}`;
+              const isOpen = open === index;
+              return (
+                <div key={question}>
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpen(isOpen ? null : index)}
+                    className="w-full min-h-11 flex justify-between items-center text-left py-4 gap-4 font-extrabold text-sm text-ink cursor-pointer"
+                  >
+                    <span>{question}</span>
+                    <ChevronDown size={17} className={`shrink-0 text-violet-600 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                  </button>
+                  {isOpen && (
+                    <div id={panelId} role="region" aria-labelledby={buttonId}>
+                      <p className="pb-4 max-w-[75ch] text-sm font-medium leading-relaxed text-ink-2">{answer}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </Crd>
         <Crd tone="violet" className="p-5 sm:p-6">
@@ -50,6 +61,7 @@ export function PadreAyuda({ go }: { go: (v: View) => void }) {
           <div className="flex flex-col gap-3">
             <Btn variant="primary" onClick={() => go("padre/agenda")} className="justify-center">Ver agenda</Btn>
             <Btn variant="outline" onClick={() => go("padre/mensajes")} className="justify-center">Abrir mensajes</Btn>
+            <Btn variant="outline" onClick={() => go("padre/incidencias")} className="justify-center">Reportar incidencia</Btn>
           </div>
         </Crd>
       </div>

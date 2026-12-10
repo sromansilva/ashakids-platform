@@ -62,11 +62,18 @@ const gameProgressFixture = {
   ],
 };
 
-async function installPadreApiMocks(page: Page) {
+async function installPadreApiMocks(page: Page): Promise<string[]> {
+  const writeRequests: string[] = [];
+
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    const method = request.method();
+    const method = request.method().toUpperCase();
+
+    if (method !== "GET" && method !== "HEAD") {
+      writeRequests.push(`${method} ${pathname}`);
+      return route.abort();
+    }
 
     if (pathname === "/api/v1/auth/me" && method === "GET") {
       return route.fulfill(jsonResponse(parentUser));
@@ -91,6 +98,8 @@ async function installPadreApiMocks(page: Page) {
 
     return route.abort();
   });
+
+  return writeRequests;
 }
 
 const ROUTE_ALIASES: Array<{ alias: string; expectedPathWithSearch: string }> = [
@@ -111,8 +120,17 @@ const ROUTE_ALIASES: Array<{ alias: string; expectedPathWithSearch: string }> = 
 ];
 
 test.describe("AppRouter route aliases and redirects", () => {
+  let writeRequests: string[] = [];
+
   test.beforeEach(async ({ page }) => {
-    await installPadreApiMocks(page);
+    writeRequests = await installPadreApiMocks(page);
+  });
+
+  test.afterEach(() => {
+    expect(
+      writeRequests,
+      "No write requests to /api/v1/** should be attempted during redirect tests",
+    ).toEqual([]);
   });
 
   for (const { alias, expectedPathWithSearch } of ROUTE_ALIASES) {

@@ -54,6 +54,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
   const [modal, setModal] = useState<
     "nueva" | "detail" | "editar" | "suspender" | "activar" | "eliminar" | null
   >(null);
+  const [editOrigin, setEditOrigin] = useState<"table" | "detail">("table");
   const [selected, setSelected] = useState<CuentaItem | null>(null);
   // Estado para solicitudes de baja
   const [modalSolicitudesBaja, setModalSolicitudesBaja] = useState<boolean>(false);
@@ -169,7 +170,8 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
     setSelected(acc);
     setModal("detail");
   }
-  function openEditar(acc: CuentaItem) {
+  function openEditar(acc: CuentaItem, origin: "table" | "detail" = "table") {
+    setEditOrigin(origin);
     setSelected(acc);
     if (acc.rol === "PADRE") {
       setEditForm({
@@ -188,7 +190,6 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         especialidad: acc.terapeuta?.especialidad || "",
         anios_experiencia: acc.terapeuta?.anios_experiencia || 0,
         idiomas: acc.terapeuta?.idiomas || "",
-        descripcion_profesional: acc.terapeuta?.descripcion_profesional || "",
       });
     }
     setActionError(null);
@@ -361,7 +362,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
 
       <PageHeader
         title="Gestión de cuentas"
-        description="Entrada principal para dar de alta familias con sus hijos, terapeutas y Soporte Técnico, y para administrar sus accesos."
+        description="Administra cuentas y accesos de familias, terapeutas y Soporte Técnico."
         actions={
           <>
             <Btn
@@ -421,7 +422,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         submitting={submitting}
         formatDate={formatDate}
         onClose={() => setModal(null)}
-        onOpenEditar={openEditar}
+        onOpenEditar={(acc) => openEditar(acc, "detail")}
         onOpenHijos={handleAbrirHijos}
         onSetModal={setModal}
         onConfirmSuspender={handleSuspenderConfirmado}
@@ -453,7 +454,7 @@ export function AdminCuentas({ go: _go }: { go: (v: View) => void }) {
         editForm={editForm}
         setEditForm={setEditForm}
         submitting={submitting}
-        onClose={() => setModal("detail")}
+        onClose={() => setModal(editOrigin === "detail" ? "detail" : null)}
         onGuardar={handleGuardarEdicion}
       />
 

@@ -218,7 +218,7 @@ it("/mundo-asha/perfil displays active child player profile and persisted metric
   expect(screen.getByText("Nivel")).toBeInTheDocument();
   expect(screen.getByText("Experiencia")).toBeInTheDocument();
   expect(screen.getByText("Medallas")).toBeInTheDocument();
-  expect(screen.getByText("Intentos")).toBeInTheDocument();
+  expect(screen.getByText("Intentos de nivel")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Explorar mundos" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Insignias" })).not.toBeInTheDocument();
   expect(screen.queryByText(/Mapa de aventuras|Mateo|80%|60%|100%/)).not.toBeInTheDocument();

@@ -317,6 +317,15 @@ async function installSyntheticApi(
     }
 
     // Therapist session routes
+    if ((path === "/citas" || path === "/agenda/citas") && method === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "X-Total-Count": "0" },
+        body: "[]",
+      });
+      return;
+    }
     if (path.match(/^\/(?:agenda\/)?citas\/\d+$/) && method === "GET") {
       await route.fulfill(jsonResponse(appointmentFixture(overrides?.appointment)));
       return;
@@ -459,11 +468,13 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
 
     const accountDetails = page.getByRole("button", { name: "Ver detalle de Sofía Mendoza" });
     await expect(accountDetails).toBeVisible();
-    await accountDetails.click();
+    await accountDetails.dblclick();
 
     const dialogs = page.locator('[role="dialog"][aria-modal="true"]');
     await expect(dialogs).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Detalle de cuenta" })).toBeVisible();
+    await page.waitForTimeout(450);
+    await expect(dialogs).toHaveCount(1);
 
     // Open Edit modal -> still only 1 modal visible
     await page.getByRole("button", { name: "Editar datos", exact: true }).click();
@@ -474,8 +485,11 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     await expect(dialogs).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Detalle de cuenta" })).toBeVisible();
 
-    // Open Children modal -> still only 1 modal visible
-    await page.getByRole("button", { name: "Ver hijos", exact: true }).click();
+    // Open Children modal with dblclick -> still only 1 modal visible after protection window
+    await page.getByRole("button", { name: "Ver hijos", exact: true }).dblclick();
+    await expect(dialogs).toHaveCount(1);
+    await expect(page.getByRole("heading", { name: /Hijos de Sofía Mendoza/i })).toBeVisible();
+    await page.waitForTimeout(450);
     await expect(dialogs).toHaveCount(1);
     await expect(page.getByRole("heading", { name: /Hijos de Sofía Mendoza/i })).toBeVisible();
 
@@ -483,6 +497,11 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     await page.getByRole("button", { name: "Cerrar", exact: true }).last().click();
     await expect(dialogs).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Detalle de cuenta" })).toBeVisible();
+
+    // Backdrop closes Detail modal after the 400 ms protection window
+    await page.waitForTimeout(450);
+    await page.mouse.click(8, 8);
+    await expect(dialogs).toHaveCount(0);
   });
 
   test("2a. /terapeuta/sesion/:id hides Abrir Google Meet for completed, cancelled, pending, or missing URL", async ({
@@ -499,7 +518,7 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
       await installSyntheticApi(page, "TERAPEUTA", { appointment: scenario });
       await page.goto(`/terapeuta/sesion/${scenario.id}`);
       await expect(page.getByRole("heading", { name: "Panel de sesión activa" })).toBeVisible();
-      await expect(page.getByRole("link", { name: /Abrir Google Meet/i })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: /^Abrir .*Google Meet$/i })).toHaveCount(0);
     }
   });
 
@@ -524,7 +543,8 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     });
 
     await page.goto("/terapeuta/sesion/77");
-    const meetLink = page.getByRole("link", { name: /Abrir Google Meet/i });
+    const meetLink = page.getByRole("link", { name: /^Abrir .*Google Meet$/i });
+    await expect(meetLink).toHaveCount(1);
     await expect(meetLink).toBeVisible();
     await expect(meetLink).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
     await expect(meetLink).toHaveAttribute("target", "_blank");
@@ -536,6 +556,52 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
 
     const forbiddenPosts = postPaths.filter((p) => p.includes("/sesiones") || p.includes("/notificaciones"));
     expect(forbiddenPosts).toEqual([]);
+  });
+
+  test("2c. /terapeuta/sesion hides Abrir Google Meet when GET /citas/:id returns meet_url=null even if session list has a URL", async ({
+    page,
+  }) => {
+    await installSyntheticApi(page, "TERAPEUTA", {
+      appointment: {
+        id: 78,
+        modalidad: "VIRTUAL",
+        estado_reserva: "CONFIRMADA",
+        estado_sesion: "EN_CURSO",
+        meet_url: null,
+      },
+    });
+    await page.route("**/api/v1/sesiones**", async (route) => {
+      const req = route.request();
+      const pathname = new URL(req.url()).pathname;
+      if (req.method() !== "GET" || pathname !== "/api/v1/sesiones") {
+        return route.fallback();
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "X-Total-Count": "1" },
+        body: JSON.stringify([
+          {
+            id_sesion: 780,
+            id_reserva: 78,
+            estado_sesion: "EN_CURSO",
+            cita: {
+              id_reserva: 78,
+              paciente_nombre: "Lucía Prueba",
+              modalidad: "VIRTUAL",
+              estado_reserva: "CONFIRMADA",
+              estado_sesion: "EN_CURSO",
+              meet_url: "https://meet.google.com/abc-defg-hij",
+            },
+          },
+        ]),
+      });
+    });
+
+    await page.goto("/terapeuta/sesion");
+    await expect(page.getByRole("heading", { name: /Panel de sesión activa/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Abrir .*Google Meet$/i })).toHaveCount(0);
+    await expect(page.getByText(/Esta cita todavía no tiene un enlace de Meet disponible/i)).toBeVisible();
   });
 
   test("3. /padre/mensajes: emoji inserts at cursor, preserves text, outer focus only, and >=44px tool buttons", async ({
@@ -810,4 +876,37 @@ test.describe("Critical UX fixes (fully intercepted synthetic API)", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+
+  for (const viewport of [
+    { label: "desktop", width: 1280, height: 800 },
+    { label: "mobile", width: 360, height: 800 },
+  ]) {
+    test(`9. /admin/cuentas (${viewport.label}): direct row edit opens single modal with visible form, no horizontal scroll, and restores focus on Cancel`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await installSyntheticApi(page, "ADMIN");
+      await page.goto("/admin/cuentas");
+
+      const editTrigger = page
+        .getByRole("button", { name: "Editar cuenta de Sofía Mendoza" })
+        .and(page.locator(":visible"));
+      await expect(editTrigger).toBeVisible();
+      await editTrigger.click();
+
+      const dialogs = page.locator('[role="dialog"][aria-modal="true"]');
+      await expect(dialogs).toHaveCount(1);
+      await expect(dialogs.first()).toBeVisible();
+      await expect(dialogs.locator("form")).toBeVisible();
+
+      const hasHorizontalScroll = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasHorizontalScroll).toBe(false);
+
+      await dialogs.getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expect(dialogs).toHaveCount(0);
+      await expect(editTrigger).toBeFocused();
+    });
+  }
 });

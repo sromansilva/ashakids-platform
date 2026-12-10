@@ -29,6 +29,7 @@ export function PadreReportes() {
       setOpenSession={setOpenSession}
       openSession={openSession}
       childName={childName}
+      hasKnownCount={!isLoading && !error}
       state={state ? <StateView {...state} /> : null}
     />
   );

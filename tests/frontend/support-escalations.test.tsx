@@ -89,6 +89,9 @@ it('preserves technical inbox and shows escalations tab with detail and public r
 
   fireEvent.click(screen.getByRole('tab', { name: 'Solicitudes a Administración' }));
   expect(await screen.findByText('INC-00012')).toBeInTheDocument();
+  expect(screen.queryByText(/Mostrando/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Anterior' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
   expect(screen.getAllByText('En atención').length).toBeGreaterThan(0);
 
   fireEvent.click(screen.getByRole('button', { name: /INC-00012/i }));
@@ -174,8 +177,8 @@ it('handles empty, error/retry, and pagination states in escalations tab', async
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
   expect(await screen.findByText('Aún no hay solicitudes enviadas')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Anterior' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
 });
 
 it('refreshes escalations after sending a new access request', async () => {
@@ -212,4 +215,40 @@ it('refreshes escalations after sending a new access request', async () => {
 
   fireEvent.click(screen.getByRole('tab', { name: 'Solicitudes a Administración' }));
   await waitFor(() => expect(screen.getByText('INC-00015')).toBeInTheDocument());
+});
+
+it('shows escalation pagination controls and range when total exceeds 30', async () => {
+  vi.mocked(soporteService.listarEscalamientos).mockResolvedValueOnce({
+    items: [
+      {
+        id_incidencia: 20,
+        ticket: 'INC-00020',
+        tipo: 'Cuentas y Permisos',
+        titulo: 'Solicitud paginada',
+        descripcion: 'Solicitud paginada de prueba.',
+        rol_solicitante: 'SOPORTE_TECNICO',
+        prioridad: 2,
+        estado: 'EN ATENCIÓN',
+        fecha_creacion: '2026-11-06T16:00:00Z',
+        fecha_actualizacion: '2026-11-06T16:00:00Z',
+      },
+    ],
+    total: 31,
+  });
+
+  render(
+    <MemoryRouter initialEntries={['/soporte']}>
+      <Routes>
+        <Route path="/soporte" element={<SoporteIncidencias />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  await screen.findByText('INC-00007');
+  fireEvent.click(screen.getByRole('tab', { name: 'Solicitudes a Administración' }));
+
+  expect(await screen.findByText('INC-00020')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Anterior' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Siguiente' })).toBeInTheDocument();
+  expect(screen.getByText('Mostrando 1–30 de 31')).toBeInTheDocument();
 });

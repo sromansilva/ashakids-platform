@@ -246,6 +246,34 @@ export class PacientesService {
 
   async tratamientos(id: number, filters?: { limit?: number; offset?: number; user?: AuthenticatedUser }) {
     try {
+      const isTherapist = filters?.user?.rol === 'TERAPEUTA';
+      if (isTherapist && !filters?.user?.id_usuario) {
+        return { items: [], total: 0 };
+      }
+
+      const params: unknown[] = [id, filters?.limit ?? 50, filters?.offset ?? 0];
+      const therapistClause = isTherapist ? 'AND ter.id_usuario = $4' : '';
+      if (isTherapist) {
+        params.push(filters!.user!.id_usuario);
+      }
+
+      const countParams: unknown[] = [id];
+      const countTherapistClause = isTherapist ? 'AND ter.id_usuario = $2' : '';
+      if (isTherapist) {
+        countParams.push(filters!.user!.id_usuario);
+      }
+
+      const countRes = await pool.query(
+        `SELECT COUNT(*)::integer AS total
+         FROM tratamientos t
+         JOIN expedientes e ON t.id_expediente = e.id_expediente
+         LEFT JOIN terapeutas ter ON t.id_terapeuta = ter.id_terapeuta
+         WHERE e.id_paciente = $1
+           ${countTherapistClause};`,
+        countParams
+      );
+      const total = Number(countRes.rows[0]?.total ?? 0);
+
       const res = await pool.query(
         `SELECT t.*, CONCAT(p.nombres_paciente, ' ', COALESCE(p.apellidos_paciente, '')) as paciente_nombre,
                 CONCAT(u.nombres, ' ', COALESCE(u.apellidos, '')) as terapeuta_nombre,
@@ -261,9 +289,10 @@ export class PacientesService {
          LEFT JOIN terapeutas ter ON t.id_terapeuta = ter.id_terapeuta
          LEFT JOIN usuarios u ON ter.id_usuario = u.id_usuario
          WHERE e.id_paciente = $1
+           ${therapistClause}
          ORDER BY t.id_tratamiento DESC
          LIMIT $2 OFFSET $3;`,
-        [id, filters?.limit ?? 50, filters?.offset ?? 0]
+        params
       );
 
       const items = res.rows.map(r => ({
@@ -288,7 +317,7 @@ export class PacientesService {
         fecha_fin: r.fecha_fin ? new Date(r.fecha_fin).toISOString().split('T')[0] : null,
       }));
 
-      return { items, total: items.length };
+      return { items, total };
     } catch (err) {
       throw err;
     }
@@ -298,8 +327,11 @@ export class PacientesService {
    * Evolución fonológica por sesión: % de evaluaciones clínicas confirmadas por el terapeuta
    * con resultado_clinico = 'ALCANZADO'. No usa el % de similitud ni datos de juegos (LUDICO).
    */
-  async getEvolucionFonologica(id: number) {
+  async getEvolucionFonologica(id: number, therapistUserId: number) {
     if (!Number.isInteger(id) || id <= 0) throw Object.assign(new Error('El paciente indicado no es válido.'), { status: 400 });
+    if (!Number.isInteger(therapistUserId) || therapistUserId <= 0) {
+      throw Object.assign(new Error('El terapeuta indicado no es válido.'), { status: 400 });
+    }
     const result = await pool.query(
       `SELECT e.id_sesion,
               MIN(r.fecha_hora_inicio) AS fecha_hora_inicio,
@@ -308,12 +340,18 @@ export class PacientesService {
        FROM public.evaluaciones_fonologicas e
        JOIN public.sesiones s ON s.id_sesion = e.id_sesion
        JOIN public.reservas r ON r.id_reserva = s.id_reserva
-       WHERE e.id_paciente = $1 AND e.origen_evaluacion = 'CLINICO'
-         AND e.estado = 'CONFIRMADO_TERAPEUTA' AND e.resultado_clinico IS NOT NULL
+       JOIN public.terapeutas t ON t.id_terapeuta = r.id_terapeuta
+       WHERE e.id_paciente = $1
+         AND r.id_paciente = $1
+         AND e.origen_evaluacion = 'CLINICO'
+         AND e.estado = 'CONFIRMADO_TERAPEUTA'
+         AND e.resultado_clinico IS NOT NULL
+         AND e.id_usuario_revision = $2
+         AND t.id_usuario = $2
        GROUP BY e.id_sesion
        ORDER BY MIN(r.fecha_hora_inicio) DESC, e.id_sesion DESC
        LIMIT 101;`,
-      [id],
+      [id, therapistUserId],
     );
     const limitado = result.rows.length > 100;
     const rows = result.rows.slice(0, 100).reverse();

@@ -51,7 +51,7 @@ export function AdminCuentasEditarModal({ isOpen, selected, errorBanner, editFor
             {selected.rol === "TERAPEUTA" && <>
               <label className={adminFormLabelClass}>Especialidad<input maxLength={100} disabled={submitting} value={editForm.especialidad || ""} onChange={event => update("especialidad", event.target.value)} className={adminFormInputClass} /></label>
               <label className={adminFormLabelClass}>Años de experiencia<input type="number" min="0" max="60" disabled={submitting} value={editForm.anios_experiencia ?? 0} onChange={event => update("anios_experiencia", Number(event.target.value) || 0)} className={adminFormInputClass} /></label>
-              <label className={`${adminFormLabelClass} sm:col-span-2`}>Idiomas<input maxLength={100} disabled={submitting} value={editForm.idiomas || ""} onChange={event => update("idiomas", event.target.value)} className={adminFormInputClass} /></label>
+              <label className={`${adminFormLabelClass} sm:col-span-2`}>Idiomas<input maxLength={50} disabled={submitting} value={editForm.idiomas || ""} onChange={event => update("idiomas", event.target.value)} className={adminFormInputClass} /></label>
             </>}
           </div>
         </div>

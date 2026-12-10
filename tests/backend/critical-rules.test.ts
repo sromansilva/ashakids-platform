@@ -7,6 +7,7 @@ const { serializarEvaluacionFonologica } = await import('../../backend/dist/modu
 const { clinicaService } = await import('../../backend/dist/modules/clinica/services/clinica.service.js');
 const { SESSION_EARLY_START_MINUTES } = await import('../../backend/dist/modules/sesiones/sesiones.service.js');
 const { pacientesService } = await import('../../backend/dist/modules/pacientes/services/pacientes.service.js');
+const { terapeutaService } = await import('../../backend/dist/modules/terapeuta/services/terapeuta.service.js');
 
 const { pool } = await import('../../backend/dist/core/database.js');
 const { settings } = await import('../../backend/dist/core/config.js');
@@ -362,6 +363,174 @@ describe('Reglas críticas de AGENTS.md (Pruebas Automatizadas)', () => {
         assert.equal(pendiente.terapia_habilitada, false);
       } finally {
         (pool as any).query = originalQuery;
+      }
+    });
+  });
+
+  describe('f. Disponibilidad semanal: admite sábados y rechaza domingos', () => {
+    it('getTurnosDelDia consulta disponibilidad en sábado y devuelve [] en domingo', async () => {
+      const originalQuery = pool.query.bind(pool);
+      const queriedDias: number[] = [];
+
+      try {
+        (pool as any).query = async (sql: string, params?: unknown[]) => {
+          if (sql.includes('FROM turnos_semanales')) {
+            queriedDias.push(Number(params?.[1]));
+            return { rows: [{ hora: 9 }] };
+          }
+          if (sql.includes('FROM reservas')) {
+            return { rows: [] };
+          }
+          throw new Error(`Consulta inesperada en mock: ${sql}`);
+        };
+
+        const sabadoSlots = await terapeutaService.getTurnosDelDia(1, '2099-12-05');
+        assert.deepEqual(queriedDias, [6]);
+        assert.equal(sabadoSlots.length, 1);
+        assert.equal(sabadoSlots[0].disponible, true);
+        assert.equal(sabadoSlots[0].motivo, null);
+
+        const domingoSlots = await terapeutaService.getTurnosDelDia(1, '2099-12-06');
+        assert.deepEqual(domingoSlots, []);
+        assert.deepEqual(queriedDias, [6]);
+      } finally {
+        (pool as any).query = originalQuery;
+      }
+    });
+
+    it('getTurnosDelDia bloquea solapes del paciente y del terapeuta y excluye CANCELADA', async () => {
+      const originalQuery = pool.query.bind(pool);
+      const reservationQueries: Array<{ sql: string; params: unknown[] }> = [];
+
+      try {
+        (pool as any).query = async (sql: string, params?: unknown[]) => {
+          if (sql.includes('FROM turnos_semanales')) {
+            return { rows: [{ hora: 9 }, { hora: 10 }, { hora: 11 }] };
+          }
+          if (sql.includes('FROM reservas')) {
+            reservationQueries.push({ sql, params: params ?? [] });
+            return {
+              rows: [
+                {
+                  fecha_hora_inicio: '2099-12-07T10:00:00-05:00',
+                  fecha_hora_fin: '2099-12-07T10:40:00-05:00',
+                },
+                {
+                  fecha_hora_inicio: '2099-12-07T11:00:00-05:00',
+                  fecha_hora_fin: '2099-12-07T11:40:00-05:00',
+                },
+              ],
+            };
+          }
+          throw new Error(`Consulta inesperada en mock: ${sql}`);
+        };
+
+        const slots = await terapeutaService.getTurnosDelDia(2, '2099-12-07', 3);
+        assert.equal(reservationQueries.length, 1);
+        assert.ok(reservationQueries[0].sql.includes('id_terapeuta = $1 OR id_paciente = $4'));
+        assert.ok(reservationQueries[0].sql.includes("UPPER(COALESCE(estado_reserva, '')) <> 'CANCELADA'"));
+        assert.equal(reservationQueries[0].params[0], 2);
+        assert.equal(reservationQueries[0].params[3], 3);
+
+        assert.equal(slots.length, 3);
+        assert.equal(slots[0].disponible, true);
+        assert.equal(slots[0].motivo, null);
+        assert.equal(slots[1].disponible, false);
+        assert.equal(slots[1].motivo, 'Este horario se superpone con una cita existente.');
+        assert.equal(slots[2].disponible, false);
+        assert.equal(slots[2].motivo, 'Este horario se superpone con una cita existente.');
+      } finally {
+        (pool as any).query = originalQuery;
+      }
+    });
+
+    it('GET /:key/turnos solo autoriza PADRE y valida :key e id_paciente estrictamente', async () => {
+      const express = (await import('../../backend/node_modules/express/index.js')).default;
+      const { terapeutaRouter } = await import('../../backend/dist/modules/terapeuta/routes/terapeuta.routes.js');
+
+      const app = express();
+      app.use((req: any, _res: any, next: any) => {
+        const role = req.headers['x-test-role'];
+        if (typeof role === 'string' && role.length > 0) {
+          req.user = {
+            id_usuario: 10,
+            rol: role,
+            roles: [role],
+            email: 'test@ashakids.life',
+            nombres: 'Test',
+            apellidos: 'User',
+          };
+        }
+        next();
+      });
+      app.use('/api/v1/terapeutas', terapeutaRouter);
+      app.use((err: any, _req: any, res: any, _next: any) => {
+        res.status(err?.status || 500).json({ error: err?.message || 'Error interno' });
+      });
+
+      const server: Server = await new Promise((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      const baseUrl = `http://127.0.0.1:${port}/api/v1/terapeutas`;
+
+      const originalQuery = pool.query.bind(pool);
+      try {
+        (pool as any).query = async (sql: string, params?: unknown[]) => {
+          if (sql.includes('FROM pacientes')) {
+            const patientId = Number(params?.[0]);
+            return patientId === 3 ? { rows: [{ id_paciente: 3, id_padre: 10 }] } : { rows: [] };
+          }
+          if (sql.includes('FROM turnos_semanales')) {
+            return { rows: [{ hora: 9 }] };
+          }
+          if (sql.includes('FROM reservas')) {
+            return { rows: [] };
+          }
+          return { rows: [] };
+        };
+
+        const unauthRes = await fetch(`${baseUrl}/1/turnos?fecha=2099-12-07&id_paciente=3`);
+        assert.equal(unauthRes.status, 401, 'Sin rol debe recibir 401');
+
+        for (const role of ['TERAPEUTA', 'ADMIN', 'SOPORTE_TECNICO']) {
+          const res = await fetch(`${baseUrl}/1/turnos?fecha=2099-12-07&id_paciente=3`, {
+            headers: { 'x-test-role': role },
+          });
+          assert.equal(res.status, 403, `Rol ${role} debe recibir 403`);
+        }
+
+        const padreHeaders = { 'x-test-role': 'PADRE' };
+
+        const okRes = await fetch(`${baseUrl}/1/turnos?fecha=2099-12-07&id_paciente=3`, { headers: padreHeaders });
+        assert.equal(okRes.status, 200, 'PADRE con paciente propio debe recibir 200');
+        const okBody = await okRes.json();
+        assert.ok(Array.isArray(okBody), 'La respuesta 200 debe ser un arreglo de slots');
+
+        const foreignRes = await fetch(`${baseUrl}/1/turnos?fecha=2099-12-07&id_paciente=99`, { headers: padreHeaders });
+        assert.equal(foreignRes.status, 404, 'PADRE con paciente ajeno debe recibir 404');
+
+        for (const badKey of ['0', '-1', '1abc', '1.5', '9007199254740992']) {
+          const res = await fetch(`${baseUrl}/${badKey}/turnos?fecha=2099-12-07&id_paciente=3`, { headers: padreHeaders });
+          assert.equal(res.status, 400, `:key inválido (${badKey}) debe recibir 400`);
+        }
+
+        for (const badQuery of [
+          'fecha=2099-12-07',
+          'fecha=2099-12-07&id_paciente=',
+          'fecha=2099-12-07&id_paciente=0',
+          'fecha=2099-12-07&id_paciente=-2',
+          'fecha=2099-12-07&id_paciente=3abc',
+          'fecha=2099-12-07&id_paciente=3&id_paciente=4',
+          'fecha=2099-12-07&id_paciente=9007199254740992',
+        ]) {
+          const res = await fetch(`${baseUrl}/1/turnos?${badQuery}`, { headers: padreHeaders });
+          assert.equal(res.status, 400, `Query inválida (${badQuery}) debe recibir 400`);
+        }
+      } finally {
+        (pool as any).query = originalQuery;
+        await new Promise<void>((resolve) => server.close(() => resolve()));
       }
     });
   });

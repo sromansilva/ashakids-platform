@@ -26,6 +26,7 @@ FEATURE_NAMES = [
     "frecuencia_semanal",
 ]
 MAX_RECOMMENDED_SESSIONS = 31
+MIN_APPROVED_VALIDATION_SAMPLES = 100
 
 
 class TreatmentPredictionInput(BaseModel):
@@ -150,8 +151,11 @@ class TreatmentPredictor:
             raise ValueError("El informe no acredita cohorte independiente, calibración y catálogo diagnóstico revisados.")
 
         sample_count = validation.get("sample_count")
-        if type(sample_count) is not int or sample_count < 1:
-            raise ValueError("El tamaño de la cohorte validada no es válido.")
+        if type(sample_count) is not int or sample_count < MIN_APPROVED_VALIDATION_SAMPLES:
+            raise ValueError(
+                f"El tamaño de la cohorte validada debe ser al menos {MIN_APPROVED_VALIDATION_SAMPLES} "
+                "(mínimo técnico que no sustituye la revisión clínica)."
+            )
         interval = validation.get("prediction_interval_90_sessions")
         if type(interval) is not int or interval < 0 or interval > 30:
             raise ValueError("El intervalo predictivo aprobado está fuera de rango.")
@@ -177,11 +181,24 @@ class TreatmentPredictor:
         except ValueError as exc:
             raise ValueError("La ruta del informe de validación sale del directorio del manifiesto.") from exc
         try:
-            report_hash = hashlib.sha256(resolved_report_path.read_bytes()).hexdigest()
+            report_bytes = resolved_report_path.read_bytes()
         except OSError as exc:
             raise ValueError("El informe de validación no existe o no se puede leer.") from exc
+        report_hash = hashlib.sha256(report_bytes).hexdigest()
         if report_hash != report_hash_value.lower():
             raise ValueError("El hash del informe de validación no coincide con el manifiesto.")
+        try:
+            report = json.loads(report_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("El informe de validación no es un JSON válido.") from exc
+        if not isinstance(report, dict):
+            raise ValueError("El informe de validación debe ser un objeto JSON.")
+        report_rows = report.get("validation_rows")
+        if type(report_rows) is not int or report_rows != sample_count:
+            raise ValueError("El conteo de validación del informe no coincide con el manifiesto.")
+        report_dataset_version = report.get("dataset_version")
+        if not isinstance(report_dataset_version, str) or report_dataset_version != validation["dataset_version"]:
+            raise ValueError("La versión de cohorte del informe no coincide con el manifiesto.")
         thresholds = validation["risk_thresholds"]
         if not isinstance(thresholds, dict):
             raise ValueError("Faltan los umbrales de riesgo aprobados.")

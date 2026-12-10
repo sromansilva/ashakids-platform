@@ -94,7 +94,7 @@ async function setupSyntheticConsentApi(page: Page) {
         jsonResponse({
           id_paciente: patientId,
           consentido: granted,
-          estado: granted ? "CONCEDIDO" : "PENDIENTE",
+          estado: granted ? "CONCEDIDO" : "NO_SOLICITADO",
         }),
       );
       return;
@@ -139,6 +139,16 @@ test.describe("PAD-05 Aislamiento de consentimientos por hijo", () => {
 
     await page.goto("/padre/consentimiento");
 
+    const infoToggle = page.getByRole("button", { name: /Cómo usamos el audio/i });
+    const infoPanel = page.locator("#consent-audio-info");
+    await expect(infoToggle).toHaveAttribute("aria-controls", "consent-audio-info");
+    await expect(infoToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(infoPanel).toBeAttached();
+    await expect(infoPanel).toBeHidden();
+    await infoToggle.click();
+    await expect(infoToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(infoPanel).toBeVisible();
+
     const mateoCard = page.locator(".asha-card").filter({ hasText: "Mateo Mendoza" });
     const luciaCard = page.locator(".asha-card").filter({ hasText: "Lucía Mendoza" });
 
@@ -163,6 +173,16 @@ test.describe("PAD-05 Aislamiento de consentimientos por hijo", () => {
     await expect(luciaCard).toContainText("Sin autorización");
 
     await mateoCard.getByRole("button", { name: "Revocar autorización" }).click();
+    const confirmDialog = page.getByRole("dialog", { name: /Revocar autorización de Mateo Mendoza/i });
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(confirmDialog).toBeHidden();
+    expect(tracker.postBodies).toHaveLength(1);
+    await expect(mateoCard).toContainText("Autorización activa");
+
+    await mateoCard.getByRole("button", { name: "Revocar autorización" }).click();
+    await expect(confirmDialog).toBeVisible();
+    await confirmDialog.getByRole("button", { name: "Confirmar revocación" }).click();
     await expect(mateoCard).toContainText("Sin autorización");
     await expect(luciaCard).toContainText("Sin autorización");
 

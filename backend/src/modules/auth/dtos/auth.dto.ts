@@ -4,6 +4,7 @@ export const loginSchema = z.object({
   codigo_usuario: z.string().optional(),
   email: z.string().optional(),
   password: z.string().min(1, 'La contraseña es obligatoria'),
+  remember: z.boolean().optional().default(false),
 }).refine((data) => Boolean(data.codigo_usuario || data.email), {
   message: 'Debe ingresar su código de usuario o correo electrónico',
 });
@@ -22,6 +23,7 @@ export type ForgotPasswordDTO = z.infer<typeof forgotPasswordSchema>;
 export const login2faSchema = z.object({
   mfa_ticket: z.string().min(1, 'El ticket MFA es obligatorio'),
   code: z.string().regex(/^\d{6}$/, 'El código debe tener 6 dígitos numéricos'),
+  remember: z.boolean().optional().default(false),
 });
 
 export type Login2faDTO = z.infer<typeof login2faSchema>;

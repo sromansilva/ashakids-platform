@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { terapeutaService } from '../services/terapeuta.service.js';
-import { getTherapistId } from '../../../core/security/clinical-access.js';
+import { getTherapistId, assertPatientAccess } from '../../../core/security/clinical-access.js';
 import { authenticate, requireRoles } from '../../../core/middleware/auth.middleware.js';
 
 export const terapeutaRouter = Router();
@@ -158,12 +158,28 @@ terapeutaRouter.put('/:key/disponibilidad', requireRoles(['TERAPEUTA', 'ADMIN'])
   }
 });
 
+function parsePositiveSafeInt(value: unknown): number | null {
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 // GET /api/v1/terapeutas/:key/turnos
-terapeutaRouter.get('/:key/turnos', async (req: Request, res: Response, next: NextFunction) => {
+terapeutaRouter.get('/:key/turnos', requireRoles(['PADRE']), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const key = parseInt(String(req.params.key), 10);
+    const key = parsePositiveSafeInt(req.params.key);
+    if (key === null) {
+      return res.status(400).json({ error: 'El identificador del terapeuta debe ser un entero positivo.' });
+    }
     const fecha = (req.query.fecha as string) || new Date().toISOString().split('T')[0];
-    const slots = await terapeutaService.getTurnosDelDia(key, fecha);
+    const pacienteId = parsePositiveSafeInt(req.query.id_paciente);
+    if (pacienteId === null) {
+      return res.status(400).json({ error: 'El id_paciente es obligatorio y debe ser un entero positivo.' });
+    }
+    await assertPatientAccess(req.user!, pacienteId);
+    const slots = await terapeutaService.getTurnosDelDia(key, fecha, pacienteId);
     res.json(slots);
   } catch (err) {
     next(err);

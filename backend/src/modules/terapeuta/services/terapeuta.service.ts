@@ -180,7 +180,7 @@ export class TerapeutaService {
     }
   }
 
-  async getTurnosDelDia(terapeutaId: number, fechaStr: string): Promise<AvailableSlotItem[]> {
+  async getTurnosDelDia(terapeutaId: number, fechaStr: string, pacienteId?: number): Promise<AvailableSlotItem[]> {
     const slots: AvailableSlotItem[] = [];
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr) || Number.isNaN(Date.parse(fechaStr + 'T00:00:00Z'))) {
       throw Object.assign(new Error('La fecha debe tener formato AAAA-MM-DD.'), { status: 400 });
@@ -190,7 +190,7 @@ export class TerapeutaService {
       throw Object.assign(new Error('La fecha indicada no existe.'), { status: 400 });
     }
     const dayOfWeek = (date.getUTCDay() + 6) % 7 + 1;
-    if (dayOfWeek > 5) return [];
+    if (dayOfWeek === 7) return [];
     const availability = await pool.query(
       'SELECT hora FROM turnos_semanales WHERE id_terapeuta = $1 AND dia = $2 ORDER BY hora;',
       [terapeutaId, dayOfWeek],
@@ -198,10 +198,15 @@ export class TerapeutaService {
     const nextDate = getNextCalendarDate(fechaStr);
     const dayStart = appointmentLocalDateTime(fechaStr, 0);
     const dayEnd = appointmentLocalDateTime(nextDate, 0);
-    const reservations = await pool.query(
-      "SELECT fecha_hora_inicio, fecha_hora_fin FROM reservas WHERE id_terapeuta = $1 AND estado_reserva <> 'CANCELADA' AND fecha_hora_inicio < $3::timestamptz AND fecha_hora_fin > $2::timestamptz;",
-      [terapeutaId, dayStart, dayEnd],
-    );
+    const reservations = pacienteId !== undefined
+      ? await pool.query(
+          "SELECT fecha_hora_inicio, fecha_hora_fin FROM reservas WHERE (id_terapeuta = $1 OR id_paciente = $4) AND UPPER(COALESCE(estado_reserva, '')) <> 'CANCELADA' AND fecha_hora_inicio < $3::timestamptz AND fecha_hora_fin > $2::timestamptz;",
+          [terapeutaId, dayStart, dayEnd, pacienteId],
+        )
+      : await pool.query(
+          "SELECT fecha_hora_inicio, fecha_hora_fin FROM reservas WHERE id_terapeuta = $1 AND UPPER(COALESCE(estado_reserva, '')) <> 'CANCELADA' AND fecha_hora_inicio < $3::timestamptz AND fecha_hora_fin > $2::timestamptz;",
+          [terapeutaId, dayStart, dayEnd],
+        );
     const existing = reservations.rows.map((row) => ({
       start: new Date(row.fecha_hora_inicio).getTime(),
       end: new Date(row.fecha_hora_fin).getTime(),

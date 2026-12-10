@@ -233,6 +233,7 @@ export function SessionActions({
                 key={appointmentId}
                 appointment={appointment.data!}
                 professional={professional}
+                showOpenLink
                 onRefresh={() => { void refetchAppointment(); if (id) void refetchSession(); }}
               />
             </Crd>
@@ -327,6 +328,7 @@ export function SessionActions({
             key={appointmentId}
             appointment={appointment.data}
             professional={professional}
+            showOpenLink={!activeSessionPanel}
             onRefresh={() => { void refetchAppointment(); if (id) void refetchSession(); }}
           />
         )}

@@ -106,6 +106,7 @@ async function open() {
 it('reads persisted family messages without invented names, calls or replies', async () => {
   api(); renderRoute('/padre/mensajes', 'PADRE'); await open();
   expect(await screen.findByText(message.texto_mensaje)).toBeInTheDocument();
+  expect(screen.getByText('Los mensajes y adjuntos se eliminan tras 30 días.')).toBeInTheDocument();
   expect(screen.queryByText('Laura Gómez')).not.toBeInTheDocument();
   expect(screen.queryByText(/En línea|Llamando/)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Adjuntar archivo' })).toBeEnabled();
@@ -115,9 +116,16 @@ it('reads persisted family messages without invented names, calls or replies', a
 it('explains an empty assignment list without fallback chats', async () => {
   api(path => path === '/conversaciones/contactos' ? response([]) : path === '/conversaciones' ? response({ items: [], next_before_id: null }) : undefined);
   renderRoute('/padre/mensajes', 'PADRE');
-  expect(await screen.findByText('No hay asignaciones activas para iniciar un chat.')).toBeInTheDocument();
+  expect(await screen.findByText('No hay asignaciones activas disponibles para iniciar una conversación.')).toBeInTheDocument();
   expect(screen.getByText('Todavía no tienes conversaciones.')).toBeInTheDocument();
   expect(screen.queryByLabelText('Escribir mensaje')).not.toBeInTheDocument();
+});
+
+it('distinguishes empty available contacts when conversations already exist', async () => {
+  api(path => path === '/conversaciones/contactos' ? response([]) : undefined);
+  renderRoute('/padre/mensajes', 'PADRE');
+  expect(await screen.findByText('No hay otras asignaciones activas disponibles para iniciar una conversación.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Profesional sintético/ })).toBeInTheDocument();
 });
 
 it('explains when a conversation search has no matches and restores focus when cleared', async () => {
@@ -337,5 +345,45 @@ it('manages focus and Escape/close semantics for the attachment dialog', async (
   expect(reopenedDialog.contains(document.activeElement)).toBe(true);
   fireEvent.click(within(reopenedDialog).getByRole('button', { name: 'Cerrar adjuntos' }));
   expect(screen.queryByRole('dialog', { name: 'Compartir un archivo' })).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it('manages accessible dialog semantics, focus trap, Escape and backdrop close for the mobile details drawer', async () => {
+  api();
+  renderRoute('/padre/mensajes', 'PADRE');
+  await open();
+
+  expect(screen.getByRole('complementary', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+
+  const trigger = screen.getByRole('button', { name: 'Detalles' });
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  trigger.focus();
+  fireEvent.click(trigger);
+
+  const dialog = screen.getByRole('dialog', { name: 'Detalles de la conversación' });
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+  const closeBtn = within(dialog).getByRole('button', { name: 'Cerrar detalles' });
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+  expect(dialog.contains(document.activeElement)).toBe(true);
+
+  fireEvent.keyDown(document, { key: 'Tab' });
+  expect(document.activeElement).toBe(closeBtn);
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog', { name: 'Detalles de la conversación' })).not.toBeInTheDocument();
+  expect(screen.getByRole('complementary', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(document.activeElement).toBe(trigger);
+
+  fireEvent.click(trigger);
+  expect(screen.getByRole('dialog', { name: 'Detalles de la conversación' })).toBeInTheDocument();
+  const backdrop = screen.getAllByRole('button', { name: 'Cerrar detalles' }).find(btn => !dialog.contains(btn))!;
+  fireEvent.click(backdrop);
+  expect(screen.queryByRole('dialog', { name: 'Detalles de la conversación' })).not.toBeInTheDocument();
   expect(document.activeElement).toBe(trigger);
 });

@@ -5,6 +5,7 @@ import { settings } from '../../../core/config.js';
 import { GmailService } from '../../../infrastructure/mailer/gmail.service.js';
 import { createResetToken } from '../../../core/security/password-reset-token.js';
 import { registrarAuditoria } from '../../../core/audit/audit.service.js';
+import { projectSafeAuditChanges } from '../audit-details.js';
 
 function maskEmail(email: string): string {
   const [local, domain] = email.split('@');
@@ -24,6 +25,18 @@ export interface CuentaItem {
   creado_en?: string;
   id_tutor?: number | null;
   id_terapeuta?: number | null;
+  tutor?: {
+    id_tutor: number;
+    parentesco: string | null;
+    telefono: string | null;
+    direccion: string | null;
+  } | null;
+  terapeuta?: {
+    id_terapeuta: number;
+    especialidad: string | null;
+    anios_experiencia: number | null;
+    idiomas: string | null;
+  } | null;
 }
 
 export class AdminService {
@@ -65,7 +78,13 @@ export class AdminService {
         COALESCE(r.nombre_rol, 'PADRE') as rol,
         u.fecha_creacion as creado_en,
         tut.id_tutor,
-        ter.id_terapeuta
+        tut.parentesco,
+        tut.telefono,
+        tut.direccion,
+        ter.id_terapeuta,
+        ter.especialidad,
+        ter.anios_experiencia,
+        ter.idiomas
       FROM usuarios u
       LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
       LEFT JOIN roles r ON ur.id_rol = r.id_rol
@@ -103,6 +122,18 @@ export class AdminService {
         creado_en: r.creado_en ? new Date(r.creado_en).toISOString() : new Date().toISOString(),
         id_tutor: r.id_tutor ?? null,
         id_terapeuta: r.id_terapeuta ?? null,
+        tutor: r.id_tutor != null ? {
+          id_tutor: r.id_tutor,
+          parentesco: r.parentesco ?? null,
+          telefono: r.telefono ?? null,
+          direccion: r.direccion ?? null,
+        } : null,
+        terapeuta: r.id_terapeuta != null ? {
+          id_terapeuta: r.id_terapeuta,
+          especialidad: r.especialidad ?? null,
+          anios_experiencia: r.anios_experiencia ?? null,
+          idiomas: r.idiomas ?? null,
+        } : null,
       })),
       total: result.rows.length,
     };
@@ -120,7 +151,13 @@ export class AdminService {
         COALESCE(r.nombre_rol, 'PADRE') as rol,
         u.fecha_creacion as creado_en,
         tut.id_tutor,
-        ter.id_terapeuta
+        tut.parentesco,
+        tut.telefono,
+        tut.direccion,
+        ter.id_terapeuta,
+        ter.especialidad,
+        ter.anios_experiencia,
+        ter.idiomas
       FROM usuarios u
       LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
       LEFT JOIN roles r ON ur.id_rol = r.id_rol
@@ -145,6 +182,18 @@ export class AdminService {
       creado_en: r.creado_en ? new Date(r.creado_en).toISOString() : new Date().toISOString(),
       id_tutor: r.id_tutor ?? null,
       id_terapeuta: r.id_terapeuta ?? null,
+      tutor: r.id_tutor != null ? {
+        id_tutor: r.id_tutor,
+        parentesco: r.parentesco ?? null,
+        telefono: r.telefono ?? null,
+        direccion: r.direccion ?? null,
+      } : null,
+      terapeuta: r.id_terapeuta != null ? {
+        id_terapeuta: r.id_terapeuta,
+        especialidad: r.especialidad ?? null,
+        anios_experiencia: r.anios_experiencia ?? null,
+        idiomas: r.idiomas ?? null,
+      } : null,
     };
   }
 
@@ -409,56 +458,241 @@ export class AdminService {
     if (actorId === id && data.activo === false) {
       throw Object.assign(new Error('No puedes desactivar tu propia cuenta'), { status: 409 });
     }
-    if (data.email) {
-      const emailNorm = String(data.email).trim().toLowerCase();
-      const existing = await pool.query(
-        `SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario != $2 LIMIT 1;`,
-        [emailNorm, id]
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const currentRes = await client.query(
+        `SELECT
+          u.id_usuario,
+          u.nombres,
+          u.apellidos,
+          u.email,
+          u.activo,
+          COALESCE(r.nombre_rol, 'PADRE') as rol
+        FROM usuarios u
+        LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
+        LEFT JOIN roles r ON ur.id_rol = r.id_rol
+        WHERE u.id_usuario = $1
+        FOR UPDATE OF u;`,
+        [id]
       );
-      if (existing.rows.length > 0) {
-        throw Object.assign(new Error(`El correo '${emailNorm}' ya está en uso por otra cuenta.`), { status: 409 });
+      if (currentRes.rows.length === 0) {
+        throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
       }
-      data.email = emailNorm;
-    }
 
-    const res = await pool.query(
-      `UPDATE usuarios 
-       SET nombres = COALESCE($1, nombres), 
-           apellidos = COALESCE($2, apellidos), 
-           email = COALESCE($3, email),
-           activo = COALESCE($4, activo)
-       WHERE id_usuario = $5
-       RETURNING id_usuario;`,
-      [data.nombres, data.apellidos, data.email, data.activo, id]
-    );
-    if (!res.rows.length) {
-      throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
-    }
+      const currentUser = currentRes.rows[0];
+      const currentRol = String(currentUser.rol || 'PADRE').toUpperCase();
 
-    if (data.rol) {
-      const rolUpper = String(data.rol).trim().toUpperCase();
-      if (actorId && actorId === id && rolUpper !== 'ADMIN') {
-        throw Object.assign(
-          new Error('Un administrador no puede retirarse a sí mismo el rol ADMIN.'),
-          { status: 403 }
+      const hasTutorFields = data.parentesco !== undefined || data.telefono !== undefined || data.direccion !== undefined;
+      const hasTerapeutaFields = data.especialidad !== undefined || data.anios_experiencia !== undefined || data.idiomas !== undefined;
+
+      if (hasTutorFields && currentRol !== 'PADRE') {
+        throw Object.assign(new Error('Los campos de tutor solo aplican a cuentas con rol PADRE.'), { status: 400 });
+      }
+      if (hasTerapeutaFields && currentRol !== 'TERAPEUTA') {
+        throw Object.assign(new Error('Los campos de terapeuta solo aplican a cuentas con rol TERAPEUTA.'), { status: 400 });
+      }
+
+      let emailNorm: string | undefined;
+      if (data.email !== undefined) {
+        emailNorm = String(data.email).trim().toLowerCase();
+        const existing = await client.query(
+          `SELECT id_usuario FROM usuarios WHERE LOWER(email) = LOWER($1) AND id_usuario != $2 LIMIT 1;`,
+          [emailNorm, id]
+        );
+        if (existing.rows.length > 0) {
+          throw Object.assign(new Error(`El correo '${emailNorm}' ya está en uso por otra cuenta.`), { status: 409 });
+        }
+      }
+
+      if (data.rol !== undefined) {
+        const rolUpper = String(data.rol).trim().toUpperCase();
+        if (actorId && actorId === id && rolUpper !== 'ADMIN') {
+          throw Object.assign(
+            new Error('Un administrador no puede retirarse a sí mismo el rol ADMIN.'),
+            { status: 403 }
+          );
+        }
+        if (rolUpper !== currentRol) {
+          if (hasTutorFields || hasTerapeutaFields) {
+            throw Object.assign(
+              new Error('No se puede combinar un cambio de rol con campos de perfil en la misma solicitud.'),
+              { status: 400 }
+            );
+          }
+          const roleRes = await client.query(
+            `SELECT id_rol FROM roles WHERE UPPER(nombre_rol) = $1 LIMIT 1;`,
+            [rolUpper]
+          );
+          if (roleRes.rows.length === 0) {
+            throw Object.assign(new Error('El rol especificado no existe.'), { status: 400 });
+          }
+          if (rolUpper === 'TERAPEUTA') {
+            const therapistProfile = await client.query(
+              `SELECT id_terapeuta FROM terapeutas WHERE id_usuario = $1 LIMIT 1;`,
+              [id]
+            );
+            if (therapistProfile.rows.length === 0) {
+              throw Object.assign(
+                new Error('No se puede asignar el rol TERAPEUTA porque la cuenta no tiene un perfil de terapeuta registrado.'),
+                { status: 409 }
+              );
+            }
+          } else if (rolUpper === 'PADRE') {
+            const tutorProfile = await client.query(
+              `SELECT id_tutor FROM tutores WHERE id_usuario = $1 LIMIT 1;`,
+              [id]
+            );
+            if (tutorProfile.rows.length === 0) {
+              throw Object.assign(
+                new Error('No se puede asignar el rol PADRE porque la cuenta no tiene un perfil de tutor registrado.'),
+                { status: 409 }
+              );
+            }
+          }
+          await client.query(`UPDATE usuario_roles SET activo = false WHERE id_usuario = $1;`, [id]);
+          await client.query(
+            `INSERT INTO usuario_roles (id_usuario, id_rol, activo)
+             VALUES ($1, $2, true)
+             ON CONFLICT (id_usuario, id_rol) DO UPDATE SET activo = true, fecha_asignacion = NOW();`,
+            [id, roleRes.rows[0].id_rol]
+          );
+          await registrarAuditoria(
+            client,
+            {
+              idUsuarioActor: actorId,
+              tabla: 'usuario_roles',
+              entidad: String(id),
+              accion: 'UPDATE',
+              datosAnteriores: { rol: currentRol },
+              detalle: { id_usuario: id, rol: rolUpper },
+            },
+            true
+          );
+        }
+      }
+
+      const changedUserFields: string[] = [];
+      if (data.nombres !== undefined && data.nombres !== currentUser.nombres) changedUserFields.push('nombres');
+      if (data.apellidos !== undefined && data.apellidos !== currentUser.apellidos) changedUserFields.push('apellidos');
+      if (emailNorm !== undefined && emailNorm !== String(currentUser.email).toLowerCase()) changedUserFields.push('email');
+      if (data.activo !== undefined && data.activo !== currentUser.activo) changedUserFields.push('activo');
+
+      if (changedUserFields.length > 0) {
+        await client.query(
+          `UPDATE usuarios
+           SET nombres = COALESCE($1, nombres),
+               apellidos = COALESCE($2, apellidos),
+               email = COALESCE($3, email),
+               activo = COALESCE($4, activo)
+           WHERE id_usuario = $5;`,
+          [data.nombres ?? null, data.apellidos ?? null, emailNorm ?? null, data.activo ?? null, id]
+        );
+        await registrarAuditoria(
+          client,
+          {
+            idUsuarioActor: actorId,
+            tabla: 'usuarios',
+            entidad: String(id),
+            accion: 'UPDATE',
+            detalle: { id_usuario: id, campos_modificados: changedUserFields },
+          },
+          true
         );
       }
-      await this.cambiarRol(id, rolUpper, actorId);
-    }
 
-    const modifiedFields = Object.keys(data).filter(k => k !== 'rol' && data[k] !== undefined);
-    if (modifiedFields.length > 0) {
-      await registrarAuditoria(
-        pool,
-        {
-          idUsuarioActor: actorId,
-          tabla: 'usuarios',
-          entidad: String(id),
-          accion: 'UPDATE',
-          detalle: { id_usuario: id, campos_modificados: modifiedFields },
-        },
-        false
-      );
+      if (currentRol === 'PADRE' && hasTutorFields) {
+        const tutorRes = await client.query(
+          `SELECT id_tutor, parentesco, telefono, direccion FROM tutores WHERE id_usuario = $1 FOR UPDATE;`,
+          [id]
+        );
+        if (tutorRes.rows.length === 0) {
+          throw Object.assign(new Error('El perfil de tutor no existe para esta cuenta.'), { status: 404 });
+        }
+        const tutor = tutorRes.rows[0];
+        const changedTutorFields: string[] = [];
+        if (data.parentesco !== undefined && data.parentesco !== tutor.parentesco) changedTutorFields.push('parentesco');
+        if (data.telefono !== undefined && data.telefono !== tutor.telefono) changedTutorFields.push('telefono');
+        if (data.direccion !== undefined && data.direccion !== tutor.direccion) changedTutorFields.push('direccion');
+
+        if (changedTutorFields.length > 0) {
+          await client.query(
+            `UPDATE tutores
+             SET parentesco = CASE WHEN $1::boolean THEN $2 ELSE parentesco END,
+                 telefono = CASE WHEN $3::boolean THEN $4 ELSE telefono END,
+                 direccion = CASE WHEN $5::boolean THEN $6 ELSE direccion END
+             WHERE id_tutor = $7;`,
+            [
+              data.parentesco !== undefined, data.parentesco ?? null,
+              data.telefono !== undefined, data.telefono ?? null,
+              data.direccion !== undefined, data.direccion ?? null,
+              tutor.id_tutor,
+            ]
+          );
+          await registrarAuditoria(
+            client,
+            {
+              idUsuarioActor: actorId,
+              tabla: 'tutores',
+              entidad: String(tutor.id_tutor),
+              accion: 'UPDATE',
+              detalle: { id_usuario: id, id_tutor: tutor.id_tutor, campos_modificados: changedTutorFields },
+            },
+            true
+          );
+        }
+      }
+
+      if (currentRol === 'TERAPEUTA' && hasTerapeutaFields) {
+        const terapeutaRes = await client.query(
+          `SELECT id_terapeuta, especialidad, anios_experiencia, idiomas FROM terapeutas WHERE id_usuario = $1 FOR UPDATE;`,
+          [id]
+        );
+        if (terapeutaRes.rows.length === 0) {
+          throw Object.assign(new Error('El perfil de terapeuta no existe para esta cuenta.'), { status: 404 });
+        }
+        const terapeuta = terapeutaRes.rows[0];
+        const changedTerapeutaFields: string[] = [];
+        if (data.especialidad !== undefined && data.especialidad !== terapeuta.especialidad) changedTerapeutaFields.push('especialidad');
+        if (data.anios_experiencia !== undefined && data.anios_experiencia !== terapeuta.anios_experiencia) changedTerapeutaFields.push('anios_experiencia');
+        if (data.idiomas !== undefined && data.idiomas !== terapeuta.idiomas) changedTerapeutaFields.push('idiomas');
+
+        if (changedTerapeutaFields.length > 0) {
+          await client.query(
+            `UPDATE terapeutas
+             SET especialidad = CASE WHEN $1::boolean THEN $2 ELSE especialidad END,
+                 anios_experiencia = CASE WHEN $3::boolean THEN $4 ELSE anios_experiencia END,
+                 idiomas = CASE WHEN $5::boolean THEN $6 ELSE idiomas END
+             WHERE id_terapeuta = $7;`,
+            [
+              data.especialidad !== undefined, data.especialidad ?? null,
+              data.anios_experiencia !== undefined, data.anios_experiencia ?? null,
+              data.idiomas !== undefined, data.idiomas ?? null,
+              terapeuta.id_terapeuta,
+            ]
+          );
+          await registrarAuditoria(
+            client,
+            {
+              idUsuarioActor: actorId,
+              tabla: 'terapeutas',
+              entidad: String(terapeuta.id_terapeuta),
+              accion: 'UPDATE',
+              detalle: { id_usuario: id, id_terapeuta: terapeuta.id_terapeuta, campos_modificados: changedTerapeutaFields },
+            },
+            true
+          );
+        }
+      }
+
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
     }
 
     const cuenta = await this.getCuenta(id);
@@ -476,30 +710,62 @@ export class AdminService {
         { status: 403 }
       );
     }
-    const rolRes = await pool.query(`SELECT id_rol FROM roles WHERE UPPER(nombre_rol) = $1 LIMIT 1;`, [rolUpper]);
-    if (!rolRes.rows[0]) {
-      throw Object.assign(new Error(`Rol no encontrado en el sistema: ${nuevoRol}`), { status: 400 });
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const userRes = await client.query(
+        `SELECT u.id_usuario, r.nombre_rol AS rol_actual
+         FROM usuarios u
+         LEFT JOIN usuario_roles ur ON ur.id_usuario = u.id_usuario AND ur.activo = true
+         LEFT JOIN roles r ON r.id_rol = ur.id_rol
+         WHERE u.id_usuario = $1
+         ORDER BY ur.fecha_asignacion DESC NULLS LAST, ur.id_usuario_rol DESC NULLS LAST
+         LIMIT 1
+         FOR UPDATE OF u;`,
+        [id]
+      );
+      if (!userRes.rows[0]) {
+        throw Object.assign(new Error('La cuenta no existe o fue eliminada.'), { status: 404 });
+      }
+      const rolAnterior = userRes.rows[0].rol_actual ? String(userRes.rows[0].rol_actual).toUpperCase() : null;
+
+      const rolRes = await client.query(`SELECT id_rol FROM roles WHERE UPPER(nombre_rol) = $1 LIMIT 1;`, [rolUpper]);
+      if (!rolRes.rows[0]) {
+        throw Object.assign(new Error(`Rol no encontrado en el sistema: ${nuevoRol}`), { status: 400 });
+      }
+      const idRol = Number(rolRes.rows[0].id_rol);
+
+      await client.query(`UPDATE usuario_roles SET activo = false WHERE id_usuario = $1;`, [id]);
+      await client.query(
+        `INSERT INTO usuario_roles (id_usuario, id_rol, fecha_asignacion, activo)
+         VALUES ($1, $2, NOW(), true)
+         ON CONFLICT (id_usuario, id_rol) DO UPDATE SET activo = true, fecha_asignacion = NOW();`,
+        [id, idRol]
+      );
+
+      await registrarAuditoria(
+        client,
+        {
+          idUsuarioActor: actorId,
+          tabla: 'usuario_roles',
+          entidad: String(id),
+          accion: 'CAMBIAR_ROL',
+          datosAnteriores: { id_usuario: id, rol: rolAnterior },
+          detalle: { id_usuario: id, rol: rolUpper },
+        },
+        true
+      );
+
+      await client.query('COMMIT');
+      return { message: `Rol actualizado a ${rolUpper}`, id_usuario: id, rol: rolUpper };
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
     }
-    const idRol = Number(rolRes.rows[0].id_rol);
-    await pool.query(`UPDATE usuario_roles SET activo = false WHERE id_usuario = $1;`, [id]);
-    await pool.query(
-      `INSERT INTO usuario_roles (id_usuario, id_rol, fecha_asignacion, activo)
-       VALUES ($1, $2, NOW(), true)
-       ON CONFLICT (id_usuario, id_rol) DO UPDATE SET activo = true, fecha_asignacion = NOW();`,
-      [id, idRol]
-    );
-    await registrarAuditoria(
-      pool,
-      {
-        idUsuarioActor: actorId,
-        tabla: 'usuario_roles',
-        entidad: String(id),
-        accion: 'CAMBIAR_ROL',
-        detalle: { id_usuario: id, nuevo_rol: rolUpper },
-      },
-      false
-    );
-    return { message: `Rol actualizado a ${rolUpper}`, id_usuario: id, rol: rolUpper };
   }
 
   async suspenderCuenta(id: number, actorId?: number | null) {
@@ -687,6 +953,7 @@ export class AdminService {
     const dataQuery = hasCursor
       ? pool.query(
           `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
+                  a.datos_anteriores, a.datos_nuevos,
                   u.nombres, u.apellidos, u.codigo_usuario
            FROM public.auditoria_cambios a
            LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
@@ -697,6 +964,7 @@ export class AdminService {
         )
       : pool.query(
           `SELECT a.id_auditoria, a.id_usuario_actor, a.nombre_tabla, a.nombre_entidad, a.accion, a.fecha_evento,
+                  a.datos_anteriores, a.datos_nuevos,
                   u.nombres, u.apellidos, u.codigo_usuario
            FROM public.auditoria_cambios a
            LEFT JOIN public.usuarios u ON a.id_usuario_actor = u.id_usuario
@@ -722,6 +990,7 @@ export class AdminService {
       nombre_entidad: r.nombre_entidad || '1',
       accion: r.accion,
       fecha_evento: new Date(r.fecha_evento).toISOString(),
+      cambios_seguros: projectSafeAuditChanges(r.nombre_tabla, r.datos_anteriores, r.datos_nuevos),
     }));
     const lastItem = items[items.length - 1];
     const nextCursor = hasMore && lastItem

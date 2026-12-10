@@ -130,7 +130,7 @@ export function MundoAshaInsignias({ go }: { go: (view: View) => void }) {
           <StateView
             variant="empty"
             title={`Aún no hay medallas para ${patient.nombres_paciente}`}
-            description="Cuando complete actividades en los mundos asignados, sus medallas aparecerán aquí."
+            description="Las medallas se obtienen al completar todos los niveles de un mundo con progreso. Algunas actividades solo registran participación y no otorgan medallas."
             action={{ label: "Explorar mundos", onClick: () => go("mundo-asha") }}
           />
         ) : (
@@ -263,7 +263,7 @@ export function MundoAshaPerfil({ go }: { go: (view: View) => void }) {
             <Crd tone="plain" className="p-4 sm:p-5 space-y-1">
               <div className="flex items-center gap-2 text-ink-2">
                 <Gamepad2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span className="text-xs font-extrabold text-ink-2">Intentos</span>
+                <span className="text-xs font-extrabold text-ink-2">Intentos de nivel</span>
               </div>
               <p className="font-display text-2xl font-bold text-ink">{progress.data.intentos_totales}</p>
             </Crd>

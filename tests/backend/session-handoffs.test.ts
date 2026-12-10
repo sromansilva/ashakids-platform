@@ -410,7 +410,7 @@ describe('traspasos terapeuta-familia con base aislada', {
   it('firmar el reporte avisa a la familia y su reporte/PDF se ven legibles', async () => {
     const save = await therapist(`/sesiones/${fx.sessionId}/reporte`, {
       method: 'PUT',
-      body: JSON.stringify({ observaciones_iniciales: technicalReport, objetivos_trabajados: 'Trabajar /rr/', nivel_ayuda: 'Ayuda moderada', proximos_pasos: 'Practicar en casa' }),
+      body: JSON.stringify({ observaciones_iniciales: technicalReport, objetivos_trabajados: 'Trabajar /rr/', nivel_ayuda: 'Ayuda moderada', proximos_pasos: technicalReport }),
     });
     assert.equal(save.status, 200, await save.clone().text());
     const close = await therapist(`/sesiones/${fx.sessionId}/cerrar`, {
@@ -421,20 +421,186 @@ describe('traspasos terapeuta-familia con base aislada', {
     assert.equal(sign.status, 200, await sign.clone().text());
     const item = (await inbox()).find((entry) => entry.tipo === 'REPORTE_PUBLICADO');
     assert.ok(item);
-    const stored = await pool.query('SELECT observaciones_iniciales FROM reportes_sesion WHERE id_sesion = $1;', [fx.sessionId]);
+    const stored = await pool.query('SELECT observaciones_iniciales, proximos_pasos FROM reportes_sesion WHERE id_sesion = $1;', [fx.sessionId]);
     assert.equal(stored.rows[0].observaciones_iniciales, technicalReport, 'lo guardado no cambia');
+    assert.equal(stored.rows[0].proximos_pasos, technicalReport, 'proximos_pasos guardado no cambia');
 
     const familyReport = await fetch(`${baseUrl}/api/v1/sesiones/${fx.sessionId}/reporte`, { headers: auth('PADRE', fx.parentUser) });
-    const body = await familyReport.json() as { observaciones_iniciales: string };
+    const body = await familyReport.json() as { observaciones_iniciales: string; proximos_pasos: string };
     assert.match(body.observaciones_iniciales, /Palabra practicada: Carro\./);
     assert.ok(!body.observaciones_iniciales.includes('Fragmento'));
-    const therapistReport = await (await therapist(`/sesiones/${fx.sessionId}/reporte`)).json() as { observaciones_iniciales: string };
+    assert.match(body.proximos_pasos, /Palabra practicada: Carro\./);
+    assert.ok(!body.proximos_pasos.includes('Fragmento'));
+    const therapistReport = await (await therapist(`/sesiones/${fx.sessionId}/reporte`)).json() as { observaciones_iniciales: string; proximos_pasos: string };
     assert.equal(therapistReport.observaciones_iniciales, technicalReport);
+    assert.equal(therapistReport.proximos_pasos, technicalReport);
 
     const pdf = await fetch(`${baseUrl}/api/v1/sesiones/${fx.sessionId}/reporte/pdf`, { headers: auth('PADRE', fx.parentUser) });
     assert.equal(pdf.status, 200);
     const text = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
     assert.match(text, /Palabra practicada: Carro/);
     assert.ok(!text.includes('Fragmento') && !text.includes('Fuente de audio'));
+  });
+
+  it('traspaso con cita introductoria COMPLETADA/FINALIZADA: A pierde paciente y solo lee su sesión; B edita reporte aunque plan de A siga ACTIVO', async () => {
+    const { canAccessPatient } = await import('../../backend/dist/core/security/clinical-access.js');
+    let bUserId: number | null = null;
+    let bTherapistId: number | null = null;
+    let expedienteId: number | null = null;
+    let aPlanId: number | null = null;
+    let bReservationId: number | null = null;
+    let bOldReservationId: number | null = null;
+    let bSessionId: number | null = null;
+
+    try {
+      bUserId = await user('HandoffTerapeutaB', 2);
+      bTherapistId = Number((await pool.query(
+        "INSERT INTO terapeutas (id_usuario, especialidad) VALUES ($1, 'Prueba B') RETURNING id_terapeuta;",
+        [bUserId],
+      )).rows[0].id_terapeuta);
+      expedienteId = Number((await pool.query(
+        'INSERT INTO expedientes (id_paciente) VALUES ($1) RETURNING id_expediente;',
+        [fx.patientId],
+      )).rows[0].id_expediente);
+      aPlanId = Number((await pool.query(
+        `INSERT INTO tratamientos (id_expediente, id_terapeuta, id_sesion_origen, nombre_tratamiento, area, sesiones_recomendadas, mundos_asignados, estado_tratamiento, fecha_inicio)
+         VALUES ($1, $2, $3, 'Plan de prueba A', 'HABLA', 12, '["HABLA"]'::jsonb, 'ACTIVO', CURRENT_DATE) RETURNING id_tratamiento;`,
+        [expedienteId, fx.therapistId, fx.sessionId],
+      )).rows[0].id_tratamiento);
+      bReservationId = Number((await pool.query(
+        `INSERT INTO reservas (id_paciente, id_terapeuta, id_tratamiento, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva)
+         VALUES ($1, $2, NULL, NOW() + interval '1 hour', NOW() + interval '2 hours', 'PRESENCIAL', 'INTRODUCTORIA', 'COMPLETADA') RETURNING id_reserva;`,
+        [fx.patientId, bTherapistId],
+      )).rows[0].id_reserva);
+      bSessionId = Number((await pool.query(
+        "INSERT INTO sesiones (id_reserva, estado_sesion) VALUES ($1, 'FINALIZADA') RETURNING id_sesion;",
+        [bReservationId],
+      )).rows[0].id_sesion);
+
+      const userA = { id_usuario: fx.therapistUser, rol: 'TERAPEUTA' } as Parameters<typeof canAccessPatient>[0];
+      const userB = { id_usuario: bUserId, rol: 'TERAPEUTA' } as Parameters<typeof canAccessPatient>[0];
+
+      assert.equal(await canAccessPatient(userA, fx.patientId), false);
+      assert.equal(await canAccessPatient(userB, fx.patientId), true);
+
+      // A conserva lectura únicamente de su propia sesión/reporte y no puede leer ni editar la sesión de B
+      const aOwnReport = await therapist(`/sesiones/${fx.sessionId}/reporte`);
+      assert.equal(aOwnReport.status, 200);
+      const aReadB = await therapist(`/sesiones/${bSessionId}/reporte`);
+      assert.equal(aReadB.status, 404);
+      const aEditB = await therapist(`/sesiones/${bSessionId}/reporte`, {
+        method: 'PUT',
+        body: JSON.stringify({ observaciones_iniciales: 'Intento no autorizado' }),
+      });
+      assert.equal(aEditB.status, 404);
+
+      // B puede editar/guardar el reporte de su sesión introductoria aunque el plan de A siga ACTIVO
+      const bEditOwn = await fetch(`${baseUrl}/api/v1/sesiones/${bSessionId}/reporte`, {
+        method: 'PUT',
+        headers: auth('TERAPEUTA', bUserId),
+        body: JSON.stringify({
+          observaciones_iniciales: 'Evaluación introductoria de B',
+          objetivos_trabajados: 'Tamizaje inicial',
+          nivel_ayuda: 'Ayuda mínima',
+          proximos_pasos: 'Definir plan de B',
+        }),
+      });
+      assert.equal(bEditOwn.status, 200, await bEditOwn.clone().text());
+
+      // Si la reserva de B pasa a CANCELADA, no debe mantener revocado a A
+      await pool.query("UPDATE reservas SET estado_reserva = 'CANCELADA' WHERE id_reserva = $1;", [bReservationId]);
+      assert.equal(await canAccessPatient(userA, fx.patientId), true);
+
+      // Una cita COMPLETADA anterior al plan ACTIVO vigente de A tampoco lo revoca
+      bOldReservationId = Number((await pool.query(
+        `INSERT INTO reservas (id_paciente, id_terapeuta, id_tratamiento, fecha_hora_inicio, fecha_hora_fin, modalidad, tipo_cita, estado_reserva)
+         VALUES ($1, $2, NULL, NOW() - interval '2 days', NOW() - interval '2 days' + interval '1 hour', 'PRESENCIAL', 'INTRODUCTORIA', 'COMPLETADA') RETURNING id_reserva;`,
+        [fx.patientId, bTherapistId],
+      )).rows[0].id_reserva);
+      assert.equal(await canAccessPatient(userA, fx.patientId), true);
+    } finally {
+      if (bSessionId !== null) {
+        await pool.query('DELETE FROM reportes_sesion WHERE id_sesion = $1;', [bSessionId]);
+        await pool.query('DELETE FROM sesiones WHERE id_sesion = $1;', [bSessionId]);
+      }
+      if (bOldReservationId !== null) await pool.query('DELETE FROM reservas WHERE id_reserva = $1;', [bOldReservationId]);
+      if (bReservationId !== null) await pool.query('DELETE FROM reservas WHERE id_reserva = $1;', [bReservationId]);
+      if (aPlanId !== null) await pool.query('DELETE FROM tratamientos WHERE id_tratamiento = $1;', [aPlanId]);
+      if (expedienteId !== null) await pool.query('DELETE FROM expedientes WHERE id_expediente = $1;', [expedienteId]);
+      if (bTherapistId !== null) await pool.query('DELETE FROM terapeutas WHERE id_terapeuta = $1;', [bTherapistId]);
+      if (bUserId !== null) {
+        await pool.query('DELETE FROM usuario_roles WHERE id_usuario = $1;', [bUserId]);
+        await pool.query('DELETE FROM usuarios WHERE id_usuario = $1;', [bUserId]);
+      }
+    }
+  });
+});
+
+describe('clinical-access: políticas de acceso del terapeuta y evaluaciones heredadas', () => {
+  it('appendPatientScope contempla primera sesión completada sin plan, reasignaciones y cierres', async () => {
+    const { appendPatientScope } = await import('../../backend/dist/core/security/clinical-access.js');
+    const params: unknown[] = [];
+    const sql = appendPatientScope(params, { id_usuario: 99, rol: 'TERAPEUTA' }, 'p.id_paciente');
+    assert.deepEqual(params, [99]);
+    // 1. Primera sesión introductoria finalizada sin plan (permite planes cerrados previos de otros terapeutas, pero no plan cerrado propio posterior)
+    assert.match(sql, /scope_ir\.id_tratamiento IS NULL/);
+    assert.match(sql, /UPPER\(COALESCE\(scope_s\.estado_sesion, ''\)\) IN \('FINALIZADA', 'COMPLETADA'\)/);
+    assert.match(sql, /scope_self_ctr\.fecha_fin >= scope_ir\.fecha_hora_inicio::date/);
+    // 2. Reasignación: plan ACTIVO antiguo no mantiene roster si hay plan ACTIVO más nuevo o reserva futura válida de otro terapeuta
+    assert.match(sql, /scope_tr2\.id_terapeuta <> scope_ter\.id_terapeuta/);
+    assert.match(sql, /scope_tr2\.id_tratamiento > scope_tr\.id_tratamiento/);
+    assert.match(sql, /scope_r2\.id_terapeuta <> scope_ter\.id_terapeuta/);
+    assert.match(sql, /scope_r2tr\.estado_tratamiento, ''\)\) = 'ACTIVO'/);
+    // 2b. Reserva futura vinculada a plan ACTIVO tampoco mantiene roster si hay plan ACTIVO posterior o reserva futura válida posterior de otro terapeuta
+    assert.match(sql, /scope_r_tr2\.id_tratamiento > scope_rtr\.id_tratamiento/);
+    assert.match(sql, /scope_r_other\.fecha_hora_inicio > scope_r\.fecha_hora_inicio/);
+    assert.match(sql, /scope_ro_tr\.estado_tratamiento, ''\)\) = 'ACTIVO'/);
+    // 2c. Traspaso con reserva COMPLETADA de otro terapeuta mantiene al anterior fuera del scope general; CANCELADA no
+    assert.match(sql, /UPPER\(COALESCE\(scope_r2\.estado_reserva, ''\)\) = 'COMPLETADA'/);
+    assert.doesNotMatch(sql, /scope_r2\.estado_reserva.*CANCELADA/);
+    // 2d. Primera sesión introductoria finalizada del terapeuta nuevo no se bloquea por plan ACTIVO previo de otro terapeuta
+    assert.match(sql, /scope_any_act\.id_terapeuta = scope_ter\.id_terapeuta/);
+    // 3. Reserva futura sin plan tras cierre de plan o con plan ACTIVO de otro terapeuta no mantiene roster
+    assert.match(sql, /UPPER\(COALESCE\(scope_ctr\.estado_tratamiento, ''\)\) IN \('ALTA', 'ABANDONO'\)/);
+    assert.match(sql, /scope_otr\.id_terapeuta <> scope_ter\.id_terapeuta/);
+  });
+
+  it('getEvaluacionesFonologicas para PADRE usa LEFT JOIN y no oculta evaluaciones con id_sesion NULL', async () => {
+    const { clinicaService } = await import('../../backend/dist/modules/clinica/services/clinica.service.js');
+    const mutablePool = pool as unknown as {
+      query: (...args: unknown[]) => Promise<{ rows: unknown[]; rowCount: number }>;
+    };
+    const originalQuery = mutablePool.query;
+    let capturedSql = '';
+    mutablePool.query = async (sql: unknown) => {
+      capturedSql = String(sql);
+      return {
+        rows: [
+          {
+            id_evaluacion: 1,
+            id_paciente: 10,
+            id_sesion: null,
+            estado: 'CONFIRMADO_TERAPEUTA',
+            palabra_objetivo: 'carro',
+            fonema_objetivo: '/rr/',
+            transcripcion_detectada: 'caro',
+            fecha_registro: new Date().toISOString(),
+          },
+        ],
+        rowCount: 1,
+      };
+    };
+    try {
+      const rows = await clinicaService.getEvaluacionesFonologicas(10, {
+        id_usuario: 50,
+        rol: 'PADRE',
+      } as Parameters<typeof clinicaService.getEvaluacionesFonologicas>[1]);
+      assert.match(capturedSql, /LEFT JOIN sesiones s ON s\.id_sesion = ef\.id_sesion/);
+      assert.doesNotMatch(capturedSql, /(?<!LEFT )\bJOIN sesiones s\b/);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].id_sesion, null);
+    } finally {
+      mutablePool.query = originalQuery;
+    }
   });
 });

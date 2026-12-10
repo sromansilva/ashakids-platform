@@ -12,7 +12,7 @@ export function SoporteLayout({ children }: { children: ReactNode }) {
 
   return (
     <div data-portal="pro" className="flex h-[100dvh] flex-col overflow-hidden bg-canvas-pro text-ink">
-      <PortalHeader role="soporte" title={isConfig ? 'Perfil y seguridad' : 'Incidencias técnicas'} userName={user?.nombres ? `${user.nombres} ${user.apellidos || ''}` : undefined} logout={async () => { await logout(); navigate('/login'); }} />
+      <PortalHeader role="soporte" title={isConfig ? 'Perfil' : 'Casos'} userName={user?.nombres ? `${user.nombres} ${user.apellidos || ''}` : undefined} logout={async () => { await logout(); navigate('/login'); }} />
       <div className="shrink-0 border-b border-line bg-surface px-4 sm:px-8">
         <nav aria-label="Soporte Técnico" className="mx-auto flex max-w-[1600px] flex-wrap gap-2 py-2">
           <Link

@@ -95,7 +95,7 @@ usuariosRouter.patch('/:key', async (req: Request, res: Response, next: NextFunc
     if (isAdmin(req)) {
       const parsedBody = adminEditSchema.safeParse(req.body);
       if (!parsedBody.success) return badRequest(res, 'Los datos de la cuenta no son válidos.');
-      const user = await usuariosService.editar(parsedId.data, parsedBody.data);
+      const user = await usuariosService.editar(parsedId.data, parsedBody.data, req.user?.id_usuario);
       if (!user) return res.status(404).json({ detail: 'Usuario no encontrado' });
       return res.json(user);
     }

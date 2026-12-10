@@ -6,6 +6,13 @@ import { PHONEME_NAMING_LEVELS, PHONEME_NAMING_TARGETS } from './phoneme-naming.
 export { PHONEME_LABYRINTH_TARGETS } from './phoneme-labyrinth.js';
 export { PHONEME_NAMING_TARGETS } from './phoneme-naming.js';
 export { PHONEME_AWARENESS_TARGETS } from './phoneme-awareness.js';
+import {
+  calculateLevelAttemptExperience,
+  hasCompletedRequiredLevels,
+  isLevelCompletedRow,
+  recordFirstLevelCompletion,
+  resolveWorldMedalDate,
+} from './level-reward-policy.js';
 
 export const VERSION = 'basica-1';
 const LUDIC_ACTIVITY_LEVEL = 999;
@@ -179,24 +186,24 @@ export class JuegosService {
        ORDER BY r.fecha_realizacion ASC;`,
       [pacienteId, LUDIC_ACTIVITY_LEVEL],
     );
-    const completions = new Map<string, Set<number>>();
+    const firstCompletionsByWorld = new Map<string, Map<number, string | Date>>();
     const attempts = new Map<string, number>();
-    const medals = new Map<string, string>();
     let experience = 0;
     for (const row of results.rows) {
       const worldCode = String(row.mundo);
       const levelNumber = Number(row.nivel);
       attempts.set(worldCode, (attempts.get(worldCode) ?? 0) + 1);
       experience += Number(row.experiencia_otorgada ?? 0);
-      if (Number(row.puntaje ?? 0) >= 100 || Number(row.estrellas_obtenidas ?? 0) >= 3) {
-        const set = completions.get(worldCode) ?? new Set<number>();
-        set.add(levelNumber);
-        completions.set(worldCode, set);
-        medals.set(worldCode, row.fecha_realizacion);
+      if (isLevelCompletedRow(row)) {
+        const worldCompletions = firstCompletionsByWorld.get(worldCode) ?? new Map<number, string | Date>();
+        recordFirstLevelCompletion(worldCompletions, levelNumber, row.fecha_realizacion);
+        firstCompletionsByWorld.set(worldCode, worldCompletions);
       }
     }
     const worlds = Object.entries(MUNDOS_CATALOGO).map(([code, catalog]) => {
-      const levels = completions.get(code) ?? new Set<number>();
+      const worldCompletions = firstCompletionsByWorld.get(code) ?? new Map<number, string | Date>();
+      const levels = new Set(worldCompletions.keys());
+      const requiredLevelNumbers = catalog.levels.map((level: any) => Number(level.number));
       return {
         id: code,
         version: VERSION,
@@ -208,7 +215,7 @@ export class JuegosService {
         frecuencia_semanal: recommendedWorlds.has(code) ? weeklyFrequency : null,
         completados: Array.from(levels).sort((a, b) => a - b),
         intentos: attempts.get(code) ?? 0,
-        medalla: levels.size >= catalog.levels.length,
+        medalla: hasCompletedRequiredLevels(worldCompletions, requiredLevelNumbers),
         levels: catalog.levels.map((level: any) => ({
           number: level.number,
           title: level.title,
@@ -225,7 +232,10 @@ export class JuegosService {
       .map((world) => ({
         codigo: world.id,
         nombre: world.name,
-        fecha: medals.get(world.id) ? new Date(medals.get(world.id)!).toISOString() : null,
+        fecha: resolveWorldMedalDate(
+          firstCompletionsByWorld.get(world.id) ?? new Map<number, string | Date>(),
+          world.levels.map((level: any) => Number(level.number)),
+        ),
       }));
     return {
       id_paciente: pacienteId,
@@ -333,7 +343,12 @@ export class JuegosService {
         'SELECT COALESCE(MAX(numero_intento), 0) + 1 AS numero FROM resultados_nivel WHERE id_paciente = $1 AND id_nivel = $2;',
         [pacienteId, idLevel.rows[0].id_nivel],
       );
-      const experience = correct ? 50 : 10;
+      const completedPrior = await client.query(
+        'SELECT 1 FROM resultados_nivel WHERE id_paciente = $1 AND id_nivel = $2 AND (puntaje >= 100 OR estrellas_obtenidas >= 3) LIMIT 1;',
+        [pacienteId, idLevel.rows[0].id_nivel],
+      );
+      const alreadyCompleted = Boolean(completedPrior.rows[0]);
+      const experience = calculateLevelAttemptExperience({ correct, alreadyCompleted });
       const detalleResultados: Record<string, unknown> = {
         correcto: correct,
         duracion_segundos: duration,

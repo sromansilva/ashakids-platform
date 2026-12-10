@@ -204,28 +204,43 @@ adminRouter.post('/familias', async (req: Request, res: Response, next: NextFunc
   }
 });
 
+const updateCuentaSchema = z.object({
+  nombres: z.string().trim().min(1).max(60).optional(),
+  apellidos: z.string().trim().min(1).max(80).optional(),
+  email: z.string().trim().email().max(150).optional(),
+  activo: z.boolean().optional(),
+  rol: z.enum(['ADMIN', 'TERAPEUTA', 'PADRE', 'SOPORTE_TECNICO']).optional(),
+  parentesco: z.string().trim().max(30).nullable().optional(),
+  telefono: z.string().trim().max(12).nullable().optional(),
+  direccion: z.string().trim().max(200).nullable().optional(),
+  especialidad: z.string().trim().max(100).nullable().optional(),
+  anios_experiencia: z.number().int().min(0).optional(),
+  idiomas: z.string().trim().max(50).nullable().optional(),
+}).strict().refine(
+  (data) => Object.values(data).some((v) => v !== undefined),
+  { message: 'Debe enviar al menos un campo válido para actualizar.' }
+);
+
 // PATCH & PUT /api/v1/admin/cuentas/:id
 const updateCuentaHandler = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = parseInt(String(req.params.id), 10);
     if (isNaN(id) || id <= 0) return res.status(400).json({ error: 'Identificador inválido.', detail: 'Identificador inválido.' });
-    const adminId = req.user?.id_usuario ? Number(req.user.id_usuario) : undefined;
-    if (req.body.rol) {
-      const parsedRole = changeRoleSchema.safeParse({ rol: req.body.rol });
-      if (!parsedRole.success) {
-        return res.status(400).json({
-          error: 'Rol inválido. Debe ser ADMIN, TERAPEUTA, PADRE o SOPORTE_TECNICO.',
-          detail: 'Rol inválido. Debe ser ADMIN, TERAPEUTA, PADRE o SOPORTE_TECNICO.',
-        });
-      }
-      if (adminId && adminId === id && parsedRole.data.rol !== 'ADMIN') {
-        return res.status(403).json({
-          error: 'Un administrador no puede retirarse a sí mismo el rol ADMIN.',
-          detail: 'Un administrador no puede retirarse a sí mismo el rol ADMIN.',
-        });
-      }
+    const parsed = updateCuentaSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Datos de actualización inválidos.',
+        detail: parsed.error.issues[0]?.message || 'Datos de actualización inválidos.',
+      });
     }
-    const result = await adminService.actualizarCuenta(id, req.body, adminId);
+    const adminId = req.user?.id_usuario ? Number(req.user.id_usuario) : undefined;
+    if (parsed.data.rol && adminId && adminId === id && parsed.data.rol !== 'ADMIN') {
+      return res.status(403).json({
+        error: 'Un administrador no puede retirarse a sí mismo el rol ADMIN.',
+        detail: 'Un administrador no puede retirarse a sí mismo el rol ADMIN.',
+      });
+    }
+    const result = await adminService.actualizarCuenta(id, parsed.data, adminId);
     res.json(result);
   } catch (err) {
     next(err);

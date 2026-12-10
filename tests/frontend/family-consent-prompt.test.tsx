@@ -32,8 +32,12 @@ it('pide consentimiento en contexto de la primera cita y guarda la autorización
   });
   renderPrompt();
 
-  expect(await screen.findByRole('dialog', { name: '¿Autorizas una prueba breve de voz?' })).toBeInTheDocument();
+  const dialog = await screen.findByRole('dialog', { name: '¿Autorizas una prueba breve de voz?' });
+  expect(dialog).toBeInTheDocument();
   expect(screen.getByText(/nunca se toma de Google Meet/)).toBeInTheDocument();
+  expect(screen.getByText(/30 días desde su registro y luego se elimina/i)).toBeInTheDocument();
+  expect(screen.getByText(/evaluación clínica, las observaciones y los reportes permanecen/i)).toBeInTheDocument();
+  expect(dialog).toHaveAccessibleDescription(/30 días desde su registro.*reportes permanecen/i);
   fireEvent.click(screen.getByRole('button', { name: 'Sí, autorizo' }));
 
   await waitFor(() => expect(grant).toHaveBeenCalledWith({

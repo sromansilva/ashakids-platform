@@ -80,7 +80,9 @@ function BasicLevelActivity({
       setSolved(result.correcto);
       setFeedback(
         result.correcto
-          ? `¡Lo lograste! Intento guardado. +${result.experiencia_otorgada} puntos de práctica.`
+          ? result.experiencia_otorgada > 0
+            ? `¡Lo lograste! Intento guardado. +${result.experiencia_otorgada} puntos de práctica.`
+            : '¡Lo lograste! Intento guardado. Este nivel ya estaba completado, así que no sumó puntos.'
           : 'Intento guardado. Prueba otra respuesta; puedes usar la pista.',
       );
       request.current = null;
