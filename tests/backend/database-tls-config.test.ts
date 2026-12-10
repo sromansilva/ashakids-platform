@@ -32,7 +32,7 @@ function runConfigInIsolatedProcess(envOverrides: Record<string, string | undefi
     [
       '--input-type=module',
       '-e',
-      `const { settings } = await import(${JSON.stringify(configModuleUrl)}); console.log(JSON.stringify({ retentionDays: settings.WHATSAPP_RETENTION_DAYS }));`,
+      `const { settings } = await import(${JSON.stringify(configModuleUrl)}); console.log(JSON.stringify({ retentionDays: settings.WHATSAPP_RETENTION_DAYS, sessionTtlHours: settings.SESSION_TTL_HOURS }));`,
     ],
     {
       cwd: repoRoot,
@@ -130,7 +130,7 @@ test('WHATSAPP_RETENTION_DAYS defaults to 30', () => {
   });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout.trim()), { retentionDays: 30 });
+  assert.equal(JSON.parse(result.stdout.trim()).retentionDays, 30);
 });
 
 test('WHATSAPP_RETENTION_DAYS accepts positive whole days', () => {
@@ -140,15 +140,62 @@ test('WHATSAPP_RETENTION_DAYS accepts positive whole days', () => {
   });
 
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout.trim()), { retentionDays: 7 });
+  assert.equal(JSON.parse(result.stdout.trim()).retentionDays, 7);
 });
 
-test('WHATSAPP_RETENTION_DAYS rejects zero before startup', () => {
-  const result = runConfigInIsolatedProcess({
-    DB_SSL_ENABLED: 'true',
-    WHATSAPP_RETENTION_DAYS: '0',
-  });
+test('WHATSAPP_RETENTION_DAYS accepts boundary values 1 and 30', () => {
+  for (const days of ['1', '30']) {
+    const result = runConfigInIsolatedProcess({
+      DB_SSL_ENABLED: 'true',
+      WHATSAPP_RETENTION_DAYS: days,
+    });
 
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /WHATSAPP_RETENTION_DAYS/);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout.trim()).retentionDays, Number(days));
+  }
+});
+
+test('WHATSAPP_RETENTION_DAYS rejects zero and values > 30 before startup', () => {
+  for (const days of ['0', '31']) {
+    const result = runConfigInIsolatedProcess({
+      DB_SSL_ENABLED: 'true',
+      WHATSAPP_RETENTION_DAYS: days,
+    });
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /WHATSAPP_RETENTION_DAYS/);
+  }
+});
+
+test('SESSION_TTL_HOURS defaults to 3 and accepts boundary values 1 and 3', () => {
+  const defaultResult = runConfigInIsolatedProcess({
+    DB_SSL_ENABLED: 'true',
+    SESSION_TTL_HOURS: undefined,
+  });
+  assert.equal(defaultResult.status, 0, defaultResult.stderr);
+  assert.equal(JSON.parse(defaultResult.stdout.trim()).sessionTtlHours, 3);
+
+  for (const hours of ['1', '3']) {
+    const result = runConfigInIsolatedProcess({
+      DB_SSL_ENABLED: 'true',
+      SESSION_TTL_HOURS: hours,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout.trim()).sessionTtlHours, Number(hours));
+  }
+});
+
+test('SESSION_TTL_HOURS rejects values < 1 or > 3 in production and development', () => {
+  for (const envName of ['production', 'development']) {
+    for (const hours of ['0', '4']) {
+      const result = runConfigInIsolatedProcess({
+        ENVIRONMENT: envName,
+        DB_HOST: envName === 'development' ? '127.0.0.1' : 'db.ashakids.internal',
+        DB_SSL_ENABLED: envName === 'development' ? 'false' : 'true',
+        SESSION_TTL_HOURS: hours,
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /SESSION_TTL_HOURS/);
+    }
+  }
 });

@@ -26,20 +26,27 @@ const faqs = [
   },
   {
     q: "¿Cómo solicito una cuenta familiar en ASHAKids?",
-    a: "Las cuentas familiares se gestionan a través de nuestro equipo de administración. Puedes solicitar información desde nuestra sección de Contacto por WhatsApp y recibirás un enlace seguro para activar tu acceso.",
+    a: "Las cuentas familiares se gestionan a través de nuestro equipo de administración. Puedes solicitar acceso desde nuestra sección de Contacto por WhatsApp; la cuenta y el enlace de activación se entregan únicamente si el equipo aprueba la solicitud.",
     cat: "Acceso",
   },
 ];
 
+const normalizeText = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
 export function PublicAyuda({ go }: { go: (v: View) => void }) {
   const [search, setSearch] = useState("");
-  const [faqOpen, setFaqOpen] = useState<number | null>(0);
+  const [faqOpen, setFaqOpen] = useState<string | null>(faqs[0].q);
 
+  const normalizedSearch = normalizeText(search);
   const filtered = faqs.filter(
     (f) =>
-      f.q.toLowerCase().includes(search.toLowerCase()) ||
-      f.a.toLowerCase().includes(search.toLowerCase()) ||
-      f.cat.toLowerCase().includes(search.toLowerCase())
+      normalizeText(f.q).includes(normalizedSearch) ||
+      normalizeText(f.a).includes(normalizedSearch) ||
+      normalizeText(f.cat).includes(normalizedSearch)
   );
 
   return (
@@ -74,7 +81,7 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
           ) : (
             <div className="landing-faq-list mb-10">
               {filtered.map((faq, i) => {
-                const isOpen = faqOpen === i;
+                const isOpen = faqOpen === faq.q;
                 return (
                   <div key={faq.q} className={`landing-faq-item ${isOpen ? "is-open" : ""}`}>
                     <h3>
@@ -82,7 +89,7 @@ export function PublicAyuda({ go }: { go: (v: View) => void }) {
                         type="button"
                         aria-expanded={isOpen}
                         aria-controls={`help-faq-${i}`}
-                        onClick={() => setFaqOpen(isOpen ? null : i)}
+                        onClick={() => setFaqOpen(isOpen ? null : faq.q)}
                       >
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">

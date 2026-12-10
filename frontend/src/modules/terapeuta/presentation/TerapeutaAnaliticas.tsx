@@ -23,7 +23,7 @@ const MONTH_LABELS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ag
 
 export function TerapeutaAnaliticas() {
   const query = useRemote(['therapist-analytics'], (signal) =>
-    readAllPages((offset) => sessionsService.list({ limit: 100, offset }, signal), signal)
+    readAllPages((offset) => sessionsService.list({ limit: 100, offset, solo_mias: true }, signal), signal)
   );
   const current = period(new Date().toISOString());
   const [year, setYear] = useState(current.year);
@@ -34,7 +34,7 @@ export function TerapeutaAnaliticas() {
   const loadState = getRemoteState(query, {
     onRetry: () => void query.refetch(),
     empty: { title: 'Sin sesiones', description: 'Aún no hay sesiones registradas.' },
-    isEmpty: () => false,
+    isEmpty: (data) => !data?.length,
     errorMessage: 'No pudimos cargar tus analíticas. Intenta nuevamente.',
     loadingText: 'Cargando analíticas…',
   });

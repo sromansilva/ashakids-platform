@@ -171,7 +171,7 @@ export function PadreConfig(props: Parameters<typeof usePadreConfig>[0]) {
           <div>
             <h2 className="font-display text-xl font-semibold text-ink">Privacidad y consentimientos</h2>
             <p className="text-sm text-ink-2 leading-relaxed max-w-prose mt-1">
-              Gestiona aquí, por cada hijo, la autorización opcional para el reconocimiento de voz en actividades clínicas. El audio se procesa temporalmente y no se conserva como archivo.
+              Gestiona aquí, por cada hijo, la autorización opcional para el reconocimiento de voz en sesiones clínicas y juegos de voz. El audio se procesa temporalmente y no se conserva como archivo.
             </p>
           </div>
 

@@ -135,7 +135,7 @@ function JourneyPlanSummary({
         </div>
       )}
       {patient && (
-        <button type="button" className="asha-journey-refresh" onClick={retry} disabled={refreshing} aria-label="Actualizar el camino">
+        <button type="button" className="asha-journey-refresh min-h-[44px] min-w-[44px]" onClick={retry} disabled={refreshing} aria-label="Actualizar el camino">
           <RefreshCw size={16} className={refreshing ? "is-spinning" : ""} aria-hidden="true" />
         </button>
       )}

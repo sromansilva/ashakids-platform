@@ -26,12 +26,13 @@ const save = useWrite(() => {
   });
 }, () => { setChildList(); setEditChild(null); showToast("Cambios guardados en el servidor"); });
 if (!editChild) return null;
-return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+return (<div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
             onClick={() => setEditChild(null)}
           />
           <Crd className="relative w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
+            <div role="dialog" aria-modal="true" aria-label={`Editar a ${editChild.name}`} className="flex flex-col max-h-[90vh] min-h-0">
             <div className="flex items-center justify-between px-6 py-5 border-b border-line flex-shrink-0">
               <h2 className="font-display font-semibold text-ink text-xl">
                 Editar a {editChild.name}
@@ -43,7 +44,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                 <X size={18} />
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 p-6 flex flex-col gap-4">
+            <div className="overflow-y-auto flex-1 min-h-0 p-6 flex flex-col gap-4">
               {/* Selector de Avatar */}
               <div>
                 <label className="block text-sm font-bold text-ink mb-2">
@@ -128,6 +129,8 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
               </div>
               <Inp label="Apellidos" value={editChild.surname} onChange={surname => setEditChild(c => c ? { ...c, surname } : null)} />
               <Inp label="Sexo" value={editChild.sex} onChange={sex => setEditChild(c => c ? { ...c, sex } : null)} />
+            </div>
+            <div className="px-6 py-4 border-t border-line flex-shrink-0 bg-surface flex flex-col gap-3">
               <RemoteFeedback error={save.error} />
               <div className="flex gap-3">
                 <Btn
@@ -145,6 +148,7 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
                   Guardar
                 </Btn>
               </div>
+            </div>
             </div>
           </Crd>
         </div>);

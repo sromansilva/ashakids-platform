@@ -89,3 +89,81 @@ test('admin and therapist incident APIs share the three-state workflow and rejec
   }
   assert.equal((await call(`/incidencias/${therapistIncident.id_incidencia}`, { cookie: users.PADRE.cookie })).data.estado, 'RESUELTA');
 });
+
+test('PATCH /incidencias/:id/estado enforces role and therapist ownership before update', { timeout: 30000 }, async (t) => {
+  const { db, users, call } = await memoryApp(t, { migrations: [migrateIncidencias] });
+  const therapist = (await db.query('SELECT id_terapeuta FROM terapeutas WHERE id_usuario=$1', [users.TERAPEUTA.id_usuario])).rows[0];
+  const otherTherapistUser = (await db.query(
+    `INSERT INTO usuarios (codigo_usuario, email, nombres, apellidos, password_hash, activo)
+     VALUES ('T200', 'terapeuta.otro@example.test', 'Otro', 'Terapeuta', 'hash', true)
+     RETURNING id_usuario`
+  )).rows[0];
+  const otherTherapist = (await db.query(
+    `INSERT INTO terapeutas (id_usuario, especialidad)
+     VALUES ($1, 'Lenguaje')
+     RETURNING id_terapeuta`,
+    [otherTherapistUser.id_usuario]
+  )).rows[0];
+
+  const secretDescripcion = 'Detalle clinico confidencial de otro usuario.';
+  const foreignIncident = (await db.query(
+    `INSERT INTO incidencias (
+       id_usuario, tipo, solicitud, solicitante, rol_solicitante, responsable, area_destino,
+       id_terapeuta, prioridad, estado
+     ) VALUES ($1, 'Paciente / Agenda', $2, 'Otro Solicitante', 'ADMIN', 'terapeuta',
+       'TERAPEUTA', $3, 2, 'RECIBIDA') RETURNING id_incidencia`,
+    [users.ADMIN.id_usuario, secretDescripcion, otherTherapist.id_terapeuta]
+  )).rows[0];
+
+  // PADRE sobre incidencia ajena: 403, sin cambio de estado ni exposicion de descripcion
+  const padreAttempt = await call(`/incidencias/${foreignIncident.id_incidencia}/estado`, {
+    method: 'PATCH',
+    cookie: users.PADRE.cookie,
+    body: { estado: 'RESUELTA' },
+  });
+  assert.equal(padreAttempt.status, 403);
+  assert.equal(padreAttempt.data?.descripcion, undefined);
+  assert.equal(JSON.stringify(padreAttempt.data || {}).includes(secretDescripcion), false);
+  assert.equal(
+    (await db.query('SELECT estado FROM incidencias WHERE id_incidencia=$1', [foreignIncident.id_incidencia])).rows[0].estado,
+    'RECIBIDA'
+  );
+
+  // TERAPEUTA no asignado: 403, sin cambio de estado
+  const unassignedAttempt = await call(`/incidencias/${foreignIncident.id_incidencia}/estado`, {
+    method: 'PATCH',
+    cookie: users.TERAPEUTA.cookie,
+    body: { estado: 'EN ATENCIÓN' },
+  });
+  assert.equal(unassignedAttempt.status, 403);
+  assert.equal(
+    (await db.query('SELECT estado FROM incidencias WHERE id_incidencia=$1', [foreignIncident.id_incidencia])).rows[0].estado,
+    'RECIBIDA'
+  );
+
+  // TERAPEUTA asignado: 200 y actualiza estado
+  const assignedIncident = (await db.query(
+    `INSERT INTO incidencias (
+       id_usuario, tipo, solicitud, solicitante, rol_solicitante, responsable, area_destino,
+       id_terapeuta, prioridad, estado
+     ) VALUES ($1, 'Paciente / Agenda', 'Consulta asignada al terapeuta', 'Familia de prueba', 'PADRE', 'terapeuta',
+       'TERAPEUTA', $2, 2, 'RECIBIDA') RETURNING id_incidencia`,
+    [users.PADRE.id_usuario, therapist.id_terapeuta]
+  )).rows[0];
+  const assignedAttempt = await call(`/incidencias/${assignedIncident.id_incidencia}/estado`, {
+    method: 'PATCH',
+    cookie: users.TERAPEUTA.cookie,
+    body: { estado: 'EN ATENCIÓN' },
+  });
+  assert.equal(assignedAttempt.status, 200, JSON.stringify(assignedAttempt.data));
+  assert.equal(assignedAttempt.data.estado, 'EN ATENCIÓN');
+
+  // ADMIN: 200 sobre cualquier incidencia
+  const adminAttempt = await call(`/incidencias/${foreignIncident.id_incidencia}/estado`, {
+    method: 'PATCH',
+    cookie: users.ADMIN.cookie,
+    body: { estado: 'RESUELTA' },
+  });
+  assert.equal(adminAttempt.status, 200, JSON.stringify(adminAttempt.data));
+  assert.equal(adminAttempt.data.estado, 'RESUELTA');
+});

@@ -236,10 +236,11 @@ export function TerapeutaConfig() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-ink-2">Idiomas</label>
+                <label htmlFor="therapist-profile-4" className="mb-1 block text-xs font-bold text-ink-2">Idiomas</label>
                 <div className="relative">
                   <Globe size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
+                    id="therapist-profile-4"
                     readOnly
                     value={languages}
                     className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"
@@ -248,10 +249,11 @@ export function TerapeutaConfig() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-bold text-ink-2">Sobre mí</label>
+                <label htmlFor="therapist-profile-5" className="mb-1 block text-xs font-bold text-ink-2">Sobre mí</label>
                 <div className="relative">
                   <FileText size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
                   <input
+                    id="therapist-profile-5"
                     readOnly
                     value={bio}
                     className="min-h-11 w-full rounded-2xl border-2 border-line bg-surface-2 py-2.5 pl-10 pr-4 text-xs font-extrabold text-ink focus:outline-none"

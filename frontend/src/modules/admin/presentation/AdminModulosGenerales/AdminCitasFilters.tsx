@@ -57,7 +57,7 @@ export function AdminCitasFilters({
         <label className="flex flex-col gap-1 text-xs font-bold text-ink-2 min-w-[130px] flex-1 xl:flex-initial xl:w-40">
           Modalidad
           <select className={fieldClass} value={modalityFilter} onChange={(e) => onModalityChange(e.target.value)}>
-            <option value="">Todas las modalidades</option>
+            <option value="">Todas</option>
             <option value="PRESENCIAL">Presencial</option>
             <option value="VIRTUAL">Virtual</option>
           </select>

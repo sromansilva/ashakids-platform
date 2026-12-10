@@ -26,12 +26,12 @@ export function AccountAccessInfo({ go, mode = "registration", audience }: {
       ? "La recuperación por correo todavía no está disponible. Contacta al equipo de AshaKids por WhatsApp para recuperar el acceso."
       : verification
         ? "Revisa tu correo y pulsa Crear mi contraseña. El enlace vence en dos horas. Si no llegó, solicita otro enlace en la página de creación de contraseña."
-        : `Las cuentas${audience ? ` de ${audience}` : " de familias y terapeutas"} las crea el personal autorizado. Solicita la tuya por WhatsApp y recibirás un enlace seguro para activarla.`}</p>
+        : `Las cuentas${audience ? ` de ${audience}` : " de familias y terapeutas"} requieren aprobación previa. Solicita acceso por WhatsApp; una persona autorizada revisará tu solicitud y, si la aprueba, creará la cuenta y te enviará el enlace de activación.`}</p>
     <div className="rounded-3xl bg-violet-50 border-2 border-violet-100 p-5 mb-6 text-base leading-relaxed">
       <h2 className="font-display font-semibold mb-2">Cómo continuar</h2>
       <ol className="list-decimal pl-5 space-y-2 text-ink-2">
         <li>{recovery ? "Escríbenos por WhatsApp para recuperar el acceso." : verification ? "Abre el enlace de un solo uso que recibiste en tu correo." : "Escríbenos por WhatsApp para solicitar una cuenta."}</li>
-        <li>{recovery ? "Solicita el restablecimiento por el canal acordado con el equipo." : verification ? "Crea tu contraseña; el enlace vence en dos horas." : "El personal autorizado crea tu cuenta y envía un enlace seguro de activación."}</li>
+        <li>{recovery ? "Solicita el restablecimiento por el canal acordado con el equipo." : verification ? "Crea tu contraseña; el enlace vence en dos horas." : "Una persona autorizada revisa tu solicitud y, si la aprueba, crea la cuenta y te envía el enlace de activación."}</li>
         <li>{verification ? "Si no recibiste el correo, pide ayuda por WhatsApp." : "Inicia sesión con tu código de usuario y contraseña."}</li>
       </ol>
     </div>

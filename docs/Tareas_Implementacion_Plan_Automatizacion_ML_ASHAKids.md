@@ -76,7 +76,7 @@ flowchart TD
 - **Criterio de Aceptación**: Graba con el micrófono local enviando paquetes cada 250ms, maneja estados de carga sin congelar la interfaz y muestra feedback visual amigable.
 
 ### Tarea 2.3: Persistencia de Evaluaciones Fonológicas de la Sesión
-- **Descripción**: Crear la tabla `evaluaciones_fonologicas_sesion` en PostgreSQL para registrar cada intento confirmado/revisado sin guardar el audio en disco (audio efímero en memoria). La retención de 30 días con purga automática del texto transcrito aplica únicamente a los intentos de juegos educativos (mundo `VOZ`), conservando progreso y estrellas, sin alterar las evaluaciones ni reportes clínicos.
+- **Descripción**: Crear la tabla `evaluaciones_fonologicas_sesion` en PostgreSQL para registrar cada intento confirmado/revisado; el audio se procesa temporalmente y no se persiste. La retención de 30 días purga los campos de transcripción tentativa/revisada en evaluaciones clínicas luego de 30 días, conservando el registro de evaluación, indicadores, observaciones y reportes; para juegos educativos (mundo `VOZ`), se elimina el contenido de respuestas/transcripción conservando progreso, puntaje y estrellas.
 - **Campos**: `id_evaluacion`, `id_reserva`, `id_paciente`, `fonema_evaluado`, `palabra_objetivo`, `transcripcion_obtenida`, `porcentaje_similitud`, `es_correcto`, `fecha_registro`.
 - **Archivos a modificar**:
   - `backend/src/modules/sesiones/` (migración SQL y servicio)

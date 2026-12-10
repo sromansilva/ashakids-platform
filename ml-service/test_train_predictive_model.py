@@ -180,6 +180,9 @@ class TrainPredictiveModelTests(unittest.TestCase):
         self.assertEqual([p.name for p in self.out.iterdir()], ["x.txt"])
 
     def test_bundle_loads_in_predictor_with_a_temporary_approved_manifest(self):
+        rows = make_rows(220, seed=7)
+        write_csv(self.train, rows[:120])
+        write_csv(self.validation, rows[120:])
         self.assertEqual(trainer.main(self.args()), 0)
         draft = json.loads((self.out / trainer.DRAFT_MANIFEST_NAME).read_text(encoding="utf-8"))
 

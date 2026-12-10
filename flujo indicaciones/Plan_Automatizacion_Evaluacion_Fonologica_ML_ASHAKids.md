@@ -1,5 +1,13 @@
 # Ashakids | Propuesta Funcional y Técnica Actualizada
 
+> **Nota de vigencia (obligatoria)**: Este documento es histórico. **`AGENTS.md` (Regla 1) manda** sobre cualquier especificación aquí descrita.
+> - **Wav2Vec 2.0** solo entrega transcripción tentativa y metadatos.
+> - Los indicadores permitidos (`similitud_texto_porcentaje`, `tipo_error_sugerido`, `hipotesis_sugerida`) son heurísticos calculados en el servidor sobre texto; **no miden acústica, no detectan distorsiones, no puntúan pronunciación ni emiten diagnósticos**.
+> - Se muestran siempre con la etiqueta exacta **`Indicador de apoyo · sin validación clínica`**.
+> - El terapeuta revisa y confirma o descarta cada resultado antes de incorporarlo al reporte; **solo evaluaciones confirmadas pueden pegarse al informe**, **`hipotesis_sugerida` nunca se pega** y **nada de estos indicadores llega al rol `PADRE`**.
+> - **Predictor tabular**: permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con artefacto aprobado con manifiesto/hashes e informe de validación, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica. No generar datos sintéticos ni establecer un valor fijo de `12`.
+> - **PDF raíz (`Plan_Automatizacion_Evaluacion_Fonologica_ML_ASHAKids.pdf`)**: conserva una propuesta histórica y **no representa la capacidad actual** del sistema.
+
 ## Plan Integral de Automatización, Evaluación Fonológica con IA y Pronóstico Terapéutico Predictivo
 
 > **Documento de Arquitectura y Flujo Funcional**  
@@ -11,8 +19,8 @@
 ## Resumen Ejecutivo
 
 Este documento define el flujo operativo y técnico de **Ashakids**, integrando la atención clínica especializada con dos ramas complementarias de Inteligencia Artificial:
-1. **Deep Learning Acústico (Wav2Vec 2.0)**: Evaluación fonológica en tiempo real mediante muestras de audio breves durante la sesión de videollamada.
-2. **Machine Learning Predictivo Supervisado (Random Forest / Scikit-Learn)**: Estimación analítica del número de sesiones requeridas y riesgo de deserción en la consulta introductoria, eliminando el valor estático fijado previamente en la base de datos (`sesiones_recomendadas: 12`).
+1. **Transcripción tentativa de apoyo (Wav2Vec 2.0)**: Captura de muestras de audio breves durante la sesión para obtener una transcripción tentativa y metadatos, sobre los cuales el servidor calcula indicadores heurísticos de apoyo sobre texto (`Indicador de apoyo · sin validación clínica`).
+2. **Machine Learning Predictivo Supervisado (Random Forest / Scikit-Learn — Cerrado / Propuesta histórica no aprobada)**: Estimación analítica del número de sesiones requeridas y riesgo de deserción en la consulta introductoria, sin valor estático fijo (`12`), que permanece cerrada (HTTP 503 / `disponible: false`) hasta contar con artefacto aprobado con manifiesto/hashes, cohorte desidentificada autorizada, evaluación independiente/calibración y aprobación clínica.
 
 El ciclo terapéutico se completa con la derivación automática de objetivos clínicos hacia las actividades educativas interactivas de los **Cinco Mundos de Ashakids** y el seguimiento objetivo de la evolución del paciente.
 
@@ -90,18 +98,18 @@ El terapeuta visualiza:
 - Cronómetro de tiempo restante y estado de conexión.
 - Enlace directo de respaldo a Google Meet.
 
-### B. Evaluación Fonológica Asistida por IA (Wav2Vec 2.0)
+### B. Evaluación Fonológica de Apoyo Asistida por IA (Wav2Vec 2.0)
 El terapeuta dispone del componente interactivo de evaluación fonológica:
 - **Selección de Fonema Objetivo**: El especialista elige el fonema en conflicto (ej. vibrante múltiple `/rr/`, lateral `/l/`, fricativa `/s/`, sinfones `/pl/`, `/tr/`) y la palabra asociada (*"carro"*, *"ratón"*, *"plato"*, *"zapato"*).
-- **Captura Breve y Limpia**: El terapeuta solicita al niño repetir la palabra. El sistema graba una ventana sonora controlada de 2 a 3 segundos del micrófono.
-- **Inferencia Acústica Local**: La muestra se procesa en el microservicio `ml-service` (FastAPI + PyTorch) mediante el modelo neuronal **Wav2Vec 2.0**.
-- **Indicadores Entregados al Profesional**:
-  - Transcripción acústica real detectada (ej. *"calo"* frente a objetivo *"carro"*).
-  - Porcentaje de similitud fonética espectral.
-  - Tipo de error articulatorio identificado (Sustitución, Omisión o Distorsión).
-  - Diagnóstico preliminar de apoyo (ej. *Lambdacismo: Sustitución de vibrante /r/ por lateral /l/*).
+- **Captura Breve y Limpia**: El terapeuta solicita al niño repetir la palabra. El sistema graba una ventana sonora controlada de 2 a 3 segundos del micrófono local.
+- **Inferencia Local (Transcripción Tentativa)**: La muestra se procesa en el microservicio `ml-service` (FastAPI + PyTorch) mediante **Wav2Vec 2.0**, que entrega únicamente una **transcripción tentativa y metadatos**.
+- **Indicadores Entregados al Profesional** (calculados en el servidor como heurísticos sobre texto, nunca aceptados desde el cliente):
+  - Transcripción tentativa detectada (ej. *"calo"* frente a objetivo *"carro"*).
+  - `similitud_texto_porcentaje` (comparación heurística de texto, no similitud acústica ni espectral).
+  - `tipo_error_sugerido` (sugerencia heurística sobre texto; no detecta distorsiones ni califica pronunciación).
+  - `hipotesis_sugerida` (sugerencia textual de apoyo; no constituye diagnóstico y nunca se pega al informe).
 
-> **Aclaración Ética y Clínica**: Los resultados generados por el modelo neuronal actúan como indicadores de apoyo cuantitativo; no sustituyen el criterio ni el diagnóstico formal del profesional colegiado.
+> **Límite Clínico y Etiqueta Obligatoria**: Todos estos indicadores se muestran con la etiqueta exacta **`Indicador de apoyo · sin validación clínica`**. No miden acústica, no detectan distorsiones, no puntúan pronunciación ni emiten diagnósticos. El terapeuta debe revisar y confirmar o descartar el resultado antes de incorporarlo al reporte; nada de esto llega al rol `PADRE`.
 
 ---
 
@@ -110,7 +118,7 @@ El terapeuta dispone del componente interactivo de evaluación fonológica:
 Cada prueba completada se indexa de inmediato sin requerir reescritura manual:
 - Identificador de la sesión y paciente.
 - Fonema y palabra evaluada.
-- Porcentaje de similitud y transcripción fonética registrada.
+- Porcentaje de similitud textual (`similitud_texto_porcentaje`) y transcripción tentativa registrada.
 - Número de intentos realizados por el menor.
 - Notas rápidas de observación ingresadas durante la interacción.
 
@@ -122,22 +130,22 @@ Las muestras de audio se analizan en memoria volátil protegiendo la identidad d
 
 Al pulsar **"Finalizar sesión"**, el sistema abre de manera automática el módulo de confección del informe clínico (`ClinicalReportEditor.tsx`):
 - **Datos Administrativos Prellenados**: Nombre del niño, terapeuta, fecha, hora, modalidad y número de sesión.
-- **Inserción de Pruebas con 1 Clic**: El botón *"Pegar en el informe"* traslada la transcripción acústica, el fonema y la similitud directamente al cuerpo del reporte.
+- **Inserción de Pruebas Confirmadas con 1 Clic**: El botón *"Pegar en el informe"* traslada únicamente evaluaciones previamente confirmadas por el terapeuta al cuerpo del reporte. `hipotesis_sugerida` nunca se pega al informe.
 - **Escala de Ayuda Terapéutica**: Registro estandarizado del nivel de asistencia requerido por el niño (Nivel 1: Autónomo $\rightarrow$ Nivel 5: Ayuda física / verbal continua).
 - **Objetivos y Recomendaciones**: Redacción de metas inmediatas y tareas para el hogar.
 - **Firma y Emisión**: Guardado como borrador, validación profesional con firma digital y descarga inmediata en formato PDF para la familia.
 
 ---
 
-## 7. Generación del plan terapéutico asistido por Machine Learning Predictivo
+## 7. Generación del plan terapéutico asistido por Machine Learning Predictivo (Propuesta histórica aspiracional · No es función actual)
 
-> **Innovación Clave**: En la Consulta Introductoria, Ashakids reemplaza la asignación estática arbitraria (`sesiones_recomendadas: 12`) por un **Modelo Predictivo de Regresión y Clasificación Supervisada (Random Forest / Scikit-Learn)** alojado en el microservicio ML.
+> **Estado Actual (Cerrado)**: El predictor tabular permanece **cerrado** (HTTP 503 / `disponible: false`) hasta contar con cohorte desidentificada autorizada, validación independiente/calibración y aprobación clínica. Esta sección describe una propuesta histórica aspiracional, no una función actual.
 
 ### A. Variables de Entrada (Features del Modelo)
 El modelo tabular extrae automáticamente los datos recopilados en la sesión inicial:
 1. **Edad cronológica del menor** (meses y años cumplidos).
 2. **Diagnóstico clínico preliminar** (ej. Dislalia funcional simple, Trastorno Fonológico, TEL, Retraso simple del habla).
-3. **Cantidad de fonemas afectados**: Proveniente de las pruebas cuantitativas de Wav2Vec 2.0 ejecutadas en la sesión (ej. 3 fonemas comprometidos).
+3. **Cantidad de fonemas afectados (propuesta histórica)**: Actualmente Wav2Vec 2.0 solo ofrece transcripción tentativa y los indicadores posteriores son heurísticos sobre texto; no existe medición acústica ni conteo automático de fonemas.
 4. **Nivel de colaboración y atención**: Extraído del valor estandarizado de ayuda y conducta registrado por el terapeuta (escala 1 a 5).
 5. **Frecuencia semanal sugerida**: 1 o 2 sesiones por semana.
 
@@ -147,27 +155,28 @@ El modelo tabular extrae automáticamente los datos recopilados en la sesión in
 - **Índice de Confianza Estadística**: Nivel de certidumbre del modelo basado en la dispersión de casos similares evaluados (ej. *88% de confianza*).
 
 ```
+[EJEMPLO HISTÓRICO FICTICIO / NO DISPONIBLE — PREDICTOR CERRADO HASTA COHORTE AUTORIZADA, VALIDACIÓN INDEPENDIENTE/CALIBRACIÓN Y APROBACIÓN CLÍNICA]
+
    VARIABLES DE ENTRADA (FEATURES)                 MODELO PREDICTIVO ASHAKIDS
 ┌──────────────────────────────────────┐       ┌─────────────────────────────────┐
-│ • Edad: 4 años, 2 meses              │       │  Algoritmo Random Forest        │
+│ • Edad: 4 años, 2 meses (ficticio)   │       │  Algoritmo Random Forest        │
 │ • Diagnóstico: Dislalia funcional    │──────>│  Regresión + Clasificación      │
-│ • Fonemas alterados: 3 (/r/, /s/, /pl/)│     │  Entrenado en cohortes clínicas │
-│ • Colaboración en sesión: Nivel 4/5 │       └────────────────┬────────────────┘
+│ • Fonemas alterados: 3 (ej. ficticio)│       │  (Propuesta histórica cerrada)  │
+│ • Colaboración en sesión: Nivel 4/5  │       └────────────────┬────────────────┘
 │ • Frecuencia: 2 veces/semana         │                        │
 └──────────────────────────────────────┘                        ▼
-                                               PRONÓSTICO CLÍNICO ESTIMADO
+                                               PRONÓSTICO CLÍNICO (EJEMPLO FICTICIO)
                                               ┌─────────────────────────────────┐
-                                              │ Pronóstico: 14 sesiones         │
-                                              │ Intervalo: 13 a 16 sesiones     │
-                                              │ Riesgo de Deserción: BAJO       │
-                                              │ Nivel de Confianza: 88%         │
+                                              │ Pronóstico: 14 sesiones (fict.) │
+                                              │ Intervalo: 13 a 16 (ficticio)   │
+                                              │ Riesgo de Deserción: BAJO (fict)│
+                                              │ Nivel de Confianza: 88% (fict.) │
                                               └─────────────────────────────────┘
 ```
 
 ### C. Supervisión y Aprobación Profesional
-El terapeuta visualiza la tarjeta predictiva en su pantalla de formulación del plan (`SessionPlan.tsx`). El profesional puede:
-- Aceptar la sugerencia algorítmica con 1 solo clic.
-- Ajustar manualmente el número de sesiones si detecta factores contextuales externos (ej. bilingüismo, compromiso auditivo leve).
+Cuando el predictor esté aprobado y habilitado, el terapeuta visualizará la tarjeta predictiva en su pantalla de formulación del plan (`SessionPlan.tsx`). Toda recomendación requiere confirmación humana explícita:
+- Confirmar la sugerencia o ajustarla manualmente según el criterio clínico.
 - Asignar la periodicidad y habilitar el plan para la familia.
 
 ---
@@ -195,8 +204,8 @@ Si el plan del niño prioriza el fonema `/r/` y la discriminación auditiva:
 El módulo de evolución clínica (`TerapeutaAnaliticas.tsx` y `FamilyTrackingPanel.tsx`) consolida dos fuentes de datos rigurosamente delimitadas:
 
 1. **Fuente Clínica Primaria (Validada)**:
-   - Curva de evolución de inteligibilidad fonológica (porcentaje de acierto en pruebas Wav2Vec por sesión).
-   - Cantidad de sesiones ejecutadas frente a la meta proyectada por el modelo de Machine Learning (ej. *Sesión 6 de 14*).
+   - Evolución clínica registrada y confirmada por el especialista (sin presentar indicadores heurísticos de apoyo ni porcentajes de acierto no validados como medición acústica).
+   - Cantidad de sesiones ejecutadas frente a la meta del plan confirmado por el terapeuta.
    - Objetivos del plan cumplidos y aprobados por el especialista.
 2. **Fuente Lúdica Complementaria**:
    - Frecuencia de práctica en el hogar y niveles completados en los cinco mundos.
@@ -210,13 +219,13 @@ El módulo de evolución clínica (`TerapeutaAnaliticas.tsx` y `FamilyTrackingPa
 Dado que Ashakids atiende a pacientes pediátricos, la plataforma se rige por la **Ley 29733 (Protección de Datos Personales en el Perú)** y estándares internacionales:
 
 - **Consentimiento Informado Digital**: Registro explícito de autorización del tutor legal previo al uso de herramientas asistidas por IA.
-- **Inferencia Efímera de Voz**: Las muestras cortas de audio enviadas a Wav2Vec 2.0 se destruyen de la memoria RAM del servidor inmediatamente después de calcular la transcripción acústica. No se almacenan audios ni archivos multimedia permanentes del menor.
+- **Inferencia Efímera de Voz**: Las muestras cortas de audio enviadas a Wav2Vec 2.0 se destruyen de la memoria RAM del servidor inmediatamente después de calcular la transcripción tentativa. No se almacenan audios ni archivos multimedia permanentes del menor.
 - **Meet Desacoplado**: Google Meet se emplea como túnel seguro de comunicación visual; la plataforma no graba la videollamada completa ni interviene el flujo de video ajeno.
 - **Control de Acceso Basado en Roles (RBAC)**: Los expedientes, diagnósticos y reportes están estrictamente segregados mediante cookies `HttpOnly` y middleware de autenticación (`ADMIN`, `TERAPEUTA`, `PADRE`).
 
 ---
 
-## 11. Arquitectura funcional y tecnológica de la solución
+## 11. Arquitectura funcional y tecnológica de la solución (Propuesta histórica aspiracional · No es función actual)
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -238,10 +247,10 @@ Dado que Ashakids atiende a pacientes pediátricos, la plataforma se rige por la
 │   FastAPI + PyTorch + Scikit-Learn       │ │ • Google Meet / Calendar       │
 │   ┌────────────────────────────────────┐ │ │ • Gmail OAuth2 Mailer          │
 │   │ IA 1: Wav2Vec 2.0 (Deep Learning)  │ │ │ • Decolecta (RENIEC / SUNAT)   │
-│   │ Inferencia fonética acústica local │ │ └────────────────────────────────┘
+│   │ Transcripción tentativa local      │ │ └────────────────────────────────┘
 │   ├────────────────────────────────────┤ │
 │   │ IA 2: Random Forest / XGBoost      │ │
-│   │ Pronóstico de sesiones y deserción │ │
+│   │ Cerrado (propuesta histórica)      │ │
 │   └────────────────────────────────────┘ │
 └──────────────────────────────────────────┘
 ```
@@ -256,8 +265,8 @@ $$\boxed{\text{Consulta Introductoria}} \longrightarrow \boxed{\text{Prueba Fono
 $$\downarrow$$
 $$\boxed{\text{Seguimiento y Alta}} \longleftarrow \boxed{\text{Práctica en 5 Mundos}} \longleftarrow \boxed{\text{Plan Asistido con ML Predictivo}}$$
 
-1. **Sesión Inicial**: Diagnóstico clínico y fonético objetivo asistido por Wav2Vec 2.0.
-2. **Pronóstico Inteligente**: Generación del plan con cálculo predictivo fundamentado de sesiones (Random Forest).
+1. **Sesión Inicial**: Evaluación clínica del especialista con apoyo de transcripción tentativa (Wav2Vec 2.0) e indicadores heurísticos revisados por el terapeuta.
+2. **Plan Terapéutico**: Definido y confirmado por el terapeuta (predictor tabular cerrado HTTP 503 hasta aprobación clínica y cohorte independiente).
 3. **Tratamiento Lúdico**: Ejercitación en casa conectada directamente a los fonemas en tratamiento a través de los cinco mundos.
 4. **Validación y Alta**: Medición continua de avances hasta lograr la correcta articulación y comunicación del niño.
 

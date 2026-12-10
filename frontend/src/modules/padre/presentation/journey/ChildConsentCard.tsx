@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Info, ShieldAlert, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { clinicaService } from '@/modules/clinica/infrastructure/clinicalService';
 import { Bdg } from '@/shared/presentation/components/common/Bdg';
 import { Btn } from '@/shared/presentation/components/common/Btn';
 import { Crd } from '@/shared/presentation/components/common/Crd';
+import { Modal } from '@/shared/presentation/components/common/Modal';
 
 interface ChildConsentCardProps {
   patientId: number;
@@ -17,6 +18,7 @@ export function ChildConsentCard({ patientId, patientName }: ChildConsentCardPro
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [revokeConfirmOpen, setRevokeConfirmOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -115,6 +117,13 @@ export function ChildConsentCard({ patientId, patientName }: ChildConsentCardPro
         </p>
       )}
 
+      <div className="rounded-2xl bg-violet-50 p-3 text-[11px] text-ink-2 flex items-start gap-2">
+        <Info size={14} className="text-violet-600 shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="leading-snug">
+          El audio no se guarda como archivo. La transcripción clínica y de juegos se elimina a los 30 días; la evaluación clínica, observaciones, indicadores y progreso no se eliminan con ella. La transcripción clínica requiere revisión profesional, los indicadores son de apoyo (no diagnóstico) y las actividades sin voz siguen disponibles si revocas este permiso.
+        </p>
+      </div>
+
       {notice && (
         <p className="text-xs font-bold text-violet-700" role="status">
           {notice}
@@ -122,7 +131,16 @@ export function ChildConsentCard({ patientId, patientName }: ChildConsentCardPro
       )}
 
       <div>
-        {loadError ? (
+        {loading ? (
+          <Btn
+            variant="outline"
+            size="md"
+            disabled
+            className="w-full"
+          >
+            Consultando autorización…
+          </Btn>
+        ) : loadError ? (
           <Btn
             variant="outline"
             size="md"
@@ -136,7 +154,7 @@ export function ChildConsentCard({ patientId, patientName }: ChildConsentCardPro
             variant="danger"
             size="md"
             disabled={saving || loading}
-            onClick={() => void handleToggleConsent(false)}
+            onClick={() => setRevokeConfirmOpen(true)}
             className="w-full"
           >
             <X size={15} aria-hidden="true" />
@@ -155,6 +173,45 @@ export function ChildConsentCard({ patientId, patientName }: ChildConsentCardPro
           </Btn>
         )}
       </div>
+
+      <Modal
+        open={revokeConfirmOpen}
+        onClose={() => {
+          if (!saving) setRevokeConfirmOpen(false);
+        }}
+        title={`Revocar autorización de ${patientName}`}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-ink-2">
+            Al confirmar, se bloquean nuevas evaluaciones de IA para {patientName}, se purgan las capturas temporales de sesiones en curso y el servidor vuelve a revisar el consentimiento antes de guardar el resultado.
+          </p>
+          <p className="text-xs text-ink-3">
+            La evaluación fonoaudiológica manual y las actividades sin micrófono seguirán disponibles.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Btn
+              variant="outline"
+              size="md"
+              disabled={saving}
+              onClick={() => setRevokeConfirmOpen(false)}
+            >
+              Cancelar
+            </Btn>
+            <Btn
+              variant="danger"
+              size="md"
+              disabled={saving}
+              onClick={async () => {
+                await handleToggleConsent(false);
+                setRevokeConfirmOpen(false);
+              }}
+            >
+              {saving ? 'Revocando…' : 'Confirmar revocación'}
+            </Btn>
+          </div>
+        </div>
+      </Modal>
     </Crd>
   );
 }

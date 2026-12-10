@@ -64,6 +64,8 @@ const REQUIRED_RUNTIME_COLUMNS: Array<{ table: string; column: string }> = [
   { table: 'usuarios', column: 'totp_secret' },
   { table: 'usuarios', column: 'totp_activado' },
   { table: 'usuarios', column: 'totp_temp_secret' },
+  { table: 'usuarios', column: 'intentos_mfa_fallidos' },
+  { table: 'usuarios', column: 'mfa_bloqueado_hasta' },
   { table: 'sesiones_autenticacion', column: 'intentos_mfa' },
   // Incidencias and therapist profile migrations.
   { table: 'incidencias', column: 'id_terapeuta' },
@@ -180,6 +182,10 @@ const REQUIRED_RUNTIME_COLUMNS: Array<{ table: string; column: string }> = [
   { table: 'solicitudes_acceso_familia', column: 'creado_en' },
 ];
 
+const REQUIRED_FUNCTIONS: string[] = [
+  'public.purge_stale_mensajes()',
+];
+
 export interface DatabaseReadiness {
   databaseConnected: boolean;
   schemaReady: boolean;
@@ -216,14 +222,26 @@ export async function inspectDatabaseReadiness(): Promise<DatabaseReadiness> {
              AND attr.attnum > 0
              AND NOT attr.attisdropped
          )
+       ), missing_functions AS (
+         SELECT 1
+         FROM unnest($4::text[]) AS required(procedure_signature)
+         WHERE pg_catalog.to_regprocedure(required.procedure_signature) IS NULL
+            OR NOT pg_catalog.has_function_privilege(
+              current_user,
+              pg_catalog.to_regprocedure(required.procedure_signature),
+              'EXECUTE'
+            )
        )
        SELECT 1 AS schema_issue FROM missing_relations
        UNION ALL
-       SELECT 1 AS schema_issue FROM missing_columns;`,
+       SELECT 1 AS schema_issue FROM missing_columns
+       UNION ALL
+       SELECT 1 AS schema_issue FROM missing_functions;`,
       [
         REQUIRED_RELATIONS,
         REQUIRED_RUNTIME_COLUMNS.map(({ table }) => table),
         REQUIRED_RUNTIME_COLUMNS.map(({ column }) => column),
+        REQUIRED_FUNCTIONS,
       ],
     );
 

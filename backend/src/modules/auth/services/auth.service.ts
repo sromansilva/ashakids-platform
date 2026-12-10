@@ -83,6 +83,7 @@ export class AuthService {
         SELECT u.id_usuario, u.codigo_usuario, u.email, u.password_hash,
                u.nombres, u.apellidos, u.activo, u.password_change_required,
                u.intentos_fallidos, u.bloqueado_hasta, u.totp_activado,
+               u.intentos_mfa_fallidos, u.mfa_bloqueado_hasta,
                r.nombre_rol
         FROM usuarios u
         LEFT JOIN usuario_roles ur ON u.id_usuario = ur.id_usuario AND ur.activo = true
@@ -181,16 +182,59 @@ export class AuthService {
       };
 
       if (firstRow.totp_activado) {
-        // Generar un ticket provisional de desafío (validez de 5 minutos, mfa_verificado = false)
         const { token, tokenHash } = createSessionToken();
-        const now = new Date();
-        const expiresAt = new Date(now.getTime() + 5 * 60 * 1000);
-        await pool.query(
-          `INSERT INTO sesiones_autenticacion
-             (id_usuario, token_hash, fecha_emision, fecha_expiracion, ultima_actividad, mfa_verificado, revocado)
-           VALUES ($1, $2, NOW(), $3, NOW(), false, false);`,
-          [user.id_usuario, tokenHash, expiresAt],
-        );
+        const ticketExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN;');
+          const lockRes = await client.query(
+            `SELECT mfa_bloqueado_hasta, NOW() AS db_now FROM usuarios WHERE id_usuario = $1 FOR UPDATE;`,
+            [user.id_usuario],
+          );
+          const lockedUntilRaw = lockRes.rows[0]?.mfa_bloqueado_hasta;
+          const dbNow = lockRes.rows[0]?.db_now ? new Date(lockRes.rows[0].db_now) : new Date();
+          const mfaLockUntil = lockedUntilRaw ? new Date(lockedUntilRaw) : null;
+
+          if (mfaLockUntil && mfaLockUntil > dbNow) {
+            await client.query('ROLLBACK;');
+            const diffMs = mfaLockUntil.getTime() - dbNow.getTime();
+            const diffMinutes = Math.max(1, Math.ceil(diffMs / 60000));
+            const err = new Error(
+              `Demasiados intentos fallidos de verificación en dos pasos. Tu cuenta está temporalmente bloqueada por seguridad. Inténtalo de nuevo en ${diffMinutes} minuto${diffMinutes > 1 ? 's' : ''}.`,
+            );
+            (err as any).status = 429;
+            throw err;
+          }
+
+          if (mfaLockUntil && mfaLockUntil <= dbNow) {
+            await client.query(
+              `UPDATE usuarios
+               SET intentos_mfa_fallidos = 0, mfa_bloqueado_hasta = NULL
+               WHERE id_usuario = $1;`,
+              [user.id_usuario],
+            );
+            await client.query(
+              `UPDATE sesiones_autenticacion
+               SET revocado = true
+               WHERE id_usuario = $1 AND mfa_verificado = false AND revocado = false;`,
+              [user.id_usuario],
+            );
+          }
+
+          // Generar un ticket provisional de desafío (validez de 5 minutos, mfa_verificado = false)
+          await client.query(
+            `INSERT INTO sesiones_autenticacion
+               (id_usuario, token_hash, fecha_emision, fecha_expiracion, ultima_actividad, mfa_verificado, revocado)
+             VALUES ($1, $2, NOW(), $3, NOW(), false, false);`,
+            [user.id_usuario, tokenHash, ticketExpiresAt],
+          );
+          await client.query('COMMIT;');
+        } catch (txErr) {
+          await client.query('ROLLBACK;').catch(() => undefined);
+          throw txErr;
+        } finally {
+          client.release();
+        }
         return {
           requires_2fa: true,
           mfa_ticket: token,
@@ -218,6 +262,7 @@ export class AuthService {
       `SELECT s.id_sesion_auth, s.id_usuario, s.fecha_expiracion, s.mfa_verificado, s.revocado,
               u.codigo_usuario, u.email, u.nombres, u.apellidos, u.activo, u.password_change_required,
               u.intentos_fallidos, u.bloqueado_hasta, u.totp_secret, u.totp_activado,
+              u.intentos_mfa_fallidos, u.mfa_bloqueado_hasta,
               r.nombre_rol
        FROM sesiones_autenticacion s
        JOIN usuarios u ON u.id_usuario = s.id_usuario
@@ -225,6 +270,7 @@ export class AuthService {
        LEFT JOIN roles r ON ur.id_rol = r.id_rol
        WHERE s.token_hash = $1
          AND s.revocado = false
+         AND s.mfa_verificado = false
          AND s.fecha_expiracion > NOW()
          AND u.activo = true;`,
       [tokenHash],
@@ -246,6 +292,16 @@ export class AuthService {
       throw err;
     }
 
+    if (row.mfa_bloqueado_hasta && new Date(row.mfa_bloqueado_hasta) > now) {
+      const diffMs = new Date(row.mfa_bloqueado_hasta).getTime() - now.getTime();
+      const diffMinutes = Math.max(1, Math.ceil(diffMs / 60000));
+      const err = new Error(
+        `Demasiados intentos fallidos de verificación en dos pasos. Tu cuenta está temporalmente bloqueada por seguridad. Inténtalo de nuevo en ${diffMinutes} minuto${diffMinutes > 1 ? 's' : ''}.`,
+      );
+      (err as any).status = 429;
+      throw err;
+    }
+
     if (!row.totp_secret || !row.totp_activado) {
       const err = new Error('La cuenta no tiene configurado el segundo factor.');
       (err as any).status = 400;
@@ -257,6 +313,38 @@ export class AuthService {
       const updated = await pool.query(`UPDATE sesiones_autenticacion SET intentos_mfa = intentos_mfa + 1,
         revocado = CASE WHEN intentos_mfa + 1 >= 5 THEN true ELSE revocado END
         WHERE token_hash = $1 AND revocado = false AND mfa_verificado = false RETURNING revocado;`, [tokenHash]);
+      if (!updated.rowCount) {
+        const err = new Error('Desafío de verificación expirado o inválido. Por favor inicia sesión nuevamente.');
+        (err as any).status = 401;
+        throw err;
+      }
+      const accountUpdated = await pool.query(
+        `UPDATE usuarios
+         SET intentos_mfa_fallidos = CASE
+               WHEN mfa_bloqueado_hasta IS NOT NULL AND mfa_bloqueado_hasta > NOW() THEN intentos_mfa_fallidos
+               ELSE intentos_mfa_fallidos + 1
+             END,
+             mfa_bloqueado_hasta = CASE
+               WHEN mfa_bloqueado_hasta IS NOT NULL AND mfa_bloqueado_hasta > NOW() THEN mfa_bloqueado_hasta
+               WHEN intentos_mfa_fallidos + 1 >= 5 THEN NOW() + ($2 * interval '1 minute')
+               ELSE mfa_bloqueado_hasta
+             END
+         WHERE id_usuario = $1
+         RETURNING intentos_mfa_fallidos, (mfa_bloqueado_hasta IS NOT NULL AND mfa_bloqueado_hasta > NOW()) AS mfa_locked;`,
+        [row.id_usuario, settings.AUTH_LOCKOUT_MINUTES],
+      );
+      const accountLocked = Boolean(accountUpdated.rows[0]?.mfa_locked) || Number(accountUpdated.rows[0]?.intentos_mfa_fallidos ?? 0) >= 5;
+      if (accountLocked) {
+        await pool.query(
+          `UPDATE sesiones_autenticacion
+           SET revocado = true
+           WHERE id_usuario = $1 AND mfa_verificado = false AND revocado = false;`,
+          [row.id_usuario],
+        );
+        const err = new Error('Demasiados intentos fallidos de verificación en dos pasos. Tu cuenta está temporalmente bloqueada por seguridad. Inténtalo de nuevo más tarde.');
+        (err as any).status = 429;
+        throw err;
+      }
       const err = new Error(updated.rows[0]?.revocado ? 'Demasiados intentos. Inicia sesión nuevamente.' : 'Código 2FA incorrecto o expirado.');
       (err as any).status = updated.rows[0]?.revocado ? 429 : 401;
       throw err;
@@ -273,8 +361,14 @@ export class AuthService {
 
     if (!verified.rowCount) throw Object.assign(new Error('Desafío de verificación expirado o inválido.'), { status: 401 });
 
-    if (row.intentos_fallidos > 0 || row.bloqueado_hasta) {
-      await pool.query(`UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = $1;`, [row.id_usuario]);
+    if (row.intentos_fallidos > 0 || row.bloqueado_hasta || row.intentos_mfa_fallidos > 0 || row.mfa_bloqueado_hasta) {
+      await pool.query(
+        `UPDATE usuarios
+         SET intentos_fallidos = 0, bloqueado_hasta = NULL,
+             intentos_mfa_fallidos = 0, mfa_bloqueado_hasta = NULL
+         WHERE id_usuario = $1;`,
+        [row.id_usuario],
+      );
     }
 
     const roles: string[] = Array.from(new Set(

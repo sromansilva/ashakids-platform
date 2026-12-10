@@ -18,6 +18,15 @@ export interface MailSendResult {
   deliveryUncertain?: boolean;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export class GmailService {
   private static cachedToken: { token: string; expiresAt: number } | null = null;
 
@@ -185,14 +194,13 @@ export class GmailService {
   }
 
   /**
-   * Envía correo de bienvenida con credenciales iniciales.
+   * Envía correo de bienvenida con código de acceso.
    */
   static async sendWelcomeEmail(params: {
     to: string;
     name: string;
     role: string;
     code: string;
-    initialPassword?: string;
   }): Promise<MailSendResult> {
     const origin = (settings.PUBLIC_ORIGIN || 'https://ashakids.life').replace(/\/+$/, '');
     const loginUrl = `${origin}/login`;
@@ -203,7 +211,7 @@ Te damos la bienvenida a ASHAKids, la plataforma integral de desarrollo y rehabi
 
 Tu cuenta como ${params.role} ha sido habilitada exitosamente:
 • Código de usuario: ${params.code}
-${params.initialPassword ? `• Contraseña provisional: ${params.initialPassword}\n` : ''}
+
 Puedes ingresar a tu panel en: ${loginUrl}
 
 Por seguridad, te recomendamos cambiar tu contraseña una vez que inicies sesión.
@@ -236,15 +244,14 @@ https://ashakids.life`;
       <div class="logo-badge">ASHAKids</div>
       <h1>¡Te damos la bienvenida!</h1>
     </div>
-    <p>Hola <strong>${params.name}</strong>,</p>
-    <p>Tu cuenta como <strong>${params.role}</strong> está lista para ser utilizada en la plataforma de desarrollo de lenguaje infantil.</p>
+    <p>Hola <strong>${escapeHtml(params.name)}</strong>,</p>
+    <p>Tu cuenta como <strong>${escapeHtml(params.role)}</strong> está lista para ser utilizada en la plataforma de desarrollo de lenguaje infantil.</p>
     
     <div class="credentials">
-      <div class="cred-item">Código de acceso: <span class="cred-val">${params.code}</span></div>
-      ${params.initialPassword ? `<div class="cred-item">Contraseña temporal: <span class="cred-val">${params.initialPassword}</span></div>` : ''}
+      <div class="cred-item">Código de acceso: <span class="cred-val">${escapeHtml(params.code)}</span></div>
     </div>
 
-    <a href="${loginUrl}" class="btn">Ingresar a mi cuenta</a>
+    <a href="${escapeHtml(loginUrl)}" class="btn">Ingresar a mi cuenta</a>
 
     <p style="font-size: 13px; color: #9E95B7;">Por motivos de seguridad y confidencialidad clínica, recuerda actualizar tu contraseña tras ingresar.</p>
     <div class="footer">
@@ -312,16 +319,16 @@ https://ashakids.life`;
   <div class="card">
     <div style="text-align: center;"><div class="logo-badge">ASHAKids Citas</div></div>
     <h1>Confirmación de Cita Terapéutica</h1>
-    <p>Hola <strong>${params.patientOrTherapistName}</strong>,</p>
+    <p>Hola <strong>${escapeHtml(params.patientOrTherapistName)}</strong>,</p>
     <p>Tu sesión ha sido programada con éxito:</p>
     <div class="details">
-      <div class="detail-row"><strong>Sesión:</strong> ${params.topic}</div>
-      <div class="detail-row"><strong>Fecha:</strong> ${params.date}</div>
-      <div class="detail-row"><strong>Hora:</strong> ${params.time}</div>
+      <div class="detail-row"><strong>Sesión:</strong> ${escapeHtml(params.topic)}</div>
+      <div class="detail-row"><strong>Fecha:</strong> ${escapeHtml(params.date)}</div>
+      <div class="detail-row"><strong>Hora:</strong> ${escapeHtml(params.time)}</div>
     </div>
     ${
       link
-        ? `<a href="${link}" class="btn">Unirse con Google Meet</a>`
+        ? `<a href="${escapeHtml(link)}" class="btn">Unirse con Google Meet</a>`
         : params.portalNotice ? `<p>${portalLine}</p>` : ''
     }
     <div class="footer">
@@ -453,7 +460,7 @@ https://ashakids.life`;
     <div style="text-align: center;"><div class="logo-badge">ASHAKids</div></div>
     <h1>Restablecer Contraseña</h1>
     <p>Recibimos una solicitud para cambiar tu contraseña de acceso.</p>
-    <a href="${params.resetUrl}" class="btn">Crear nueva contraseña</a>
+    <a href="${escapeHtml(params.resetUrl)}" class="btn">Crear nueva contraseña</a>
     <p style="font-size: 12px; color: #9E95B7;">Si no solicitaste este cambio, puedes ignorar este correo de forma segura.</p>
   </div>
 </body>

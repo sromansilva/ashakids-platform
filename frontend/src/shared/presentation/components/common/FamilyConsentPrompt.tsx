@@ -54,7 +54,7 @@ export function FamilyConsentPrompt({ patientId, patientName }: { patientId: num
       <p className="text-xs font-bold text-violet-700">Permiso opcional de voz</p>
       <h2 id="family-ai-consent-title" className="mt-1.5 font-display text-lg font-semibold text-ink">¿Autorizas una prueba breve de voz?</h2>
       <p id="family-ai-consent-description" className="mt-2 text-sm leading-relaxed text-ink-2">
-        Si aceptas, durante la sesión el terapeuta podrá solicitar una muestra de 2 a 3 segundos de la voz de {patientName}. Se procesa para obtener una transcripción preliminar que el profesional revisa. El audio no se guarda y nunca se toma de Google Meet.
+        Si aceptas, durante la sesión el terapeuta podrá solicitar una muestra de 2 a 3 segundos de la voz de {patientName}. Se procesa para obtener una transcripción preliminar que el profesional revisa. El audio no se guarda y nunca se toma de Google Meet. La transcripción clínica queda guardada por un máximo de 30 días desde su registro y luego se elimina, mientras la evaluación clínica, las observaciones y los reportes permanecen.
       </p>
       <p className="mt-3 rounded-2xl bg-surface p-3 text-xs leading-relaxed text-ink">
         Es opcional y puedes revocar el permiso desde Privacidad. Tu decisión no cambia el acceso a la atención ni a la sesión.

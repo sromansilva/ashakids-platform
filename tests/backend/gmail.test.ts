@@ -94,14 +94,13 @@ describe('Gmail & Mailer Microservice Tests (TypeScript)', () => {
     assertSyntheticGmailRequest(requests);
   });
 
-  it('3. Generates welcome email with synthetic credentials without contacting Gmail', async (t) => {
+  it('3. Generates welcome email without initialPassword and without contacting Gmail', async (t) => {
     const requests = mockGmailDelivery(t);
     const result = await GmailService.sendWelcomeEmail({
       to: 'tutor.demo@ashakids.life',
       name: 'Familia de prueba',
       role: 'Tutor / Familia',
       code: 'TEST_ONLY_CODE',
-      initialPassword: 'TEST_ONLY_PLACEHOLDER',
     });
 
     assert.equal(result.status, 'ENVIADO');

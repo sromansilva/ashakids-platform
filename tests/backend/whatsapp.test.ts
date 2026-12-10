@@ -7,6 +7,13 @@ import type { Server } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 // `settings` se lee al importar: las variables se fijan ANTES de los imports dinámicos.
+process.env.ASHAKIDS_ENV_FILE = '__ashakids_nonexistent_whatsapp_test__.env';
+process.env.DEVELOPMENT_SKIP_BOOTSTRAP = 'false';
+delete process.env.DATABASE_URL;
+process.env.DB_HOST = '127.0.0.1';
+process.env.DB_NAME = 'ashakids_dev';
+process.env.ENVIRONMENT = 'test';
+process.env.DB_SSL_ENABLED = 'false';
 process.env.WHATSAPP_ENABLED = 'true';
 process.env.WHATSAPP_ACCESS_TOKEN = 'token-de-prueba';
 process.env.WHATSAPP_PHONE_NUMBER_ID = '123456789';
@@ -73,7 +80,7 @@ describe('Máquina de estados del chatbot (pura, sin BD)', () => {
     assert.equal(s.state, 'CONSENTIMIENTO');
     assert.match(s.reply, /privacidad/i);
     assert.match(s.reply, new RegExp(`A los ${settings.WHATSAPP_RETENTION_DAYS} días desde la revisión, si se RECHAZA eliminaremos la solicitud y sus datos`, 'i'));
-    assert.match(s.reply, /si se APRUEBA, anonimizaremos el registro de la solicitud eliminando de él tus nombres, apellidos, correo, DNI y teléfono/i);
+    assert.match(s.reply, /si se APRUEBA, eliminaremos de la solicitud tus nombres, apellidos, correo, DNI y teléfono/i);
     assert.match(s.reply, /esta depuración no elimina la cuenta creada/i);
     assert.match(s.reply, /CANCELAR mientras tu solicitud siga pendiente y antes de que el equipo la pase a revisión/i);
     s = run(s.state, s.data, 'sí');
@@ -239,7 +246,7 @@ describe('Firma de Meta', () => {
   });
 });
 
-describe('Webhook HTTP', () => {
+describe('Webhook HTTP', { concurrency: false }, () => {
   let server: Server;
   let base = '';
   const url = (query = '') => `${base}${settings.API_V1_PREFIX}/whatsapp/webhook${query}`;
@@ -745,14 +752,29 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
     t.mock.method(pool, 'connect', async () => client);
 
     await purgeStaleData(30);
-    assert.deepEqual(calls, [
-      'BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'UPDATE', 'DELETE', 'UPDATE', 'DELETE',
-      'DELETE', 'DELETE', 'UPDATE', 'UPDATE', 'COMMIT',
-    ]);
+    assert.equal(calls[0], 'BEGIN');
+    assert.equal(calls[calls.length - 1], 'COMMIT');
+    assert.equal(calls.filter((c) => c === 'BEGIN').length, 2, 'Debe abrir dos transacciones');
+    assert.equal(calls.filter((c) => c === 'COMMIT').length, 2, 'Debe confirmar ambas transacciones');
+    assert.ok(!calls.includes('ROLLBACK'), 'No debe revertir una purga exitosa');
+    const firstCommitIdx = calls.indexOf('COMMIT');
+    const secondBeginIdx = calls.indexOf('BEGIN', firstCommitIdx + 1);
+    const secondCommitIdx = calls.lastIndexOf('COMMIT');
+    const purgeMensajesIdx = queries.findIndex((sql) => /SELECT\s+public\.purge_stale_mensajes\s*\(/i.test(sql));
+    assert.ok(
+      secondBeginIdx > firstCommitIdx && purgeMensajesIdx > secondBeginIdx && purgeMensajesIdx < secondCommitIdx,
+      'Debe llamar a public.purge_stale_mensajes() en la segunda transacción antes de su COMMIT',
+    );
     assert.ok(
       queries.some((sql) => /UPDATE\s+(?:public\.)?resultados_nivel/i.test(sql) && /VOZ/i.test(sql)),
       'Debe incluir el UPDATE de retención para resultados_nivel VOZ',
     );
+    const evalUpdateSql = queries.find((sql) => /UPDATE\s+public\.evaluaciones_fonologicas/i.test(sql));
+    assert.ok(evalUpdateSql, 'Debe incluir el UPDATE de retención para public.evaluaciones_fonologicas');
+    assert.match(evalUpdateSql, /SET\s+transcripcion_detectada\s*=\s*NULL\s*,\s*transcripcion_revisada\s*=\s*NULL\s+WHERE/i);
+    assert.match(evalUpdateSql, /origen_evaluacion\s*=\s*'CLINICO'/i);
+    assert.match(evalUpdateSql, /fecha_registro\s*<\s*now\(\)\s*-\s*interval\s+'30 days'/i);
+    assert.match(evalUpdateSql, /\(\s*transcripcion_detectada\s+IS\s+NOT\s+NULL\s+OR\s+transcripcion_revisada\s+IS\s+NOT\s+NULL\s*\)/i);
     assert.equal(releaseCount, 1);
   });
 
@@ -797,6 +819,36 @@ describe('Purga de WhatsApp (transacción sintética, sin BD)', () => {
     await assert.rejects(purgeStaleData(30), (error) => error === failure);
     assert.deepEqual(calls, ['BEGIN', 'UPDATE', 'DELETE', 'DELETE', 'ROLLBACK']);
     assert.equal(releaseCount, 1);
+  });
+
+  it('si falla SELECT public.purge_stale_mensajes(), la primera transacción ya tiene COMMIT, la segunda hace ROLLBACK, propaga el error y libera el cliente', async (t) => {
+    const { purgeStaleData } = await import('../../backend/dist/modules/whatsapp/whatsapp.conversation.js');
+    const calls: string[] = [];
+    const releaseArgs: Array<boolean | undefined> = [];
+    const failure = new Error('function public.purge_stale_mensajes() does not exist');
+    const client = {
+      query: async (sql: string) => {
+        const trimmed = sql.trim();
+        calls.push(trimmed.split(/\s+/, 1)[0].toUpperCase());
+        if (/SELECT\s+public\.purge_stale_mensajes\s*\(/i.test(trimmed)) {
+          throw failure;
+        }
+        return { rows: [], rowCount: 0 };
+      },
+      release: (destroy?: boolean) => {
+        releaseArgs.push(destroy);
+      },
+    } as unknown as import('pg').PoolClient;
+    t.mock.method(pool, 'connect', async () => client);
+
+    await assert.rejects(purgeStaleData(30), (error) => error === failure);
+
+    const firstCommitIdx = calls.indexOf('COMMIT');
+    const secondBeginIdx = calls.indexOf('BEGIN', firstCommitIdx + 1);
+    assert.ok(firstCommitIdx > 0, 'La primera transacción debe haber hecho COMMIT');
+    assert.ok(secondBeginIdx === firstCommitIdx + 1, 'Debe iniciar la segunda transacción tras el primer COMMIT');
+    assert.deepEqual(calls.slice(secondBeginIdx), ['BEGIN', 'SELECT', 'ROLLBACK']);
+    assert.deepEqual(releaseArgs, [false]);
   });
 });
 

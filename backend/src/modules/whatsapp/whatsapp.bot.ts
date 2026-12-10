@@ -62,7 +62,7 @@ export const MSG = {
   bienvenida:
     '¡Hola! Soy el asistente de Ashakids 💜. Aquí puedes pedir acceso para tu familia.\n\n' +
     'Aviso de privacidad: usaremos tus nombres, apellidos, DNI, correo y este número para revisar tu solicitud y, si se aprueba, crear tu cuenta. ' +
-    `A los ${settings.WHATSAPP_RETENTION_DAYS} días desde la revisión, si se RECHAZA eliminaremos la solicitud y sus datos; si se APRUEBA, anonimizaremos el registro de la solicitud eliminando de él tus nombres, apellidos, correo, DNI y teléfono. Esta depuración no elimina la cuenta creada. ` +
+    `A los ${settings.WHATSAPP_RETENTION_DAYS} días desde la revisión, si se RECHAZA eliminaremos la solicitud y sus datos; si se APRUEBA, eliminaremos de la solicitud tus nombres, apellidos, correo, DNI y teléfono. Esta depuración no elimina la cuenta creada. ` +
     'Puedes escribir CANCELAR mientras tu solicitud siga pendiente y antes de que el equipo la pase a revisión; después ya no podrás cancelarla por este chat.\n\n' +
     'Para continuar, responde SI.',
   pedirConsentimiento: 'Para continuar necesito tu aceptación. Responde SI para seguir o CANCELAR para salir.',

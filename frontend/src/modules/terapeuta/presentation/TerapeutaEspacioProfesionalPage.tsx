@@ -6,7 +6,6 @@ import { useAuth } from '@/modules/auth/application/useAuth';
 import { sessionsService, appointmentsService } from '@/modules/clinica/infrastructure/clinicalService';
 import { readAllPages } from '@/core/api/readAllPages';
 import { SessionActions } from '@/shared/presentation/components/common/SessionActions';
-import { isMeetingUrl } from '@/shared/presentation/components/common/VirtualMeeting';
 import { Btn } from '@/shared/presentation/components/common/Btn';
 import { Crd } from '@/shared/presentation/components/common/Crd';
 import { Bdg } from '@/shared/presentation/components/common/Bdg';
@@ -128,8 +127,6 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
   if (displayAppointmentId && (activeAppointmentId || isFinalizedSession)) {
     const currentAppointment = activeSession?.cita ?? trackedSession?.cita ?? activeAppointment ?? trackedAppointment;
     const patientName = currentAppointment?.paciente_nombre ?? 'el paciente';
-    const meetUrl = currentAppointment?.meet_url;
-    const isVirtual = currentAppointment?.modalidad === 'VIRTUAL';
 
     return (
       <PageShell>
@@ -147,31 +144,19 @@ export function TerapeutaEspacioProfesionalPage({ go }: TerapeutaEspacioProfesio
           description={
             isFinalizedSession
               ? `Sesión con ${patientName} finalizada. Completa y firma el reporte.`
-              : `Sesión con ${patientName}. Control de la atención, captura fonológica y reporte clínico.`
+              : `Sesión con ${patientName}: asistencia, voz opcional y reporte clínico.`
           }
           actions={
-            <>
-              {isFinalizedSession && (
-                <>
-                  <Btn variant="cta" onClick={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}>
-                    <FileText size={16} /> Ir al editor de reportes <ArrowRight size={15} />
-                  </Btn>
-                  <Btn variant="outline" onClick={() => setTrackedAppointmentId(null)}>
-                    Volver al inicio
-                  </Btn>
-                </>
-              )}
-              {!isFinalizedSession && isVirtual && isMeetingUrl(meetUrl) && (
-                <a
-                  href={meetUrl!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-teal-500 px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-teal-600 asha-press asha-press-teal"
-                >
-                  <Video size={16} /> Abrir Google Meet
-                </a>
-              )}
-            </>
+            isFinalizedSession ? (
+              <>
+                <Btn variant="cta" onClick={() => goTo('terapeuta/reportes', '/terapeuta/reportes')}>
+                  <FileText size={16} /> Ir al editor de reportes <ArrowRight size={15} />
+                </Btn>
+                <Btn variant="outline" onClick={() => setTrackedAppointmentId(null)}>
+                  Volver al inicio
+                </Btn>
+              </>
+            ) : undefined
           }
         />
 

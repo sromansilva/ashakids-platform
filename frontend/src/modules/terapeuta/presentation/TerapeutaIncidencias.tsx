@@ -15,6 +15,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
   const [enviadas, setEnviadas] = useState<Incidencia[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   const loadRecibidas = (signal?: AbortSignal) => {
     setLoading(true);
@@ -63,6 +64,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
   };
 
   useEffect(() => {
+    setDetailOpen(false);
     const controller = new AbortController();
     if (tab === 'RECIBIDAS') {
       loadRecibidas(controller.signal);
@@ -86,6 +88,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
       <button
         type="button"
         onClick={() => setTab('RECIBIDAS')}
+        aria-pressed={tab === 'RECIBIDAS'}
         className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
           tab === 'RECIBIDAS'
             ? 'bg-violet-600 text-white asha-press asha-press-violet'
@@ -97,6 +100,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
       <button
         type="button"
         onClick={() => setTab('ENVIAR')}
+        aria-pressed={tab === 'ENVIAR'}
         className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
           tab === 'ENVIAR'
             ? 'bg-violet-600 text-white asha-press asha-press-violet'
@@ -108,6 +112,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
       <button
         type="button"
         onClick={() => setTab('HISTORIAL')}
+        aria-pressed={tab === 'HISTORIAL'}
         className={`flex min-h-11 items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
           tab === 'HISTORIAL'
             ? 'bg-violet-600 text-white asha-press asha-press-violet'
@@ -121,16 +126,18 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
 
   return (
     <PageShell>
-      <PageHeader
-        eyebrow="Consultas y reportes"
-        title="Incidencias"
-        description={
-          tab === 'ENVIAR'
-            ? 'Tus reportes de funcionamiento o permisos serán asignados automáticamente a Soporte Técnico o Administración.'
-            : 'Atiende consultas terapéuticas asignadas por familias o reporta solicitudes al sistema.'
-        }
-        actions={tabSwitcher}
-      />
+      <div className={detailOpen ? 'hidden xl:block' : undefined}>
+        <PageHeader
+          eyebrow="Consultas y reportes"
+          title="Incidencias"
+          description={
+            tab === 'ENVIAR'
+              ? 'Tus reportes de funcionamiento o permisos serán asignados automáticamente a Soporte Técnico o Administración.'
+              : 'Atiende consultas terapéuticas asignadas por familias o reporta solicitudes al sistema.'
+          }
+          actions={tabSwitcher}
+        />
+      </div>
 
       {tab === 'RECIBIDAS' && (
         <div className="min-w-0">
@@ -149,6 +156,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
               onStatusChange={handleStatusChange}
               isReceivedView={true}
               emptyMessage="No tienes incidencias asignadas pendientes."
+              onDetailOpenChange={setDetailOpen}
             />
           )}
         </div>
@@ -180,6 +188,7 @@ export function TerapeutaIncidencias({ go: _go }: { go: (v: View) => void }) {
               canUpdateStatus={false}
               isReceivedView={false}
               emptyMessage="No has enviado ninguna incidencia todavía."
+              onDetailOpenChange={setDetailOpen}
             />
           )}
         </div>

@@ -116,19 +116,21 @@ export function SoporteEscalamientos({ refreshTrigger = 0 }: SoporteEscalamiento
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-3">
-          <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
-            Anterior
-          </Btn>
-          <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
-            Siguiente
-          </Btn>
+      {!loading && !error && total > 30 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-3">
+            <Btn variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
+              Anterior
+            </Btn>
+            <Btn variant="outline" disabled={offset + 30 >= total} onClick={() => setOffset(offset + 30)}>
+              Siguiente
+            </Btn>
+          </div>
+          <span className="text-xs font-bold text-ink-3">
+            Mostrando {offset + 1}–{Math.min(total, offset + 30)} de {total}
+          </span>
         </div>
-        <span className="text-xs font-bold text-ink-3">
-          {total} {total === 1 ? 'solicitud' : 'solicitudes'}
-        </span>
-      </div>
+      )}
     </div>
   );
 

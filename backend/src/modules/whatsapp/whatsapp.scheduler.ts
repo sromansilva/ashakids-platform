@@ -34,6 +34,8 @@ export interface WhatsAppSchedulerReadinessStatus {
  * - Anonimiza solicitudes aprobadas vencidas (> WHATSAPP_RETENTION_DAYS)
  * - Elimina el campo JSONB de respuestas/transcripción de intentos del mundo VOZ (> 30 días),
  *   conservando el progreso, puntaje y estrellas del juego
+ * - Limpia transcripciones (tentativa y revisada) de evaluaciones fonológicas clínicas (> 30 días),
+ *   conservando la evaluación, observaciones, indicadores y reportes
  *
  * Funciona de manera independiente a si WHATSAPP_ENABLED está activo o no,
  * asegurando la higiene y privacidad de datos históricos.

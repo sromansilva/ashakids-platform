@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { patientsService } from "@/modules/clinica/infrastructure/clinicalService";
 import { useWrite } from "@/shared/application/hooks/useRemoteData";
 import { RemoteFeedback } from "@/shared/presentation/components/common/RemoteFeedback";
@@ -29,7 +30,7 @@ const save = useWrite(async () => {
 }, () => {
   setChildList(); setShowAddChildModal(false); setNewCN(""); setNewBirth(""); setNewAvatar("zorro"); setNewCA(""); showToast("Hijo registrado en el servidor");
 });
-return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+return createPortal(<div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
             onClick={() => setShowAddChildModal(false)}
@@ -162,5 +163,5 @@ return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4"
             </div>
             </div>
           </Crd>
-        </div>);
+        </div>, document.body);
 }

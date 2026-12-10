@@ -36,7 +36,7 @@ export const authService = {
   /**
    * Completa el desafío 2FA enviando el ticket provisional y el código de 6 dígitos.
    */
-  async verify2faLogin(payload: { mfa_ticket: string; code: string }): Promise<AuthResponse> {
+  async verify2faLogin(payload: { mfa_ticket: string; code: string; remember?: boolean }): Promise<AuthResponse> {
     return apiClient.post<AuthResponse>("/auth/login/2fa", payload);
   },
 

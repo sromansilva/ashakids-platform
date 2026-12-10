@@ -261,9 +261,9 @@
     padding: 6px 10px 96px;
   }
   .asha-family .family-messages-center .messages-workspace {
-    height: calc(100dvh - 276px);
+    height: calc(100dvh - 210px);
     min-height: 360px;
-    max-height: calc(100dvh - 276px);
+    max-height: calc(100dvh - 210px);
     border-radius: 1.5rem;
     overflow: hidden;
   }
@@ -272,37 +272,35 @@
     min-height: 0;
     height: 100%;
     overflow: hidden;
-    padding: 12px;
-    gap: 10px;
+    padding: 10px 12px;
+    gap: 6px;
   }
   .asha-family .family-messages-center .message-thread-heading {
     flex: none;
-    padding-bottom: 10px;
+    padding-bottom: 6px;
   }
   .asha-family .family-messages-center .message-history {
-    flex: 1 1 0%;
-    min-height: 0;
+    flex: 0 1 auto;
+    height: clamp(140px, 22dvh, 180px);
+    min-height: 140px;
+    max-height: 180px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 12px;
+    padding: 10px 12px;
   }
   .asha-family .family-messages-center .message-composer {
     flex: none;
-    padding-top: 10px;
+    padding-top: 6px;
   }
   .asha-family .family-messages-center .message-composer-bar {
-    margin-top: 8px;
+    margin-top: 6px;
     padding: 6px 6px 6px 12px;
     gap: 6px;
   }
-  .asha-family .family-messages-center .message-composer-bar:focus-within {
-    border-color: var(--color-violet-600);
-    box-shadow: 0 0 0 3px var(--color-violet-100);
-  }
   .asha-family .family-messages-center .message-composer-input {
-    min-height: 64px;
-    max-height: 104px;
-    padding: 10px 0;
+    min-height: 58px;
+    max-height: 96px;
+    padding: 8px 0;
   }
   .asha-family .family-messages-center .message-composer-meta {
     flex-wrap: wrap;

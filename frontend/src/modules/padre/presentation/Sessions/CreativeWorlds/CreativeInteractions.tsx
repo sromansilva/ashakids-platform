@@ -336,24 +336,43 @@ export function ChoiceAndFaceActivity({
   onComplete: () => void;
 }) {
   const advance = useRoundAdvance(round.id, onComplete);
-  const [feedback, setFeedback] = useState('');
-  const [tried, setTried] = useState<string[]>([]);
-  const [solved, setSolved] = useState(false);
+  const [roundState, setRoundState] = useState<{
+    roundId: string;
+    feedback: string;
+    tried: string[];
+    solved: boolean;
+  }>({
+    roundId: round.id,
+    feedback: '',
+    tried: [],
+    solved: false,
+  });
 
-  useEffect(() => {
-    setFeedback('');
-    setTried([]);
-    setSolved(false);
-  }, [round.id]);
+  const isCurrentRound = roundState.roundId === round.id;
+  const feedback = isCurrentRound ? roundState.feedback : '';
+  const tried = isCurrentRound ? roundState.tried : [];
+  const solved = isCurrentRound ? roundState.solved : false;
 
   function choose(option: string) {
     if (solved) return;
     if (option === round.answer) {
-      setSolved(true);
-      setFeedback('¡Muy bien! Encontraste la respuesta.');
+      setRoundState({
+        roundId: round.id,
+        feedback: '¡Muy bien! Encontraste la respuesta.',
+        tried,
+        solved: true,
+      });
     } else {
-      setTried((prev) => (prev.includes(option) ? prev : [...prev, option]));
-      setFeedback('¡Casi! Escucha las otras opciones y prueba otra vez.');
+      setRoundState((prev) => {
+        const currentTried = prev.roundId === round.id ? prev.tried : [];
+        const nextTried = currentTried.includes(option) ? currentTried : [...currentTried, option];
+        return {
+          roundId: round.id,
+          feedback: '¡Casi! Escucha las otras opciones y prueba otra vez.',
+          tried: nextTried,
+          solved: false,
+        };
+      });
     }
   }
 

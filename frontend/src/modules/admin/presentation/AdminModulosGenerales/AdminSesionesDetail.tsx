@@ -9,12 +9,19 @@ function reportValue(value: string | null): string {
   return value?.trim() || "Sin registrar";
 }
 
+function isAuthOrNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("status" in error)) return false;
+  const status = (error as { status?: unknown }).status;
+  return status === 401 || status === 403 || status === 404;
+}
+
 export function AdminSesionesDetail({ report: summary }: { report: AdminClinicalReportSummary }) {
   const query = useRemote(
     ["admin-clinical-report", summary.id_sesion],
     (signal) => sessionsService.report(summary.id_sesion, signal),
   );
   const report = query.data;
+  const hideReportOnError = isAuthOrNotFoundError(query.error);
 
   return (
     <div className="space-y-4">
@@ -35,7 +42,7 @@ export function AdminSesionesDetail({ report: summary }: { report: AdminClinical
         <Crd className="p-4 text-sm text-ink-2">Este reporte ya no está disponible.</Crd>
       )}
 
-      {report && !query.error && (
+      {report && !hideReportOnError && (
         <>
           <dl className="grid gap-3 sm:grid-cols-2">
             {[

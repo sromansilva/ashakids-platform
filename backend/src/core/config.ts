@@ -57,7 +57,12 @@ const envSchema = z.object({
       'debe ser un certificado CA en formato PEM válido'
     ),
   SESSION_COOKIE_NAME: z.string().default('ashakids_session'),
-  SESSION_TTL_HOURS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('3').transform((v) => parseInt(v, 10)),
+  SESSION_TTL_HOURS: z
+    .string()
+    .regex(/^\d+$/, 'debe ser un número entero')
+    .default('3')
+    .transform((v) => parseInt(v, 10))
+    .refine((v) => v >= 1 && v <= 3, 'debe estar entre 1 y 3 horas'),
   AUTH_MAX_FAILED_ATTEMPTS: z.string().regex(/^\d+$/, 'debe ser un número entero').default('10').transform((v) => parseInt(v, 10)),
   AUTH_LOCKOUT_MINUTES: z.string().regex(/^\d+$/, 'debe ser un número entero').default('5').transform((v) => parseInt(v, 10)),
   GEMINI_API_KEY: z.string().default(''),
@@ -94,7 +99,7 @@ const envSchema = z.object({
     .regex(/^\d+$/, 'debe ser un número entero')
     .default('30')
     .transform((v) => Number(v))
-    .refine((v) => Number.isSafeInteger(v) && v >= 1, 'debe ser un entero mayor que cero'),
+    .refine((v) => Number.isSafeInteger(v) && v >= 1 && v <= 30, 'debe ser un entero entre 1 y 30 días'),
   PUBLIC_ORIGIN: z.string().optional().default('https://ashakids.life'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
     .transform((val) => val.split(',').map((s) => s.trim())),
@@ -150,9 +155,6 @@ const envSchema = z.object({
   if (env.CORS_ORIGINS.length === 0 || env.CORS_ORIGINS.some((origin) => !origin.startsWith('https://'))) {
     ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'solo se permiten orígenes HTTPS en producción' });
   }
-  if (env.SESSION_TTL_HOURS < 1 || env.SESSION_TTL_HOURS > 168) {
-    ctx.addIssue({ code: 'custom', path: ['SESSION_TTL_HOURS'], message: 'debe estar entre 1 y 168 horas' });
-  }
   if (env.AUTH_MAX_FAILED_ATTEMPTS < 1 || env.AUTH_MAX_FAILED_ATTEMPTS > 50) {
     ctx.addIssue({ code: 'custom', path: ['AUTH_MAX_FAILED_ATTEMPTS'], message: 'debe estar entre 1 y 50 intentos' });
   }
@@ -187,5 +189,6 @@ export function isDevelopmentAuthBypassActive(): boolean {
   if (!isLoopbackHost(settings.DB_HOST)) return false;
   if (!isLocalDevOrTestDbName(settings.DB_NAME)) return false;
   if (settings.ENVIRONMENT === 'test') return true;
+  if (!isLoopbackHost(settings.HOST)) return false;
   return settings.DEVELOPMENT_AUTH_BYPASS_ENABLED;
 }

@@ -236,6 +236,14 @@ export type AuditoriaResponse = {
   nextCursor: AuditoriaCursor | null;
 };
 
+export type AuditoriaCambioSeguro = {
+  campo: string;
+  etiqueta: string;
+  anterior: string | boolean | null;
+  nuevo: string | boolean | null;
+  solo_campo_modificado?: boolean;
+};
+
 export type AuditoriaItem = {
   id_auditoria: number;
   actor: string | null;
@@ -243,5 +251,6 @@ export type AuditoriaItem = {
   nombre_entidad: string;
   accion: string;
   fecha_evento: string;
+  cambios_seguros?: AuditoriaCambioSeguro[];
 };
 

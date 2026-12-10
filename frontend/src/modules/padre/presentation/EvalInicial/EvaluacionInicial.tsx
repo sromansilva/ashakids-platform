@@ -11,6 +11,7 @@ export function EvaluacionInicial({ go }: { go: (view: View) => void }) {
       <PageHeader
         title="Evaluación inicial"
         description="El terapeuta realiza y revisa las actividades clínicas durante la sesión. Si se propone una muestra de voz, el tutor puede decidir si autoriza su procesamiento; la transcripción automática es tentativa y requiere revisión profesional."
+        clampDescription={false}
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.15fr_0.85fr] items-start">
         <Crd tone="plain" className="p-6 sm:p-7 space-y-6">

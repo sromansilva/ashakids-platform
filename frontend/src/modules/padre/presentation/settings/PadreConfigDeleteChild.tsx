@@ -12,13 +12,13 @@ const save = useWrite(() => {
   return patientsService.deactivate(deleteChild.id);
 }, () => { setChildList(); setDeleteChild(null); showToast("Paciente dado de baja; se conserva su historial"); });
 if (!deleteChild) return null;
-return (<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+return (<div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-ink/50 backdrop-blur-sm"
             onClick={() => setDeleteChild(null)}
           />
           <Crd className="relative w-full max-w-sm overflow-hidden">
-            <div className="p-6">
+            <div role="dialog" aria-modal="true" aria-label={`Dar de baja a ${deleteChild.name} ${deleteChild.surname}`} className="p-6">
               <div
                 className="w-14 h-14 rounded-2xl bg-danger-soft border border-danger/25 flex items-center justify-center text-2xl mx-auto mb-4"
               >

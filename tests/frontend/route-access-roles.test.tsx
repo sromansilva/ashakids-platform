@@ -41,18 +41,30 @@ const renderDashboard = (path: string, role: SemanticRole, roles: SemanticRole[]
           <Routes>
             <Route path="/admin" element={<AdminDashboardPage go={vi.fn()} />} />
             <Route path="/terapeuta" element={<TerapeutaDashboardPage go={vi.fn()} />} />
+            <Route path="/terapeuta/mensajes" element={<div>Mensajes de terapeuta</div>} />
           </Routes>
         </RouteAccess>
       </AuthContext.Provider>
     </MemoryRouter>,
   );
 
-it('permite que una cuenta ADMIN+TERAPEUTA entre a ambos paneles', () => {
+it('permite a ADMIN entrar a /admin pero lo bloquea en rutas de TERAPEUTA aunque tenga rol secundario', () => {
   const admin = renderDashboard('/admin', 'ADMIN', ['ADMIN', 'TERAPEUTA']);
   expect(screen.getByText('Panel de administración')).toBeInTheDocument();
   admin.unmount();
 
-  renderDashboard('/terapeuta', 'ADMIN', ['ADMIN', 'TERAPEUTA']);
+  const terapeuta = renderDashboard('/terapeuta', 'ADMIN', ['ADMIN', 'TERAPEUTA']);
+  expect(screen.getByText('Acceso restringido')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Ir a mi panel principal' })).toHaveAttribute('href', '/admin');
+  terapeuta.unmount();
+
+  renderDashboard('/terapeuta/mensajes', 'ADMIN', ['ADMIN', 'TERAPEUTA']);
+  expect(screen.getByText('Acceso restringido')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Ir a mi panel principal' })).toHaveAttribute('href', '/admin');
+});
+
+it('permite el acceso de TERAPEUTA normal a su panel', () => {
+  renderDashboard('/terapeuta', 'TERAPEUTA', ['TERAPEUTA']);
   expect(screen.getByText('Panel de terapeuta')).toBeInTheDocument();
 });
 

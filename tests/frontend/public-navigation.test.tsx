@@ -124,7 +124,7 @@ describe("Public navigation, Home updates, Help, Login, and Therapist Carousel",
     for (const path of ["/especialistas", "/historias", "/trabaja"]) {
       const { unmount } = renderRoute(path, null);
       await loaded();
-      expect(screen.getByText(/404|no encontrada/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Página no encontrada" })).toBeInTheDocument();
       unmount();
     }
   });

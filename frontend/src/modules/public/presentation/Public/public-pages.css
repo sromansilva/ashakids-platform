@@ -147,6 +147,15 @@
   outline: none;
 }
 
+.asha-public-search input:focus,
+.asha-public-search input:focus-visible,
+.asha-public-search input[type="search"]:focus,
+.asha-public-search input[type="search"]:focus-visible {
+  outline: 0 !important;
+  outline-offset: 0;
+  box-shadow: none !important;
+}
+
 .asha-public-search input::placeholder {
   color: var(--color-ink-4);
 }

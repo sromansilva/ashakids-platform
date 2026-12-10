@@ -330,19 +330,22 @@ export class IncidenciasService {
       const relacionados = await this.obtenerTerapeutasRelacionados(userId);
       terapeutaRelacionado = relacionados.previos[0]?.id_terapeuta ?? null;
     }
-    const clasif = this.clasificarDestinatario(
+    let clasif = this.clasificarDestinatario(
       rol,
       tipo,
       solicitud,
-      therapistIncidentTypes.has(tipo) && rol === 'PADRE' ? terapeutaRelacionado : data.id_terapeuta,
-      data.area_destino
+      rol === 'PADRE' ? terapeutaRelacionado : data.id_terapeuta,
+      rol === 'PADRE' ? undefined : data.area_destino
     );
+    if (rol === 'PADRE' && clasif.area_destino === 'TERAPEUTA' && !clasif.id_terapeuta) {
+      clasif = { area_destino: 'ADMINISTRACION', responsable: 'admin', id_terapeuta: null };
+    }
     const prioridad = this.calcularPrioridad(solicitud, tipo);
 
     try {
       // Si rol es TERAPEUTA o destino es TERAPEUTA, gestionar id_terapeuta
       let id_ter = clasif.area_destino === 'TERAPEUTA' ? clasif.id_terapeuta : null;
-      if (clasif.area_destino === 'TERAPEUTA' && !id_ter) {
+      if (rol !== 'PADRE' && clasif.area_destino === 'TERAPEUTA' && !id_ter) {
         const terRow = await pool.query('SELECT id_terapeuta FROM terapeutas LIMIT 1;');
         id_ter = terRow.rows.length > 0 ? terRow.rows[0].id_terapeuta : null;
       }
@@ -524,7 +527,7 @@ export class IncidenciasService {
          LEFT JOIN public.usuarios u_ter ON t.id_usuario = u_ter.id_usuario
          WHERE (i.area_destino IN ('ADMINISTRACION', 'SOPORTE_TECNICO', 'TERAPEUTA') OR i.area_destino IS NOT NULL)
            AND (i.rol_solicitante IN ('PADRE', 'TERAPEUTA', 'ADMIN', 'SOPORTE_TECNICO') OR i.rol_solicitante IS NOT NULL)
-         ORDER BY i.fecha_creacion DESC
+         ORDER BY i.fecha_creacion DESC, i.id_incidencia DESC
          LIMIT $1 OFFSET $2;`,
         [limit, offset]
       );
@@ -654,32 +657,26 @@ export class IncidenciasService {
     }
 
     const inc = checkRes.rows[0];
+    const esAdmin = user?.rol === 'ADMIN' || user?.roles?.includes('ADMIN');
+    const esTerapeuta = user?.rol === 'TERAPEUTA' || user?.roles?.includes('TERAPEUTA');
 
-    // Regla: El remitente NO puede cambiar el estado de su propia solicitud enviada
-    if (inc.id_usuario === user.id_usuario && user.rol === 'PADRE') {
-      const err = new Error('El usuario solicitante no tiene permisos para modificar el estado.');
+    if (esAdmin) {
+      // ADMIN puede gestionar el estado de cualquier incidencia
+    } else if (esTerapeuta) {
+      const terRes = await pool.query('SELECT id_terapeuta FROM public.terapeutas WHERE id_usuario = $1;', [user.id_usuario]);
+      const myTerapeutaId = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : null;
+      if (inc.area_destino !== 'TERAPEUTA' || myTerapeutaId === null || inc.id_terapeuta !== myTerapeutaId) {
+        const err = new Error('Un terapeuta no puede modificar incidencias que no le pertenecen.');
+        (err as any).status = 403;
+        throw err;
+      }
+    } else {
+      const err = new Error('No tiene permisos para modificar el estado de esta incidencia.');
       (err as any).status = 403;
       throw err;
     }
 
     assertReaperturaPermitida(inc, estado);
-
-    if (inc.area_destino === 'SOPORTE_TECNICO' && user.rol !== 'ADMIN' && !user.roles?.includes('ADMIN')) {
-      const err = new Error('Solo administracion puede gestionar incidencias de soporte.');
-      (err as any).status = 403;
-      throw err;
-    }
-
-    // Regla: Terapeuta solo puede modificar sus incidencias asignadas
-    if (user.rol === 'TERAPEUTA' || user.roles?.includes('TERAPEUTA')) {
-      const terRes = await pool.query('SELECT id_terapeuta FROM public.terapeutas WHERE id_usuario = $1;', [user.id_usuario]);
-      const myTerapeutaId = terRes.rows.length > 0 ? terRes.rows[0].id_terapeuta : null;
-      if (inc.area_destino !== 'TERAPEUTA' || (myTerapeutaId === null || inc.id_terapeuta !== myTerapeutaId)) {
-        const err = new Error('Un terapeuta no puede modificar incidencias que no le pertenecen.');
-        (err as any).status = 403;
-        throw err;
-      }
-    }
 
     const updateRes = await pool.query(
       `UPDATE public.incidencias 
@@ -729,6 +726,7 @@ export class IncidenciasService {
          JOIN public.terapeutas t ON r.id_terapeuta = t.id_terapeuta
          JOIN public.usuarios u ON t.id_usuario = u.id_usuario
          WHERE tut.id_usuario = $1
+           AND u.activo = true
          ORDER BY nombre;`,
         [userId]
       );
@@ -785,7 +783,27 @@ export class IncidenciasService {
 
     const responsable =
       nuevaArea === 'SOPORTE_TECNICO' ? 'soporte_tecnico' : nuevaArea === 'TERAPEUTA' ? 'terapeuta' : 'admin';
-    const terId = nuevaArea === 'TERAPEUTA' ? idTerapeuta || null : null;
+    let terId: number | null = null;
+    if (nuevaArea === 'TERAPEUTA') {
+      if (typeof idTerapeuta !== 'number' || !Number.isSafeInteger(idTerapeuta) || idTerapeuta <= 0) {
+        const err = new Error('Debe seleccionar un terapeuta válido (id_terapeuta entero positivo).');
+        (err as any).status = 400;
+        throw err;
+      }
+      const terCheck = await pool.query(
+        `SELECT t.id_terapeuta
+         FROM public.terapeutas t
+         JOIN public.usuarios u ON t.id_usuario = u.id_usuario
+         WHERE t.id_terapeuta = $1 AND u.activo = true;`,
+        [idTerapeuta]
+      );
+      if (terCheck.rows.length === 0) {
+        const err = new Error('Terapeuta no encontrado o inactivo.');
+        (err as any).status = 404;
+        throw err;
+      }
+      terId = idTerapeuta;
+    }
 
     const updateRes = await pool.query(
       `UPDATE public.incidencias

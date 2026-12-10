@@ -9,6 +9,7 @@ type Destination = 'panel' | 'meet';
 
 const SESSION_WAIT_ATTEMPTS = 8;
 const SESSION_WAIT_INTERVAL_MS = 1000;
+const TERMINAL_SESSION_STATES = new Set(['FINALIZADA', 'COMPLETADA', 'CANCELADA']);
 
 export function ScheduledSessionLaunchGate() {
   const { appointmentId: rawId, destination: rawDestination } = useParams();
@@ -33,6 +34,14 @@ export function ScheduledSessionLaunchGate() {
   const endMs = Date.parse(appointment.data?.fecha_hora_fin ?? '');
   // No hay inicio automático: esta pestaña continúa solo cuando el terapeuta inicia la sesión de forma explícita.
   const ready = Number.isFinite(startMs) && appointment.data?.estado_sesion === 'EN_CURSO';
+  const isPresencialMeet = destination === 'meet' && appointment.data?.modalidad === 'PRESENCIAL';
+  const reservationStatus = appointment.data?.estado_reserva;
+  const sessionStatus = appointment.data?.estado_sesion;
+  const isReservationCancelled = reservationStatus === 'CANCELADA';
+  const isReservationCompleted = reservationStatus === 'COMPLETADA';
+  const isReservationUnconfirmed = Boolean(appointment.data) && !isReservationCancelled && !isReservationCompleted && reservationStatus !== 'CONFIRMADA';
+  const isSessionTerminal = Boolean(sessionStatus && TERMINAL_SESSION_STATES.has(sessionStatus));
+  const isTerminalState = isReservationCancelled || isReservationCompleted || isReservationUnconfirmed || isSessionTerminal;
 
   useEffect(() => {
     if (isAdmin) return;
@@ -47,13 +56,13 @@ export function ScheduledSessionLaunchGate() {
 
   // Mientras se espera, consulta el estado cada pocos segundos para detectar que la sesión ya inició.
   useEffect(() => {
-    if (isAdmin || !validId || !destination || ready || launchStarted.current) return;
+    if (isAdmin || !validId || !destination || ready || isPresencialMeet || isTerminalState || launchStarted.current) return;
     const timer = window.setInterval(() => void appointment.refetch(), 5000);
     return () => window.clearInterval(timer);
-  }, [appointment.refetch, destination, isAdmin, ready, validId]);
+  }, [appointment.refetch, destination, isAdmin, isPresencialMeet, isTerminalState, ready, validId]);
 
   useEffect(() => {
-    if (isAdmin || !validId || !destination || !appointment.data || !ready || launchStarted.current) return;
+    if (isAdmin || !validId || !destination || !appointment.data || !ready || isPresencialMeet || isTerminalState || launchStarted.current) return;
     launchStarted.current = true;
     const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
     void (async () => {
@@ -91,7 +100,7 @@ export function ScheduledSessionLaunchGate() {
     })().catch(() => {
       if (mounted.current) setLaunchError('La cita cambió o no está lista para iniciar. Vuelve a la agenda para revisar su estado.');
     });
-  }, [appointment.data, appointmentId, destination, isAdmin, navigate, ready, retryCount, validId]);
+  }, [appointment.data, appointmentId, destination, isAdmin, isPresencialMeet, isTerminalState, navigate, ready, retryCount, validId]);
 
   if (isAdmin) return <Navigate to="/admin/sesiones" replace />;
 
@@ -109,6 +118,42 @@ export function ScheduledSessionLaunchGate() {
   }
   if (appointment.error || !appointment.data || !Number.isFinite(startMs)) {
     return <LaunchMessage title="No se pudo preparar la sesión" message="No pudimos comprobar la cita. Vuelve a la agenda e inténtalo de nuevo." agendaPath={agendaPath} />;
+  }
+  if (isPresencialMeet) {
+    return (
+      <LaunchMessage
+        title="Esta cita es presencial"
+        message="Las citas presenciales no usan Google Meet. Abre la agenda para gestionar la sesión en consultorio."
+        agendaPath={agendaPath}
+      />
+    );
+  }
+  if (isReservationCancelled) {
+    return (
+      <LaunchMessage
+        title="La reserva fue cancelada"
+        message="Esta cita fue cancelada y ya no se puede iniciar. Vuelve a la agenda para revisar tus citas."
+        agendaPath={agendaPath}
+      />
+    );
+  }
+  if (isReservationUnconfirmed) {
+    return (
+      <LaunchMessage
+        title="La reserva aún no está confirmada"
+        message="Esta cita sigue pendiente de confirmación. Vuelve a la agenda para revisar su estado."
+        agendaPath={agendaPath}
+      />
+    );
+  }
+  if (isReservationCompleted || isSessionTerminal) {
+    return (
+      <LaunchMessage
+        title="La sesión ya terminó"
+        message="Esta sesión ya fue cerrada o cancelada y no puede volver a iniciarse. Vuelve a la agenda para revisar su estado."
+        agendaPath={agendaPath}
+      />
+    );
   }
   if (launchError) {
     return <LaunchMessage title="La cita necesita revisión" message={launchError} agendaPath={agendaPath} />;

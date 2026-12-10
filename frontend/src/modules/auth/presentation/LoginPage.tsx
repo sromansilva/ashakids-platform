@@ -54,7 +54,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     submitting.current = true;
     setIsLoading(true);
     try {
-      const res = await login({ codigo_usuario: codigoToSend, password: passToSend });
+      const res = await login({ codigo_usuario: codigoToSend, password: passToSend, remember });
       if (res.requires_2fa && res.mfa_ticket) {
         setMfaTicket(res.mfa_ticket);
         setTwoFactorCode("");
@@ -84,7 +84,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const user = await verify2fa(mfaTicket, cleanCode);
+      const user = await verify2fa(mfaTicket, cleanCode, remember);
       onSuccess(user.rol);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Código de verificación incorrecto.";

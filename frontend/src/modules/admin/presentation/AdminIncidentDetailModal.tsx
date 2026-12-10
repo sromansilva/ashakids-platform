@@ -308,8 +308,9 @@ export function AdminIncidentDetailModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-ink-2 mb-1">Área de destino</label>
+                  <label htmlFor="admin-redirect-area" className="block text-xs font-bold text-ink-2 mb-1">Área de destino</label>
                   <select
+                    id="admin-redirect-area"
                     value={targetArea}
                     onChange={(e) =>
                       setTargetArea(e.target.value as 'ADMINISTRACION' | 'SOPORTE_TECNICO' | 'TERAPEUTA')
@@ -324,8 +325,9 @@ export function AdminIncidentDetailModal({
 
                 {targetArea === 'TERAPEUTA' && (
                   <div>
-                    <label className="block text-xs font-bold text-ink-2 mb-1">Seleccionar Terapeuta</label>
+                    <label htmlFor="admin-redirect-terapeuta" className="block text-xs font-bold text-ink-2 mb-1">Seleccionar Terapeuta</label>
                     <select
+                      id="admin-redirect-terapeuta"
                       value={targetTerapeutaId || ''}
                       onChange={(e) => setTargetTerapeutaId(e.target.value ? Number(e.target.value) : null)}
                       disabled={loadingTerapeutas}
@@ -348,13 +350,7 @@ export function AdminIncidentDetailModal({
               </div>
 
               <div className="flex justify-end pt-1">
-                <Btn
-                  type="button"
-                  size="md"
-                  variant="primary"
-                  disabled={isSavingThis}
-                  onClick={handleConfirmRedirect}
-                >
+                <Btn type="button" size="md" variant="primary" onClick={handleConfirmRedirect} disabled={isSavingThis || (targetArea === 'TERAPEUTA' && (loadingTerapeutas || !targetTerapeutaId || terapeutas.length === 0))}>
                   <Check size={14} /> Confirmar redirección
                 </Btn>
               </div>

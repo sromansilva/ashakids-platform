@@ -80,57 +80,67 @@ export function PadreWelcome(_props: {
       <FamilyOnboarding />
 
       {!patients.error && !patients.isPending && patient && (
-        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-6">
-          <Crd tone="violet" className="!rounded-[32px] p-6 sm:p-8 flex flex-col items-center text-center justify-between">
-            <PublicIllustration
-              src={`/illustrations/world-${art}-v54.png`}
-              alt=""
-              width={640}
-              height={380}
-              sizes="(max-width: 767px) 90vw, 600px"
-              className="fc-destination-art mb-4"
-            />
-            <div className="w-full flex flex-col items-center">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">Mi mundo</h2>
-              <p className="text-base sm:text-lg text-ink-2 mt-1.5 font-semibold">
-                {assigned.length === 1 ? assigned[0].name : 'Juega y descubre'}
-              </p>
-              <Btn
-                variant="primary"
-                size="lg"
-                className="mt-5 min-w-[220px]"
-                onClick={() => navigate('/padre?section=world')}
-              >
-                Jugar
-                <ArrowRight size={22} aria-hidden="true" />
-              </Btn>
-            </div>
-          </Crd>
-          <Crd tone="teal" className="!rounded-[32px] p-6 sm:p-8 flex flex-col items-center text-center justify-between">
-            <PublicIllustration
-              src="/illustrations/family-storybook-v88.png"
-              alt=""
-              width={380}
-              height={380}
-              sizes="(max-width: 767px) 80vw, 380px"
-              className="fc-destination-art max-w-[260px] mb-4"
-            />
-            <div className="w-full flex flex-col items-center">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">Mi camino</h2>
-              <p className="text-base sm:text-lg text-ink-2 mt-1.5 font-semibold">
-                Mira tus cuentos y logros
-              </p>
-              <Btn
-                variant="teal"
-                size="lg"
-                className="mt-5 min-w-[220px]"
-                onClick={() => navigate('/padre?section=journey')}
-              >
-                Ver mi camino
-              </Btn>
-            </div>
-          </Crd>
-        </div>
+        progress.error ? (
+          <StateView
+            variant="error"
+            message={progress.error instanceof Error && progress.error.message ? progress.error.message : remoteErrorMessage(progress.error, 'No pudimos cargar tu mundo asignado. Intenta de nuevo.')}
+            onRetry={() => void progress.refetch()}
+          />
+        ) : progress.isPending ? (
+          <StateView variant="loading" text="Cargando tu mundo…" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-6">
+            <Crd tone="violet" className="!rounded-[32px] p-6 sm:p-8 flex flex-col items-center text-center justify-between">
+              <PublicIllustration
+                src={`/illustrations/world-${art}-v54.png`}
+                alt=""
+                width={640}
+                height={380}
+                sizes="(max-width: 767px) 90vw, 600px"
+                className="fc-destination-art mb-4"
+              />
+              <div className="w-full flex flex-col items-center">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">Mi mundo</h2>
+                <p className="text-base sm:text-lg text-ink-2 mt-1.5 font-semibold">
+                  {assigned.length === 1 ? assigned[0].name : 'Juega y descubre'}
+                </p>
+                <Btn
+                  variant="primary"
+                  size="lg"
+                  className="mt-5 min-w-[220px]"
+                  onClick={() => navigate('/padre?section=world')}
+                >
+                  Jugar
+                  <ArrowRight size={22} aria-hidden="true" />
+                </Btn>
+              </div>
+            </Crd>
+            <Crd tone="teal" className="!rounded-[32px] p-6 sm:p-8 flex flex-col items-center text-center justify-between">
+              <PublicIllustration
+                src="/illustrations/family-storybook-v88.png"
+                alt=""
+                width={380}
+                height={380}
+                sizes="(max-width: 767px) 80vw, 380px"
+                className="fc-destination-art max-w-[260px] mb-4"
+              />
+              <div className="w-full flex flex-col items-center">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">Mi camino</h2>
+                <p className="text-base sm:text-lg text-ink-2 mt-1.5 font-semibold">
+                  Mira tus cuentos y logros
+                </p>
+                <Btn
+                  variant="teal"
+                  size="lg"
+                  className="mt-5 min-w-[220px]"
+                  onClick={() => navigate('/padre?section=journey')}
+                >
+                  Ver mi camino
+                </Btn>
+              </div>
+            </Crd>
+          </div>
+        )
       )}
     </PageShell>
   );

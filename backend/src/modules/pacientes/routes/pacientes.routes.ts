@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { pacientesService } from '../services/pacientes.service.js';
 import { getProgresoJuegos, registrarIntentoJuegos, registrarActividadLudica } from '../../juegos/juegos.routes.js';
 import { authenticate, requireRoles } from '../../../core/middleware/auth.middleware.js';
-import { assertPatientAccess } from '../../../core/security/clinical-access.js';
+import { assertPatientAccess, assertTherapistHasOwnSessionForPatient } from '../../../core/security/clinical-access.js';
 
 export const pacientesRouter = Router();
 pacientesRouter.use(authenticate);
@@ -131,8 +131,8 @@ pacientesRouter.get('/:key/analiticas/evolucion-fonologica', requireRoles(['TERA
   try {
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'El paciente indicado no es válido.' });
-    await assertPatientAccess(req.user!, key);
-    res.json(await pacientesService.getEvolucionFonologica(key));
+    await assertTherapistHasOwnSessionForPatient(req.user!, key);
+    res.json(await pacientesService.getEvolucionFonologica(key, req.user!.id_usuario));
   } catch (err) {
     next(err);
   }

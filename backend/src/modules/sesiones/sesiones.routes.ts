@@ -6,7 +6,7 @@ import { buildReportPdf } from './report-pdf.js';
 import { presentarInformeParaFamilia } from '../clinica/services/phoneticIndicators.js';
 import { codigoDiagnosticoSchema } from '../clinica/dtos/clinica.dto.js';
 import { authenticate, requireRoles } from '../../core/middleware/auth.middleware.js';
-import { assertSessionEditAccess, assertSessionReadAccess } from '../../core/security/clinical-access.js';
+import { assertPatientAccess, assertSessionEditAccess, assertSessionReadAccess, getSessionPatientId } from '../../core/security/clinical-access.js';
 
 export const sesionesRouter = Router();
 sesionesRouter.use(authenticate);
@@ -255,7 +255,18 @@ sesionesRouter.get('/', requireRoles(['TERAPEUTA', 'PADRE']), async (req: Reques
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
     const offset = req.query.offset ? parseInt(req.query.offset as string, 10) : 0;
 
-    const result = await sesionesService.listar({ pacienteId, limit, offset }, req.user!);
+    let soloMias: boolean | undefined;
+    if (req.query.solo_mias !== undefined) {
+      if (req.query.solo_mias !== 'true' && req.query.solo_mias !== 'false') {
+        return res.status(400).json({ error: 'El parámetro solo_mias debe ser true o false.' });
+      }
+      if (req.query.solo_mias === 'true' && req.user!.rol !== 'TERAPEUTA') {
+        return res.status(403).json({ error: 'Solo los terapeutas pueden filtrar por sus propias sesiones.' });
+      }
+      soloMias = req.query.solo_mias === 'true';
+    }
+
+    const result = await sesionesService.listar({ pacienteId, soloMias, limit, offset }, req.user!);
     res.header('X-Total-Count', String(result.total));
     res.json(result.items);
   } catch (err) {
@@ -339,6 +350,7 @@ sesionesRouter.get('/:key/reporte', async (req: Request, res: Response, next: Ne
         ...rep,
         observaciones_iniciales: presentarInformeParaFamilia(rep.observaciones_iniciales),
         objetivos_trabajados: presentarInformeParaFamilia(rep.objetivos_trabajados),
+        proximos_pasos: presentarInformeParaFamilia(rep.proximos_pasos),
       });
       return;
     }
@@ -377,7 +389,7 @@ sesionesRouter.get('/:key/reporte/pdf', async (req: Request, res: Response, next
       observations: req.user!.rol === 'PADRE' ? presentarInformeParaFamilia(report.observaciones_iniciales) : report.observaciones_iniciales,
       objectives: req.user!.rol === 'PADRE' ? presentarInformeParaFamilia(report.objetivos_trabajados) : report.objetivos_trabajados,
       helpLevel: report.nivel_ayuda,
-      nextSteps: report.proximos_pasos,
+      nextSteps: req.user!.rol === 'PADRE' ? presentarInformeParaFamilia(report.proximos_pasos) : report.proximos_pasos,
       reportStatus: report.estado_reporte,
       signedBy: report.firmado_por,
       signedAt: report.fecha_firma,
@@ -431,6 +443,11 @@ sesionesRouter.get('/:key/plan', requireRoles(['TERAPEUTA', 'PADRE']), async (re
   try {
     const key = parseInt(String(req.params.key), 10);
     await assertSessionReadAccess(req.user!, key);
+    if (req.user!.rol === 'TERAPEUTA') {
+      const patientId = await getSessionPatientId(key);
+      if (!patientId) return res.status(404).json({ error: 'Sesión no encontrada.' });
+      await assertPatientAccess(req.user!, patientId);
+    }
     const plan = await sesionesService.plan(key, req.user!);
     res.json(plan);
   } catch (err) {
@@ -524,7 +541,7 @@ sesionesRouter.get('/:key/seguimiento-articulacion', requireRoles(['TERAPEUTA'])
     const key = parseInt(String(req.params.key), 10);
     if (!Number.isInteger(key) || key <= 0) return res.status(400).json({ error: 'La sesión indicada no es válida.' });
     await assertSessionReadAccess(req.user!, key);
-    res.json(await sesionesService.historialArticulacion(key));
+    res.json(await sesionesService.historialArticulacion(key, req.user!));
   } catch (err) {
     next(err);
   }

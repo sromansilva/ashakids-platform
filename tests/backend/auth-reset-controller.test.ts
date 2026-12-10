@@ -6,8 +6,10 @@ import type { Request, Response, NextFunction } from 'express';
 process.env.ASHAKIDS_ENV_FILE = 'archivo-inexistente-para-prueba.env';
 process.env.ENVIRONMENT = 'test';
 
-const [{ authController }, { pool }, { createResetToken }] = await Promise.all([
+const [{ authController }, { authService }, { settings }, { pool }, { createResetToken }] = await Promise.all([
   import('../../backend/dist/modules/auth/controllers/auth.controller.js'),
+  import('../../backend/dist/modules/auth/services/auth.service.js'),
+  import('../../backend/dist/core/config.js'),
   import('../../backend/dist/core/database.js'),
   import('../../backend/dist/core/security/password-reset-token.js'),
 ]);
@@ -17,7 +19,11 @@ const argon2 = require('@node-rs/argon2');
 type Query = (sql: string, values?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>>; rowCount?: number }>;
 
 function responseCapture() {
-  const capture: { statusCode: number; body?: unknown } = { statusCode: 200 };
+  const capture: {
+    statusCode: number;
+    body?: unknown;
+    cookies: Array<{ name: string; value: string; options: Record<string, unknown> }>;
+  } = { statusCode: 200, cookies: [] };
   const response = {
     status(code: number) {
       capture.statusCode = code;
@@ -25,6 +31,10 @@ function responseCapture() {
     },
     json(body: unknown) {
       capture.body = body;
+      return response;
+    },
+    cookie(name: string, value: string, options: Record<string, unknown> = {}) {
+      capture.cookies.push({ name, value, options });
       return response;
     },
   };
@@ -204,4 +214,124 @@ test('rechaza token si codigo_usuario firmado no coincide con la cuenta bloquead
   assert.ok(statements.includes('ROLLBACK'));
   assert.ok(!statements.includes('COMMIT'));
   assert.equal(released, true);
+});
+
+test('login exitoso establece cookie HttpOnly y omite token del JSON', async (t) => {
+  const fakeUser = { id_usuario: 1, codigo_usuario: 'a00001', rol: 'ADMIN' };
+  t.mock.method(authService, 'login', async () => ({
+    token: 'jwt-sintetico-login',
+    user: fakeUser,
+  }));
+
+  const { capture, response } = responseCapture();
+  let nextError: unknown;
+  await authController.login(
+    { body: { codigo_usuario: 'a00001', password: 'clave-sintetica-123' } } as Request,
+    response,
+    ((error?: unknown) => { nextError = error; }) as NextFunction,
+  );
+
+  assert.equal(nextError, undefined);
+  assert.equal(capture.statusCode, 200);
+  const body = capture.body as Record<string, unknown>;
+  assert.equal('token' in body, false);
+  assert.equal(body.message, 'Inicio de sesión exitoso');
+  assert.deepEqual(body.user, fakeUser);
+  assert.equal(capture.cookies.length, 1);
+  assert.equal(capture.cookies[0].name, 'ashakids_session');
+  assert.equal(capture.cookies[0].value, 'jwt-sintetico-login');
+  assert.equal(capture.cookies[0].options.httpOnly, true);
+  assert.equal(capture.cookies[0].options.sameSite, 'lax');
+  assert.equal(capture.cookies[0].options.path, '/');
+  assert.equal(capture.cookies[0].options.secure, false);
+  assert.equal('maxAge' in capture.cookies[0].options, false);
+});
+
+test('login exitoso con remember=true establece cookie persistente hasta SESSION_TTL_HOURS', async (t) => {
+  const fakeUser = { id_usuario: 1, codigo_usuario: 'a00001', rol: 'ADMIN' };
+  t.mock.method(authService, 'login', async () => ({
+    token: 'jwt-sintetico-login-remember',
+    user: fakeUser,
+  }));
+
+  const { capture, response } = responseCapture();
+  let nextError: unknown;
+  await authController.login(
+    { body: { codigo_usuario: 'a00001', password: 'clave-sintetica-123', remember: true } } as Request,
+    response,
+    ((error?: unknown) => { nextError = error; }) as NextFunction,
+  );
+
+  assert.equal(nextError, undefined);
+  assert.equal(capture.statusCode, 200);
+  const body = capture.body as Record<string, unknown>;
+  assert.equal('token' in body, false);
+  assert.equal(capture.cookies.length, 1);
+  assert.equal(capture.cookies[0].name, 'ashakids_session');
+  assert.equal(capture.cookies[0].value, 'jwt-sintetico-login-remember');
+  assert.equal(capture.cookies[0].options.httpOnly, true);
+  assert.equal(capture.cookies[0].options.sameSite, 'lax');
+  assert.equal(capture.cookies[0].options.path, '/');
+  assert.equal(capture.cookies[0].options.secure, false);
+  assert.equal(capture.cookies[0].options.maxAge, settings.SESSION_TTL_HOURS * 60 * 60 * 1000);
+});
+
+test('verify2faLogin exitoso establece cookie HttpOnly y omite token del JSON', async (t) => {
+  const fakeUser = { id_usuario: 2, codigo_usuario: 't00001', rol: 'TERAPEUTA' };
+  t.mock.method(authService, 'verify2faLogin', async () => ({
+    token: 'jwt-sintetico-2fa',
+    user: fakeUser,
+  }));
+
+  const { capture, response } = responseCapture();
+  let nextError: unknown;
+  await authController.verify2faLogin(
+    { body: { mfa_ticket: 'ticket-sintetico', code: '123456' } } as Request,
+    response,
+    ((error?: unknown) => { nextError = error; }) as NextFunction,
+  );
+
+  assert.equal(nextError, undefined);
+  assert.equal(capture.statusCode, 200);
+  const body = capture.body as Record<string, unknown>;
+  assert.equal('token' in body, false);
+  assert.equal(body.message, 'Inicio de sesión exitoso');
+  assert.deepEqual(body.user, fakeUser);
+  assert.equal(capture.cookies.length, 1);
+  assert.equal(capture.cookies[0].name, 'ashakids_session');
+  assert.equal(capture.cookies[0].value, 'jwt-sintetico-2fa');
+  assert.equal(capture.cookies[0].options.httpOnly, true);
+  assert.equal(capture.cookies[0].options.sameSite, 'lax');
+  assert.equal(capture.cookies[0].options.path, '/');
+  assert.equal(capture.cookies[0].options.secure, false);
+  assert.equal('maxAge' in capture.cookies[0].options, false);
+});
+
+test('verify2faLogin exitoso con remember=true establece cookie persistente hasta SESSION_TTL_HOURS', async (t) => {
+  const fakeUser = { id_usuario: 2, codigo_usuario: 't00001', rol: 'TERAPEUTA' };
+  t.mock.method(authService, 'verify2faLogin', async () => ({
+    token: 'jwt-sintetico-2fa-remember',
+    user: fakeUser,
+  }));
+
+  const { capture, response } = responseCapture();
+  let nextError: unknown;
+  await authController.verify2faLogin(
+    { body: { mfa_ticket: 'ticket-sintetico', code: '123456', remember: true } } as Request,
+    response,
+    ((error?: unknown) => { nextError = error; }) as NextFunction,
+  );
+
+  assert.equal(nextError, undefined);
+  assert.equal(capture.statusCode, 200);
+  const body = capture.body as Record<string, unknown>;
+  assert.equal('token' in body, false);
+  assert.equal(capture.cookies.length, 1);
+  assert.equal(capture.cookies[0].name, 'ashakids_session');
+  assert.equal(capture.cookies[0].value, 'jwt-sintetico-2fa-remember');
+  assert.equal(capture.cookies[0].options.httpOnly, true);
+  assert.equal(capture.cookies[0].options.sameSite, 'lax');
+  assert.equal(capture.cookies[0].options.path, '/');
+  assert.equal(capture.cookies[0].options.secure, false);
+  assert.equal(capture.cookies[0].options.maxAge, settings.SESSION_TTL_HOURS * 60 * 60 * 1000);
 });

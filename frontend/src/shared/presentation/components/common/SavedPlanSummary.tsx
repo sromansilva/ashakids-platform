@@ -10,13 +10,33 @@ function formatPlanMonth(dateStr?: string | null) {
   return new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric', timeZone: 'America/Lima' }).format(parsed);
 }
 
+const FAMILY_PLAN_FALLBACK = 'Tu terapeuta te explicará el plan en la próxima sesión.';
+
+export function hasUsefulPlanContent(plan: Treatment, visibleNarrative: PlanNarrativeDraft): boolean {
+  const hasNarrative = Object.values(visibleNarrative).some((value) => value.trim().length > 0);
+  return Boolean(
+    plan.nombre_tratamiento?.trim() ||
+    plan.area ||
+    (plan.mundos_asignados && plan.mundos_asignados.length > 0) ||
+    plan.sesiones_recomendadas != null ||
+    hasNarrative,
+  );
+}
+
 export function SavedPlanSummary({ plan, narrative, showPredictionDetails }: {
   plan: Treatment;
   narrative: PlanNarrativeDraft;
   showPredictionDetails: boolean;
 }) {
   const { role } = useAuth();
-  const visibleNarrative = role === 'PADRE' ? parseFamilyPlanNarrative(plan.descripcion) : narrative;
+  const rawVisibleNarrative = role === 'PADRE' ? parseFamilyPlanNarrative(plan.descripcion) : narrative;
+  const hasFamilyFallback = role === 'PADRE' && rawVisibleNarrative.recommendations.trim() === FAMILY_PLAN_FALLBACK;
+  const visibleNarrative: PlanNarrativeDraft = hasFamilyFallback
+    ? { ...rawVisibleNarrative, recommendations: '' }
+    : rawVisibleNarrative;
+  if (role === 'PADRE' && !hasUsefulPlanContent(plan, visibleNarrative)) {
+    return null;
+  }
   return <section className="@container space-y-3 rounded-3xl border-2 border-line bg-surface-2 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="min-w-0 break-words font-display font-semibold text-ink">{plan.nombre_tratamiento} · {plan.estado_tratamiento}</h3>
@@ -46,6 +66,11 @@ export function SavedPlanSummary({ plan, narrative, showPredictionDetails }: {
         </div> : null;
       })}
     </dl>
+    {hasFamilyFallback && (
+      <p className="rounded-2xl border border-line bg-surface p-3 text-sm text-ink-2">
+        {FAMILY_PLAN_FALLBACK}
+      </p>
+    )}
     <p className="min-w-0 break-words text-xs text-ink-3">Autor: {plan.terapeuta_nombre} · Mes: {formatPlanMonth(plan.fecha_inicio)} · Sesión #{plan.id_sesion_origen}</p>
   </section>;
 }
